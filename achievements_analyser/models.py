@@ -4,27 +4,32 @@ An achievement is identified by (app_id, api_name). Display texts are stored per
 separate translation tables. Which languages are allowed is fixed by the Language enum.
 """
 
+from collections.abc import Mapping
 from datetime import datetime
-from typing import Optional
+from types import MappingProxyType
+from typing import Final, Optional
 
 from sqlalchemy import BigInteger, DateTime, Enum, ForeignKey, ForeignKeyConstraint, MetaData
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from achievements_analyser.language import Language
 
-# Fixed constraint names, so Alembic migrations can find constraints again when altering them
-NAMING_CONVENTION = {
+# Fixed constraint names, so Alembic migrations can find constraints again when altering them.
+# MappingProxyType makes it read-only at runtime, Final protects the name itself.
+NAMING_CONVENTION: Final[Mapping[str, str]] = MappingProxyType({
     "ix": "ix_%(column_0_label)s",
     "uq": "uq_%(table_name)s_%(column_0_name)s",
     "ck": "ck_%(table_name)s_%(constraint_name)s",
     "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
     "pk": "pk_%(table_name)s",
-}
+})
 
 
 # PostgreSQL ENUM type "language", shared by both translation tables.
 # values_callable stores the Steam name ("english") instead of the member name ("ENGLISH").
-LANGUAGE_TYPE = Enum(Language, name="language", values_callable=lambda enum: [member.value for member in enum])
+# Allowed at module level (CONVENTIONS.md §3): it is an immutable type description like the
+# models themselves, and both tables must use this one object so PostgreSQL gets a single type.
+LANGUAGE_TYPE: Final = Enum(Language, name="language", values_callable=lambda enum: [member.value for member in enum])
 
 
 class Base(DeclarativeBase):
