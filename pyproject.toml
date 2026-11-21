@@ -14,6 +14,8 @@ dependencies = [
     "sqlalchemy>=2.1",
     "psycopg[binary]",
     "alembic",
+    # reads the DB_* settings from .env at the entry points (cli, migrations/env.py)
+    "python-dotenv",
 ]
 
 [project.optional-dependencies]

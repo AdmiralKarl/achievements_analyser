@@ -1,12 +1,17 @@
 """Alembic environment: connects with the DB_* environment variables and compares against our models."""
 
 from logging.config import fileConfig
+from pathlib import Path
 
 from alembic import context
+from dotenv import load_dotenv
 from sqlalchemy import URL, Connection, make_url
 
-from achievements_analyser.db import create_db_engine, get_database_url
-from achievements_analyser.models import Base
+from achievements_analyser.database.connection import create_db_engine, get_database_url
+from achievements_analyser.database.models import Base
+
+# DB_* settings from the .env next to compose.yaml; variables already set in the shell win
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 config = context.config
 

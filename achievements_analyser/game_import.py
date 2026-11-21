@@ -1,0 +1,62 @@
+"""Fetches a game's achievements from Steam and saves them to the database."""
+
+import logging
+from collections.abc import Sequence
+from dataclasses import replace
+
+from achievements_analyser.crawler.steam_api_client import SteamClient
+from achievements_analyser.database.game_repository import GameStore
+from achievements_analyser.game_dto import AchievementText, GameSchema, SchemaState
+from achievements_analyser.language import Language
+
+logger = logging.getLogger(__name__)
+
+
+class GameImportService:
+    def __init__(self, steam: SteamClient, store: GameStore,
+        languages: Sequence[Language] = tuple(Language)) -> None:
+        if not languages:
+            raise ValueError("At least one language is needed")
+        self._steam = steam
+        self._store = store
+        self._languages = tuple(languages)
+
+    def import_game(self, app_id: int) -> None:
+        """Add the game with all its achievements, or update it if it is already known.
+
+        Shortcut: if the schema (version + hash) is unchanged, only the global percentages change.
+        Then the other languages are not fetched at all, which saves one Steam call per extra language.
+        """
+        first_language, *other_languages = self._languages
+        first = self._steam.fetch_game_achievements(app_id, first_language)
+
+        stored_state = self._store.get_schema_state(app_id)
+        if stored_state == SchemaState(schema_version=first.schema_version, schema_hash=first.schema_hash):
+            percentages = {achievement.api_name: achievement.global_percent for achievement in first.achievements}
+            self._store.update_percentages(app_id, percentages)
+            logger.info("Game %s: schema unchanged, updated percentages", app_id)
+        else:
+            schemas = [first, *(self._steam.fetch_game_achievements(app_id, language) for language in other_languages)]
+            self._store.save_game_schema(self._merge_languages(schemas))
+            logger.info("Game %s: full import (%s)", app_id, "new game" if stored_state is None else "schema changed")
+
+    @staticmethod
+    def _merge_languages(schemas: Sequence[GameSchema]) -> GameSchema:
+        """Combine one single-language schema per language into one schema with all texts.
+
+        Everything except the texts is the same in every language, so it is taken from the first schema.
+        """
+        set_names: dict[int, dict[Language, str]] = {}
+        texts: dict[str, dict[Language, AchievementText]] = {}
+        for schema in schemas:
+            for achievement_set in schema.sets:
+                set_names.setdefault(achievement_set.set_id, {}).update(achievement_set.names)
+            for achievement in schema.achievements:
+                texts.setdefault(achievement.api_name, {}).update(achievement.texts)
+
+        first = schemas[0]
+        return replace(
+            first,
+            sets=tuple(replace(achievement_set, names=set_names[achievement_set.set_id]) for achievement_set in first.sets),
+            achievements=tuple(replace(achievement, texts=texts[achievement.api_name]) for achievement in first.achievements),
+        )

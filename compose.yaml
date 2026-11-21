@@ -1,5 +1,5 @@
 # Local development database.
-# Uses the same DB_* environment variables as the Python code (achievements_analyser/db.py).
+# Uses the same DB_* environment variables as the Python code (achievements_analyser/database/connection.py).
 services:
   postgres:
     image: postgres:19

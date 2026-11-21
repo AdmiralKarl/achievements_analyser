@@ -1,5 +1,7 @@
 """Tests against a real PostgreSQL test container (see conftest.py). Needs Docker."""
 
+from datetime import UTC, datetime
+
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
@@ -7,8 +9,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
-from achievements_analyser.language import Language
-from achievements_analyser.models import (
+from achievements_analyser.database.models import (
     Achievement,
     AchievementSet,
     AchievementSetTranslation,
@@ -16,6 +17,7 @@ from achievements_analyser.models import (
     Base,
     Game,
 )
+from achievements_analyser.language import Language
 
 pytestmark = pytest.mark.db
 
@@ -23,15 +25,17 @@ ALL_MODELS = (Game, AchievementSet, AchievementSetTranslation, Achievement, Achi
 
 
 def _ck3_sample() -> Game:
-    base = AchievementSet(set_id=0, dlc_app_id=None, translations=[AchievementSetTranslation(language=Language.ENGLISH, name="")])
+    base = AchievementSet(set_id=0, dlc_app_id=None, archived=False, translations=[AchievementSetTranslation(language=Language.ENGLISH, name="")])
     northern_lords = AchievementSet(
         set_id=1,
         dlc_app_id=1303183,
+        archived=False,
         translations=[AchievementSetTranslation(language=Language.ENGLISH, name="Northern Lords")],
         achievements=[
             Achievement(
                 api_name="fp1_01_achievement",
                 hidden=False,
+                archived=False,
                 icon_url="a.jpg",
                 icon_gray_url="a_gray.jpg",
                 global_percent=4.2,
@@ -42,7 +46,14 @@ def _ck3_sample() -> Game:
             )
         ],
     )
-    return Game(app_id=1158310, name="Crusader Kings III", sets=[base, northern_lords])
+    return Game(
+        app_id=1158310,
+        name="Crusader Kings III",
+        schema_version=34,
+        schema_hash=3659228068,
+        last_fetched_at=datetime(2026, 11, 21, 12, 0, tzinfo=UTC),
+        sets=[base, northern_lords],
+    )
 
 
 def _row_count(session: Session, model: type[Base]) -> int:

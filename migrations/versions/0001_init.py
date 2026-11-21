@@ -30,15 +30,16 @@ def upgrade() -> None:
     op.create_table('game',
     sa.Column('app_id', sa.Integer(), autoincrement=False, nullable=False),
     sa.Column('name', sa.String(), nullable=True),
-    sa.Column('schema_version', sa.Integer(), nullable=True),
-    sa.Column('schema_hash', sa.BigInteger(), nullable=True),
-    sa.Column('last_fetched_at', sa.DateTime(timezone=True), nullable=True),
+    sa.Column('schema_version', sa.Integer(), nullable=False),
+    sa.Column('schema_hash', sa.BigInteger(), nullable=False),
+    sa.Column('last_fetched_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.PrimaryKeyConstraint('app_id', name=op.f('pk_game'))
     )
     op.create_table('achievement_set',
     sa.Column('app_id', sa.Integer(), nullable=False),
     sa.Column('set_id', sa.Integer(), autoincrement=False, nullable=False),
     sa.Column('dlc_app_id', sa.Integer(), nullable=True),
+    sa.Column('archived', sa.Boolean(), nullable=False),
     sa.ForeignKeyConstraint(['app_id'], ['game.app_id'], name=op.f('fk_achievement_set_app_id_game'), ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('app_id', 'set_id', name=op.f('pk_achievement_set'))
     )
@@ -47,9 +48,10 @@ def upgrade() -> None:
     sa.Column('api_name', sa.String(), nullable=False),
     sa.Column('set_id', sa.Integer(), nullable=False),
     sa.Column('hidden', sa.Boolean(), nullable=False),
+    sa.Column('archived', sa.Boolean(), nullable=False),
     sa.Column('icon_url', sa.String(), nullable=False),
     sa.Column('icon_gray_url', sa.String(), nullable=False),
-    sa.Column('global_percent', sa.Double(), nullable=True),
+    sa.Column('global_percent', sa.Double(), nullable=False),
     sa.ForeignKeyConstraint(['app_id', 'set_id'], ['achievement_set.app_id', 'achievement_set.set_id'], name=op.f('fk_achievement_app_id_achievement_set'), ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('app_id', 'api_name', name=op.f('pk_achievement'))
     )

@@ -9,7 +9,7 @@ from datetime import datetime
 from types import MappingProxyType
 from typing import Final, Optional
 
-from sqlalchemy import BigInteger, DateTime, Enum, ForeignKey, ForeignKeyConstraint, MetaData
+from sqlalchemy import BigInteger, DateTime, Enum, ForeignKey, ForeignKeyConstraint, func, MetaData
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from achievements_analyser.language import Language
@@ -43,9 +43,11 @@ class Game(Base):
     name: Mapped[Optional[str]]
     # schema_version / schema_hash from Steam; a change means achievements were added or changed.
     # The hash does not fit into a 32-bit integer, hence BigInteger.
-    schema_version: Mapped[Optional[int]]
-    schema_hash: Mapped[Optional[int]] = mapped_column(BigInteger)
-    last_fetched_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    schema_version: Mapped[int]
+    schema_hash: Mapped[int] = mapped_column(BigInteger)
+    # Set by PostgreSQL (now() = start of the transaction): server_default on insert,
+    # the repository assigns func.now() on every later import
+    last_fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     sets: Mapped[list[AchievementSet]] = relationship(back_populates="game", cascade="all, delete-orphan")
 
@@ -58,6 +60,8 @@ class AchievementSet(Base):
     app_id: Mapped[int] = mapped_column(ForeignKey("game.app_id", ondelete="CASCADE"), primary_key=True)
     set_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
     dlc_app_id: Mapped[Optional[int]]  # None for the base game
+    # Removed by the developer; kept instead of deleted, because unlocks will reference it
+    archived: Mapped[bool]
 
     game: Mapped[Game] = relationship(back_populates="sets")
     translations: Mapped[list[AchievementSetTranslation]] = relationship(back_populates="achievement_set", cascade="all, delete-orphan")
@@ -98,10 +102,12 @@ class Achievement(Base):
     api_name: Mapped[str] = mapped_column(primary_key=True)
     set_id: Mapped[int]
     hidden: Mapped[bool]
+    # Removed by the developer; kept instead of deleted, because unlocks will reference it
+    archived: Mapped[bool]
     icon_url: Mapped[str]
     icon_gray_url: Mapped[str]
     # Current value only, overwritten on every fetch
-    global_percent: Mapped[Optional[float]]
+    global_percent: Mapped[float]
 
     achievement_set: Mapped[AchievementSet] = relationship(back_populates="achievements")
     translations: Mapped[list[AchievementTranslation]] = relationship(back_populates="achievement", cascade="all, delete-orphan")
