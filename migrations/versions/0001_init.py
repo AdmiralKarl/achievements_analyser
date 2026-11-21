@@ -1,0 +1,82 @@
+"""init: create achievement tables
+
+Revision ID: 0001
+Revises: 
+Create Date: 2026-11-20 20:50:06.220264
+
+"""
+from typing import Sequence, Union
+
+from alembic import op
+import sqlalchemy as sa
+from sqlalchemy.dialects import postgresql
+
+
+# revision identifiers, used by Alembic.
+revision: str = '0001'
+down_revision: Union[str, Sequence[str], None] = None
+branch_labels: Union[str, Sequence[str], None] = None
+depends_on: Union[str, Sequence[str], None] = None
+
+# Values are written out on purpose instead of importing the Language enum: a migration must keep
+# describing the schema of its point in time, even after the enum gets new members.
+# create_type=False: the type is created once below, not once per table that uses it.
+LANGUAGE = postgresql.ENUM("english", "german", name="language", create_type=False)
+
+
+def upgrade() -> None:
+    """Upgrade schema."""
+    op.execute("CREATE TYPE language AS ENUM ('english', 'german')")
+    op.create_table('game',
+    sa.Column('app_id', sa.Integer(), autoincrement=False, nullable=False),
+    sa.Column('name', sa.String(), nullable=True),
+    sa.Column('schema_version', sa.Integer(), nullable=True),
+    sa.Column('schema_hash', sa.BigInteger(), nullable=True),
+    sa.Column('last_fetched_at', sa.DateTime(timezone=True), nullable=True),
+    sa.PrimaryKeyConstraint('app_id', name=op.f('pk_game'))
+    )
+    op.create_table('achievement_set',
+    sa.Column('app_id', sa.Integer(), nullable=False),
+    sa.Column('set_id', sa.Integer(), autoincrement=False, nullable=False),
+    sa.Column('dlc_app_id', sa.Integer(), nullable=True),
+    sa.ForeignKeyConstraint(['app_id'], ['game.app_id'], name=op.f('fk_achievement_set_app_id_game'), ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('app_id', 'set_id', name=op.f('pk_achievement_set'))
+    )
+    op.create_table('achievement',
+    sa.Column('app_id', sa.Integer(), nullable=False),
+    sa.Column('api_name', sa.String(), nullable=False),
+    sa.Column('set_id', sa.Integer(), nullable=False),
+    sa.Column('hidden', sa.Boolean(), nullable=False),
+    sa.Column('icon_url', sa.String(), nullable=False),
+    sa.Column('icon_gray_url', sa.String(), nullable=False),
+    sa.Column('global_percent', sa.Double(), nullable=True),
+    sa.ForeignKeyConstraint(['app_id', 'set_id'], ['achievement_set.app_id', 'achievement_set.set_id'], name=op.f('fk_achievement_app_id_achievement_set'), ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('app_id', 'api_name', name=op.f('pk_achievement'))
+    )
+    op.create_table('achievement_set_translation',
+    sa.Column('app_id', sa.Integer(), nullable=False),
+    sa.Column('set_id', sa.Integer(), nullable=False),
+    sa.Column('language', LANGUAGE, nullable=False),
+    sa.Column('name', sa.String(), nullable=False),
+    sa.ForeignKeyConstraint(['app_id', 'set_id'], ['achievement_set.app_id', 'achievement_set.set_id'], name=op.f('fk_achievement_set_translation_app_id_achievement_set'), ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('app_id', 'set_id', 'language', name=op.f('pk_achievement_set_translation'))
+    )
+    op.create_table('achievement_translation',
+    sa.Column('app_id', sa.Integer(), nullable=False),
+    sa.Column('api_name', sa.String(), nullable=False),
+    sa.Column('language', LANGUAGE, nullable=False),
+    sa.Column('display_name', sa.String(), nullable=False),
+    sa.Column('description', sa.String(), nullable=False),
+    sa.ForeignKeyConstraint(['app_id', 'api_name'], ['achievement.app_id', 'achievement.api_name'], name=op.f('fk_achievement_translation_app_id_achievement'), ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('app_id', 'api_name', 'language', name=op.f('pk_achievement_translation'))
+    )
+
+
+def downgrade() -> None:
+    """Downgrade schema."""
+    op.drop_table('achievement_translation')
+    op.drop_table('achievement_set_translation')
+    op.drop_table('achievement')
+    op.drop_table('achievement_set')
+    op.drop_table('game')
+    op.execute("DROP TYPE language")

@@ -1,0 +1,40 @@
+[build-system]
+# 64 is the first setuptools version that supports editable installs (pip install -e) via pyproject.toml
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "achievements_analyser"
+version = "0.1.0"
+description = "Steam achievements analyser"
+requires-python = ">=3.15"
+dependencies = [
+    "requests",
+    # the models are written against the SQLAlchemy 2.1 API
+    "sqlalchemy>=2.1",
+    "psycopg[binary]",
+    "alembic",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest",
+    "testcontainers",
+]
+
+[tool.setuptools.packages.find]
+# only ship the package; without this setuptools also finds migrations/ and refuses to build
+include = ["achievements_analyser*"]
+
+[tool.pytest.ini_options]
+markers = [
+    "db: needs Docker, runs against a PostgreSQL test container (skip with: pytest -m 'not db')",
+]
+
+
+[tool.alembic]
+script_location = "%(here)s/migrations"
+# Migrations are numbered: the revision ID is the number, e.g. 0002_add_first_seen.py.
+# Create new ones with --rev-id set to the next number:
+#   alembic revision --autogenerate --rev-id 0002 -m "add first seen"
+file_template = "%%(rev)s_%%(slug)s"

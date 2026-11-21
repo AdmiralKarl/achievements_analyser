@@ -1,0 +1,19 @@
+# Local development database.
+# Uses the same DB_* environment variables as the Python code (achievements_analyser/db.py).
+services:
+  postgres:
+    image: postgres:19
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:?DB_USER is not set}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set}
+      POSTGRES_DB: ${DB_NAME:?DB_NAME is not set}
+    ports:
+      # only reachable from this machine
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      # since PostgreSQL 18 the image expects the volume at /var/lib/postgresql (not .../data)
+      - postgres-data:/var/lib/postgresql
+
+volumes:
+  postgres-data:

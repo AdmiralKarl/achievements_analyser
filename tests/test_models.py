@@ -1,0 +1,117 @@
+"""Tests against a real PostgreSQL test container (see conftest.py). Needs Docker."""
+
+import pytest
+from alembic.autogenerate import compare_metadata
+from alembic.migration import MigrationContext
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.orm import Session
+
+from achievements_analyser.language import Language
+from achievements_analyser.models import (
+    Achievement,
+    AchievementSet,
+    AchievementSetTranslation,
+    AchievementTranslation,
+    Base,
+    Game,
+)
+
+pytestmark = pytest.mark.db
+
+ALL_MODELS = (Game, AchievementSet, AchievementSetTranslation, Achievement, AchievementTranslation)
+
+
+def _ck3_sample() -> Game:
+    base = AchievementSet(set_id=0, dlc_app_id=None, translations=[AchievementSetTranslation(language=Language.ENGLISH, name="")])
+    northern_lords = AchievementSet(
+        set_id=1,
+        dlc_app_id=1303183,
+        translations=[AchievementSetTranslation(language=Language.ENGLISH, name="Northern Lords")],
+        achievements=[
+            Achievement(
+                api_name="fp1_01_achievement",
+                hidden=False,
+                icon_url="a.jpg",
+                icon_gray_url="a_gray.jpg",
+                global_percent=4.2,
+                translations=[
+                    AchievementTranslation(language=Language.ENGLISH, display_name="Far from Home", description="…"),
+                    AchievementTranslation(language=Language.GERMAN, display_name="Fern der Heimat", description="…"),
+                ],
+            )
+        ],
+    )
+    return Game(app_id=1158310, name="Crusader Kings III", sets=[base, northern_lords])
+
+
+def _row_count(session: Session, model: type[Base]) -> int:
+    return session.scalar(select(func.count()).select_from(model)) or 0
+
+
+def test_migrations_match_models(session: Session):
+    """Fails if a model was changed without a matching migration (like `alembic check`)."""
+    differences = compare_metadata(MigrationContext.configure(session.connection()), Base.metadata)
+    assert differences == []
+
+
+def test_language_enum_in_database_matches_python_enum(session: Session):
+    """Fails if a Language member was added without the ALTER TYPE migration (Alembic does not detect this)."""
+    in_database = session.scalars(text("SELECT unnest(enum_range(NULL::language))::text")).all()
+    assert in_database == [member.value for member in Language]
+
+
+def test_achievement_is_linked_to_set_game_and_translations(session: Session):
+    session.add(_ck3_sample())
+    session.commit()
+
+    achievement = session.get_one(Achievement, (1158310, "fp1_01_achievement"))
+    assert achievement.set_id == 1
+    assert achievement.achievement_set.dlc_app_id == 1303183
+    assert achievement.achievement_set.game.name == "Crusader Kings III"
+    assert {t.language: t.display_name for t in achievement.translations} == {
+        Language.ENGLISH: "Far from Home",
+        Language.GERMAN: "Fern der Heimat",
+    }
+
+
+def test_language_is_stored_as_steam_name(session: Session):
+    session.add(_ck3_sample())
+    session.commit()
+
+    stored = session.scalars(text("SELECT DISTINCT language::text FROM achievement_translation ORDER BY 1")).all()
+    assert stored == ["english", "german"]
+
+
+def test_database_rejects_unknown_language(session: Session):
+    session.add(_ck3_sample())
+    session.commit()
+
+    with pytest.raises(DBAPIError, match="invalid input value for enum language"):
+        session.execute(
+            text(
+                "INSERT INTO achievement_translation (app_id, api_name, language, display_name, description) "
+                "VALUES (1158310, 'fp1_01_achievement', 'french', 'x', 'x')"
+            )
+        )
+
+
+def test_deleting_game_in_orm_removes_everything(session: Session):
+    session.add(_ck3_sample())
+    session.commit()
+
+    session.delete(session.get_one(Game, 1158310))
+    session.commit()
+
+    assert all(_row_count(session, model) == 0 for model in ALL_MODELS)
+
+
+def test_deleting_game_in_sql_cascades_in_database(session: Session):
+    """ON DELETE CASCADE must also work for deletes that bypass the ORM."""
+    session.add(_ck3_sample())
+    session.commit()
+
+    session.execute(text("DELETE FROM game WHERE app_id = 1158310"))
+    session.expire_all()
+
+    assert all(_row_count(session, model) == 0 for model in ALL_MODELS)
