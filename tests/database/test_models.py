@@ -129,6 +129,56 @@ def test_account_owns_game_with_unlocked_achievement(session: Session):
     assert session.scalars(text("SELECT platform::text FROM player_account")).all() == ["steam"]
 
 
+def test_account_achievement_view_shows_unlocked_and_open_achievements(session: Session):
+    sample = _ck3_sample()
+    sample.sets[0].achievements.append(
+        Achievement(api_name="base_open", hidden=False, archived=False, icon_url="b.jpg", icon_gray_url="b_gray.jpg", global_percent=80.0)
+    )
+    sample.sets[0].achievements.append(
+        Achievement(api_name="base_archived", hidden=False, archived=True, icon_url="c.jpg", icon_gray_url="c_gray.jpg", global_percent=1.0)
+    )
+    session.add(sample)
+    session.flush()
+    account = PlayerAccount(
+        platform=Platform.STEAM, external_id="76561198000000042", name="Jan", display_name="Jan6969", is_public=True,
+        owned_games=[
+            OwnedGame(
+                app_id=1158310,
+                playtime_minutes=600,
+                achievements_playtime=600,
+                unlocked_achievements=[UnlockedAchievement(api_name="fp1_01_achievement", unlocked_at=None)],
+            )
+        ],
+    )
+    session.add(account)
+    session.flush()
+
+    rows = session.execute(
+        text("SELECT api_name, unlocked, unlocks_known FROM account_achievement WHERE account_id = :id ORDER BY api_name"),
+        {"id": account.id},
+    ).all()
+
+    # The archived achievement is left out
+    assert [tuple(row) for row in rows] == [("base_open", False, True), ("fp1_01_achievement", True, True)]
+
+
+def test_account_achievement_view_marks_unknown_unlocks(session: Session):
+    session.add(_ck3_sample())
+    session.flush()
+    account = PlayerAccount(
+        platform=Platform.STEAM, external_id="76561198000000042", name="Jan", display_name="Jan6969", is_public=True,
+        owned_games=[OwnedGame(app_id=1158310, playtime_minutes=0)],  # never played, unlocks never fetched
+    )
+    session.add(account)
+    session.flush()
+
+    rows = session.execute(
+        text("SELECT unlocked, unlocks_known FROM account_achievement WHERE account_id = :id"), {"id": account.id}
+    ).all()
+
+    assert [tuple(row) for row in rows] == [(False, False)]
+
+
 def test_achievement_is_linked_to_set_game_and_translations(session: Session):
     session.add(_ck3_sample())
     session.commit()
