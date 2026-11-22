@@ -168,6 +168,8 @@ class PlayerAccount(Base):
     name: Mapped[str]  # chosen by whoever adds the account
     display_name: Mapped[str]  # chosen by the player on the platform, updated on every sync
     is_public: Mapped[bool]  # profile and game details visible
+    # From the platform: when the player last went offline (still the previous one while online), None if hidden
+    last_logoff: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     last_fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     owned_games: Mapped[list[OwnedGame]] = relationship(back_populates="account", cascade="all, delete-orphan")

@@ -19,7 +19,7 @@ from achievements_analyser.crawler.steam_account_client import GamesHiddenError
 from achievements_analyser.game_enums import Platform
 
 STEAM_ID = "76561198000000042"
-PROFILE = AccountProfile(STEAM_ID, "Jan6969", is_public=True)
+PROFILE = AccountProfile(STEAM_ID, "Jan6969", is_public=True, last_logoff=datetime(2026, 11, 22, 2, 40, 7, tzinfo=UTC))
 UNLOCK = AchievementUnlock("ACH_A", datetime(2017, 6, 24, tzinfo=UTC))
 
 

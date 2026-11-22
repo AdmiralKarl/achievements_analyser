@@ -86,10 +86,11 @@ class AccountRepository:
                 name=name,
                 display_name=profile.display_name,
                 is_public=profile.is_public,
+                last_logoff=profile.last_logoff,
             )
             self._db_session.add(account)
         else:
-            self._assign(account, display_name=profile.display_name, is_public=profile.is_public)
+            self._assign(account, display_name=profile.display_name, is_public=profile.is_public, last_logoff=profile.last_logoff)
             if name is not None:
                 self._assign(account, name=name)
             account.last_fetched_at = func.now()

@@ -14,6 +14,9 @@ class AccountProfile:
     external_id: str  # the platform's account id, for Steam the SteamID64 as text
     display_name: str  # chosen by the player on the platform, can change any time
     is_public: bool
+    # When the player last went offline. While the player is online it is still the previous logoff.
+    # None if the platform does not show it (Steam: only for public profiles).
+    last_logoff: Optional[datetime]
 
 
 @dataclass(slots=True, frozen=True)

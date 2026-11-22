@@ -23,7 +23,8 @@ from achievements_analyser.game_enums import AppType, Platform
 pytestmark = pytest.mark.db
 
 STEAM_ID = "76561198000000042"
-PROFILE = AccountProfile(STEAM_ID, "Jan6969", is_public=True)
+LAST_LOGOFF = datetime(2026, 11, 22, 2, 40, 7, tzinfo=UTC)
+PROFILE = AccountProfile(STEAM_ID, "Jan6969", is_public=True, last_logoff=LAST_LOGOFF)
 APP_ID = 620
 UNLOCKED_AT = datetime(2017, 6, 24, 16, 11, 21, tzinfo=UTC)
 
@@ -72,7 +73,7 @@ def test_new_account_is_created_and_found(session: Session):
     assert repository.find_account(Platform.STEAM, STEAM_ID) == account_id
     assert repository.get_external_id(account_id) == STEAM_ID
     account = session.get_one(PlayerAccount, account_id)
-    assert (account.name, account.display_name, account.is_public) == ("Jan", "Jan6969", True)
+    assert (account.name, account.display_name, account.is_public, account.last_logoff) == ("Jan", "Jan6969", True, LAST_LOGOFF)
     assert account.last_fetched_at == session.scalar(select(func.now()))
 
 
@@ -87,11 +88,12 @@ def test_update_keeps_name_and_changes_display_name(session: Session, statements
     session.expire_all()
     statements.clear()
 
-    assert repository.save_account(Platform.STEAM, AccountProfile(STEAM_ID, "Jan7070", is_public=False), None) == account_id
+    later = AccountProfile(STEAM_ID, "Jan7070", is_public=False, last_logoff=None)
+    assert repository.save_account(Platform.STEAM, later, None) == account_id
 
     assert not [s for s in statements if s.upper().startswith("DELETE")]
     account = session.get_one(PlayerAccount, account_id)
-    assert (account.name, account.display_name, account.is_public) == ("Jan", "Jan7070", False)
+    assert (account.name, account.display_name, account.is_public, account.last_logoff) == ("Jan", "Jan7070", False, None)
 
 
 def test_same_external_id_on_one_platform_is_unique(session: Session):

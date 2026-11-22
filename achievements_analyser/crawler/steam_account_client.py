@@ -75,6 +75,8 @@ class SteamAccountClient(SteamHttp):
                 display_name=player["personaname"],
                 # An unknown value raises ValueError, i.e. a format error, instead of being treated as private
                 is_public=CommunityVisibility(player["communityvisibilitystate"]) is CommunityVisibility.PUBLIC,
+                # Only in the answer for profiles Steam shows publicly, so missing is a valid answer
+                last_logoff=self._timestamp(player.get("lastlogoff", 0)),
             )
         except (KeyError, TypeError, ValueError) as error:
             raise SteamApiError(f"Unexpected profile response format for account {external_id}: {error!r}") from error

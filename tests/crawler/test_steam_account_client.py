@@ -21,7 +21,9 @@ API_KEY = "SECRET123"
 RESPONSES: dict[str, dict[str, Any]] = {
     SteamAccountClient.RESOLVE_VANITY_URL: {"response": {"steamid": STEAM_ID, "success": 1}},
     SteamAccountClient.PLAYER_SUMMARIES_URL: {
-        "response": {"players": [{"steamid": STEAM_ID, "personaname": "Jan6969", "communityvisibilitystate": 3}]}
+        "response": {
+            "players": [{"steamid": STEAM_ID, "personaname": "Jan6969", "communityvisibilitystate": 3, "lastlogoff": 1795315207}]
+        }
     },
     SteamAccountClient.OWNED_GAMES_URL: {
         "response": {
@@ -111,12 +113,21 @@ def test_anything_else_is_rejected(ref: str):
         _client(FakeSession()).resolve_account_id(ref)
 
 
+def test_fetch_profile_with_last_logoff():
+    session = FakeSession()
+
+    profile = _client(session).fetch_profile(STEAM_ID)
+
+    assert profile == AccountProfile(STEAM_ID, "Jan6969", True, datetime(2026, 11, 22, 2, 40, 7, tzinfo=UTC))
+
+
 @pytest.mark.parametrize(("visibility", "is_public"), [(3, True), (2, False), (1, False)])
 def test_fetch_profile(visibility: int, is_public: bool):
+    # Without "lastlogoff", as Steam answers for profiles it does not show publicly
     player = {"steamid": STEAM_ID, "personaname": "Jan6969", "communityvisibilitystate": visibility}
     session = FakeSession({SteamAccountClient.PLAYER_SUMMARIES_URL: {"response": {"players": [player]}}})
 
-    assert _client(session).fetch_profile(STEAM_ID) == AccountProfile(STEAM_ID, "Jan6969", is_public)
+    assert _client(session).fetch_profile(STEAM_ID) == AccountProfile(STEAM_ID, "Jan6969", is_public, None)
     assert session.calls == [(SteamAccountClient.PLAYER_SUMMARIES_URL, {"key": API_KEY, "steamids": STEAM_ID})]
 
 

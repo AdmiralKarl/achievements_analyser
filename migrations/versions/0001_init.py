@@ -97,6 +97,7 @@ def upgrade() -> None:
     sa.Column('name', sa.String(), nullable=False),
     sa.Column('display_name', sa.String(), nullable=False),
     sa.Column('is_public', sa.Boolean(), nullable=False),
+    sa.Column('last_logoff', sa.DateTime(timezone=True), nullable=True),
     sa.Column('last_fetched_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_player_account')),
     sa.UniqueConstraint('platform', 'external_id', name=op.f('uq_player_account_platform'))
