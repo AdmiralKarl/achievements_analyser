@@ -1,12 +1,20 @@
+import json
 from copy import deepcopy
+from datetime import UTC, datetime
 from typing import Optional, cast
 
 import pytest
 import requests
 
-from achievements_analyser.crawler.steam_api_client import SteamApiClient, SteamApiError, UnknownAppError
-from achievements_analyser.game_dto import AchievementText
-from achievements_analyser.language import Language
+from achievements_analyser.crawler.steam_api_client import (
+    SteamApiClient,
+    SteamApiError,
+    StoreItemUnavailableError,
+    UnknownAppError,
+    UnsupportedAppTypeError,
+)
+from achievements_analyser.game_dto import AchievementText, GameText
+from achievements_analyser.game_enums import AppType, Language
 
 # Same structure and fields as a real Steam response (extra fields we do not use, e.g. internal_key, left out)
 GAME_ACHIEVEMENTS_RESPONSE = {
@@ -44,6 +52,36 @@ GAME_ACHIEVEMENTS_RESPONSE = {
     }
 }
 
+# Shaped like a real GetItems answer for Palworld (1623730) in German, after its early access ended (times rounded)
+STORE_ITEMS_RESPONSE = {
+    "response": {
+        "store_items": [
+            {
+                "item_type": 0,
+                "id": 1623730,
+                "success": 1,
+                "visible": True,
+                "name": "Palworld",
+                "appid": 1623730,
+                "type": 0,
+                "basic_info": {"short_description": "Fange und sammle mysteriöse Kreaturen"},
+                "release": {
+                    "steam_release_date": 1783641600,
+                    "original_steam_release_date": 1705622400,
+                    "release_from_early_access_date": 1783641600,
+                    "release_from_early_access_style": 1,
+                },
+            }
+        ]
+    }
+}
+
+
+def _store_item(**changes) -> dict:
+    data = deepcopy(STORE_ITEMS_RESPONSE)
+    data["response"]["store_items"][0].update(changes)
+    return data
+
 
 class FakeResponse:
     def __init__(self, data):
@@ -63,9 +101,15 @@ class FakeSession:
     that error, with the full URL in the message (incl. the key, if one was sent), just like requests does.
     """
 
-    def __init__(self, error_type: Optional[type[requests.RequestException]] = None, data: Optional[dict] = None):
+    def __init__(
+        self,
+        error_type: Optional[type[requests.RequestException]] = None,
+        data: Optional[dict] = None,
+        store_data: Optional[dict] = None,
+    ):
         self.error_type = error_type
         self.data = GAME_ACHIEVEMENTS_RESPONSE if data is None else data
+        self.store_data = STORE_ITEMS_RESPONSE if store_data is None else store_data
         self.calls: list[tuple[str, dict]] = []
 
     def get(self, url: str, params: dict, timeout: float) -> FakeResponse:
@@ -75,6 +119,8 @@ class FakeSession:
             raise self.error_type(f"failed for url: {url}?{query}")
         if url == SteamApiClient.GAME_ACHIEVEMENTS_URL:
             return FakeResponse(self.data)
+        if url == SteamApiClient.STORE_ITEMS_URL:
+            return FakeResponse(self.store_data)
         raise AssertionError(f"unexpected url {url}")
 
     def as_session(self) -> requests.Session:
@@ -167,3 +213,89 @@ def test_request_errors_do_not_leak_api_key(error_type):
     assert "key=***" in str(excinfo.value)
     assert excinfo.value.__context__ is None
     assert excinfo.value.__cause__ is None
+
+
+def _fetch_store_item(store_data: Optional[dict] = None, app_id: int = 1623730):
+    session = FakeSession(store_data=store_data)
+    return SteamApiClient(session.as_session()).fetch_store_item(app_id, Language.GERMAN), session
+
+
+def test_fetch_store_item_maps_fields_and_sends_language_and_country():
+    item, session = _fetch_store_item()
+
+    assert item.app_id == 1623730
+    assert item.app_type is AppType.GAME
+    assert item.release_date == datetime(2026, 7, 10, tzinfo=UTC)
+    assert item.original_release_date == datetime(2024, 1, 19, tzinfo=UTC)
+    assert item.is_early_access is False
+    assert item.texts == {Language.GERMAN: GameText("Palworld", "Fange und sammle mysteriöse Kreaturen")}
+
+    [(url, params)] = session.calls
+    assert url == SteamApiClient.STORE_ITEMS_URL
+    assert json.loads(params["input_json"]) == {
+        "ids": [{"appid": 1623730}],
+        "context": {"language": "german", "country_code": "US"},
+        "data_request": {"include_basic_info": True, "include_release": True},
+    }
+
+
+def test_store_item_in_early_access():
+    # Eco (382310): still in early access, the release date is the start of early access
+    data = _store_item(id=382310, type=0, release={"steam_release_date": 1517875200, "is_early_access": True})
+
+    item, _ = _fetch_store_item(data, app_id=382310)
+
+    assert item.is_early_access is True
+    assert item.release_date == datetime(2018, 2, 6, tzinfo=UTC)
+    assert item.original_release_date is None
+
+
+def test_store_item_without_description_and_release_date():
+    # Portal has no short description, SteamVR only "original_release_date": 0
+    data = _store_item(type=6, basic_info={}, release={"original_release_date": 0})
+
+    item, _ = _fetch_store_item(data)
+
+    assert item.app_type is AppType.SOFTWARE
+    assert (item.release_date, item.original_release_date) == (None, None)
+    assert item.texts[Language.GERMAN].short_description is None
+
+
+@pytest.mark.parametrize("changes", [{"success": 15, "visible": False, "name": ""}, {"visible": False}])
+def test_hidden_store_item_raises(changes):
+    with pytest.raises(StoreItemUnavailableError, match="1623730"):
+        _fetch_store_item(_store_item(**changes))
+
+
+@pytest.mark.parametrize(("number", "name"), [(11, "music"), (4, "dlc"), (3, "movie"), (13, "tool")])
+def test_unsupported_app_type_raises(number, name):
+    with pytest.raises(UnsupportedAppTypeError, match=f"1623730 is of type {name}"):
+        _fetch_store_item(_store_item(type=number))
+
+
+def test_every_steam_app_type_number_is_mapped_exactly_once():
+    supported, unsupported = SteamApiClient.APP_TYPES.keys(), SteamApiClient.UNSUPPORTED_APP_TYPES.keys()
+    assert supported.isdisjoint(unsupported)
+    assert sorted([*supported, *unsupported]) == list(range(15))
+    assert sorted(SteamApiClient.APP_TYPES.values()) == sorted(AppType)
+
+
+@pytest.mark.parametrize(
+    "store_data",
+    [
+        _store_item(type=99),  # unknown EStoreAppType
+        _store_item(id=440),  # answer for another app
+        {"response": {}},  # what Steam sends without a country_code
+    ],
+)
+def test_unexpected_store_response_raises(store_data):
+    with pytest.raises(SteamApiError, match="Unexpected store response format"):
+        _fetch_store_item(store_data)
+
+
+def test_missing_store_name_raises():
+    data = deepcopy(STORE_ITEMS_RESPONSE)
+    del data["response"]["store_items"][0]["name"]
+
+    with pytest.raises(SteamApiError, match="name"):
+        _fetch_store_item(data)

@@ -5,9 +5,31 @@ They know neither Steam's JSON format nor the database models.
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Optional
 
-from achievements_analyser.language import Language
+from achievements_analyser.game_enums import AppType, Language
+
+
+@dataclass(slots=True, frozen=True)
+class GameText:
+    name: str
+    short_description: Optional[str]  # None: old games (e.g. Portal) have none in the store
+
+
+@dataclass(slots=True, frozen=True)
+class StoreItem:
+    """What the Steam store tells us about a game, in all supported languages."""
+
+    app_id: int
+    app_type: AppType
+    # While a game is in early access, this is the start of early access; after the full release it is
+    # the full release. None if Steam has no date (e.g. SteamVR).
+    release_date: Optional[datetime]
+    # Only after an early access ended: its start. Missing for some older games (e.g. Baldur's Gate 3).
+    original_release_date: Optional[datetime]
+    is_early_access: bool
+    texts: Mapping[Language, GameText]
 
 
 @dataclass(slots=True, frozen=True)

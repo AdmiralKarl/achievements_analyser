@@ -18,22 +18,37 @@ down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
-# Values are written out on purpose instead of importing the Language enum: a migration must keep
-# describing the schema of its point in time, even after the enum gets new members.
-# create_type=False: the type is created once below, not once per table that uses it.
+# Values are written out on purpose instead of importing the Language / AppType enums: a migration must
+# keep describing the schema of its point in time, even after an enum gets new members.
+# create_type=False: each type is created once below, not once per table that uses it.
 LANGUAGE = postgresql.ENUM("english", "german", name="language", create_type=False)
+# Only kinds of apps that can have achievements (see AppType)
+APP_TYPE_VALUES = ("game", "demo", "mod", "software", "beta")
+APP_TYPE = postgresql.ENUM(*APP_TYPE_VALUES, name="app_type", create_type=False)
 
 
 def upgrade() -> None:
     """Upgrade schema."""
     op.execute("CREATE TYPE language AS ENUM ('english', 'german')")
+    op.execute(f"CREATE TYPE app_type AS ENUM ({', '.join(repr(value) for value in APP_TYPE_VALUES)})")
     op.create_table('game',
     sa.Column('app_id', sa.Integer(), autoincrement=False, nullable=False),
-    sa.Column('name', sa.String(), nullable=True),
+    sa.Column('app_type', APP_TYPE, nullable=False),
+    sa.Column('release_date', sa.DateTime(timezone=True), nullable=True),
+    sa.Column('original_release_date', sa.DateTime(timezone=True), nullable=True),
+    sa.Column('is_early_access', sa.Boolean(), nullable=False),
     sa.Column('schema_version', sa.Integer(), nullable=False),
     sa.Column('schema_hash', sa.BigInteger(), nullable=False),
     sa.Column('last_fetched_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
     sa.PrimaryKeyConstraint('app_id', name=op.f('pk_game'))
+    )
+    op.create_table('game_translation',
+    sa.Column('app_id', sa.Integer(), nullable=False),
+    sa.Column('language', LANGUAGE, nullable=False),
+    sa.Column('name', sa.String(), nullable=False),
+    sa.Column('short_description', sa.String(), nullable=True),
+    sa.ForeignKeyConstraint(['app_id'], ['game.app_id'], name=op.f('fk_game_translation_app_id_game'), ondelete='CASCADE'),
+    sa.PrimaryKeyConstraint('app_id', 'language', name=op.f('pk_game_translation'))
     )
     op.create_table('achievement_set',
     sa.Column('app_id', sa.Integer(), nullable=False),
@@ -80,5 +95,7 @@ def downgrade() -> None:
     op.drop_table('achievement_set_translation')
     op.drop_table('achievement')
     op.drop_table('achievement_set')
+    op.drop_table('game_translation')
     op.drop_table('game')
+    op.execute("DROP TYPE app_type")
     op.execute("DROP TYPE language")

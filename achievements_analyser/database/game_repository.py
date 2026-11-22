@@ -13,6 +13,7 @@ from achievements_analyser.database.models import (
     AchievementSetTranslation,
     AchievementTranslation,
     Game,
+    GameTranslation,
 )
 from achievements_analyser.game_dto import (
     AchievementSchema,
@@ -20,8 +21,9 @@ from achievements_analyser.game_dto import (
     AchievementText,
     GameSchema,
     SchemaState,
+    StoreItem,
 )
-from achievements_analyser.language import Language
+from achievements_analyser.game_enums import Language
 
 logger = logging.getLogger(__name__)
 
@@ -37,8 +39,15 @@ class GameStore(Protocol):
         """The stored schema state, or None if the game is not in the database yet."""
         ...
 
-    def save_game_schema(self, schema: GameSchema) -> None:
-        """Create the game or update everything: sets, achievements, texts and percentages."""
+    def save_game(self, schema: GameSchema, store_item: StoreItem) -> None:
+        """Create the game or update everything: store data, sets, achievements, texts and percentages."""
+        ...
+
+    def save_store_item(self, store_item: StoreItem) -> None:
+        """Only update the store data (type, release, names, descriptions) of a stored game.
+
+        Raises GameNotFoundError if the game is not in the database.
+        """
         ...
 
     def update_percentages(self, app_id: int, percentages: Mapping[str, float]) -> None:
@@ -50,7 +59,7 @@ class GameStore(Protocol):
 
 
 class GameRepository:
-    """Saves a game's achievement schema: new rows are created complete, existing rows are updated in place.
+    """Saves a game's store data and achievement schema: new rows are created complete, existing rows are updated in place.
 
     Nothing is deleted: achievements or sets that Steam no longer returns stay as they are,
     because unlocks of players will reference them. Steam marks removed ones as archived.
@@ -64,20 +73,30 @@ class GameRepository:
         row = self._db_session.execute(select(Game.schema_version, Game.schema_hash).where(Game.app_id == app_id)).one_or_none()
         return None if row is None else SchemaState(schema_version=row.schema_version, schema_hash=row.schema_hash)
 
-    def save_game_schema(self, schema: GameSchema) -> None:
+    def save_game(self, schema: GameSchema, store_item: StoreItem) -> None:
+        if schema.app_id != store_item.app_id:
+            raise ValueError(f"Schema of app {schema.app_id} and store item of app {store_item.app_id} do not match")
         game = self._load_game(schema.app_id)
         if game is None:
-            # last_fetched_at comes from the server_default
+            # last_fetched_at comes from the server_default; the rest is filled in by _apply_store_item
             game = Game(app_id=schema.app_id, schema_version=schema.schema_version, schema_hash=schema.schema_hash)
             self._db_session.add(game)
         else:
             self._assign(game, schema_version=schema.schema_version, schema_hash=schema.schema_hash)
             # Always, also when nothing else changed: the game was fetched now. The database evaluates now().
             game.last_fetched_at = func.now()
+        self._apply_store_item(game, store_item)
 
         # Sets first: when an old game gets sets retrofitted, achievements move into sets that are new
         sets_by_id = self._save_sets(game, schema)
         self._save_achievements(sets_by_id, schema.achievements)
+        self._db_session.flush()
+
+    def save_store_item(self, store_item: StoreItem) -> None:
+        game = self._db_session.get(Game, store_item.app_id, options=[selectinload(Game.translations)])
+        if game is None:
+            raise GameNotFoundError(f"Game {store_item.app_id} is not in the database")
+        self._apply_store_item(game, store_item)
         self._db_session.flush()
 
     def update_percentages(self, app_id: int, percentages: Mapping[str, float]) -> None:
@@ -105,10 +124,31 @@ class GameRepository:
             Game,
             app_id,
             options=[
+                selectinload(Game.translations),
                 sets.selectinload(AchievementSet.translations),
                 sets.selectinload(AchievementSet.achievements).selectinload(Achievement.translations),
             ],
         )
+
+    @classmethod
+    def _apply_store_item(cls, game: Game, item: StoreItem) -> None:
+        """Works for a new game too: its attributes are still None, so _assign sets every one of them."""
+        cls._assign(
+            game,
+            app_type=item.app_type,
+            release_date=item.release_date,
+            original_release_date=item.original_release_date,
+            is_early_access=item.is_early_access,
+        )
+        by_language = {translation.language: translation for translation in game.translations}
+        for language, text in item.texts.items():
+            translation = by_language.get(language)
+            if translation is None:
+                game.translations.append(
+                    GameTranslation(language=language, name=text.name, short_description=text.short_description)
+                )
+            else:
+                cls._assign(translation, name=text.name, short_description=text.short_description)
 
     @classmethod
     def _save_sets(cls, game: Game, schema: GameSchema) -> dict[int, AchievementSet]:

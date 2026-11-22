@@ -12,7 +12,12 @@ from typing import Final, Optional
 import requests
 from dotenv import load_dotenv
 
-from achievements_analyser.crawler.steam_api_client import SteamApiClient, UnknownAppError
+from achievements_analyser.crawler.steam_api_client import (
+    SteamApiClient,
+    StoreItemUnavailableError,
+    UnknownAppError,
+    UnsupportedAppTypeError,
+)
 from achievements_analyser.database.connection import create_db_engine, create_session_factory
 from achievements_analyser.database.game_repository import GameRepository
 from achievements_analyser.game_import import GameImportService
@@ -34,6 +39,12 @@ def import_games(app_ids: Sequence[int]) -> None:
                         GameImportService(steam, GameRepository(session)).import_game(app_id)
                 except UnknownAppError:
                     print(f"{app_id}: unknown app, skipped")
+                    continue
+                except StoreItemUnavailableError:
+                    print(f"{app_id}: no visible entry in the Steam store, skipped")
+                    continue
+                except UnsupportedAppTypeError as error:
+                    print(f"{app_id}: {error}, skipped")
                     continue
                 print(f"{app_id}: imported")
     finally:

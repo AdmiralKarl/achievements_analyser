@@ -1,0 +1,39 @@
+"""Enums around games. Each one is stored as a PostgreSQL ENUM type."""
+
+from enum import StrEnum
+
+
+class Language(StrEnum):
+    """Languages this project supports. The value is the language name the Steam API expects.
+
+    Adding a language is a deliberate change in two places:
+    1. add a member here
+    2. create a migration with: op.execute("ALTER TYPE language ADD VALUE '<value>'")
+       (Alembic does not detect new enum values automatically)
+
+    test_language_enum_in_database_matches_python_enum fails if step 2 is missing.
+    """
+
+    ENGLISH = "english"
+    GERMAN = "german"
+
+
+class AppType(StrEnum):
+    """Kinds of Steam apps (Steam's EStoreAppType) this project stores: only those that can have achievements.
+
+    The database type has exactly these values, so other kinds (music, video, DLC, tools, ...) cannot end up
+    in the database at all; the Steam client rejects them already with UnsupportedAppTypeError.
+    DLC achievements are not lost: Steam lists them as a set of the base game.
+
+    Adding a member is a deliberate change in two places:
+    1. add it here and move its number from SteamApiClient.UNSUPPORTED_APP_TYPES to APP_TYPES
+    2. create a migration with: op.execute("ALTER TYPE app_type ADD VALUE '<value>'")
+
+    test_app_type_enum_in_database_matches_python_enum fails if step 2 is missing.
+    """
+
+    GAME = "game"
+    DEMO = "demo"
+    MOD = "mod"  # e.g. Portal Stories: Mel, 28 achievements
+    SOFTWARE = "software"  # e.g. Wallpaper Engine, 17 achievements
+    BETA = "beta"

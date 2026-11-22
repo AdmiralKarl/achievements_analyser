@@ -1,7 +1,7 @@
 """Database models for games, achievement sets and achievements.
 
-An achievement is identified by (app_id, api_name). Display texts are stored per language in
-separate translation tables. Which languages are allowed is fixed by the Language enum.
+An achievement is identified by (app_id, api_name). Display texts (game names too) are stored per
+language in separate translation tables. Which languages are allowed is fixed by the Language enum.
 """
 
 from collections.abc import Mapping
@@ -12,7 +12,7 @@ from typing import Final, Optional
 from sqlalchemy import BigInteger, DateTime, Enum, ForeignKey, ForeignKeyConstraint, func, MetaData
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
-from achievements_analyser.language import Language
+from achievements_analyser.game_enums import AppType, Language
 
 # Fixed constraint names, so Alembic migrations can find constraints again when altering them.
 # MappingProxyType makes it read-only at runtime, Final protects the name itself.
@@ -25,10 +25,10 @@ NAMING_CONVENTION: Final[Mapping[str, str]] = MappingProxyType({
 })
 
 
-# PostgreSQL ENUM type "language", shared by both translation tables.
+# PostgreSQL ENUM type "language", shared by all translation tables.
 # values_callable stores the Steam name ("english") instead of the member name ("ENGLISH").
 # Allowed at module level (CONVENTIONS.md §3): it is an immutable type description like the
-# models themselves, and both tables must use this one object so PostgreSQL gets a single type.
+# models themselves, and all tables must use this one object so PostgreSQL gets a single type.
 LANGUAGE_TYPE: Final = Enum(Language, name="language", values_callable=lambda enum: [member.value for member in enum])
 
 
@@ -40,7 +40,13 @@ class Game(Base):
     __tablename__ = "game"
 
     app_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
-    name: Mapped[Optional[str]]
+    # From the Steam store; see StoreItem for what the release dates mean during and after early access
+    app_type: Mapped[AppType] = mapped_column(
+        Enum(AppType, name="app_type", values_callable=lambda enum: [member.value for member in enum])
+    )
+    release_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    original_release_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    is_early_access: Mapped[bool]
     # schema_version / schema_hash from Steam; a change means achievements were added or changed.
     # The hash does not fit into a 32-bit integer, hence BigInteger.
     schema_version: Mapped[int]
@@ -49,7 +55,19 @@ class Game(Base):
     # the repository assigns func.now() on every later import
     last_fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
+    translations: Mapped[list[GameTranslation]] = relationship(back_populates="game", cascade="all, delete-orphan")
     sets: Mapped[list[AchievementSet]] = relationship(back_populates="game", cascade="all, delete-orphan")
+
+
+class GameTranslation(Base):
+    __tablename__ = "game_translation"
+
+    app_id: Mapped[int] = mapped_column(ForeignKey("game.app_id", ondelete="CASCADE"), primary_key=True)
+    language: Mapped[Language] = mapped_column(LANGUAGE_TYPE, primary_key=True)
+    name: Mapped[str]
+    short_description: Mapped[Optional[str]]  # None: old games (e.g. Portal) have none in the store
+
+    game: Mapped[Game] = relationship(back_populates="translations")
 
 
 class AchievementSet(Base):

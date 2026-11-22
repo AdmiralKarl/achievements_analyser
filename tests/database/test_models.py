@@ -16,12 +16,13 @@ from achievements_analyser.database.models import (
     AchievementTranslation,
     Base,
     Game,
+    GameTranslation,
 )
-from achievements_analyser.language import Language
+from achievements_analyser.game_enums import AppType, Language
 
 pytestmark = pytest.mark.db
 
-ALL_MODELS = (Game, AchievementSet, AchievementSetTranslation, Achievement, AchievementTranslation)
+ALL_MODELS = (Game, GameTranslation, AchievementSet, AchievementSetTranslation, Achievement, AchievementTranslation)
 
 
 def _ck3_sample() -> Game:
@@ -48,7 +49,11 @@ def _ck3_sample() -> Game:
     )
     return Game(
         app_id=1158310,
-        name="Crusader Kings III",
+        app_type=AppType.GAME,
+        release_date=datetime(2020, 9, 1, tzinfo=UTC),
+        original_release_date=None,
+        is_early_access=False,
+        translations=[GameTranslation(language=Language.ENGLISH, name="Crusader Kings III", short_description=None)],
         schema_version=34,
         schema_hash=3659228068,
         last_fetched_at=datetime(2026, 11, 21, 12, 0, tzinfo=UTC),
@@ -72,6 +77,22 @@ def test_language_enum_in_database_matches_python_enum(session: Session):
     assert in_database == [member.value for member in Language]
 
 
+def test_app_type_enum_in_database_matches_python_enum(session: Session):
+    """Fails if an AppType member was added without the ALTER TYPE migration (Alembic does not detect this)."""
+    in_database = session.scalars(text("SELECT unnest(enum_range(NULL::app_type))::text")).all()
+    assert in_database == [member.value for member in AppType]
+
+
+def test_database_rejects_unsupported_app_type(session: Session):
+    with pytest.raises(DBAPIError, match="invalid input value for enum app_type"):
+        session.execute(
+            text(
+                "INSERT INTO game (app_id, app_type, is_early_access, schema_version, schema_hash) "
+                "VALUES (440820, 'music', false, 1, 1)"
+            )
+        )
+
+
 def test_achievement_is_linked_to_set_game_and_translations(session: Session):
     session.add(_ck3_sample())
     session.commit()
@@ -79,7 +100,7 @@ def test_achievement_is_linked_to_set_game_and_translations(session: Session):
     achievement = session.get_one(Achievement, (1158310, "fp1_01_achievement"))
     assert achievement.set_id == 1
     assert achievement.achievement_set.dlc_app_id == 1303183
-    assert achievement.achievement_set.game.name == "Crusader Kings III"
+    assert achievement.achievement_set.game.translations[0].name == "Crusader Kings III"
     assert {t.language: t.display_name for t in achievement.translations} == {
         Language.ENGLISH: "Far from Home",
         Language.GERMAN: "Fern der Heimat",
