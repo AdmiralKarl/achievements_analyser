@@ -1,0 +1,197 @@
+"""AccountSyncService with fakes for the platform and the database (no Docker needed)."""
+
+from collections.abc import Collection, Mapping
+from datetime import UTC, datetime, timedelta
+from typing import Optional
+
+import pytest
+
+from achievements_analyser.account_dto import (
+    AccountProfile,
+    AccountSyncPlan,
+    AchievementUnlock,
+    GameLink,
+    OwnedGameEntry,
+    OwnedGameState,
+)
+from achievements_analyser.account_sync import AccountSyncService, LinkResult
+from achievements_analyser.crawler.steam_account_client import GamesHiddenError
+from achievements_analyser.game_enums import Platform
+
+STEAM_ID = "76561198000000042"
+PROFILE = AccountProfile(STEAM_ID, "Jan6969", is_public=True)
+UNLOCK = AchievementUnlock("ACH_A", datetime(2017, 6, 24, tzinfo=UTC))
+
+
+class FakeApi:
+    def __init__(self, games: tuple[OwnedGameEntry, ...] = (), games_hidden: bool = False,
+                 unlocks: tuple[AchievementUnlock, ...] = (UNLOCK,)) -> None:
+        self.games = games
+        self.games_hidden = games_hidden
+        self.unlocks = unlocks
+        self.unlock_requests: list[tuple[str, int]] = []
+
+    @property
+    def platform(self) -> Platform:
+        return Platform.STEAM
+
+    def resolve_account_id(self, ref: str) -> str:
+        return STEAM_ID
+
+    def fetch_profile(self, external_id: str) -> AccountProfile:
+        return PROFILE
+
+    def fetch_owned_games(self, external_id: str) -> tuple[OwnedGameEntry, ...]:
+        if self.games_hidden:
+            raise GamesHiddenError("hidden")
+        return self.games
+
+    def fetch_unlocked_achievements(self, external_id: str, app_id: int) -> tuple[AchievementUnlock, ...]:
+        self.unlock_requests.append((external_id, app_id))
+        return self.unlocks
+
+
+class FakeStore:
+    ACCOUNT_ID = 7
+
+    def __init__(self, known_account: bool = True, owned: Optional[dict[int, OwnedGameState]] = None,
+                 game_ages: Optional[dict[int, datetime]] = None, achievements: Optional[dict[int, frozenset[str]]] = None) -> None:
+        self.known_account = known_account
+        self.owned = owned or {}
+        self.ages = game_ages or {}
+        self.achievements = achievements or {}
+        self.saved_accounts: list[tuple[Platform, AccountProfile, Optional[str]]] = []
+        self.saved_unlocks: list[tuple[int, tuple[AchievementUnlock, ...], int]] = []
+
+    def find_account(self, platform: Platform, external_id: str) -> Optional[int]:
+        return self.ACCOUNT_ID if self.known_account else None
+
+    def save_account(self, platform: Platform, profile: AccountProfile, name: Optional[str]) -> int:
+        self.saved_accounts.append((platform, profile, name))
+        return self.ACCOUNT_ID
+
+    def get_external_id(self, account_id: int) -> str:
+        return STEAM_ID
+
+    def get_owned_games(self, account_id: int) -> Mapping[int, OwnedGameState]:
+        return self.owned
+
+    def game_ages(self, app_ids: Collection[int]) -> Mapping[int, datetime]:
+        return {app_id: age for app_id, age in self.ages.items() if app_id in app_ids}
+
+    def achievement_names(self, app_id: int) -> Optional[frozenset[str]]:
+        return self.achievements.get(app_id)
+
+    def get_owned_game(self, account_id: int, app_id: int) -> Optional[OwnedGameState]:
+        return self.owned.get(app_id)
+
+    def save_owned_game(self, account_id: int, app_id: int, playtime_minutes: int) -> None:
+        before = self.owned.get(app_id)
+        self.owned[app_id] = OwnedGameState(playtime_minutes, before.achievements_playtime if before else None)
+
+    def save_unlocks(self, account_id: int, app_id: int, unlocks: Collection[AchievementUnlock], playtime_minutes: int) -> None:
+        self.saved_unlocks.append((app_id, tuple(unlocks), playtime_minutes))
+        self.owned[app_id] = OwnedGameState(self.owned[app_id].playtime_minutes, playtime_minutes)
+
+
+NOW = datetime.now(UTC)
+FRESH, STALE = NOW - timedelta(days=1), NOW - timedelta(days=30)
+
+
+def test_plan_sorts_owned_games_into_import_update_and_link():
+    games = (
+        OwnedGameEntry(10, 0),  # not in the database, never played
+        OwnedGameEntry(20, 60),  # stale game data, playtime changed
+        OwnedGameEntry(30, 90),  # fresh, unchanged and unlocks current
+        OwnedGameEntry(40, 5),  # fresh, linked earlier but unlocks not current (e.g. schema was outdated)
+        OwnedGameEntry(50, 0),  # fresh, unchanged, never played
+    )
+    owned = {
+        20: OwnedGameState(30, 30),
+        30: OwnedGameState(90, 90),
+        40: OwnedGameState(5, None),
+        50: OwnedGameState(0, None),
+    }
+    store = FakeStore(owned=owned, game_ages={20: STALE, 30: FRESH, 40: FRESH, 50: FRESH})
+
+    plan = AccountSyncService(FakeApi(games), store).sync_profile("ref")
+
+    assert plan == AccountSyncPlan(
+        account_id=FakeStore.ACCOUNT_ID,
+        games_hidden=False,
+        games_to_import=(10,),
+        games_to_update=(20,),
+        games_to_link=(GameLink(10, 0), GameLink(20, 60), GameLink(40, 5)),
+    )
+    assert store.saved_accounts == [(Platform.STEAM, PROFILE, None)]
+
+
+def test_new_account_needs_a_name():
+    with pytest.raises(ValueError, match="needs a name"):
+        AccountSyncService(FakeApi(), FakeStore(known_account=False)).sync_profile("ref")
+
+
+def test_new_account_with_name_is_saved():
+    store = FakeStore(known_account=False)
+
+    AccountSyncService(FakeApi(), store).sync_profile("ref", "Jan")
+
+    assert store.saved_accounts == [(Platform.STEAM, PROFILE, "Jan")]
+
+
+def test_hidden_games_mark_the_account_as_not_public():
+    store = FakeStore()
+
+    plan = AccountSyncService(FakeApi(games_hidden=True), store).sync_profile("ref")
+
+    assert plan == AccountSyncPlan(FakeStore.ACCOUNT_ID, True, (), (), ())
+    [(_, profile, _)] = store.saved_accounts
+    assert profile.is_public is False
+
+
+def test_link_missing_game():
+    store = FakeStore()
+
+    assert AccountSyncService(FakeApi(), store).link_game(7, 620, 100) is LinkResult.GAME_MISSING
+    assert store.owned == {}
+
+
+def test_link_fetches_unlocks_for_a_new_played_game():
+    api, store = FakeApi(), FakeStore(achievements={620: frozenset({"ACH_A", "ACH_B"})})
+
+    assert AccountSyncService(api, store).link_game(7, 620, 100) is LinkResult.UNLOCKS_UPDATED
+    assert api.unlock_requests == [(STEAM_ID, 620)]
+    assert store.saved_unlocks == [(620, (UNLOCK,), 100)]
+
+
+@pytest.mark.parametrize(
+    ("owned", "playtime"),
+    [
+        ({}, 0),  # never played: nothing to unlock
+        ({620: OwnedGameState(100, 100)}, 100),  # unlocks already current for this playtime
+    ],
+)
+def test_link_without_fetching(owned: dict[int, OwnedGameState], playtime: int):
+    api, store = FakeApi(), FakeStore(owned=owned, achievements={620: frozenset({"ACH_A"})})
+
+    assert AccountSyncService(api, store).link_game(7, 620, playtime) is LinkResult.LINKED
+    assert api.unlock_requests == []
+    assert store.owned[620].playtime_minutes == playtime
+
+
+def test_link_game_without_achievements_marks_unlocks_current_without_a_request():
+    api, store = FakeApi(), FakeStore(achievements={570: frozenset()})
+
+    assert AccountSyncService(api, store).link_game(7, 570, 500) is LinkResult.LINKED
+    assert api.unlock_requests == []
+    assert store.saved_unlocks == [(570, (), 500)]
+
+
+def test_link_with_unknown_achievement_reports_outdated_schema_and_stores_no_unlocks():
+    api = FakeApi(unlocks=(UNLOCK, AchievementUnlock("ACH_NEW", None)))
+    store = FakeStore(achievements={620: frozenset({"ACH_A"})})
+
+    assert AccountSyncService(api, store).link_game(7, 620, 100) is LinkResult.SCHEMA_OUTDATED
+    assert store.saved_unlocks == []
+    # Owned game is stored, but its unlocks are not current, so the next plan links it again
+    assert store.owned[620] == OwnedGameState(100, None)

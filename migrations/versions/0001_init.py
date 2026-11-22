@@ -25,12 +25,14 @@ LANGUAGE = postgresql.ENUM("english", "german", name="language", create_type=Fal
 # Only kinds of apps that can have achievements (see AppType)
 APP_TYPE_VALUES = ("game", "demo", "mod", "software", "beta")
 APP_TYPE = postgresql.ENUM(*APP_TYPE_VALUES, name="app_type", create_type=False)
+PLATFORM = postgresql.ENUM("steam", name="platform", create_type=False)
 
 
 def upgrade() -> None:
     """Upgrade schema."""
     op.execute("CREATE TYPE language AS ENUM ('english', 'german')")
     op.execute(f"CREATE TYPE app_type AS ENUM ({', '.join(repr(value) for value in APP_TYPE_VALUES)})")
+    op.execute("CREATE TYPE platform AS ENUM ('steam')")
     op.create_table('game',
     sa.Column('app_id', sa.Integer(), autoincrement=False, nullable=False),
     sa.Column('app_type', APP_TYPE, nullable=False),
@@ -88,14 +90,49 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('app_id', 'api_name', 'language', name=op.f('pk_achievement_translation'))
     )
 
+    op.create_table('player_account',
+    sa.Column('id', sa.Integer(), autoincrement=True, nullable=False),
+    sa.Column('platform', PLATFORM, nullable=False),
+    sa.Column('external_id', sa.String(), nullable=False),
+    sa.Column('name', sa.String(), nullable=False),
+    sa.Column('display_name', sa.String(), nullable=False),
+    sa.Column('is_public', sa.Boolean(), nullable=False),
+    sa.Column('last_fetched_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
+    sa.PrimaryKeyConstraint('id', name=op.f('pk_player_account')),
+    sa.UniqueConstraint('platform', 'external_id', name=op.f('uq_player_account_platform'))
+    )
+    op.create_table('owned_game',
+    sa.Column('account_id', sa.Integer(), nullable=False),
+    sa.Column('app_id', sa.Integer(), nullable=False),
+    sa.Column('playtime_minutes', sa.Integer(), nullable=False),
+    sa.Column('achievements_playtime', sa.Integer(), nullable=True),
+    sa.Column('achievements_fetched_at', sa.DateTime(timezone=True), nullable=True),
+    sa.ForeignKeyConstraint(['account_id'], ['player_account.id'], name=op.f('fk_owned_game_account_id_player_account'), ondelete='CASCADE'),
+    sa.ForeignKeyConstraint(['app_id'], ['game.app_id'], name=op.f('fk_owned_game_app_id_game'), ondelete='RESTRICT'),
+    sa.PrimaryKeyConstraint('account_id', 'app_id', name=op.f('pk_owned_game'))
+    )
+    op.create_table('unlocked_achievement',
+    sa.Column('account_id', sa.Integer(), nullable=False),
+    sa.Column('app_id', sa.Integer(), nullable=False),
+    sa.Column('api_name', sa.String(), nullable=False),
+    sa.Column('unlocked_at', sa.DateTime(timezone=True), nullable=True),
+    sa.ForeignKeyConstraint(['account_id', 'app_id'], ['owned_game.account_id', 'owned_game.app_id'], name=op.f('fk_unlocked_achievement_account_id_owned_game'), ondelete='CASCADE'),
+    sa.ForeignKeyConstraint(['app_id', 'api_name'], ['achievement.app_id', 'achievement.api_name'], name=op.f('fk_unlocked_achievement_app_id_achievement'), ondelete='RESTRICT'),
+    sa.PrimaryKeyConstraint('account_id', 'app_id', 'api_name', name=op.f('pk_unlocked_achievement'))
+    )
+
 
 def downgrade() -> None:
     """Downgrade schema."""
+    op.drop_table('unlocked_achievement')
+    op.drop_table('owned_game')
+    op.drop_table('player_account')
     op.drop_table('achievement_translation')
     op.drop_table('achievement_set_translation')
     op.drop_table('achievement')
     op.drop_table('achievement_set')
     op.drop_table('game_translation')
     op.drop_table('game')
+    op.execute("DROP TYPE platform")
     op.execute("DROP TYPE app_type")
     op.execute("DROP TYPE language")

@@ -1,4 +1,4 @@
-"""Enums around games. Each one is stored as a PostgreSQL ENUM type."""
+"""Enums around games and player accounts. Each one is stored as a PostgreSQL ENUM type."""
 
 from enum import StrEnum
 
@@ -26,7 +26,7 @@ class AppType(StrEnum):
     DLC achievements are not lost: Steam lists them as a set of the base game.
 
     Adding a member is a deliberate change in two places:
-    1. add it here and move its number from SteamApiClient.UNSUPPORTED_APP_TYPES to APP_TYPES
+    1. add it here and move its number from SteamGameClient.UNSUPPORTED_APP_TYPES to APP_TYPES
     2. create a migration with: op.execute("ALTER TYPE app_type ADD VALUE '<value>'")
 
     test_app_type_enum_in_database_matches_python_enum fails if step 2 is missing.
@@ -37,3 +37,14 @@ class AppType(StrEnum):
     MOD = "mod"  # e.g. Portal Stories: Mel, 28 achievements
     SOFTWARE = "software"  # e.g. Wallpaper Engine, 17 achievements
     BETA = "beta"
+
+
+class Platform(StrEnum):
+    """Platform a player account belongs to. The value is stored in the database.
+
+    Only Steam for now; the account tables are named generally so that other stores can follow.
+    Adding a member needs a migration with: op.execute("ALTER TYPE platform ADD VALUE '<value>'")
+    test_platform_enum_in_database_matches_python_enum fails if it is missing.
+    """
+
+    STEAM = "steam"

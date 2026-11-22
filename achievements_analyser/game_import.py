@@ -4,7 +4,7 @@ import logging
 from collections.abc import Sequence
 from dataclasses import replace
 
-from achievements_analyser.crawler.steam_api_client import SteamClient
+from achievements_analyser.crawler.steam_game_client import GameDataApi
 from achievements_analyser.database.game_repository import GameStore
 from achievements_analyser.game_dto import AchievementText, GameSchema, GameText, SchemaState, StoreItem
 from achievements_analyser.game_enums import Language
@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 
 class GameImportService:
-    def __init__(self, steam: SteamClient, store: GameStore,
+    def __init__(self, steam: GameDataApi, store: GameStore,
         languages: Sequence[Language] = tuple(Language)) -> None:
         if not languages:
             raise ValueError("At least one language is needed")

@@ -1,0 +1,187 @@
+"""AccountRepository against a real PostgreSQL test container (see conftest.py). Needs Docker."""
+
+from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from sqlalchemy import event, func, select, text
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameState
+from achievements_analyser.database.account_repository import AccountNotInDatabaseError, AccountRepository
+from achievements_analyser.database.models import (
+    Achievement,
+    AchievementSet,
+    Game,
+    OwnedGame,
+    PlayerAccount,
+    UnlockedAchievement,
+)
+from achievements_analyser.game_enums import AppType, Platform
+
+pytestmark = pytest.mark.db
+
+STEAM_ID = "76561198000000042"
+PROFILE = AccountProfile(STEAM_ID, "Jan6969", is_public=True)
+APP_ID = 620
+UNLOCKED_AT = datetime(2017, 6, 24, 16, 11, 21, tzinfo=UTC)
+
+
+def _add_game(session: Session, app_id: int = APP_ID, api_names: tuple[str, ...] = ("ACH_A", "ACH_B")) -> None:
+    achievements = [
+        Achievement(api_name=name, hidden=False, archived=False, icon_url="i", icon_gray_url="g", global_percent=1.0)
+        for name in api_names
+    ]
+    session.add(
+        Game(
+            app_id=app_id,
+            app_type=AppType.GAME,
+            is_early_access=False,
+            schema_version=1,
+            schema_hash=1,
+            sets=[AchievementSet(set_id=0, archived=False, achievements=achievements)],
+        )
+    )
+    session.flush()
+
+
+@pytest.fixture
+def statements(session: Session) -> Iterator[list[str]]:
+    sent: list[str] = []
+    connection = session.connection()
+
+    def _record(_conn, _cursor, statement, _parameters, _context, _executemany) -> None:
+        sent.append(" ".join(statement.split()))
+
+    event.listen(connection, "before_cursor_execute", _record)
+    yield sent
+    event.remove(connection, "before_cursor_execute", _record)
+
+
+def _writes(statements: list[str]) -> list[str]:
+    return [s for s in statements if s.upper().startswith(("UPDATE", "INSERT", "DELETE"))]
+
+
+def test_new_account_is_created_and_found(session: Session):
+    repository = AccountRepository(session)
+    assert repository.find_account(Platform.STEAM, STEAM_ID) is None
+
+    account_id = repository.save_account(Platform.STEAM, PROFILE, "Jan")
+
+    assert repository.find_account(Platform.STEAM, STEAM_ID) == account_id
+    assert repository.get_external_id(account_id) == STEAM_ID
+    account = session.get_one(PlayerAccount, account_id)
+    assert (account.name, account.display_name, account.is_public) == ("Jan", "Jan6969", True)
+    assert account.last_fetched_at == session.scalar(select(func.now()))
+
+
+def test_new_account_without_name_raises(session: Session):
+    with pytest.raises(ValueError, match="needs a name"):
+        AccountRepository(session).save_account(Platform.STEAM, PROFILE, None)
+
+
+def test_update_keeps_name_and_changes_display_name(session: Session, statements: list[str]):
+    repository = AccountRepository(session)
+    account_id = repository.save_account(Platform.STEAM, PROFILE, "Jan")
+    session.expire_all()
+    statements.clear()
+
+    assert repository.save_account(Platform.STEAM, AccountProfile(STEAM_ID, "Jan7070", is_public=False), None) == account_id
+
+    assert not [s for s in statements if s.upper().startswith("DELETE")]
+    account = session.get_one(PlayerAccount, account_id)
+    assert (account.name, account.display_name, account.is_public) == ("Jan", "Jan7070", False)
+
+
+def test_same_external_id_on_one_platform_is_unique(session: Session):
+    AccountRepository(session).save_account(Platform.STEAM, PROFILE, "Jan")
+
+    with pytest.raises(IntegrityError):
+        session.add(PlayerAccount(platform=Platform.STEAM, external_id=STEAM_ID, name="x", display_name="x", is_public=True))
+        session.flush()
+
+
+def test_unknown_account_id_raises(session: Session):
+    with pytest.raises(AccountNotInDatabaseError):
+        AccountRepository(session).get_external_id(999)
+
+
+def test_game_ages_and_achievement_names(session: Session):
+    _add_game(session)
+    repository = AccountRepository(session)
+
+    assert set(repository.game_ages([APP_ID, 440])) == {APP_ID}
+    assert repository.achievement_names(APP_ID) == frozenset({"ACH_A", "ACH_B"})
+    assert repository.achievement_names(440) is None
+
+
+def test_owned_game_and_unlocks(session: Session, statements: list[str]):
+    _add_game(session)
+    repository = AccountRepository(session)
+    account_id = repository.save_account(Platform.STEAM, PROFILE, "Jan")
+
+    repository.save_owned_game(account_id, APP_ID, 100)
+    assert repository.get_owned_game(account_id, APP_ID) == OwnedGameState(100, None)
+
+    repository.save_unlocks(account_id, APP_ID, [AchievementUnlock("ACH_A", UNLOCKED_AT)], 100)
+    assert repository.get_owned_games(account_id) == {APP_ID: OwnedGameState(100, 100)}
+    owned = session.get_one(OwnedGame, (account_id, APP_ID))
+    assert owned.achievements_fetched_at == session.scalar(select(func.now()))
+
+    # Later: one more unlock, the known one unchanged; nothing is deleted
+    session.expire_all()
+    statements.clear()
+    repository.save_owned_game(account_id, APP_ID, 150)
+    repository.save_unlocks(
+        account_id, APP_ID, [AchievementUnlock("ACH_A", UNLOCKED_AT), AchievementUnlock("ACH_B", None)], 150
+    )
+
+    writes = _writes(statements)
+    assert not [w for w in writes if w.upper().startswith("DELETE")]
+    assert len([w for w in writes if w.startswith("INSERT INTO unlocked_achievement")]) == 1
+    unlocked = session.scalars(select(UnlockedAchievement).order_by(UnlockedAchievement.api_name)).all()
+    assert [(u.api_name, u.unlocked_at) for u in unlocked] == [("ACH_A", UNLOCKED_AT), ("ACH_B", None)]
+
+
+def test_unlock_of_unknown_achievement_is_rejected_by_the_database(session: Session):
+    _add_game(session)
+    repository = AccountRepository(session)
+    account_id = repository.save_account(Platform.STEAM, PROFILE, "Jan")
+    repository.save_owned_game(account_id, APP_ID, 100)
+
+    with pytest.raises(IntegrityError):
+        repository.save_unlocks(account_id, APP_ID, [AchievementUnlock("ACH_UNKNOWN", None)], 100)
+
+
+def test_game_with_owners_cannot_be_deleted(session: Session):
+    """RESTRICT: what players own and unlocked must not disappear with a game."""
+    _add_game(session)
+    repository = AccountRepository(session)
+    account_id = repository.save_account(Platform.STEAM, PROFILE, "Jan")
+    repository.save_owned_game(account_id, APP_ID, 100)
+
+    with pytest.raises(IntegrityError):
+        session.execute(text("DELETE FROM game WHERE app_id = :app_id"), {"app_id": APP_ID})
+
+
+def test_deleting_an_account_removes_its_games_and_unlocks(session: Session):
+    _add_game(session)
+    repository = AccountRepository(session)
+    account_id = repository.save_account(Platform.STEAM, PROFILE, "Jan")
+    repository.save_owned_game(account_id, APP_ID, 100)
+    repository.save_unlocks(account_id, APP_ID, [AchievementUnlock("ACH_A", None)], 100)
+
+    session.execute(text("DELETE FROM player_account WHERE id = :id"), {"id": account_id})
+
+    assert session.scalar(select(func.count()).select_from(OwnedGame)) == 0
+    assert session.scalar(select(func.count()).select_from(UnlockedAchievement)) == 0
+    assert session.get(Game, APP_ID) is not None
+
+
+def test_game_ages_are_last_fetched_at(session: Session):
+    _add_game(session)
+
+    age = AccountRepository(session).game_ages([APP_ID])[APP_ID]
+
+    assert abs(age - datetime.now(UTC)) < timedelta(minutes=5)

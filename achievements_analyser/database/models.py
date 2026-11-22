@@ -1,7 +1,10 @@
-"""Database models for games, achievement sets and achievements.
+"""Database models for games, achievement sets and achievements, and for player accounts.
 
 An achievement is identified by (app_id, api_name). Display texts (game names too) are stored per
 language in separate translation tables. Which languages are allowed is fixed by the Language enum.
+
+A player account (independent of the web login) owns games and has unlocked achievements. Its tables are
+named after no store, so other platforms than Steam can be added later.
 """
 
 from collections.abc import Mapping
@@ -9,10 +12,10 @@ from datetime import datetime
 from types import MappingProxyType
 from typing import Final, Optional
 
-from sqlalchemy import BigInteger, DateTime, Enum, ForeignKey, ForeignKeyConstraint, func, MetaData
+from sqlalchemy import BigInteger, DateTime, Enum, ForeignKey, ForeignKeyConstraint, func, MetaData, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
-from achievements_analyser.game_enums import AppType, Language
+from achievements_analyser.game_enums import AppType, Language, Platform
 
 # Fixed constraint names, so Alembic migrations can find constraints again when altering them.
 # MappingProxyType makes it read-only at runtime, Final protects the name itself.
@@ -148,3 +151,65 @@ class AchievementTranslation(Base):
     description: Mapped[str]
 
     achievement: Mapped[Achievement] = relationship(back_populates="translations")
+
+
+class PlayerAccount(Base):
+    """An account on a platform (for now only Steam) whose games and achievements are tracked."""
+
+    __tablename__ = "player_account"
+    __table_args__ = (UniqueConstraint("platform", "external_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    platform: Mapped[Platform] = mapped_column(
+        Enum(Platform, name="platform", values_callable=lambda enum: [member.value for member in enum])
+    )
+    # The platform's id as text: SteamID64 for Steam, other platforms use e.g. hex ids
+    external_id: Mapped[str]
+    name: Mapped[str]  # chosen by whoever adds the account
+    display_name: Mapped[str]  # chosen by the player on the platform, updated on every sync
+    is_public: Mapped[bool]  # profile and game details visible
+    last_fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    owned_games: Mapped[list[OwnedGame]] = relationship(back_populates="account", cascade="all, delete-orphan")
+
+
+class OwnedGame(Base):
+    __tablename__ = "owned_game"
+
+    account_id: Mapped[int] = mapped_column(ForeignKey("player_account.id", ondelete="CASCADE"), primary_key=True)
+    # RESTRICT: deleting a game must not silently delete what players own and unlocked
+    app_id: Mapped[int] = mapped_column(ForeignKey("game.app_id", ondelete="RESTRICT"), primary_key=True)
+    playtime_minutes: Mapped[int]
+    # Playtime at the last achievement fetch: achievements are only fetched again once it changed
+    achievements_playtime: Mapped[Optional[int]]
+    achievements_fetched_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+    account: Mapped[PlayerAccount] = relationship(back_populates="owned_games")
+    unlocked_achievements: Mapped[list[UnlockedAchievement]] = relationship(
+        back_populates="owned_game", cascade="all, delete-orphan"
+    )
+
+
+class UnlockedAchievement(Base):
+    """Only unlocked achievements are stored; nothing is deleted when Steam stops reporting one."""
+
+    __tablename__ = "unlocked_achievement"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["account_id", "app_id"],
+            ["owned_game.account_id", "owned_game.app_id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["app_id", "api_name"],
+            ["achievement.app_id", "achievement.api_name"],
+            ondelete="RESTRICT",
+        ),
+    )
+
+    account_id: Mapped[int] = mapped_column(primary_key=True)
+    app_id: Mapped[int] = mapped_column(primary_key=True)
+    api_name: Mapped[str] = mapped_column(primary_key=True)
+    unlocked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))  # from Steam, None if unknown
+
+    owned_game: Mapped[OwnedGame] = relationship(back_populates="unlocked_achievements")

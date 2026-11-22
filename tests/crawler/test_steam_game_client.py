@@ -6,8 +6,8 @@ from typing import Optional, cast
 import pytest
 import requests
 
-from achievements_analyser.crawler.steam_api_client import (
-    SteamApiClient,
+from achievements_analyser.crawler.steam_game_client import (
+    SteamGameClient,
     SteamApiError,
     StoreItemUnavailableError,
     UnknownAppError,
@@ -117,9 +117,9 @@ class FakeSession:
         if self.error_type is not None:
             query = "&".join(f"{name}={value}" for name, value in params.items())
             raise self.error_type(f"failed for url: {url}?{query}")
-        if url == SteamApiClient.GAME_ACHIEVEMENTS_URL:
+        if url == SteamGameClient.GAME_ACHIEVEMENTS_URL:
             return FakeResponse(self.data)
-        if url == SteamApiClient.STORE_ITEMS_URL:
+        if url == SteamGameClient.STORE_ITEMS_URL:
             return FakeResponse(self.store_data)
         raise AssertionError(f"unexpected url {url}")
 
@@ -129,7 +129,7 @@ class FakeSession:
 
 def test_fetch_game_achievements_maps_fields_and_sets():
     session = FakeSession()
-    result = SteamApiClient(session.as_session()).fetch_game_achievements(1158310, Language.GERMAN)
+    result = SteamGameClient(session.as_session()).fetch_game_achievements(1158310, Language.GERMAN)
 
     assert result.app_id == 1158310
     assert (result.schema_version, result.schema_hash) == (34, 3659228068)
@@ -155,7 +155,7 @@ def test_fetch_game_achievements_maps_fields_and_sets():
     assert dlc.global_percent == 0.3
     assert dlc.set_id == 1
 
-    assert session.calls == [(SteamApiClient.GAME_ACHIEVEMENTS_URL, {"appid": 1158310, "language": Language.GERMAN})]
+    assert session.calls == [(SteamGameClient.GAME_ACHIEVEMENTS_URL, {"appid": 1158310, "language": Language.GERMAN})]
 
 
 def test_unknown_app_raises_instead_of_returning_an_empty_game():
@@ -163,7 +163,7 @@ def test_unknown_app_raises_instead_of_returning_an_empty_game():
     session = FakeSession(data={"response": {}}).as_session()
 
     with pytest.raises(UnknownAppError, match="999999999"):
-        SteamApiClient(session).fetch_game_achievements(999999999, Language.ENGLISH)
+        SteamGameClient(session).fetch_game_achievements(999999999, Language.ENGLISH)
 
 
 def test_game_without_achievements_is_valid():
@@ -176,7 +176,7 @@ def test_game_without_achievements_is_valid():
         }
     }
 
-    result = SteamApiClient(FakeSession(data=data).as_session()).fetch_game_achievements(570, Language.ENGLISH)
+    result = SteamGameClient(FakeSession(data=data).as_session()).fetch_game_achievements(570, Language.ENGLISH)
 
     assert (result.schema_version, result.schema_hash, result.achievements) == (11, 358035769, ())
     assert [achievement_set.set_id for achievement_set in result.sets] == [0]
@@ -191,7 +191,7 @@ def test_missing_field_raises_instead_of_guessing_a_default(section, field):
     del data["response"][section][0][field]
 
     with pytest.raises(SteamApiError, match=f"Unexpected response format.*{field}"):
-        SteamApiClient(FakeSession(data=data).as_session()).fetch_game_achievements(1158310, Language.ENGLISH)
+        SteamGameClient(FakeSession(data=data).as_session()).fetch_game_achievements(1158310, Language.ENGLISH)
 
 
 def test_achievement_in_unlisted_set_raises():
@@ -199,7 +199,7 @@ def test_achievement_in_unlisted_set_raises():
     data["response"]["groups"].pop()  # ACH_DLC still points to set 1
 
     with pytest.raises(SteamApiError, match=r"did not list: \[1\]"):
-        SteamApiClient(FakeSession(data=data).as_session()).fetch_game_achievements(1158310, Language.ENGLISH)
+        SteamGameClient(FakeSession(data=data).as_session()).fetch_game_achievements(1158310, Language.ENGLISH)
 
 
 @pytest.mark.parametrize("error_type", [requests.HTTPError, requests.ConnectionError, requests.Timeout])
@@ -207,7 +207,7 @@ def test_request_errors_do_not_leak_api_key(error_type):
     session = FakeSession(error_type).as_session()
 
     with pytest.raises(SteamApiError) as excinfo:
-        SteamApiClient(session)._get_json(SteamApiClient.GAME_ACHIEVEMENTS_URL, {"key": "SECRET123", "appid": 1})
+        SteamGameClient(session)._get_json(SteamGameClient.GAME_ACHIEVEMENTS_URL, {"key": "SECRET123", "appid": 1})
 
     assert "SECRET123" not in str(excinfo.value)
     assert "key=***" in str(excinfo.value)
@@ -217,7 +217,7 @@ def test_request_errors_do_not_leak_api_key(error_type):
 
 def _fetch_store_item(store_data: Optional[dict] = None, app_id: int = 1623730):
     session = FakeSession(store_data=store_data)
-    return SteamApiClient(session.as_session()).fetch_store_item(app_id, Language.GERMAN), session
+    return SteamGameClient(session.as_session()).fetch_store_item(app_id, Language.GERMAN), session
 
 
 def test_fetch_store_item_maps_fields_and_sends_language_and_country():
@@ -231,7 +231,7 @@ def test_fetch_store_item_maps_fields_and_sends_language_and_country():
     assert item.texts == {Language.GERMAN: GameText("Palworld", "Fange und sammle mysteriöse Kreaturen")}
 
     [(url, params)] = session.calls
-    assert url == SteamApiClient.STORE_ITEMS_URL
+    assert url == SteamGameClient.STORE_ITEMS_URL
     assert json.loads(params["input_json"]) == {
         "ids": [{"appid": 1623730}],
         "context": {"language": "german", "country_code": "US"},
@@ -274,10 +274,10 @@ def test_unsupported_app_type_raises(number, name):
 
 
 def test_every_steam_app_type_number_is_mapped_exactly_once():
-    supported, unsupported = SteamApiClient.APP_TYPES.keys(), SteamApiClient.UNSUPPORTED_APP_TYPES.keys()
+    supported, unsupported = SteamGameClient.APP_TYPES.keys(), SteamGameClient.UNSUPPORTED_APP_TYPES.keys()
     assert supported.isdisjoint(unsupported)
     assert sorted([*supported, *unsupported]) == list(range(15))
-    assert sorted(SteamApiClient.APP_TYPES.values()) == sorted(AppType)
+    assert sorted(SteamGameClient.APP_TYPES.values()) == sorted(AppType)
 
 
 @pytest.mark.parametrize(

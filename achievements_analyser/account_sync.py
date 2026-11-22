@@ -1,0 +1,149 @@
+"""Syncs a player account (profile, owned games, unlocked achievements) in steps a task queue can run.
+
+    sync_profile(ref, name)                         -> AccountSyncPlan
+      ├─ in parallel: GameImportService.import_game  for games_to_import and games_to_update
+      └─ then, one task per game: link_game(account_id, app_id, playtime)  for games_to_link
+
+Every step runs in its own transaction, can be repeated safely and takes and returns only simple values.
+The game import is a separate building block (game_import.py); this service never imports games itself.
+"""
+
+import logging
+from collections.abc import Mapping
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from enum import StrEnum
+from typing import Final, Optional, Protocol
+
+from achievements_analyser.account_dto import (
+    AccountProfile,
+    AccountSyncPlan,
+    AchievementUnlock,
+    GameLink,
+    OwnedGameEntry,
+    OwnedGameState,
+)
+from achievements_analyser.crawler.steam_account_client import GamesHiddenError
+from achievements_analyser.database.account_repository import AccountStore
+from achievements_analyser.game_enums import Platform
+
+logger = logging.getLogger(__name__)
+
+
+class PlayerAccountApi(Protocol):
+    """What the account sync needs from a platform. SteamAccountClient is the implementation for Steam."""
+
+    @property
+    def platform(self) -> Platform: ...
+
+    def resolve_account_id(self, ref: str) -> str:
+        """The platform's account id for an id or profile URL. Raises ValueError for anything else."""
+        ...
+
+    def fetch_profile(self, external_id: str) -> AccountProfile: ...
+
+    def fetch_owned_games(self, external_id: str) -> tuple[OwnedGameEntry, ...]:
+        """Raises GamesHiddenError if the account hides its games."""
+        ...
+
+    def fetch_unlocked_achievements(self, external_id: str, app_id: int) -> tuple[AchievementUnlock, ...]: ...
+
+
+class LinkResult(StrEnum):
+    """Outcome of link_game, so the task queue knows what to do next."""
+
+    GAME_MISSING = "game_missing"  # game not in the database (import skipped or failed); nothing stored
+    LINKED = "linked"  # owned game stored, no achievements fetched (none to fetch, or already current)
+    UNLOCKS_UPDATED = "unlocks_updated"  # unlocked achievements fetched and stored
+    # The platform reports unlocked achievements the database does not know: the game's schema changed.
+    # Nothing about the achievements is stored; run import_game(app_id) and then link_game again.
+    SCHEMA_OUTDATED = "schema_outdated"
+
+
+class AccountSyncService:
+    DEFAULT_GAME_MAX_AGE: Final = timedelta(days=7)
+
+    def __init__(self, api: PlayerAccountApi, store: AccountStore, game_max_age: timedelta = DEFAULT_GAME_MAX_AGE) -> None:
+        self._api = api
+        self._store = store
+        self._game_max_age = game_max_age
+
+    def sync_profile(self, ref: str, name: Optional[str] = None) -> AccountSyncPlan:
+        """Create or update the account and work out which games the follow-up tasks have to handle.
+
+        `name` is needed for a new account; for a known one, None keeps the stored name.
+        Writes no owned games: a game may not be in the database yet, link_game does that.
+        """
+        platform = self._api.platform
+        external_id = self._api.resolve_account_id(ref)
+        if name is None and self._store.find_account(platform, external_id) is None:
+            raise ValueError(f"A new account needs a name ({platform} {external_id})")
+        profile = self._api.fetch_profile(external_id)
+
+        try:
+            games = self._api.fetch_owned_games(external_id)
+        except GamesHiddenError:
+            account_id = self._store.save_account(platform, replace(profile, is_public=False), name)
+            logger.info("Account %s: games are hidden", account_id)
+            return AccountSyncPlan(account_id=account_id, games_hidden=True, games_to_import=(), games_to_update=(), games_to_link=())
+
+        account_id = self._store.save_account(platform, profile, name)
+        plan = self._plan(account_id, games, self._store.get_owned_games(account_id), self._store.game_ages([game.app_id for game in games]))
+        logger.info(
+            "Account %s: %d games, %d to import, %d to update, %d to link",
+            account_id, len(games), len(plan.games_to_import), len(plan.games_to_update), len(plan.games_to_link),
+        )
+        return plan
+
+    def link_game(self, account_id: int, app_id: int, playtime_minutes: int) -> LinkResult:
+        """Store that the account owns the game and, if needed, fetch its unlocked achievements."""
+        names = self._store.achievement_names(app_id)
+        if names is None:
+            return LinkResult.GAME_MISSING
+
+        before = self._store.get_owned_game(account_id, app_id)
+        self._store.save_owned_game(account_id, app_id, playtime_minutes)
+        if playtime_minutes == 0 or (before is not None and before.achievements_playtime == playtime_minutes):
+            return LinkResult.LINKED
+        if not names:
+            # Nothing to fetch; marked as current so the game is not planned for linking again
+            self._store.save_unlocks(account_id, app_id, (), playtime_minutes)
+            return LinkResult.LINKED
+
+        unlocks = self._api.fetch_unlocked_achievements(self._store.get_external_id(account_id), app_id)
+        unknown = {unlock.api_name for unlock in unlocks} - names
+        if unknown:
+            logger.info("Account %s, game %s: unknown achievements %s, schema outdated", account_id, app_id, sorted(unknown))
+            return LinkResult.SCHEMA_OUTDATED
+        self._store.save_unlocks(account_id, app_id, unlocks, playtime_minutes)
+        return LinkResult.UNLOCKS_UPDATED
+
+    def _plan(
+        self,
+        account_id: int,
+        games: tuple[OwnedGameEntry, ...],
+        stored: Mapping[int, OwnedGameState],
+        game_ages: Mapping[int, datetime],
+    ) -> AccountSyncPlan:
+        # Only compared, never stored, so Python's clock is fine here (CONVENTIONS.md §11 is about stored times)
+        oldest_allowed = datetime.now(UTC) - self._game_max_age
+        return AccountSyncPlan(
+            account_id=account_id,
+            games_hidden=False,
+            games_to_import=tuple(sorted(game.app_id for game in games if game.app_id not in game_ages)),
+            games_to_update=tuple(
+                sorted(game.app_id for game in games if game.app_id in game_ages and game_ages[game.app_id] < oldest_allowed)
+            ),
+            games_to_link=tuple(
+                GameLink(app_id=game.app_id, playtime_minutes=game.playtime_minutes)
+                for game in sorted(games, key=lambda game: game.app_id)
+                if self._needs_link(stored.get(game.app_id), game.playtime_minutes)
+            ),
+        )
+
+    @staticmethod
+    def _needs_link(state: Optional[OwnedGameState], playtime_minutes: int) -> bool:
+        if state is None or state.playtime_minutes != playtime_minutes:
+            return True
+        # Same playtime, but the unlocks are not current for it yet (e.g. an earlier link ended with SCHEMA_OUTDATED)
+        return playtime_minutes > 0 and state.achievements_playtime != playtime_minutes

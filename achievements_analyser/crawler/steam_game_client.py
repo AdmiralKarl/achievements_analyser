@@ -1,4 +1,4 @@
-"""Client for the official Steam Web API."""
+"""Client for the game data parts of the Steam Web API: achievement schema and store data (no API key needed)."""
 
 import json
 from collections.abc import Mapping
@@ -6,8 +6,7 @@ from datetime import UTC, datetime
 from types import MappingProxyType
 from typing import Any, Final, Optional, Protocol
 
-import requests
-
+from achievements_analyser.crawler.steam_http import SteamApiError, SteamHttp
 from achievements_analyser.game_dto import (
     AchievementSchema,
     AchievementSetSchema,
@@ -18,8 +17,8 @@ from achievements_analyser.game_dto import (
 )
 from achievements_analyser.game_enums import AppType, Language
 
-class SteamApiError(Exception):
-    """A request to the Steam Web API failed. The message never contains the API key."""
+# SteamApiError lives in steam_http (shared by all clients); re-exported so callers keep importing it from here
+__all__ = ["GameDataApi", "SteamApiError", "SteamGameClient", "StoreItemUnavailableError", "UnknownAppError", "UnsupportedAppTypeError"]
 
 
 class UnknownAppError(SteamApiError):
@@ -37,8 +36,8 @@ class StoreItemUnavailableError(SteamApiError):
     """The Steam store has no visible entry for this app, although it may have achievements."""
 
 
-class SteamClient(Protocol):
-    """What the rest of the project needs from Steam. SteamApiClient is the real implementation."""
+class GameDataApi(Protocol):
+    """What the game import needs from a platform: achievement schema and store data. SteamGameClient implements it."""
 
     def fetch_game_achievements(self, app_id: int, language: Language) -> GameSchema:
         """The texts (set names, achievement names and descriptions) contain only the requested language.
@@ -57,7 +56,9 @@ class SteamClient(Protocol):
         ...
 
 
-class SteamApiClient:
+class SteamGameClient(SteamHttp):
+    """Game data: achievement schema and store data. Needs no API key."""
+
     GAME_ACHIEVEMENTS_URL: Final = "https://api.steampowered.com/IPlayerService/GetGameAchievements/v1/"
     ICON_URL_FORMAT: Final = "https://shared.akamai.steamstatic.com/community_assets/images/apps/{app_id}/{icon}"
     STORE_ITEMS_URL: Final = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/"
@@ -86,10 +87,6 @@ class SteamApiClient:
         14: "advertising",
     })
     STORE_ITEM_FOUND: Final = 1  # "success" of a store item; unknown or hidden apps get 15
-    TIMEOUT: Final = 10
-    
-    def __init__(self, session: requests.Session) -> None:
-        self._session = session
 
     def fetch_game_achievements(self, app_id: int, language: Language) -> GameSchema:
         """All achievements of a game with sets (base game / DLC) and global unlock percentage.
@@ -111,25 +108,6 @@ class SteamApiClient:
         }
         data = self._get_json(self.STORE_ITEMS_URL, {"input_json": json.dumps(request)})
         return self._parse_store_item(app_id, language, data)
-
-    def _get_json(self, url: str, params: dict[str, Any]) -> dict[str, Any]:
-        # The API key is part of the request URL, and requests puts that URL into its error messages
-        # (HTTP errors as well as connection errors). So every requests error is replaced by a
-        # SteamApiError with the key masked. It is raised outside the except block on purpose: that
-        # way the original exception is not attached as __context__ and cannot leak the key in a traceback.
-        try:
-            response = self._session.get(url, params=params, timeout=self.TIMEOUT)
-            response.raise_for_status()
-        except requests.RequestException as error:
-            message = self._redact_key(str(error), params)
-        else:
-            return response.json()
-        raise SteamApiError(message)
-    
-    @staticmethod
-    def _redact_key(text: str, params: dict[str, Any]) -> str:
-        key = params.get("key")
-        return text.replace(key, "***") if key else text
 
     @classmethod
     def _parse_game_achievements(cls, app_id: int, language: Language, response: dict[str, Any]) -> GameSchema:

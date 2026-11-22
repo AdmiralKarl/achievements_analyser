@@ -17,8 +17,11 @@ from achievements_analyser.database.models import (
     Base,
     Game,
     GameTranslation,
+    OwnedGame,
+    PlayerAccount,
+    UnlockedAchievement,
 )
-from achievements_analyser.game_enums import AppType, Language
+from achievements_analyser.game_enums import AppType, Language, Platform
 
 pytestmark = pytest.mark.db
 
@@ -91,6 +94,39 @@ def test_database_rejects_unsupported_app_type(session: Session):
                 "VALUES (440820, 'music', false, 1, 1)"
             )
         )
+
+
+def test_platform_enum_in_database_matches_python_enum(session: Session):
+    """Fails if a Platform member was added without the ALTER TYPE migration (Alembic does not detect this)."""
+    in_database = session.scalars(text("SELECT unnest(enum_range(NULL::platform))::text")).all()
+    assert in_database == [member.value for member in Platform]
+
+
+def test_account_owns_game_with_unlocked_achievement(session: Session):
+    session.add(_ck3_sample())
+    # OwnedGame has no ORM relationship to Game, so the game is written first instead of relying on the flush order
+    session.flush()
+    session.add(
+        PlayerAccount(
+            platform=Platform.STEAM,
+            external_id="76561198000000042",
+            name="Jan",
+            display_name="Jan6969",
+            is_public=True,
+            owned_games=[
+                OwnedGame(
+                    app_id=1158310,
+                    playtime_minutes=600,
+                    unlocked_achievements=[UnlockedAchievement(api_name="fp1_01_achievement", unlocked_at=None)],
+                )
+            ],
+        )
+    )
+    session.commit()
+
+    [unlock] = session.scalars(select(UnlockedAchievement)).all()
+    assert unlock.owned_game.account.display_name == "Jan6969"
+    assert session.scalars(text("SELECT platform::text FROM player_account")).all() == ["steam"]
 
 
 def test_achievement_is_linked_to_set_game_and_translations(session: Session):
