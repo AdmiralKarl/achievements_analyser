@@ -2,6 +2,7 @@
 
     flask --app achievements_analyser.web.app run --debug
     flask --app achievements_analyser.web.app routes -s rule    # list all routes (Flask's built-in command)
+    flask --app achievements_analyser.web.app create-user <name> [--admin]    # more in web/commands.py
 
 Only the endpoints in web/access.py PUBLIC_ENDPOINTS answer without a login; every other route needs one.
 
@@ -19,6 +20,7 @@ from achievements_analyser.database.user_models import Role, WebUser
 from achievements_analyser.settings import DatabaseSettings, WebSettings, load_env_file
 from achievements_analyser.web import account
 from achievements_analyser.web.access import init_access
+from achievements_analyser.web.commands import register_commands
 from achievements_analyser.web.login_lockout import LoginLockout
 from achievements_analyser.web.security import init_security, security_config
 
@@ -48,8 +50,9 @@ def create_app(settings: Optional[WebSettings] = None, session_factory: Optional
         db_session.remove()
 
     datastore = SQLAlchemySessionUserDatastore(db_session, WebUser, Role)
-    init_security(app, datastore)
+    security = init_security(app, datastore)
     LoginLockout(datastore).connect(app)
     init_access(app, settings.secure_cookies)
     app.register_blueprint(account.blueprint)
+    register_commands(app, security)
     return app

@@ -1,0 +1,62 @@
+"""Admin commands on the web app's CLI.
+
+    flask --app achievements_analyser.web.app create-user <name> [--admin]
+
+The password is asked for twice and hidden, so it never ends up in the shell history.
+Flask-Security's own `users create` cannot be used: it insists on an email address, and our users have none.
+Everything else comes from Flask-Security's commands, with the username as identity, e.g.
+
+    flask --app achievements_analyser.web.app users deactivate <name>
+    flask --app achievements_analyser.web.app users change_password <name>
+    flask --app achievements_analyser.web.app users reset_access <name>     # logs the user out everywhere
+    flask --app achievements_analyser.web.app roles add <name> admin
+    flask --app achievements_analyser.web.app roles remove <name> admin
+"""
+
+import click
+from flask import Flask
+from flask_security import Security, hash_password
+
+from achievements_analyser.database.user_models import RoleName
+
+
+class UserCreationError(Exception):
+    """The user was not created. The message says why and is meant for the admin."""
+
+
+def create_web_user(security: Security, username: str, password: str, admin: bool) -> str:
+    """Create an active user, validated by Flask-Security's rules. Returns the username as stored.
+
+    Needs an app context. Raises UserCreationError for an invalid or taken name or a too weak password.
+    """
+    datastore = security.datastore
+    message, clean_username = security.username_util.validate(username)
+    if message is not None or clean_username is None:
+        raise UserCreationError(message or "Invalid username")
+    # Case-insensitive like the login and the unique index on lower(username)
+    if datastore.find_user(case_insensitive=True, username=clean_username) is not None:
+        raise UserCreationError(f"The username {clean_username} is taken")
+
+    messages, clean_password = security.password_util.validate(password, is_register=True, username=clean_username)
+    if messages:
+        raise UserCreationError(" ".join(str(text) for text in messages))
+
+    user = datastore.create_user(username=clean_username, password=hash_password(clean_password), active=True)
+    if admin:
+        datastore.add_role_to_user(user, RoleName.ADMIN)
+    datastore.commit()
+    return clean_username
+
+
+def register_commands(app: Flask, security: Security) -> None:
+    @app.cli.command("create-user")
+    @click.argument("username")
+    @click.password_option(help="Asked for twice and hidden if not given.")
+    @click.option("--admin", is_flag=True, help="Give the user the admin role.")
+    def create_user_command(username: str, password: str, admin: bool) -> None:
+        """Create a web user who can log in right away."""
+        try:
+            stored = create_web_user(security, username, password, admin)
+        except UserCreationError as error:
+            raise click.ClickException(str(error)) from None
+        click.echo(f"User {stored} created" + (" with the admin role" if admin else ""))
