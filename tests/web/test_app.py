@@ -19,11 +19,11 @@ def _set_cookies(response: TestResponse) -> dict[str, str]:
     return {header.split("=", 1)[0]: header for header in response.headers.getlist("Set-Cookie")}
 
 
-def test_only_the_auth_endpoints_exist(offline_app: Flask) -> None:
+def test_only_the_expected_endpoints_exist(offline_app: Flask) -> None:
     """No static routes, no registration, no password reset."""
     rules = {rule.rule for rule in offline_app.url_map.iter_rules()}
 
-    assert rules == {"/api/auth/login", "/api/auth/logout", "/api/auth/change", "/api/auth/verify"}
+    assert rules == {"/api/auth/login", "/api/auth/logout", "/api/auth/change", "/api/auth/verify", "/api/me"}
 
 
 def test_login_page_answers_with_json_and_a_csrf_token(offline_app: Flask) -> None:

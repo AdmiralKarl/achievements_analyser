@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session, scoped_session, sessionmaker
 from achievements_analyser.database.connection import create_db_engine, create_session_factory
 from achievements_analyser.database.user_models import Role, WebUser
 from achievements_analyser.settings import DatabaseSettings, WebSettings, load_env_file
+from achievements_analyser.web import account
 from achievements_analyser.web.access import init_access
 from achievements_analyser.web.login_lockout import LoginLockout
 from achievements_analyser.web.security import init_security, security_config
@@ -50,4 +51,5 @@ def create_app(settings: Optional[WebSettings] = None, session_factory: Optional
     init_security(app, datastore)
     LoginLockout(datastore).connect(app)
     init_access(app, settings.secure_cookies)
+    app.register_blueprint(account.blueprint)
     return app
