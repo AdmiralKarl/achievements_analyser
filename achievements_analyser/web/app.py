@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session, scoped_session, sessionmaker
 from achievements_analyser.database.connection import create_db_engine, create_session_factory
 from achievements_analyser.database.user_models import Role, WebUser
 from achievements_analyser.settings import DatabaseSettings, WebSettings, load_env_file
+from achievements_analyser.web.access import init_access
 from achievements_analyser.web.security import init_security, security_config
 
 
@@ -42,4 +43,5 @@ def create_app(settings: Optional[WebSettings] = None, session_factory: Optional
         db_session.remove()
 
     init_security(app, SQLAlchemySessionUserDatastore(db_session, WebUser, Role))
+    init_access(app, settings.secure_cookies)
     return app
