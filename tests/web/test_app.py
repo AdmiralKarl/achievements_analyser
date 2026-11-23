@@ -1,0 +1,102 @@
+"""The app factory and the Flask-Security setup. Tests marked db run against the PostgreSQL test container."""
+
+from collections.abc import Callable
+
+import pytest
+from flask import Flask
+from flask.testing import FlaskClient
+from werkzeug.test import TestResponse
+
+PASSWORD = "correct horse battery staple"
+LOGIN_URL = "/api/auth/login"
+
+type AddUser = Callable[..., None]
+type Login = Callable[..., TestResponse]
+
+
+def _set_cookies(response: TestResponse) -> dict[str, str]:
+    """Cookie name → the whole Set-Cookie header, to check its attributes."""
+    return {header.split("=", 1)[0]: header for header in response.headers.getlist("Set-Cookie")}
+
+
+def test_only_the_auth_endpoints_exist(offline_app: Flask) -> None:
+    """No static routes, no registration, no password reset."""
+    rules = {rule.rule for rule in offline_app.url_map.iter_rules()}
+
+    assert rules == {"/api/auth/login", "/api/auth/logout", "/api/auth/change", "/api/auth/verify"}
+
+
+def test_login_page_answers_with_json_and_a_csrf_token(offline_app: Flask) -> None:
+    response = offline_app.test_client().get(LOGIN_URL, headers={"Accept": "text/html"})
+
+    assert response.status_code == 200
+    assert response.is_json
+    assert response.get_json()["response"]["identity_attributes"] == ["username"]
+    assert "XSRF-TOKEN" in _set_cookies(response)
+
+
+def test_login_without_csrf_token_is_rejected(offline_app: Flask) -> None:
+    response = offline_app.test_client().post(LOGIN_URL, json={"username": "georg", "password": PASSWORD})
+
+    assert response.status_code == 400
+
+
+def test_auth_tokens_are_switched_off(offline_app: Flask) -> None:
+    assert offline_app.config["SECURITY_API_ENABLED_METHODS"] == ["session"]
+    assert offline_app.config["SECURITY_RETURN_GENERIC_RESPONSES"] is True
+
+
+@pytest.mark.db
+def test_login_with_username_sets_a_strict_http_only_session_cookie(add_user: AddUser, login: Login) -> None:
+    add_user()
+
+    response = login("georg", PASSWORD)
+
+    assert response.status_code == 200
+    session_cookie = _set_cookies(response)["session"]
+    assert "HttpOnly" in session_cookie
+    assert "SameSite=Strict" in session_cookie
+
+
+@pytest.mark.db
+def test_username_is_case_insensitive(add_user: AddUser, login: Login) -> None:
+    add_user("Georg")
+
+    assert login("georg", PASSWORD).status_code == 200
+
+
+@pytest.mark.db
+def test_remember_me_is_ignored(add_user: AddUser, login: Login) -> None:
+    add_user()
+
+    response = login("georg", PASSWORD, remember=True)
+
+    assert response.status_code == 200
+    assert "remember_token" not in _set_cookies(response)
+
+
+@pytest.mark.db
+def test_failed_logins_all_get_the_same_answer(add_user: AddUser, login: Login) -> None:
+    """Wrong password, unknown user and deactivated user must not be told apart."""
+    add_user()
+    add_user("anna", active=False)
+
+    answers = [
+        login("georg", "wrong password, long enough"),
+        login("nobody", PASSWORD),
+        login("anna", PASSWORD),
+    ]
+
+    assert {response.status_code for response in answers} == {400}
+    assert len({str(response.get_json()["response"]) for response in answers}) == 1
+
+
+@pytest.mark.db
+def test_logout_ends_the_session(add_user: AddUser, login: Login, client: FlaskClient) -> None:
+    add_user()
+    login("georg", PASSWORD)
+    token = client.get(LOGIN_URL).get_json()["response"]["csrf_token"]
+
+    assert client.post("/api/auth/logout", headers={"X-XSRF-Token": token}).status_code == 200
+    # Logged out: the change-password endpoint needs a login again
+    assert client.get("/api/auth/change").status_code == 401

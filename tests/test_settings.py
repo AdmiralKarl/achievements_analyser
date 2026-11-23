@@ -1,6 +1,6 @@
 import pytest
 
-from achievements_analyser.settings import ConfigError, DatabaseSettings, SteamSettings
+from achievements_analyser.settings import ConfigError, DatabaseSettings, SteamSettings, WebSettings
 
 DB_ENV = {"DB_HOST": "db", "DB_PORT": "6543", "DB_USER": "steam", "DB_PASSWORD": "p@ss/word", "DB_NAME": "achievements"}
 
@@ -50,3 +50,40 @@ def test_steam_key_does_not_show_in_repr() -> None:
 def test_missing_steam_key_is_named() -> None:
     with pytest.raises(ConfigError, match="STEAM_API_KEY"):
         SteamSettings.from_env({})
+
+
+WEB_ENV = {"SECRET_KEY": "k" * 32, "SECURITY_PASSWORD_SALT": "s" * 32, "SECURE_COOKIES": "true"}
+
+
+def test_web_settings_are_read() -> None:
+    settings = WebSettings.from_env(WEB_ENV)
+
+    assert (settings.secret_key, settings.password_salt, settings.secure_cookies) == ("k" * 32, "s" * 32, True)
+    assert WebSettings.from_env({**WEB_ENV, "SECURE_COOKIES": "false"}).secure_cookies is False
+
+
+@pytest.mark.parametrize("name", ["SECRET_KEY", "SECURITY_PASSWORD_SALT", "SECURE_COOKIES"])
+def test_missing_web_variable_is_named(name: str) -> None:
+    env = {key: value for key, value in WEB_ENV.items() if key != name}
+
+    with pytest.raises(ConfigError, match=name):
+        WebSettings.from_env(env)
+
+
+@pytest.mark.parametrize("name", ["SECRET_KEY", "SECURITY_PASSWORD_SALT"])
+def test_short_secret_is_rejected(name: str) -> None:
+    with pytest.raises(ConfigError, match=name):
+        WebSettings.from_env({**WEB_ENV, name: "x" * 31})
+
+
+@pytest.mark.parametrize("value", ["True", "1", "yes", "ture"])
+def test_secure_cookies_accepts_only_true_or_false(value: str) -> None:
+    with pytest.raises(ConfigError, match="SECURE_COOKIES"):
+        WebSettings.from_env({**WEB_ENV, "SECURE_COOKIES": value})
+
+
+def test_web_secrets_do_not_show_in_repr() -> None:
+    text = repr(WebSettings.from_env(WEB_ENV))
+
+    assert "k" * 32 not in text
+    assert "s" * 32 not in text

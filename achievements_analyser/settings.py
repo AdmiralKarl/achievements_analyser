@@ -1,14 +1,15 @@
 """Settings from environment variables, read once at an entry point (CONVENTIONS.md §5).
 
 This is the only module that reads the environment. Each entry point builds the settings objects it needs
-and passes them on: the CLI and the migrations need the database, `sync-account` also needs Steam.
+and passes them on: the CLI and the migrations need the database, `sync-account` also needs Steam,
+the web app needs the database and WebSettings.
 """
 
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Final, Optional, Self
+from typing import ClassVar, Final, Optional, Self
 
 from dotenv import load_dotenv
 from sqlalchemy import URL
@@ -76,3 +77,39 @@ class SteamSettings:
     @classmethod
     def from_env(cls, env: Optional[Mapping[str, str]] = None) -> Self:
         return cls(api_key=_require(_environment(env), "STEAM_API_KEY"))
+
+
+@dataclass(frozen=True, slots=True)
+class WebSettings:
+    # repr=False: both sign the session cookies; whoever knows them can forge a login (CONVENTIONS.md §7)
+    secret_key: str = field(repr=False)
+    password_salt: str = field(repr=False)
+    # False only for local development without HTTPS; then the browser sends cookies over plain HTTP
+    secure_cookies: bool
+
+    # Shorter values are too easy to guess; secrets.token_urlsafe(48) gives 64 characters
+    MIN_SECRET_LENGTH: ClassVar[Final] = 32
+
+    @classmethod
+    def from_env(cls, env: Optional[Mapping[str, str]] = None) -> Self:
+        env = _environment(env)
+        return cls(
+            secret_key=cls._secret(env, "SECRET_KEY"),
+            password_salt=cls._secret(env, "SECURITY_PASSWORD_SALT"),
+            secure_cookies=cls._bool(env, "SECURE_COOKIES"),
+        )
+
+    @classmethod
+    def _secret(cls, env: Mapping[str, str], name: str) -> str:
+        value = _require(env, name)
+        if len(value) < cls.MIN_SECRET_LENGTH:
+            raise ConfigError(f"Environment variable {name} must be at least {cls.MIN_SECRET_LENGTH} characters long")
+        return value
+
+    @staticmethod
+    def _bool(env: Mapping[str, str], name: str) -> bool:
+        # Only these two spellings: a typo must not silently switch secure cookies off
+        value = _require(env, name)
+        if value not in ("true", "false"):
+            raise ConfigError(f"Environment variable {name} must be true or false")
+        return value == "true"

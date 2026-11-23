@@ -1,0 +1,45 @@
+"""Web app entry point and composition root (CONVENTIONS.md §2).
+
+    flask --app achievements_analyser.web.app run --debug
+
+Needs DB_* (see settings.py), SECRET_KEY, SECURITY_PASSWORD_SALT and SECURE_COOKIES, from the shell or .env.
+"""
+
+from typing import Optional
+
+from flask import Flask
+from flask_security import SQLAlchemySessionUserDatastore
+from sqlalchemy.orm import Session, scoped_session, sessionmaker
+
+from achievements_analyser.database.connection import create_db_engine, create_session_factory
+from achievements_analyser.database.user_models import Role, WebUser
+from achievements_analyser.settings import DatabaseSettings, WebSettings, load_env_file
+from achievements_analyser.web.security import init_security, security_config
+
+
+def create_app(settings: Optional[WebSettings] = None, session_factory: Optional[sessionmaker[Session]] = None) -> Flask:
+    """Build the app. Without arguments (as `flask --app` calls it) everything is read from the environment.
+
+    Tests pass their own settings and a session factory bound to their test database.
+    """
+    if settings is None or session_factory is None:
+        load_env_file()
+    if settings is None:
+        settings = WebSettings.from_env()
+    if session_factory is None:
+        session_factory = create_session_factory(create_db_engine(DatabaseSettings.from_env().url))
+
+    # No static route: the frontend is served separately
+    app = Flask(__name__, static_folder=None)
+    app.config.update(security_config(settings))
+
+    # The "declarative" pattern from the Flask docs (patterns/sqlalchemy), but built here instead of at import
+    # time (CONVENTIONS.md §3): one session per thread and request, removed when the app context ends
+    db_session = scoped_session(session_factory)
+
+    @app.teardown_appcontext
+    def remove_db_session(_exception: Optional[BaseException]) -> None:
+        db_session.remove()
+
+    init_security(app, SQLAlchemySessionUserDatastore(db_session, WebUser, Role))
+    return app
