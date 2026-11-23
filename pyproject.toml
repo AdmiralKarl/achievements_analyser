@@ -14,13 +14,13 @@ dependencies = [
     "sqlalchemy>=2.1",
     "psycopg[binary]",
     "alembic",
-    # reads the DB_* settings from .env at the entry points (cli, migrations/env.py)
+    # reads the settings from .env at the entry points (cli, web app, migrations/env.py)
     "python-dotenv",
     "flask",
-    # 5.9 fixed the inverted UserMixin.is_locked() logic of 5.8, which the login lockout relies on
-    "flask-security>=5.9",
-    # password hashing for flask-security (its default SECURITY_PASSWORD_HASH is argon2)
-    "argon2-cffi",
+    # 5.9 fixed the inverted UserMixin.is_locked() logic of 5.8, which the login lockout relies on.
+    # [common] brings argon2-cffi (password hash), nh3 (needed for the username login) and flask-mail
+    # (for invitations once there is SMTP); its bcrypt stays unused while SECURITY_PASSWORD_HASH is argon2.
+    "flask-security[common]>=5.9",
 ]
 
 [project.optional-dependencies]
