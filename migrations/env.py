@@ -9,6 +9,8 @@ from sqlalchemy import URL, Connection, make_url
 
 from achievements_analyser.database.connection import create_db_engine
 from achievements_analyser.database.models import Base
+# Imported for its side effect: registers the web user tables in Base.metadata for autogenerate
+import achievements_analyser.database.user_models  # noqa: F401
 from achievements_analyser.settings import DatabaseSettings
 
 # DB_* settings from the .env next to compose.yaml; variables already set in the shell win

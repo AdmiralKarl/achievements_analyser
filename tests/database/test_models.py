@@ -23,6 +23,9 @@ from achievements_analyser.database.models import (
 )
 from achievements_analyser.game_enums import AppType, Language, Platform
 
+# Registers the web user tables in Base.metadata, so test_migrations_match_models sees them regardless of test order
+import achievements_analyser.database.user_models  # noqa: F401
+
 pytestmark = pytest.mark.db
 
 ALL_MODELS = (Game, GameTranslation, AchievementSet, AchievementSetTranslation, Achievement, AchievementTranslation)
