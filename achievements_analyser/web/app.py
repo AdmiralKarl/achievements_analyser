@@ -18,6 +18,7 @@ from achievements_analyser.database.connection import create_db_engine, create_s
 from achievements_analyser.database.user_models import Role, WebUser
 from achievements_analyser.settings import DatabaseSettings, WebSettings, load_env_file
 from achievements_analyser.web.access import init_access
+from achievements_analyser.web.login_lockout import LoginLockout
 from achievements_analyser.web.security import init_security, security_config
 
 
@@ -45,6 +46,8 @@ def create_app(settings: Optional[WebSettings] = None, session_factory: Optional
     def remove_db_session(_exception: Optional[BaseException]) -> None:
         db_session.remove()
 
-    init_security(app, SQLAlchemySessionUserDatastore(db_session, WebUser, Role))
+    datastore = SQLAlchemySessionUserDatastore(db_session, WebUser, Role)
+    init_security(app, datastore)
+    LoginLockout(datastore).connect(app)
     init_access(app, settings.secure_cookies)
     return app
