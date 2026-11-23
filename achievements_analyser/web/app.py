@@ -1,6 +1,9 @@
 """Web app entry point and composition root (CONVENTIONS.md §2).
 
     flask --app achievements_analyser.web.app run --debug
+    flask --app achievements_analyser.web.app routes -s rule    # list all routes (Flask's built-in command)
+
+Only the endpoints in web/access.py PUBLIC_ENDPOINTS answer without a login; every other route needs one.
 
 Needs DB_* (see settings.py), SECRET_KEY, SECURITY_PASSWORD_SALT and SECURE_COOKIES, from the shell or .env.
 """
