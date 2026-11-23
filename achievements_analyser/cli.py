@@ -6,9 +6,8 @@
 
 import argparse
 import logging
-import os
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Final, Optional
 
@@ -28,6 +27,7 @@ from achievements_analyser.database.account_repository import AccountRepository
 from achievements_analyser.database.connection import create_db_engine, create_session_factory
 from achievements_analyser.database.game_repository import GameRepository
 from achievements_analyser.game_import import GameImportService
+from achievements_analyser.settings import ConfigError, DatabaseSettings, SteamSettings
 
 # .env next to compose.yaml, i.e. the repository root
 ENV_FILE: Final = Path(__file__).resolve().parents[1] / ".env"
@@ -37,8 +37,8 @@ ENV_FILE: Final = Path(__file__).resolve().parents[1] / ".env"
 FINAL_GAME_ERRORS: Final = (UnknownAppError, StoreItemUnavailableError, UnsupportedAppTypeError)
 
 
-def import_games(app_ids: Sequence[int]) -> None:
-    engine = create_db_engine()
+def import_games(database: DatabaseSettings, app_ids: Sequence[int]) -> None:
+    engine = create_db_engine(database.url)
     session_factory = create_session_factory(engine)
     try:
         with requests.Session() as http:
@@ -54,19 +54,14 @@ def import_games(app_ids: Sequence[int]) -> None:
         engine.dispose()
 
 
-def sync_account(ref: str, name: Optional[str]) -> None:
+def sync_account(database: DatabaseSettings, steam: SteamSettings, ref: str, name: Optional[str]) -> None:
     """Runs the steps of AccountSyncService one after another, the way a task queue would run them."""
-    # Temporary: read here until the Settings object exists (TODO.md, CONVENTIONS.md §5)
-    api_key = os.getenv("STEAM_API_KEY")
-    if not api_key:
-        raise SystemExit("Environment variable STEAM_API_KEY is not set")
-
-    engine = create_db_engine()
+    engine = create_db_engine(database.url)
     session_factory = create_session_factory(engine)
     try:
         with requests.Session() as http:
             game_client = SteamGameClient(http)
-            account_client = SteamAccountClient(http, api_key)
+            account_client = SteamAccountClient(http, steam.api_key)
 
             with session_factory.begin() as session:
                 plan = AccountSyncService(account_client, AccountRepository(session)).sync_profile(ref, name)
@@ -115,6 +110,13 @@ def _link_game(
         return AccountSyncService(account_client, AccountRepository(session)).link_game(account_id, app_id, playtime)
 
 
+def _load_settings[T](read: Callable[[], T]) -> T:
+    try:
+        return read()
+    except ConfigError as error:
+        raise SystemExit(str(error)) from None
+
+
 def main(argv: Optional[Sequence[str]] = None) -> None:
     parser = argparse.ArgumentParser(prog="python -m achievements_analyser.cli")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -128,11 +130,14 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     logging.basicConfig(level=logging.INFO)
     # Variables already set in the shell win over .env, same as with docker compose
     load_dotenv(ENV_FILE)
+    database = _load_settings(DatabaseSettings.from_env)
     if args.command == "import-game":
-        import_games(args.app_ids)
+        import_games(database, args.app_ids)
     elif args.command == "sync-account":
+        # Only sync-account talks to the keyed Steam API; import-game works without a key
+        steam = _load_settings(SteamSettings.from_env)
         try:
-            sync_account(args.ref, args.name)
+            sync_account(database, steam, args.ref, args.name)
         except (ValueError, AccountNotFoundError) as error:
             raise SystemExit(str(error)) from None
 

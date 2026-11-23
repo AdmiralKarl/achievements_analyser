@@ -7,8 +7,9 @@ from alembic import context
 from dotenv import load_dotenv
 from sqlalchemy import URL, Connection, make_url
 
-from achievements_analyser.database.connection import create_db_engine, get_database_url
+from achievements_analyser.database.connection import create_db_engine
 from achievements_analyser.database.models import Base
+from achievements_analyser.settings import DatabaseSettings
 
 # DB_* settings from the .env next to compose.yaml; variables already set in the shell win
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
@@ -24,7 +25,8 @@ target_metadata = Base.metadata
 def _database_url() -> URL:
     # `-x url=...` overrides the environment, e.g. to generate SQL for another database
     override = context.get_x_argument(as_dictionary=True).get("url")
-    return make_url(override) if override else get_database_url()
+    # Read only here: with -x url=... or a connection from the tests, no DB_* variables are needed
+    return make_url(override) if override else DatabaseSettings.from_env().url
 
 
 def run_migrations_offline() -> None:
