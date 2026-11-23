@@ -2,27 +2,21 @@ import pytest
 
 from achievements_analyser.settings import ConfigError, DatabaseSettings, SteamSettings
 
-DB_ENV = {"DB_USER": "steam", "DB_PASSWORD": "p@ss/word", "DB_NAME": "achievements"}
+DB_ENV = {"DB_HOST": "db", "DB_PORT": "6543", "DB_USER": "steam", "DB_PASSWORD": "p@ss/word", "DB_NAME": "achievements"}
 
 
-def test_database_settings_build_url_with_defaults() -> None:
+def test_database_settings_build_url() -> None:
     url = DatabaseSettings.from_env(DB_ENV).url
 
     assert url.drivername == "postgresql+psycopg"
     assert url.username == "steam"
     assert url.password == "p@ss/word"
-    assert url.host == "localhost"
-    assert url.port == 5432
+    assert url.host == "db"
+    assert url.port == 6543
     assert url.database == "achievements"
 
 
-def test_database_settings_use_host_and_port() -> None:
-    url = DatabaseSettings.from_env({**DB_ENV, "DB_HOST": "db", "DB_PORT": "6543"}).url
-
-    assert (url.host, url.port) == ("db", 6543)
-
-
-@pytest.mark.parametrize("name", ["DB_USER", "DB_PASSWORD", "DB_NAME"])
+@pytest.mark.parametrize("name", ["DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD", "DB_NAME"])
 def test_missing_database_variable_is_named(name: str) -> None:
     env = {key: value for key, value in DB_ENV.items() if key != name}
 
