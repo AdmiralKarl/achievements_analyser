@@ -8,11 +8,9 @@ import argparse
 import logging
 from collections import Counter
 from collections.abc import Callable, Sequence
-from pathlib import Path
 from typing import Final, Optional
 
 import requests
-from dotenv import load_dotenv
 from sqlalchemy.orm import Session, sessionmaker
 
 from achievements_analyser.account_sync import AccountSyncService, LinkResult
@@ -27,11 +25,7 @@ from achievements_analyser.database.account_repository import AccountRepository
 from achievements_analyser.database.connection import create_db_engine, create_session_factory
 from achievements_analyser.database.game_repository import GameRepository
 from achievements_analyser.game_import import GameImportService
-from achievements_analyser.settings import ConfigError, DatabaseSettings, SteamSettings
-
-# .env next to compose.yaml, i.e. the repository root
-ENV_FILE: Final = Path(__file__).resolve().parents[1] / ".env"
-
+from achievements_analyser.settings import ConfigError, DatabaseSettings, SteamSettings, load_env_file
 
 # Errors after which importing a game again makes no sense; a task queue would not retry them
 FINAL_GAME_ERRORS: Final = (UnknownAppError, StoreItemUnavailableError, UnsupportedAppTypeError)
@@ -128,8 +122,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO)
-    # Variables already set in the shell win over .env, same as with docker compose
-    load_dotenv(ENV_FILE)
+    load_env_file()
     database = _load_settings(DatabaseSettings.from_env)
     if args.command == "import-game":
         import_games(database, args.app_ids)

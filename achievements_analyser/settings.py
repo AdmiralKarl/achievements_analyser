@@ -7,13 +7,26 @@ and passes them on: the CLI and the migrations need the database, `sync-account`
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Optional, Self
+from pathlib import Path
+from typing import Final, Optional, Self
 
+from dotenv import load_dotenv
 from sqlalchemy import URL
+
+# .env next to compose.yaml, i.e. the repository root
+ENV_FILE: Final = Path(__file__).resolve().parents[1] / ".env"
 
 
 class ConfigError(Exception):
     """A setting is missing or invalid. The message names the variable, never its value."""
+
+
+def load_env_file() -> None:
+    """Load .env into the process environment. Called by the entry points before reading any settings.
+
+    Variables already set in the shell win over .env, same as with docker compose.
+    """
+    load_dotenv(ENV_FILE)
 
 
 def _environment(env: Optional[Mapping[str, str]]) -> Mapping[str, str]:
