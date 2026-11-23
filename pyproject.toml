@@ -16,6 +16,11 @@ dependencies = [
     "alembic",
     # reads the DB_* settings from .env at the entry points (cli, migrations/env.py)
     "python-dotenv",
+    "flask",
+    # 5.9 fixed the inverted UserMixin.is_locked() logic of 5.8, which the login lockout relies on
+    "flask-security>=5.9",
+    # password hashing for flask-security (its default SECURITY_PASSWORD_HASH is argon2)
+    "argon2-cffi",
 ]
 
 [project.optional-dependencies]
