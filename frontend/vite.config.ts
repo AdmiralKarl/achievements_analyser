@@ -21,7 +21,10 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       sourcemap: development,
+      // Readable JS while developing. CSS is minified anyway: it would otherwise keep Bootstrap's
+      // sourceMappingURL comment, and the browser's DevTools would ask for a bootstrap.css.map we do not ship
       minify: !development,
+      cssMinify: true,
     },
   }
 })
