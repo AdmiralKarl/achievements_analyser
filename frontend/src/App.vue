@@ -1,25 +1,15 @@
 <script setup lang="ts">
-import { BContainer, BNavbar, BNavbarBrand, BNavbarNav } from 'bootstrap-vue-next'
-import { useI18n } from 'vue-i18n'
-import { RouterView } from 'vue-router'
+import { RouterView, useRoute } from 'vue-router'
 
-import ColorModeSwitcher from '@/components/ColorModeSwitcher.vue'
-import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
+import AppLayout from '@/layouts/AppLayout.vue'
 
-const { t } = useI18n()
+const route = useRoute()
 </script>
 
 <template>
-  <BNavbar class="bg-body-tertiary mb-4">
-    <BContainer>
-      <BNavbarBrand :to="{ name: 'home' }">{{ t('app.title') }}</BNavbarBrand>
-      <BNavbarNav class="ms-auto">
-        <LanguageSwitcher />
-        <ColorModeSwitcher />
-      </BNavbarNav>
-    </BContainer>
-  </BNavbar>
-  <BContainer>
+  <!-- The login page has no navigation, like Bootstrap's sign-in example -->
+  <RouterView v-if="route.meta.public" />
+  <AppLayout v-else>
     <RouterView />
-  </BContainer>
+  </AppLayout>
 </template>

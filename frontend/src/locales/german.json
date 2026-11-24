@@ -16,5 +16,14 @@
     "light": "Hell",
     "dark": "Dunkel",
     "auto": "Automatisch"
+  },
+  "auth": {
+    "title": "Bitte anmelden",
+    "username": "Benutzername",
+    "password": "Passwort",
+    "submit": "Anmelden",
+    "failed": "Anmeldung fehlgeschlagen. Bitte Benutzername und Passwort prüfen.",
+    "unreachable": "Der Server ist nicht erreichbar. Bitte später erneut versuchen.",
+    "logout": "Abmelden"
   }
 }

@@ -16,5 +16,14 @@
     "light": "Light",
     "dark": "Dark",
     "auto": "Auto"
+  },
+  "auth": {
+    "title": "Please sign in",
+    "username": "Username",
+    "password": "Password",
+    "submit": "Sign in",
+    "failed": "Sign-in failed. Please check username and password.",
+    "unreachable": "The server cannot be reached. Please try again later.",
+    "logout": "Sign out"
   }
 }

@@ -4,6 +4,9 @@ import { useI18n } from 'vue-i18n'
 
 import { COLOR_MODES, colorMode, setColorMode, type ColorMode } from '@/colorMode'
 
+/** Where the menu opens: below the navbar, above the corner on the login page */
+const { placement = 'bottom-end' } = defineProps<{ placement?: 'bottom-end' | 'top-end' }>()
+
 const { t } = useI18n()
 
 // Plain characters instead of an icon package
@@ -11,7 +14,7 @@ const SYMBOLS: Record<ColorMode, string> = { light: '☀', dark: '☾', auto: '�
 </script>
 
 <template>
-  <BNavItemDropdown :title="t('colorMode.label')" end>
+  <BNavItemDropdown :title="t('colorMode.label')" :placement="placement">
     <template #button-content>
       <span aria-hidden="true">{{ SYMBOLS[colorMode] }}</span>
       <span class="visually-hidden">{{ t('colorMode.label') }}</span>
