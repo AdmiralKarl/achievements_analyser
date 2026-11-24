@@ -45,7 +45,34 @@
     "loading": "Loading …"
   },
   "games": {
-    "title": "Games"
+    "title": "Games",
+    "figures": {
+      "total": "Games in total",
+      "withAchievements": "with achievements",
+      "withoutAchievements": "without achievements",
+      "achievements": "Achievements in total"
+    },
+    "byAppType": {
+      "title": "By app type",
+      "type": "Type",
+      "count": "Count",
+      "share": "Share"
+    },
+    "distribution": {
+      "title": "Achievements by global unlock rate",
+      "description": "How many achievements are unlocked by what percentage of all Steam players? Archived achievements are not counted.",
+      "binWidth": "Bar width",
+      "width": "{width}%",
+      "yAxis": "y-axis",
+      "count": "Count",
+      "share": "Share",
+      "xLabel": "Global unlock rate (%)",
+      "range": "{from}–{to}%",
+      "achievements": "{count} achievement | {count} achievements",
+      "table": "Table",
+      "view": "View",
+      "chart": "Chart"
+    }
   },
   "appType": {
     "game": "Game",

@@ -45,7 +45,34 @@
     "loading": "Lädt …"
   },
   "games": {
-    "title": "Spiele"
+    "title": "Spiele",
+    "figures": {
+      "total": "Spiele insgesamt",
+      "withAchievements": "mit Erfolgen",
+      "withoutAchievements": "ohne Erfolge",
+      "achievements": "Erfolge insgesamt"
+    },
+    "byAppType": {
+      "title": "Nach App-Typ",
+      "type": "Typ",
+      "count": "Anzahl",
+      "share": "Anteil"
+    },
+    "distribution": {
+      "title": "Erfolge nach globaler Freischaltquote",
+      "description": "Wie viele Erfolge schalten wie viel Prozent aller Steam-Spieler frei? Archivierte Erfolge zählen nicht mit.",
+      "binWidth": "Balkenbreite",
+      "width": "{width} %",
+      "yAxis": "y-Achse",
+      "count": "Anzahl",
+      "share": "Anteil",
+      "xLabel": "Globale Freischaltquote (%)",
+      "range": "{from}–{to} %",
+      "achievements": "{count} Erfolg | {count} Erfolge",
+      "table": "Tabelle",
+      "view": "Ansicht",
+      "chart": "Diagramm"
+    }
   },
   "appType": {
     "game": "Spiel",
