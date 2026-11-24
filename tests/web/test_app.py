@@ -14,10 +14,12 @@ def _set_cookies(response: TestResponse) -> dict[str, str]:
 
 
 def test_only_the_expected_endpoints_exist(offline_app: Flask) -> None:
-    """No static routes, no registration, no password reset."""
+    """No static routes of Flask's own, no registration, no password reset."""
     rules = {rule.rule for rule in offline_app.url_map.iter_rules()}
 
-    assert rules == {"/api/auth/login", "/api/auth/logout", "/api/auth/change", "/api/auth/verify", "/api/me"}
+    api = {"/api/auth/login", "/api/auth/logout", "/api/auth/change", "/api/auth/verify", "/api/me"}
+    frontend = {"/", "/<path:path>", "/assets/<path:filename>"}
+    assert rules == api | frontend
 
 
 def test_login_page_answers_with_json_and_a_csrf_token(offline_app: Flask) -> None:

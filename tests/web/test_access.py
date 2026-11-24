@@ -19,8 +19,8 @@ def _assert_error(response: TestResponse, code: int, name: str) -> None:
     assert response.get_json() == {"meta": {"code": code}, "response": {"errors": [name]}}
 
 
-@pytest.mark.parametrize("path", ["/", "/api/me", "/api/does-not-exist", "/api/auth/change", "/api/auth/verify"])
-def test_without_login_every_path_answers_401(offline_app: Flask, path: str) -> None:
+@pytest.mark.parametrize("path", ["/api", "/api/me", "/api/does-not-exist", "/api/auth/change", "/api/auth/verify"])
+def test_without_login_every_api_path_answers_401(offline_app: Flask, path: str) -> None:
     _assert_error(offline_app.test_client().get(path), 401, "Unauthorized")
 
 

@@ -13,8 +13,10 @@ from flask_wtf import CSRFProtect
 
 from achievements_analyser.settings import WebSettings
 
+# Everything under it needs a login (except the login itself); everything else is the frontend (web/access.py)
+API_PREFIX: Final = "/api"
 # URL prefix of all Flask-Security endpoints (login, logout, change password)
-AUTH_URL_PREFIX: Final = "/api/auth"
+AUTH_URL_PREFIX: Final = f"{API_PREFIX}/auth"
 
 
 class SessionOnlyLoginForm(LoginForm):

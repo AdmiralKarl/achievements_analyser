@@ -16,6 +16,8 @@ from sqlalchemy import URL
 
 # .env next to compose.yaml, i.e. the repository root
 ENV_FILE: Final = Path(__file__).resolve().parents[1] / ".env"
+# Output of `npm run build` / `npm run watch` in the repository; FRONTEND_DIST overrides it (e.g. in Docker)
+DEFAULT_FRONTEND_DIR: Final = Path(__file__).resolve().parents[1] / "frontend" / "dist"
 
 
 class ConfigError(Exception):
@@ -86,6 +88,8 @@ class WebSettings:
     password_salt: str = field(repr=False)
     # False only for local development without HTTPS; then the browser sends cookies over plain HTTP
     secure_cookies: bool
+    # The built frontend (index.html and assets/) that Flask serves
+    frontend_dir: Path = DEFAULT_FRONTEND_DIR
 
     # Shorter values are too easy to guess; secrets.token_urlsafe(48) gives 64 characters
     MIN_SECRET_LENGTH: ClassVar[Final] = 32
@@ -97,6 +101,7 @@ class WebSettings:
             secret_key=cls._secret(env, "SECRET_KEY"),
             password_salt=cls._secret(env, "SECURITY_PASSWORD_SALT"),
             secure_cookies=cls._bool(env, "SECURE_COOKIES"),
+            frontend_dir=Path(env.get("FRONTEND_DIST") or DEFAULT_FRONTEND_DIR),
         )
 
     @classmethod

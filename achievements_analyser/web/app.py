@@ -4,7 +4,8 @@
     flask --app achievements_analyser.web.app routes -s rule    # list all routes (Flask's built-in command)
     flask --app achievements_analyser.web.app create-user <name> [--admin]    # more in web/commands.py
 
-Only the endpoints in web/access.py PUBLIC_ENDPOINTS answer without a login; every other route needs one.
+Without a login only the frontend (web/frontend.py) and the login itself answer; everything under /api needs one.
+The frontend is built with npm in frontend/ (npm run build, or npm run watch during development).
 
 Needs DB_* (see settings.py), SECRET_KEY, SECURITY_PASSWORD_SALT and SECURE_COOKIES, from the shell or .env.
 """
@@ -21,6 +22,7 @@ from achievements_analyser.settings import DatabaseSettings, WebSettings, load_e
 from achievements_analyser.web import account
 from achievements_analyser.web.access import init_access
 from achievements_analyser.web.commands import register_commands
+from achievements_analyser.web.frontend import init_frontend
 from achievements_analyser.web.login_lockout import LoginLockout
 from achievements_analyser.web.security import init_security, security_config
 
@@ -37,7 +39,7 @@ def create_app(settings: Optional[WebSettings] = None, session_factory: Optional
     if session_factory is None:
         session_factory = create_session_factory(create_db_engine(DatabaseSettings.from_env().url))
 
-    # No static route: the frontend is served separately
+    # No static route of Flask's own: web/frontend.py serves the built frontend
     app = Flask(__name__, static_folder=None)
     app.config.update(security_config(settings))
 
@@ -54,5 +56,6 @@ def create_app(settings: Optional[WebSettings] = None, session_factory: Optional
     LoginLockout(datastore).connect(app)
     init_access(app, settings.secure_cookies)
     app.register_blueprint(account.blueprint)
+    init_frontend(app, settings.frontend_dir)
     register_commands(app, security)
     return app

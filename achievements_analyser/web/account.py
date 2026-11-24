@@ -8,7 +8,9 @@ Login, logout and password change are Flask-Security's endpoints under /api/auth
 from flask import Blueprint, Response, jsonify
 from flask_security import auth_required, current_user
 
-blueprint = Blueprint("account", __name__, url_prefix="/api")
+from achievements_analyser.web.security import API_PREFIX
+
+blueprint = Blueprint("account", __name__, url_prefix=API_PREFIX)
 
 
 @blueprint.get("/me")

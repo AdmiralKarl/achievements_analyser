@@ -1,0 +1,72 @@
+"""Serving the built frontend: index.html for app paths, hashed assets, own CSP and caching. No database needed."""
+
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+from flask.testing import FlaskClient
+from sqlalchemy.orm import sessionmaker
+
+from achievements_analyser.web.app import create_app
+from achievements_analyser.web.frontend import ASSET_CACHE_CONTROL, FRONTEND_CSP, INDEX_CACHE_CONTROL
+from tests.web.web_testing import TEST_SETTINGS
+
+INDEX_HTML = '<!DOCTYPE html><html><head><script type="module" src="/assets/index-a1b2c3.js"></script></head></html>'
+ASSET_JS = "console.log('app')"
+
+
+@pytest.fixture
+def frontend(tmp_path: Path) -> FlaskClient:
+    """An app without a database whose frontend is a small fake build in tmp_path."""
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text(INDEX_HTML, encoding="utf-8")
+    (tmp_path / "assets" / "index-a1b2c3.js").write_text(ASSET_JS, encoding="utf-8")
+    return create_app(replace(TEST_SETTINGS, frontend_dir=tmp_path), sessionmaker()).test_client()
+
+
+@pytest.mark.parametrize("path", ["/", "/accounts", "/accounts/76561198000000042/games"])
+def test_app_paths_answer_with_index_html_without_login(frontend: FlaskClient, path: str) -> None:
+    """The router of the app decides what a path shows; the login page itself is one of them."""
+    response = frontend.get(path)
+
+    assert response.status_code == 200
+    assert response.mimetype == "text/html"
+    assert response.get_data(as_text=True) == INDEX_HTML
+    assert response.headers["Content-Security-Policy"] == FRONTEND_CSP
+    assert response.headers["Cache-Control"] == INDEX_CACHE_CONTROL
+
+
+def test_assets_are_served_and_cached_for_good(frontend: FlaskClient) -> None:
+    response = frontend.get("/assets/index-a1b2c3.js")
+
+    assert response.status_code == 200
+    assert response.mimetype == "text/javascript"
+    assert response.get_data(as_text=True) == ASSET_JS
+    assert response.headers["Cache-Control"] == ASSET_CACHE_CONTROL
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+
+
+@pytest.mark.parametrize("path", ["/assets/missing.js", "/assets/../index.html", "/favicon.ico", "/accounts/robots.txt"])
+def test_files_that_do_not_exist_answer_404(frontend: FlaskClient, path: str) -> None:
+    """Not index.html: a missing file must not turn into an HTML page."""
+    response = frontend.get(path)
+
+    assert response.status_code == 404
+    assert response.get_json() == {"meta": {"code": 404}, "response": {"errors": ["Not Found"]}}
+    assert response.headers["Cache-Control"] == "no-store"
+
+
+@pytest.mark.parametrize("path", ["/api", "/api/does-not-exist", "/api/me"])
+def test_api_paths_never_fall_through_to_the_frontend(frontend: FlaskClient, path: str) -> None:
+    response = frontend.get(path)
+
+    assert response.status_code == 401
+    assert response.is_json
+
+
+def test_without_a_build_the_app_still_starts(tmp_path: Path) -> None:
+    """E.g. a fresh checkout before npm run build: the API works, the frontend answers 404."""
+    client = create_app(replace(TEST_SETTINGS, frontend_dir=tmp_path), sessionmaker()).test_client()
+
+    assert client.get("/").status_code == 404
+    assert client.get("/api/me").status_code == 401

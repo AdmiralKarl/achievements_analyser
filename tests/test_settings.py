@@ -1,6 +1,8 @@
+from pathlib import Path
+
 import pytest
 
-from achievements_analyser.settings import ConfigError, DatabaseSettings, SteamSettings, WebSettings
+from achievements_analyser.settings import DEFAULT_FRONTEND_DIR, ConfigError, DatabaseSettings, SteamSettings, WebSettings
 
 DB_ENV = {"DB_HOST": "db", "DB_PORT": "6543", "DB_USER": "steam", "DB_PASSWORD": "p@ss/word", "DB_NAME": "achievements"}
 
@@ -60,6 +62,12 @@ def test_web_settings_are_read() -> None:
 
     assert (settings.secret_key, settings.password_salt, settings.secure_cookies) == ("k" * 32, "s" * 32, True)
     assert WebSettings.from_env({**WEB_ENV, "SECURE_COOKIES": "false"}).secure_cookies is False
+
+
+def test_frontend_dir_defaults_to_the_build_in_the_repository() -> None:
+    assert WebSettings.from_env(WEB_ENV).frontend_dir == DEFAULT_FRONTEND_DIR
+    assert DEFAULT_FRONTEND_DIR.parts[-2:] == ("frontend", "dist")
+    assert WebSettings.from_env({**WEB_ENV, "FRONTEND_DIST": "/srv/frontend"}).frontend_dir == Path("/srv/frontend")
 
 
 @pytest.mark.parametrize("name", ["SECRET_KEY", "SECURITY_PASSWORD_SALT", "SECURE_COOKIES"])
