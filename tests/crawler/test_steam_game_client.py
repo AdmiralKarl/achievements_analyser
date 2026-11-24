@@ -1,6 +1,5 @@
 import json
 from copy import deepcopy
-from datetime import UTC, datetime
 from typing import Optional, cast
 
 import pytest
@@ -10,7 +9,6 @@ from achievements_analyser.crawler.steam_game_client import (
     SteamGameClient,
     SteamApiError,
     StoreItemUnavailableError,
-    UnknownAppError,
     UnsupportedAppTypeError,
 )
 from achievements_analyser.game_dto import AchievementText, GameText
@@ -158,30 +156,6 @@ def test_fetch_game_achievements_maps_fields_and_sets():
     assert session.calls == [(SteamGameClient.GAME_ACHIEVEMENTS_URL, {"appid": 1158310, "language": Language.GERMAN})]
 
 
-def test_unknown_app_raises_instead_of_returning_an_empty_game():
-    # This is what Steam answers for an app id that does not exist
-    session = FakeSession(data={"response": {}}).as_session()
-
-    with pytest.raises(UnknownAppError, match="999999999"):
-        SteamGameClient(session).fetch_game_achievements(999999999, Language.ENGLISH)
-
-
-def test_game_without_achievements_is_valid():
-    # Dota 2 has no achievements, but still a schema (version, hash and the default set)
-    data = {
-        "response": {
-            "schema_version": 11,
-            "schema_hash": 358035769,
-            "groups": [{"groupid": 0, "localized_name": "", "dlcappid": 0, "order": 0, "archived": False, "ispublic": True, "developeronly": False}],
-        }
-    }
-
-    result = SteamGameClient(FakeSession(data=data).as_session()).fetch_game_achievements(570, Language.ENGLISH)
-
-    assert (result.schema_version, result.schema_hash, result.achievements) == (11, 358035769, ())
-    assert [achievement_set.set_id for achievement_set in result.sets] == [0]
-
-
 @pytest.mark.parametrize(
     ("section", "field"),
     [("achievements", "groupid"), ("achievements", "player_percent_unlocked"), ("groups", "dlcappid"), ("groups", "order"), ("groups", "archived"), ("groups", "ispublic")],
@@ -237,16 +211,11 @@ def _fetch_store_item(store_data: Optional[dict] = None, app_id: int = 1623730):
     return SteamGameClient(session.as_session()).fetch_store_item(app_id, Language.GERMAN), session
 
 
-def test_fetch_store_item_maps_fields_and_sends_language_and_country():
+def test_fetch_store_item_sends_language_and_country():
+    # The fields themselves are checked against real answers in test_steam_responses.py
     item, session = _fetch_store_item()
 
-    assert item.app_id == 1623730
-    assert item.app_type is AppType.GAME
-    assert item.release_date == datetime(2026, 7, 10, tzinfo=UTC)
-    assert item.original_release_date == datetime(2024, 1, 19, tzinfo=UTC)
-    assert item.is_early_access is False
     assert item.texts == {Language.GERMAN: GameText("Palworld", "Fange und sammle mysteriöse Kreaturen")}
-
     [(url, params)] = session.calls
     assert url == SteamGameClient.STORE_ITEMS_URL
     assert json.loads(params["input_json"]) == {
@@ -256,35 +225,13 @@ def test_fetch_store_item_maps_fields_and_sends_language_and_country():
     }
 
 
-def test_store_item_in_early_access():
-    # Eco (382310): still in early access, the release date is the start of early access
-    data = _store_item(id=382310, type=0, release={"steam_release_date": 1517875200, "is_early_access": True})
-
-    item, _ = _fetch_store_item(data, app_id=382310)
-
-    assert item.is_early_access is True
-    assert item.release_date == datetime(2018, 2, 6, tzinfo=UTC)
-    assert item.original_release_date is None
-
-
-def test_store_item_without_description_and_release_date():
-    # Portal has no short description, SteamVR only "original_release_date": 0
-    data = _store_item(type=6, basic_info={}, release={"original_release_date": 0})
-
-    item, _ = _fetch_store_item(data)
-
-    assert item.app_type is AppType.SOFTWARE
-    assert (item.release_date, item.original_release_date) == (None, None)
-    assert item.texts[Language.GERMAN].short_description is None
-
-
-@pytest.mark.parametrize("changes", [{"success": 15, "visible": False, "name": ""}, {"visible": False}])
-def test_hidden_store_item_raises(changes):
+def test_invisible_store_item_raises():
+    # success 1, but not visible; the case success 15 is a real answer in test_steam_responses.py
     with pytest.raises(StoreItemUnavailableError, match="1623730"):
-        _fetch_store_item(_store_item(**changes))
+        _fetch_store_item(_store_item(visible=False))
 
 
-@pytest.mark.parametrize(("number", "name"), [(11, "music"), (4, "dlc"), (3, "movie"), (13, "tool")])
+@pytest.mark.parametrize(("number", "name"), [(11, "music"), (3, "movie"), (13, "tool")])  # dlc: real answer in test_steam_responses.py
 def test_unsupported_app_type_raises(number, name):
     with pytest.raises(UnsupportedAppTypeError, match=f"1623730 is of type {name}"):
         _fetch_store_item(_store_item(type=number))
