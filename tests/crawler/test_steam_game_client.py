@@ -46,8 +46,8 @@ GAME_ACHIEVEMENTS_RESPONSE = {
             },
         ],
         "groups": [
-            {"groupid": 0, "localized_name": "", "dlcappid": 0, "order": 0, "archived": False},
-            {"groupid": 1, "localized_name": "Northern Lords", "dlcappid": 1303183, "order": 2, "archived": False},
+            {"groupid": 0, "localized_name": "", "dlcappid": 0, "order": 0, "archived": False, "ispublic": True, "developeronly": False},
+            {"groupid": 1, "localized_name": "Northern Lords", "dlcappid": 1303183, "order": 2, "archived": False, "ispublic": True, "developeronly": False},
         ],
     }
 }
@@ -172,7 +172,7 @@ def test_game_without_achievements_is_valid():
         "response": {
             "schema_version": 11,
             "schema_hash": 358035769,
-            "groups": [{"groupid": 0, "localized_name": "", "dlcappid": 0, "order": 0, "archived": False}],
+            "groups": [{"groupid": 0, "localized_name": "", "dlcappid": 0, "order": 0, "archived": False, "ispublic": True, "developeronly": False}],
         }
     }
 
@@ -184,7 +184,7 @@ def test_game_without_achievements_is_valid():
 
 @pytest.mark.parametrize(
     ("section", "field"),
-    [("achievements", "groupid"), ("achievements", "player_percent_unlocked"), ("groups", "dlcappid"), ("groups", "order"), ("groups", "archived")],
+    [("achievements", "groupid"), ("achievements", "player_percent_unlocked"), ("groups", "dlcappid"), ("groups", "order"), ("groups", "archived"), ("groups", "ispublic")],
 )
 def test_missing_field_raises_instead_of_guessing_a_default(section, field):
     data = deepcopy(GAME_ACHIEVEMENTS_RESPONSE)
@@ -192,6 +192,23 @@ def test_missing_field_raises_instead_of_guessing_a_default(section, field):
 
     with pytest.raises(SteamApiError, match=f"Unexpected response format.*{field}"):
         SteamGameClient(FakeSession(data=data).as_session()).fetch_game_achievements(1158310, Language.ENGLISH)
+
+
+@pytest.mark.parametrize(("ispublic", "developeronly"), [(False, False), (True, True)])
+def test_hidden_set_is_kept_and_logged(caplog: pytest.LogCaptureFixture, ispublic: bool, developeronly: bool):
+    data = deepcopy(GAME_ACHIEVEMENTS_RESPONSE)
+    data["response"]["groups"][1].update(ispublic=ispublic, developeronly=developeronly)
+
+    result = SteamGameClient(FakeSession(data=data).as_session()).fetch_game_achievements(1158310, Language.ENGLISH)
+
+    assert [achievement_set.set_id for achievement_set in result.sets] == [0, 1]
+    assert "Game 1158310, set 1: not public" in caplog.text
+
+
+def test_public_sets_log_nothing(caplog: pytest.LogCaptureFixture):
+    SteamGameClient(FakeSession().as_session()).fetch_game_achievements(1158310, Language.ENGLISH)
+
+    assert caplog.text == ""
 
 
 def test_achievement_in_unlisted_set_raises():

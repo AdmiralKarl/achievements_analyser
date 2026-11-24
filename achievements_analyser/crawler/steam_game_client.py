@@ -1,6 +1,7 @@
 """Client for the game data parts of the Steam Web API: achievement schema and store data (no API key needed)."""
 
 import json
+import logging
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from types import MappingProxyType
@@ -16,6 +17,8 @@ from achievements_analyser.game_dto import (
     StoreItem,
 )
 from achievements_analyser.game_enums import AppType, Language
+
+logger = logging.getLogger(__name__)
 
 # SteamApiError lives in steam_http (shared by all clients); re-exported so callers keep importing it from here
 __all__ = ["GameDataApi", "SteamApiError", "SteamGameClient", "StoreItemUnavailableError", "UnknownAppError", "UnsupportedAppTypeError"]
@@ -116,6 +119,7 @@ class SteamGameClient(SteamHttp):
         """
         try:
             schema = cls._build_game_schema(app_id, language, response)
+            cls._warn_about_hidden_sets(app_id, response["groups"])
         except (KeyError, TypeError, ValueError) as error:
             raise SteamApiError(f"Unexpected response format for app {app_id}: {error!r}") from error
 
@@ -124,6 +128,19 @@ class SteamGameClient(SteamHttp):
         if unlisted_sets:
             raise SteamApiError(f"Achievements of app {app_id} reference sets Steam did not list: {sorted(unlisted_sets)}")
         return schema
+
+    @staticmethod
+    def _warn_about_hidden_sets(app_id: int, groups: list[dict[str, Any]]) -> None:
+        """Hidden sets are stored like any other; none has been seen yet, so first find out whether they occur."""
+        for group in groups:
+            if not group["ispublic"] or group["developeronly"]:
+                logger.warning(
+                    "Game %s, set %s: not public (ispublic=%s, developeronly=%s), stored anyway",
+                    app_id,
+                    group["groupid"],
+                    group["ispublic"],
+                    group["developeronly"],
+                )
 
     @classmethod
     def _build_game_schema(cls, app_id: int, language: Language, response: dict[str, Any]) -> GameSchema:
