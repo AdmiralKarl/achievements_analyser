@@ -41,7 +41,7 @@ def _add_game(session: Session, app_id: int = APP_ID, api_names: tuple[str, ...]
             is_early_access=False,
             schema_version=1,
             schema_hash=1,
-            sets=[AchievementSet(set_id=0, archived=False, achievements=achievements)],
+            sets=[AchievementSet(set_id=0, display_order=0, archived=False, achievements=achievements)],
         )
     )
     session.flush()

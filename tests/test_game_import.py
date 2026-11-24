@@ -36,8 +36,8 @@ def _response(language: Language) -> GameSchema:
         schema_version=34,
         schema_hash=123,
         sets=(
-            AchievementSetSchema(set_id=0, dlc_app_id=None, archived=False, names={language: ""}),
-            AchievementSetSchema(set_id=1, dlc_app_id=1303183, archived=False, names={language: set_name}),
+            AchievementSetSchema(set_id=0, dlc_app_id=None, display_order=0, archived=False, names={language: ""}),
+            AchievementSetSchema(set_id=1, dlc_app_id=1303183, display_order=0, archived=False, names={language: set_name}),
         ),
         achievements=(
             AchievementSchema(

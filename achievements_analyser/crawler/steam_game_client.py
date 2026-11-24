@@ -131,6 +131,7 @@ class SteamGameClient(SteamHttp):
             AchievementSetSchema(
                 set_id=group["groupid"],
                 dlc_app_id=group["dlcappid"] or None,  # Steam sends 0 for default set and categories
+                display_order=group["order"],
                 archived=group["archived"],
                 names={language: group["localized_name"]},
             )

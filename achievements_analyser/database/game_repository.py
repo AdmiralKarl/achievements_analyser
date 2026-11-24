@@ -183,6 +183,7 @@ class GameRepository:
         return AchievementSet(
             set_id=schema.set_id,
             dlc_app_id=schema.dlc_app_id,
+            display_order=schema.display_order,
             archived=schema.archived,
             translations=[AchievementSetTranslation(language=language, name=name) for language, name in schema.names.items()],
         )
@@ -204,7 +205,7 @@ class GameRepository:
 
     @classmethod
     def _update_set(cls, achievement_set: AchievementSet, schema: AchievementSetSchema) -> None:
-        cls._assign(achievement_set, dlc_app_id=schema.dlc_app_id, archived=schema.archived)
+        cls._assign(achievement_set, dlc_app_id=schema.dlc_app_id, display_order=schema.display_order, archived=schema.archived)
         by_language = {translation.language: translation for translation in achievement_set.translations}
         for language, name in schema.names.items():
             translation = by_language.get(language)

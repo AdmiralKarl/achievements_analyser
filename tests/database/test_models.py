@@ -30,10 +30,11 @@ ALL_MODELS = (Game, GameTranslation, AchievementSet, AchievementSetTranslation, 
 
 
 def _ck3_sample() -> Game:
-    base = AchievementSet(set_id=0, dlc_app_id=None, archived=False, translations=[AchievementSetTranslation(language=Language.ENGLISH, name="")])
+    base = AchievementSet(set_id=0, dlc_app_id=None, display_order=0, archived=False, translations=[AchievementSetTranslation(language=Language.ENGLISH, name="")])
     northern_lords = AchievementSet(
         set_id=1,
         dlc_app_id=1303183,
+        display_order=0,
         archived=False,
         translations=[AchievementSetTranslation(language=Language.ENGLISH, name="Northern Lords")],
         achievements=[

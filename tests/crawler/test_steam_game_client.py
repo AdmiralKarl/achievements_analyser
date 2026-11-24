@@ -46,8 +46,8 @@ GAME_ACHIEVEMENTS_RESPONSE = {
             },
         ],
         "groups": [
-            {"groupid": 0, "localized_name": "", "dlcappid": 0, "archived": False},
-            {"groupid": 1, "localized_name": "Northern Lords", "dlcappid": 1303183, "archived": False},
+            {"groupid": 0, "localized_name": "", "dlcappid": 0, "order": 0, "archived": False},
+            {"groupid": 1, "localized_name": "Northern Lords", "dlcappid": 1303183, "order": 2, "archived": False},
         ],
     }
 }
@@ -135,9 +135,9 @@ def test_fetch_game_achievements_maps_fields_and_sets():
     assert (result.schema_version, result.schema_hash) == (34, 3659228068)
 
     base_set, dlc_set = result.sets
-    assert (base_set.set_id, base_set.dlc_app_id, base_set.archived) == (0, None, False)
+    assert (base_set.set_id, base_set.dlc_app_id, base_set.display_order, base_set.archived) == (0, None, 0, False)
     assert base_set.names == {Language.GERMAN: ""}
-    assert (dlc_set.set_id, dlc_set.dlc_app_id) == (1, 1303183)
+    assert (dlc_set.set_id, dlc_set.dlc_app_id, dlc_set.display_order) == (1, 1303183, 2)
     assert dlc_set.names == {Language.GERMAN: "Northern Lords"}
 
     base, dlc = result.achievements
@@ -172,7 +172,7 @@ def test_game_without_achievements_is_valid():
         "response": {
             "schema_version": 11,
             "schema_hash": 358035769,
-            "groups": [{"groupid": 0, "localized_name": "", "dlcappid": 0, "archived": False}],
+            "groups": [{"groupid": 0, "localized_name": "", "dlcappid": 0, "order": 0, "archived": False}],
         }
     }
 
@@ -184,7 +184,7 @@ def test_game_without_achievements_is_valid():
 
 @pytest.mark.parametrize(
     ("section", "field"),
-    [("achievements", "groupid"), ("achievements", "player_percent_unlocked"), ("groups", "dlcappid"), ("groups", "archived")],
+    [("achievements", "groupid"), ("achievements", "player_percent_unlocked"), ("groups", "dlcappid"), ("groups", "order"), ("groups", "archived")],
 )
 def test_missing_field_raises_instead_of_guessing_a_default(section, field):
     data = deepcopy(GAME_ACHIEVEMENTS_RESPONSE)

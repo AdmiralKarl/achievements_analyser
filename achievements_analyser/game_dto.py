@@ -47,6 +47,7 @@ class AchievementSetSchema:
 
     set_id: int
     dlc_app_id: Optional[int]  # None for default set and categories of the base game
+    display_order: int  # Steam's "order"; sort by (display_order, set_id), ties are common
     archived: bool
     names: Mapping[Language, str]  # "" for default set
 

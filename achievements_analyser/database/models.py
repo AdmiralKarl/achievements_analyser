@@ -86,6 +86,8 @@ class AchievementSet(Base):
     app_id: Mapped[int] = mapped_column(ForeignKey("game.app_id", ondelete="CASCADE"), primary_key=True)
     set_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
     dlc_app_id: Mapped[Optional[int]]  # None for the default set and categories of the base game
+    # Position on Steam's achievements page: sort by (display_order, set_id). Ties are common, e.g. every DLC set of Crusader Kings III has 0.
+    display_order: Mapped[int]
     # Removed by the developer; kept instead of deleted, because unlocks will reference it
     archived: Mapped[bool]
 

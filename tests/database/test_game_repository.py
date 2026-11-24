@@ -25,9 +25,9 @@ pytestmark = pytest.mark.db
 
 APP_ID = 1158310
 
-BASE_SET = AchievementSetSchema(set_id=0, dlc_app_id=None, archived=False, names={Language.ENGLISH: "", Language.GERMAN: ""})
+BASE_SET = AchievementSetSchema(set_id=0, dlc_app_id=None, display_order=0, archived=False, names={Language.ENGLISH: "", Language.GERMAN: ""})
 DLC_SET = AchievementSetSchema(
-    set_id=1, dlc_app_id=1303183, archived=False, names={Language.ENGLISH: "Northern Lords", Language.GERMAN: "Nordmänner"}
+    set_id=1, dlc_app_id=1303183, display_order=0, archived=False, names={Language.ENGLISH: "Northern Lords", Language.GERMAN: "Nordmänner"}
 )
 
 
@@ -159,6 +159,16 @@ def test_archived_flag_is_updated(session: Session):
     repository.save_game(_schema(replace(_achievement("a"), archived=True)), STORE_ITEM)
 
     assert session.get_one(Achievement, (APP_ID, "a")).archived is True
+
+
+def test_set_display_order_is_updated(session: Session):
+    """The developer can reorder the sets (shapez 2: modes, Portal 2: single player before cooperative)."""
+    repository = GameRepository(session)
+    repository.save_game(_schema(sets=(BASE_SET, DLC_SET)), STORE_ITEM)
+
+    repository.save_game(_schema(sets=(BASE_SET, replace(DLC_SET, display_order=3))), STORE_ITEM)
+
+    assert session.get_one(AchievementSet, (APP_ID, 1)).display_order == 3
 
 
 def test_schema_state_of_stored_and_unknown_game(session: Session):
