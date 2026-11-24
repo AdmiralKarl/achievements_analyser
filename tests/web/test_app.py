@@ -1,17 +1,11 @@
 """The app factory and the Flask-Security setup. Tests marked db run against the PostgreSQL test container."""
 
-from collections.abc import Callable
-
 import pytest
 from flask import Flask
 from flask.testing import FlaskClient
 from werkzeug.test import TestResponse
 
-PASSWORD = "correct horse battery staple"
-LOGIN_URL = "/api/auth/login"
-
-type AddUser = Callable[..., None]
-type Login = Callable[..., TestResponse]
+from tests.web.web_testing import LOGIN_URL, PASSWORD, AddUser, Login, logout
 
 
 def _set_cookies(response: TestResponse) -> dict[str, str]:
@@ -95,8 +89,7 @@ def test_failed_logins_all_get_the_same_answer(add_user: AddUser, login: Login) 
 def test_logout_ends_the_session(add_user: AddUser, login: Login, client: FlaskClient) -> None:
     add_user()
     login("georg", PASSWORD)
-    token = client.get(LOGIN_URL).get_json()["response"]["csrf_token"]
 
-    assert client.post("/api/auth/logout", headers={"X-XSRF-Token": token}).status_code == 200
+    assert logout(client).status_code == 200
     # Logged out: the change-password endpoint needs a login again
     assert client.get("/api/auth/change").status_code == 401

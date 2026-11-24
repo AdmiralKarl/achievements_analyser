@@ -1,18 +1,12 @@
 """The create-user command. Tests marked db run against the PostgreSQL test container."""
 
-from collections.abc import Callable
-
 import pytest
 from click.testing import Result
 from flask import Flask
 from flask_security import SQLAlchemySessionUserDatastore
-from werkzeug.test import TestResponse
 
 from achievements_analyser.database.user_models import RoleName
-
-PASSWORD = "correct horse battery staple"
-
-type Login = Callable[..., TestResponse]
+from tests.web.web_testing import PASSWORD, Login
 
 
 def _create_user(app: Flask, *args: str, password: str = PASSWORD) -> Result:

@@ -7,19 +7,15 @@ import pytest
 from flask import Flask
 from flask.testing import FlaskClient
 from flask_security import SQLAlchemySessionUserDatastore
-from werkzeug.test import TestResponse
 
 from achievements_analyser.database.user_models import WebUser
 from achievements_analyser.web.login_lockout import LoginLockout
+from tests.web.web_testing import PASSWORD, AddUser, Login, logout
 
 pytestmark = pytest.mark.db
 
-PASSWORD = "correct horse battery staple"
 WRONG = "wrong password, long enough"
 MAX_FAILURES = LoginLockout.DEFAULT_MAX_FAILURES
-
-type AddUser = Callable[..., None]
-type Login = Callable[..., TestResponse]
 
 
 @pytest.fixture
@@ -98,8 +94,7 @@ def test_successful_login_resets_the_count(
 
     assert load_user().failed_login_count == 0
     # Log out, otherwise further attempts count as "already logged in" instead of as failures
-    token = client.get("/api/auth/login").get_json()["response"]["csrf_token"]
-    assert client.post("/api/auth/logout", headers={"X-XSRF-Token": token}).status_code == 200
+    assert logout(client).status_code == 200
     # The count starts over: another MAX_FAILURES - 1 failures still do not lock
     _fail(login, MAX_FAILURES - 1)
     assert load_user().locked_until is None

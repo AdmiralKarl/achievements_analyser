@@ -1,6 +1,6 @@
 """Login gate, security headers and JSON errors. Tests marked db run against the PostgreSQL test container."""
 
-from collections.abc import Callable
+from dataclasses import replace
 
 import pytest
 from flask import Flask
@@ -9,13 +9,8 @@ from flask_security import SQLAlchemySessionUserDatastore
 from sqlalchemy.orm import sessionmaker
 from werkzeug.test import TestResponse
 
-from achievements_analyser.settings import WebSettings
 from achievements_analyser.web.app import create_app
-
-PASSWORD = "correct horse battery staple"
-
-type AddUser = Callable[..., None]
-type Login = Callable[..., TestResponse]
+from tests.web.web_testing import PASSWORD, TEST_SETTINGS, AddUser, Login
 
 
 def _assert_error(response: TestResponse, code: int, name: str) -> None:
@@ -51,7 +46,7 @@ def test_security_headers_are_on_every_response(offline_app: Flask) -> None:
 
 
 def test_hsts_only_with_secure_cookies() -> None:
-    settings = WebSettings(secret_key="k" * 32, password_salt="s" * 32, secure_cookies=True)
+    settings = replace(TEST_SETTINGS, secure_cookies=True)
     response = create_app(settings, sessionmaker()).test_client().get("/api/auth/login")
 
     assert response.headers["Strict-Transport-Security"] == "max-age=31536000; includeSubDomains"

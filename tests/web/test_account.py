@@ -1,19 +1,12 @@
 """GET /api/me. Tests marked db run against the PostgreSQL test container."""
 
-from collections.abc import Callable
-
 import pytest
 from flask import Flask
 from flask.testing import FlaskClient
 from flask_security import SQLAlchemySessionUserDatastore
-from werkzeug.test import TestResponse
 
 from achievements_analyser.database.user_models import RoleName
-
-PASSWORD = "correct horse battery staple"
-
-type AddUser = Callable[..., None]
-type Login = Callable[..., TestResponse]
+from tests.web.web_testing import PASSWORD, AddUser, Login
 
 
 def test_me_needs_a_login(offline_app: Flask) -> None:
