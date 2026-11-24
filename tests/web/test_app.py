@@ -17,7 +17,15 @@ def test_only_the_expected_endpoints_exist(offline_app: Flask) -> None:
     """No static routes of Flask's own, no registration, no password reset."""
     rules = {rule.rule for rule in offline_app.url_map.iter_rules()}
 
-    api = {"/api/auth/login", "/api/auth/logout", "/api/auth/change", "/api/auth/verify", "/api/me"}
+    api = {
+        "/api/auth/login",
+        "/api/auth/logout",
+        "/api/auth/change",
+        "/api/auth/verify",
+        "/api/me",
+        "/api/stats/overview",
+        "/api/stats/achievements/global-percentage-distribution",
+    }
     frontend = {"/", "/<path:path>", "/assets/<path:filename>"}
     assert rules == api | frontend
 
