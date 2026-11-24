@@ -1,0 +1,14 @@
+{
+  "app": {
+    "title": "Achievements Analyser"
+  },
+  "language": {
+    "code": "de",
+    "name": "Deutsch",
+    "label": "Sprache"
+  },
+  "home": {
+    "title": "Übersicht",
+    "placeholder": "Hier erscheinen später die Auswertungen deiner Steam-Accounts."
+  }
+}

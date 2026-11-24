@@ -6,12 +6,15 @@ from enum import StrEnum
 class Language(StrEnum):
     """Languages this project supports. The value is the language name the Steam API expects.
 
-    Adding a language is a deliberate change in two places:
+    The same languages are the languages of the web interface. Adding one is a deliberate change in three places:
     1. add a member here
     2. create a migration with: op.execute("ALTER TYPE language ADD VALUE '<value>'")
        (Alembic does not detect new enum values automatically)
+    3. add frontend/src/locales/<value>.json with every message translated, including its own
+       BCP 47 code and name under "language" (e.g. "de", "Deutsch")
 
-    test_language_enum_in_database_matches_python_enum fails if step 2 is missing.
+    test_language_enum_in_database_matches_python_enum fails if step 2 is missing,
+    tests/test_frontend_locales.py if step 3 is.
     """
 
     ENGLISH = "english"

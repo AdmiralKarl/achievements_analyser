@@ -1,6 +1,10 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+</script>
 
 <template>
-  <h1 class="h3">Übersicht</h1>
-  <p class="text-body-secondary">Hier erscheinen später die Auswertungen der Steam-Accounts.</p>
+  <h1 class="h3">{{ t('home.title') }}</h1>
+  <p class="text-body-secondary">{{ t('home.placeholder') }}</p>
 </template>

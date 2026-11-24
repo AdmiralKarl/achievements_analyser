@@ -6,12 +6,16 @@ import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 
 import App from './App.vue'
+import { i18n, initLanguage } from './i18n'
 import router from './router'
+
+initLanguage()
 
 const app = createApp(App)
 
 app.use(createPinia())
 app.use(router)
+app.use(i18n)
 app.use(createBootstrap())
 
 app.mount('#app')
