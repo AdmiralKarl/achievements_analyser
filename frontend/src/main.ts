@@ -6,9 +6,11 @@ import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 
 import App from './App.vue'
+import { initColorMode } from './colorMode'
 import { i18n, initLanguage } from './i18n'
 import router from './router'
 
+initColorMode()
 initLanguage()
 
 const app = createApp(App)

@@ -10,5 +10,11 @@
   "home": {
     "title": "Overview",
     "placeholder": "The analyses of your Steam accounts will appear here."
+  },
+  "colorMode": {
+    "label": "Color mode",
+    "light": "Light",
+    "dark": "Dark",
+    "auto": "Auto"
   }
 }

@@ -10,5 +10,11 @@
   "home": {
     "title": "Übersicht",
     "placeholder": "Hier erscheinen später die Auswertungen deiner Steam-Accounts."
+  },
+  "colorMode": {
+    "label": "Farbschema",
+    "light": "Hell",
+    "dark": "Dunkel",
+    "auto": "Automatisch"
   }
 }
