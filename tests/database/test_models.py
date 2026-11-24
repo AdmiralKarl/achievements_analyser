@@ -9,6 +9,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
+from achievements_analyser.database.all_models import ALL_METADATA
 from achievements_analyser.database.models import (
     Achievement,
     AchievementSet,
@@ -22,9 +23,6 @@ from achievements_analyser.database.models import (
     UnlockedAchievement,
 )
 from achievements_analyser.game_enums import AppType, Language, Platform
-
-# Registers the web user tables in Base.metadata, so test_migrations_match_models sees them regardless of test order
-import achievements_analyser.database.user_models  # noqa: F401
 
 pytestmark = pytest.mark.db
 
@@ -73,7 +71,7 @@ def _row_count(session: Session, model: type[Base]) -> int:
 
 def test_migrations_match_models(session: Session):
     """Fails if a model was changed without a matching migration (like `alembic check`)."""
-    differences = compare_metadata(MigrationContext.configure(session.connection()), Base.metadata)
+    differences = compare_metadata(MigrationContext.configure(session.connection()), ALL_METADATA)
     assert differences == []
 
 
