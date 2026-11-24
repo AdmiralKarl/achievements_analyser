@@ -22,7 +22,9 @@ from achievements_analyser.database.models import (
     PlayerAccount,
     UnlockedAchievement,
 )
+from achievements_analyser.game_dto import AchievementText
 from achievements_analyser.game_enums import AppType, Language, Platform
+from tests.factories import make_achievement, make_game, make_set
 
 pytestmark = pytest.mark.db
 
@@ -30,39 +32,19 @@ ALL_MODELS = (Game, GameTranslation, AchievementSet, AchievementSetTranslation, 
 
 
 def _ck3_sample() -> Game:
-    base = AchievementSet(set_id=0, dlc_app_id=None, display_order=0, archived=False, translations=[AchievementSetTranslation(language=Language.ENGLISH, name="")])
-    northern_lords = AchievementSet(
-        set_id=1,
-        dlc_app_id=1303183,
-        display_order=0,
-        archived=False,
-        translations=[AchievementSetTranslation(language=Language.ENGLISH, name="Northern Lords")],
-        achievements=[
-            Achievement(
-                api_name="fp1_01_achievement",
-                hidden=False,
-                archived=False,
-                icon_url="a.jpg",
-                icon_gray_url="a_gray.jpg",
-                global_percent=4.2,
-                translations=[
-                    AchievementTranslation(language=Language.ENGLISH, display_name="Far from Home", description="…"),
-                    AchievementTranslation(language=Language.GERMAN, display_name="Fern der Heimat", description="…"),
-                ],
-            )
-        ],
+    far_from_home = make_achievement(
+        "fp1_01_achievement",
+        global_percent=4.2,
+        texts={Language.ENGLISH: AchievementText("Far from Home", "…"), Language.GERMAN: AchievementText("Fern der Heimat", "…")},
     )
-    return Game(
-        app_id=1158310,
-        app_type=AppType.GAME,
+    northern_lords = make_set(1, dlc_app_id=1303183, names={Language.ENGLISH: "Northern Lords"}, achievements=[far_from_home])
+    return make_game(
+        1158310,
         release_date=datetime(2020, 9, 1, tzinfo=UTC),
-        original_release_date=None,
-        is_early_access=False,
-        translations=[GameTranslation(language=Language.ENGLISH, name="Crusader Kings III", short_description=None)],
+        names={Language.ENGLISH: "Crusader Kings III"},
         schema_version=34,
         schema_hash=3659228068,
-        last_fetched_at=datetime(2026, 11, 21, 12, 0, tzinfo=UTC),
-        sets=[base, northern_lords],
+        sets=[make_set(names={Language.ENGLISH: ""}), northern_lords],
     )
 
 
@@ -134,10 +116,10 @@ def test_account_owns_game_with_unlocked_achievement(session: Session):
 def test_account_achievement_view_shows_unlocked_and_open_achievements(session: Session):
     sample = _ck3_sample()
     sample.sets[0].achievements.append(
-        Achievement(api_name="base_open", hidden=False, archived=False, icon_url="b.jpg", icon_gray_url="b_gray.jpg", global_percent=80.0)
+        make_achievement("base_open", global_percent=80.0)
     )
     sample.sets[0].achievements.append(
-        Achievement(api_name="base_archived", hidden=False, archived=True, icon_url="c.jpg", icon_gray_url="c_gray.jpg", global_percent=1.0)
+        make_achievement("base_archived", archived=True, global_percent=1.0)
     )
     session.add(sample)
     session.flush()

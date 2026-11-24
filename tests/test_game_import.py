@@ -6,17 +6,10 @@ from typing import Optional
 
 import pytest
 
-from achievements_analyser.game_dto import (
-    AchievementSchema,
-    AchievementSetSchema,
-    AchievementText,
-    GameSchema,
-    GameText,
-    SchemaState,
-    StoreItem,
-)
+from achievements_analyser.game_dto import AchievementText, GameSchema, GameText, SchemaState, StoreItem
 from achievements_analyser.game_enums import AppType, Language
 from achievements_analyser.game_import import GameImportService
+from tests.factories import make_achievement_schema, make_game_schema, make_set_schema, make_store_item
 
 NAMES = {
     Language.ENGLISH: ("Northern Lords", "Far from Home", "Have your capital on an island"),
@@ -31,38 +24,15 @@ GAME_TEXTS = {
 def _response(language: Language) -> GameSchema:
     """What the Steam client returns: texts in one language only."""
     set_name, display_name, description = NAMES[language]
-    return GameSchema(
-        app_id=1158310,
-        schema_version=34,
-        schema_hash=123,
-        sets=(
-            AchievementSetSchema(set_id=0, dlc_app_id=None, display_order=0, archived=False, names={language: ""}),
-            AchievementSetSchema(set_id=1, dlc_app_id=1303183, display_order=0, archived=False, names={language: set_name}),
-        ),
-        achievements=(
-            AchievementSchema(
-                api_name="fp1_01_achievement",
-                set_id=1,
-                hidden=False,
-                archived=False,
-                icon_url="a.jpg",
-                icon_gray_url="a_gray.jpg",
-                global_percent=4.2,
-                texts={language: AchievementText(display_name, description)},
-            ),
-        ),
+    achievement = make_achievement_schema(
+        "fp1_01_achievement", set_id=1, global_percent=4.2, texts={language: AchievementText(display_name, description)}
     )
+    sets = (make_set_schema(names={language: ""}), make_set_schema(1, dlc_app_id=1303183, names={language: set_name}))
+    return make_game_schema(achievement, app_id=1158310, schema_version=34, schema_hash=123, sets=sets)
 
 
 def _store_response(language: Language) -> StoreItem:
-    return StoreItem(
-        app_id=1158310,
-        app_type=AppType.GAME,
-        release_date=datetime(2020, 9, 1, tzinfo=UTC),
-        original_release_date=None,
-        is_early_access=False,
-        texts={language: GAME_TEXTS[language]},
-    )
+    return make_store_item(1158310, release_date=datetime(2020, 9, 1, tzinfo=UTC), texts={language: GAME_TEXTS[language]})
 
 
 class FakeSteam:

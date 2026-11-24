@@ -10,49 +10,28 @@ from sqlalchemy.orm import Session
 
 from achievements_analyser.database.game_repository import GameNotFoundError, GameRepository
 from achievements_analyser.database.models import Achievement, AchievementSet, AchievementTranslation, Game
-from achievements_analyser.game_dto import (
-    AchievementSchema,
-    AchievementSetSchema,
-    AchievementText,
-    GameSchema,
-    GameText,
-    SchemaState,
-    StoreItem,
-)
+from achievements_analyser.game_dto import AchievementSchema, AchievementSetSchema, AchievementText, GameSchema, GameText, SchemaState
 from achievements_analyser.game_enums import AppType, Language
+from tests.factories import APP_ID, make_achievement_schema, make_game_schema, make_set_schema, make_store_item
 
 pytestmark = pytest.mark.db
 
-APP_ID = 1158310
-
-BASE_SET = AchievementSetSchema(set_id=0, dlc_app_id=None, display_order=0, archived=False, names={Language.ENGLISH: "", Language.GERMAN: ""})
-DLC_SET = AchievementSetSchema(
-    set_id=1, dlc_app_id=1303183, display_order=0, archived=False, names={Language.ENGLISH: "Northern Lords", Language.GERMAN: "Nordmänner"}
-)
+BASE_SET = make_set_schema(names={Language.ENGLISH: "", Language.GERMAN: ""})
+DLC_SET = make_set_schema(1, dlc_app_id=1303183, names={Language.ENGLISH: "Northern Lords", Language.GERMAN: "Nordmänner"})
 
 
 def _achievement(api_name: str, set_id: int = 0, percent: float = 50.0, name: str = "Name") -> AchievementSchema:
-    return AchievementSchema(
-        api_name=api_name,
-        set_id=set_id,
-        hidden=False,
-        archived=False,
-        icon_url=f"{api_name}.jpg",
-        icon_gray_url=f"{api_name}_gray.jpg",
-        global_percent=percent,
-        texts={Language.ENGLISH: AchievementText(name, "desc"), Language.GERMAN: AchievementText(f"{name} (de)", "Beschr.")},
-    )
+    """An achievement with texts in English and German."""
+    texts = {Language.ENGLISH: AchievementText(name, "desc"), Language.GERMAN: AchievementText(f"{name} (de)", "Beschr.")}
+    return make_achievement_schema(api_name, set_id=set_id, global_percent=percent, texts=texts)
 
 
 def _schema(*achievements: AchievementSchema, sets: tuple[AchievementSetSchema, ...] = (BASE_SET,)) -> GameSchema:
-    return GameSchema(app_id=APP_ID, schema_version=1, schema_hash=111, sets=sets, achievements=achievements)
+    return make_game_schema(*achievements, schema_hash=111, sets=sets)
 
 
-STORE_ITEM = StoreItem(
-    app_id=APP_ID,
-    app_type=AppType.GAME,
+STORE_ITEM = make_store_item(
     release_date=datetime(2020, 9, 1, tzinfo=UTC),
-    original_release_date=None,
     is_early_access=True,
     texts={Language.ENGLISH: GameText("Crusader Kings III", "Sequel"), Language.GERMAN: GameText("Crusader Kings III", None)},
 )

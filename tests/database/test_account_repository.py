@@ -10,15 +10,9 @@ from sqlalchemy.orm import Session
 
 from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameState
 from achievements_analyser.database.account_repository import AccountNotInDatabaseError, AccountRepository
-from achievements_analyser.database.models import (
-    Achievement,
-    AchievementSet,
-    Game,
-    OwnedGame,
-    PlayerAccount,
-    UnlockedAchievement,
-)
-from achievements_analyser.game_enums import AppType, Platform
+from achievements_analyser.database.models import Game, OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.game_enums import Platform
+from tests.factories import make_achievement, make_game, make_set
 
 pytestmark = pytest.mark.db
 
@@ -30,20 +24,7 @@ UNLOCKED_AT = datetime(2017, 6, 24, 16, 11, 21, tzinfo=UTC)
 
 
 def _add_game(session: Session, app_id: int = APP_ID, api_names: tuple[str, ...] = ("ACH_A", "ACH_B")) -> None:
-    achievements = [
-        Achievement(api_name=name, hidden=False, archived=False, icon_url="i", icon_gray_url="g", global_percent=1.0)
-        for name in api_names
-    ]
-    session.add(
-        Game(
-            app_id=app_id,
-            app_type=AppType.GAME,
-            is_early_access=False,
-            schema_version=1,
-            schema_hash=1,
-            sets=[AchievementSet(set_id=0, display_order=0, archived=False, achievements=achievements)],
-        )
-    )
+    session.add(make_game(app_id, sets=[make_set(achievements=[make_achievement(name) for name in api_names])]))
     session.flush()
 
 
