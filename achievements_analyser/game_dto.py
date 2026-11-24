@@ -40,7 +40,7 @@ class AchievementText:
 
 @dataclass(slots=True, frozen=True)
 class AchievementSetSchema:
-    """A group of achievements: default set (set_id 1, no group, no name), one DLC or a category within the base game.
+    """A group of achievements: default set (set_id 0, no group, no name), one DLC or a category within the base game.
 
     Details in `AchievementSet` (database/models.py).
     """
