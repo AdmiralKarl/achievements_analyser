@@ -9,7 +9,14 @@
   },
   "home": {
     "title": "Overview",
-    "placeholder": "The analyses of your Steam accounts will appear here."
+    "games": {
+      "label": "Games",
+      "split": "{with} with achievements, {without} without",
+      "more": "Learn more →"
+    },
+    "accounts": {
+      "label": "Steam accounts"
+    }
   },
   "colorMode": {
     "label": "Color mode",
@@ -33,5 +40,18 @@
     "internal_error": "Something went wrong on the server. Please try again later.",
     "invalid_parameter": "Invalid value: {parameter}",
     "unreachable": "The server cannot be reached. Please try again later."
+  },
+  "common": {
+    "loading": "Loading …"
+  },
+  "games": {
+    "title": "Games"
+  },
+  "appType": {
+    "game": "Game",
+    "demo": "Demo",
+    "mod": "Mod",
+    "software": "Software",
+    "beta": "Beta"
   }
 }

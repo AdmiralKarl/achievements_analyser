@@ -9,7 +9,14 @@
   },
   "home": {
     "title": "Übersicht",
-    "placeholder": "Hier erscheinen später die Auswertungen deiner Steam-Accounts."
+    "games": {
+      "label": "Spiele",
+      "split": "{with} mit Erfolgen, {without} ohne",
+      "more": "Mehr erfahren →"
+    },
+    "accounts": {
+      "label": "Steam-Accounts"
+    }
   },
   "colorMode": {
     "label": "Farbschema",
@@ -33,5 +40,18 @@
     "internal_error": "Auf dem Server ist ein Fehler aufgetreten. Bitte später erneut versuchen.",
     "invalid_parameter": "Ungültiger Wert: {parameter}",
     "unreachable": "Der Server ist nicht erreichbar. Bitte später erneut versuchen."
+  },
+  "common": {
+    "loading": "Lädt …"
+  },
+  "games": {
+    "title": "Spiele"
+  },
+  "appType": {
+    "game": "Spiel",
+    "demo": "Demo",
+    "mod": "Mod",
+    "software": "Software",
+    "beta": "Beta"
   }
 }
