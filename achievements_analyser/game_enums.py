@@ -23,7 +23,7 @@ class AppType(StrEnum):
 
     The database type has exactly these values, so other kinds (music, video, DLC, tools, ...) cannot end up
     in the database at all; the Steam client rejects them already with UnsupportedAppTypeError.
-    DLC achievements are not lost: Steam lists them as a set of the base game.
+    DLC achievements are not lost: Steam lists them with the base game, in a DLC set or in set 0.
 
     Adding a member is a deliberate change in two places:
     1. add it here and move its number from SteamGameClient.UNSUPPORTED_APP_TYPES to APP_TYPES

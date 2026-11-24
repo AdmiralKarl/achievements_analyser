@@ -40,12 +40,15 @@ class AchievementText:
 
 @dataclass(slots=True, frozen=True)
 class AchievementSetSchema:
-    """Base game (set_id 0) or one DLC."""
+    """A group of achievements: default set (set_id 1, no group, no name), one DLC or a category within the base game.
+
+    Details in `AchievementSet` (database/models.py).
+    """
 
     set_id: int
-    dlc_app_id: Optional[int]  # None for the base game
+    dlc_app_id: Optional[int]  # None for default set and categories of the base game
     archived: bool
-    names: Mapping[Language, str]  # "" for the base game
+    names: Mapping[Language, str]  # "" for default set
 
 
 @dataclass(slots=True, frozen=True)

@@ -89,7 +89,7 @@ class SteamGameClient(SteamHttp):
     STORE_ITEM_FOUND: Final = 1  # "success" of a store item; unknown or hidden apps get 15
 
     def fetch_game_achievements(self, app_id: int, language: Language) -> GameSchema:
-        """All achievements of a game with sets (base game / DLC) and global unlock percentage.
+        """All achievements of a game with sets (DLCs or categories) and global unlock percentage.
 
         Uses IPlayerService/GetGameAchievements, which needs no API key. The texts contain only `language`.
         """
@@ -112,7 +112,7 @@ class SteamGameClient(SteamHttp):
     @classmethod
     def _parse_game_achievements(cls, app_id: int, language: Language, response: dict[str, Any]) -> GameSchema:
         """Strict on purpose: no default values, so a change of Steam's format fails loudly
-        instead of silently storing wrong data (e.g. every achievement in the base game set).
+        instead of silently storing wrong data (e.g. every achievement in default set).
         """
         try:
             schema = cls._build_game_schema(app_id, language, response)
@@ -130,7 +130,7 @@ class SteamGameClient(SteamHttp):
         sets = tuple(
             AchievementSetSchema(
                 set_id=group["groupid"],
-                dlc_app_id=group["dlcappid"] or None,  # Steam sends 0 for the base game
+                dlc_app_id=group["dlcappid"] or None,  # Steam sends 0 for default set and categories
                 archived=group["archived"],
                 names={language: group["localized_name"]},
             )

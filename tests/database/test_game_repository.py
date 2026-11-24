@@ -125,7 +125,7 @@ def test_same_schema_twice_only_refreshes_last_fetched_at(session: Session, stat
 
 
 def test_retrofitted_sets_move_achievements_and_keep_translations(session: Session, statements: list[str]):
-    """An old game without sets later gets a DLC set; the achievement moves from set 0 to set 1."""
+    """An old game without sets later gets a DLC set; the achievement moves from the default set to set 1."""
     repository = GameRepository(session)
     repository.save_game(_schema(_achievement("a"), _achievement("dlc_1")), STORE_ITEM)
     session.expire_all()

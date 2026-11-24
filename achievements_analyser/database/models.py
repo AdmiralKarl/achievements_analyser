@@ -74,13 +74,18 @@ class GameTranslation(Base):
 
 
 class AchievementSet(Base):
-    """Base game (set_id 0, no DLC) or one DLC."""
+    """A group of achievements, as Steam shows them on the achievements page.
+
+    The default set (set_id 0) holds the achievements without a group (no name); Steam always sends it,
+    even when it is empty (Portal 2). Every other set is either one DLC (`dlc_app_id`) or a category within
+    the base game (Portal 2: single player / cooperative, shapez 2: game modes). The developer defines the sets.
+    """
 
     __tablename__ = "achievement_set"
 
     app_id: Mapped[int] = mapped_column(ForeignKey("game.app_id", ondelete="CASCADE"), primary_key=True)
     set_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
-    dlc_app_id: Mapped[Optional[int]]  # None for the base game
+    dlc_app_id: Mapped[Optional[int]]  # None for the default set and categories of the base game
     # Removed by the developer; kept instead of deleted, because unlocks will reference it
     archived: Mapped[bool]
 
@@ -102,7 +107,7 @@ class AchievementSetTranslation(Base):
     app_id: Mapped[int] = mapped_column(primary_key=True)
     set_id: Mapped[int] = mapped_column(primary_key=True)
     language: Mapped[Language] = mapped_column(LANGUAGE_TYPE, primary_key=True)
-    name: Mapped[str]  # "" for the base game
+    name: Mapped[str]  # "" for the default set
 
     achievement_set: Mapped[AchievementSet] = relationship(back_populates="translations")
 

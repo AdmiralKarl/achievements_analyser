@@ -167,7 +167,7 @@ def test_unknown_app_raises_instead_of_returning_an_empty_game():
 
 
 def test_game_without_achievements_is_valid():
-    # Dota 2 has no achievements, but still a schema (version, hash and the base game set)
+    # Dota 2 has no achievements, but still a schema (version, hash and the default set)
     data = {
         "response": {
             "schema_version": 11,
