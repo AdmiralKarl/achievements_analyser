@@ -23,7 +23,15 @@
     "password": "Password",
     "submit": "Sign in",
     "failed": "Sign-in failed. Please check username and password.",
-    "unreachable": "The server cannot be reached. Please try again later.",
     "logout": "Sign out"
+  },
+  "errors": {
+    "bad_request": "The request could not be processed.",
+    "unauthorized": "Please sign in.",
+    "forbidden": "You are not allowed to do this.",
+    "not_found": "Not found.",
+    "internal_error": "Something went wrong on the server. Please try again later.",
+    "invalid_parameter": "Invalid value: {parameter}",
+    "unreachable": "The server cannot be reached. Please try again later."
   }
 }

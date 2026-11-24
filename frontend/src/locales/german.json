@@ -23,7 +23,15 @@
     "password": "Passwort",
     "submit": "Anmelden",
     "failed": "Anmeldung fehlgeschlagen. Bitte Benutzername und Passwort prüfen.",
-    "unreachable": "Der Server ist nicht erreichbar. Bitte später erneut versuchen.",
     "logout": "Abmelden"
+  },
+  "errors": {
+    "bad_request": "Die Anfrage konnte nicht verarbeitet werden.",
+    "unauthorized": "Bitte anmelden.",
+    "forbidden": "Dafür fehlt die Berechtigung.",
+    "not_found": "Nicht gefunden.",
+    "internal_error": "Auf dem Server ist ein Fehler aufgetreten. Bitte später erneut versuchen.",
+    "invalid_parameter": "Ungültiger Wert: {parameter}",
+    "unreachable": "Der Server ist nicht erreichbar. Bitte später erneut versuchen."
   }
 }

@@ -2,6 +2,9 @@
  * The only place that talks to the Flask API (/api/...). Every answer is JSON; errors have the shape
  * {"meta": {"code": 400}, "response": {"errors": ["Bad Request"]}} (web/access.py, Flask-Security).
  *
+ * Our own errors also carry a machine-readable `code` (ErrorCode in web/errors.py, CONVENTIONS.md §12);
+ * Flask-Security's do not.
+ *
  * CSRF: Flask-Security puts the token into the XSRF-TOKEN cookie at login and wants it back in the
  * X-XSRF-Token header of every request that changes something (web/security.py).
  */
@@ -13,9 +16,11 @@ export const LOGIN_PATH = '/api/auth/login'
 export class ApiError extends Error {
   constructor(
     readonly status: number,
-    readonly errors: string[],
+    /** null for Flask-Security's errors */
+    readonly code: string | null,
+    readonly details: Record<string, string>,
   ) {
-    super(`API answered ${status}: ${errors.join(', ')}`)
+    super(`API answered ${status} (${code ?? 'no code'})`)
   }
 }
 
@@ -79,12 +84,10 @@ async function request<T>(
     if (response.status === 401 && !expectUnauthorized && onUnauthorized !== null) {
       onUnauthorized()
     }
-    throw new ApiError(response.status, errorsOf(data))
+    const error = (data as { response?: { code?: unknown; details?: unknown } } | null)?.response
+    const code = typeof error?.code === 'string' ? error.code : null
+    const details = typeof error?.details === 'object' && error.details !== null ? error.details : {}
+    throw new ApiError(response.status, code, details as Record<string, string>)
   }
   return data as T
-}
-
-function errorsOf(data: unknown): string[] {
-  const errors = (data as { response?: { errors?: unknown } } | null)?.response?.errors
-  return Array.isArray(errors) ? errors.map(String) : []
 }

@@ -6,11 +6,15 @@ The frontend (web/frontend.py) is open too: its login page must load before anyo
 """
 
 import logging
-from typing import Final
+from collections.abc import Mapping
+from typing import Final, Optional
 
 from flask import Flask, Response, jsonify, request
 from flask_security import current_user, get_request_attr
-from werkzeug.exceptions import HTTPException, InternalServerError, Unauthorized
+from werkzeug.exceptions import HTTPException, InternalServerError
+from werkzeug.http import HTTP_STATUS_CODES
+
+from achievements_analyser.web.errors import ApiError, ErrorCode, code_for_status
 
 from achievements_analyser.web.frontend import FRONTEND_ENDPOINTS
 from achievements_analyser.web.security import API_PREFIX
@@ -43,7 +47,7 @@ def init_access(app: Flask, secure_cookies: bool) -> None:
         # Runs before Flask raises the routing 404, so unknown API paths get the same 401 as known ones
         if _is_public() or _logged_in_by_session():
             return None
-        return error_response(Unauthorized())
+        return error_response(401)
 
     @app.after_request
     def add_security_headers(response: Response) -> Response:
@@ -60,23 +64,32 @@ def init_access(app: Flask, secure_cookies: bool) -> None:
 
     @app.errorhandler(HTTPException)
     def handle_http_error(error: HTTPException) -> Response:
-        return error_response(error)
+        return error_response(error.code or 500)
+
+    @app.errorhandler(ApiError)
+    def handle_api_error(error: ApiError) -> Response:
+        return error_response(error.status, error.code, error.details)
 
     @app.errorhandler(InternalServerError)
     def handle_internal_error(error: InternalServerError) -> Response:
         # Logged with the traceback for us, but the client only learns that something went wrong
         logger.error("Unhandled error in %s", request.endpoint, exc_info=error.original_exception or error)
-        return error_response(InternalServerError())
+        return error_response(500)
 
 
-def error_response(error: HTTPException) -> Response:
-    """An error in the same shape as Flask-Security's, so the frontend handles a single format.
+def error_response(status: int, code: Optional[ErrorCode] = None, details: Optional[Mapping[str, str]] = None) -> Response:
+    """An error in the shape of Flask-Security's, plus a machine-readable code (CONVENTIONS.md §12).
 
-    Only the generic name of the status ("Not Found"), never the exception's description or anything internal.
+    Only the generic name of the status ("Not Found"), never an exception's description or anything internal.
+    Without a code, the general one of the status is used.
     """
-    code = error.code or 500
-    response = jsonify({"meta": {"code": code}, "response": {"errors": [error.name]}})
-    response.status_code = code
+    body = {
+        "errors": [HTTP_STATUS_CODES.get(status, "Unknown Error")],
+        "code": code or code_for_status(status),
+        "details": dict(details or {}),
+    }
+    response = jsonify({"meta": {"code": status}, "response": body})
+    response.status_code = status
     return response
 
 

@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from achievements_analyser.game_enums import Language
+from achievements_analyser.web.errors import ErrorCode
 
 LOCALES_DIR: Final = Path(__file__).resolve().parents[1] / "frontend" / "src" / "locales"
 
@@ -32,6 +33,13 @@ def test_every_language_file_has_the_same_keys():
     for language in Language:
         keys = _keys(_load(language))
         assert keys == english, f"{language}.json: missing {sorted(english - keys)}, extra {sorted(keys - english)}"
+
+
+def test_every_api_error_code_has_a_text():
+    """The frontend shows errors.<code> for every error the API answers with (CONVENTIONS.md §12)."""
+    keys = _keys(_load(Language.ENGLISH))  # the other files have the same keys, see above
+
+    assert {f"errors.{code}" for code in ErrorCode} <= keys
 
 
 def test_every_language_has_its_own_locale_code():

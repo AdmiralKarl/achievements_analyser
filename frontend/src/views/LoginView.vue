@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
 import { ApiError } from '@/api/client'
+import { errorMessage } from '@/api/errorMessage'
 import logo from '@/assets/favicon.svg'
 import ColorModeSwitcher from '@/components/ColorModeSwitcher.vue'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
@@ -20,7 +21,7 @@ const router = useRouter()
 const username = ref('')
 const password = ref('')
 const busy = ref(false)
-const error = ref<'failed' | 'unreachable' | null>(null)
+const error = ref<string | null>(null)
 
 async function submit(): Promise<void> {
   busy.value = true
@@ -30,7 +31,7 @@ async function submit(): Promise<void> {
     await router.replace(safeNextPath(route.query.next))
   } catch (caught) {
     // The server never says why (wrong password, unknown user, locked): one message for all of them
-    error.value = caught instanceof ApiError ? 'failed' : 'unreachable'
+    error.value = caught instanceof ApiError && caught.status === 400 ? t('auth.failed') : errorMessage(caught)
     password.value = ''
   } finally {
     busy.value = false
@@ -73,7 +74,7 @@ async function submit(): Promise<void> {
         </div>
 
         <BAlert :model-value="error !== null" variant="danger" class="py-2">
-          {{ error === 'unreachable' ? t('auth.unreachable') : t('auth.failed') }}
+          {{ error }}
         </BAlert>
         <button class="btn btn-primary w-100 py-2" type="submit" :disabled="busy">{{ t('auth.submit') }}</button>
       </form>

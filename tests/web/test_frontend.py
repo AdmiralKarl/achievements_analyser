@@ -52,7 +52,7 @@ def test_files_that_do_not_exist_answer_404(frontend: FlaskClient, path: str) ->
     response = frontend.get(path)
 
     assert response.status_code == 404
-    assert response.get_json() == {"meta": {"code": 404}, "response": {"errors": ["Not Found"]}}
+    assert response.get_json()["response"]["code"] == "not_found"
     assert response.headers["Cache-Control"] == "no-store"
 
 
