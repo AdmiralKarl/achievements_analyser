@@ -167,6 +167,15 @@ def test_achievement_fields_of_a_real_achievement():
     assert wake_up_call.icon_gray_url.endswith("/620/SURVIVE_CONTAINER_RIDE_BW.jpg")
 
 
+def test_achievements_without_description():
+    # Planet Coaster: Steam leaves "localized_desc" out for 19 of 22 achievements, the description is then empty
+    schema = _achievements(367450)
+
+    descriptions = [achievement.texts[LANGUAGE].description for achievement in schema.achievements]
+    assert len(descriptions) == 22
+    assert descriptions.count("") == 19
+
+
 # --- Store: one feature per file ---
 
 

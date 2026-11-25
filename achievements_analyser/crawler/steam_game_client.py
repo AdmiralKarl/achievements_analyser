@@ -119,6 +119,8 @@ class SteamGameClient(SteamHttp):
     def _parse_game_achievements(cls, app_id: int, language: Language, response: dict[str, Any]) -> GameSchema:
         """Strict on purpose: no default values, so a change of Steam's format fails loudly
         instead of silently storing wrong data (e.g. every achievement in default set).
+        The only exceptions are keys Steam is known to leave out when they are empty: the list of
+        achievements and an achievement's description.
         """
         try:
             schema = cls._build_game_schema(app_id, language, response)
@@ -167,9 +169,10 @@ class SteamGameClient(SteamHttp):
                 icon_gray_url=cls._icon_url(app_id, entry["icon_gray"]),
                 # Steam sends the percentage as a string, e.g. "61.5"
                 global_percent=float(entry["player_percent_unlocked"]),
-                texts={language: AchievementText(display_name=entry["localized_name"], description=entry["localized_desc"])},
+                # Left out by Steam for an empty description (Planet Coaster: 19 of 22 achievements), like empty store fields
+                texts={language: AchievementText(display_name=entry["localized_name"], description=entry.get("localized_desc", ""))},
             )
-            # The only optional key: games without achievements (e.g. Dota 2) have no "achievements" at all
+            # Games without achievements (e.g. Dota 2) have no "achievements" at all
             for entry in response.get("achievements", [])
         )
         return GameSchema(

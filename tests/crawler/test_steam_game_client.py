@@ -34,7 +34,7 @@ GAME_ACHIEVEMENTS_RESPONSE = {
             {
                 "internal_name": "ACH_DLC",
                 "localized_name": "Secret",
-                "localized_desc": "",
+                # No "localized_desc": Steam leaves it out when the description is empty
                 "icon": "b.jpg",
                 "icon_gray": "b_gray.jpg",
                 "hidden": True,

@@ -1,0 +1,293 @@
+{
+  "app_id": 367450,
+  "language": "english",
+  "downloaded_at": "2026-11-25T15:32:55+00:00",
+  "response": {
+    "response": {
+      "achievements": [
+        {
+          "internal_name": "ACH_COMPLETE_TUTORIAL",
+          "localized_name": "Tutorial Completed",
+          "icon": "3263bf1fd114fe1a6ece19c9c2f0e5b6b79162a2.jpg",
+          "icon_gray": "68dc0d8b426cfdbb416353ea1c4c72e56580191d.jpg",
+          "hidden": false,
+          "player_percent_unlocked": "63.2",
+          "internal_key": 768,
+          "groupid": 0,
+          "archived": false,
+          "progress_type": 0
+        },
+        {
+          "internal_name": "ACH_COMPLETE_ALPINE_MEADOWS",
+          "localized_name": "Completed Alpine Meadows",
+          "icon": "36b69427cd0fdc61bf7fd613306035b022317e63.jpg",
+          "icon_gray": "f171bf47cf4aa5ae97cd730e7fb86e69ac7fbe45.jpg",
+          "hidden": false,
+          "player_percent_unlocked": "31.1",
+          "internal_key": 770,
+          "groupid": 0,
+          "archived": false,
+          "progress_type": 0
+        },
+        {
+          "internal_name": "ACH_COMPLETE_ALPINE_MEADOWS_UNDER_BUDGET",
+          "localized_name": "Completed Alpine Meadows Under Budget ",
+          "icon": "a31c946d13db6bfb6e8fd2ae2fba6eb9f16acabe.jpg",
+          "icon_gray": "8bc2f1e1f4e494922de4b14530b908f563c219f0.jpg",
+          "hidden": false,
+          "player_percent_unlocked": "20.4",
+          "internal_key": 771,
+          "groupid": 0,
+          "archived": false,
+          "progress_type": 0
+        },
+        {
+          "internal_name": "ACH_COMPLETE_DESERT_WINDS",
+          "localized_name": "Completed Desert Winds",
+          "icon": "bd263b7054c41a75e07bcf125f1ad16dca90a194.jpg",
+          "icon_gray": "56f956ab1ed67fe9bb312b2e674dcdf3b8cf33dc.jpg",
+          "hidden": false,
+          "player_percent_unlocked": "9.5",
+          "internal_key": 772,
+          "groupid": 0,
+          "archived": false,
+          "progress_type": 0
+        },
+        {
+          "internal_name": "ACH_COMPLETE_DESERT_WINDS_UNDER_BUDGET",
+          "localized_name": "Completed Desert Winds Under Budget",
+          "icon": "ca1c41245982807e5bc79c92561dc4293cb39031.jpg",
+          "icon_gray": "9047e997dccee96ea55154dc35a639bd6d4e1903.jpg",
+          "hidden": false,
+          "player_percent_unlocked": "6.2",
+          "internal_key": 773,
+          "groupid": 0,
+          "archived": false,
+          "progress_type": 0
+        },
+        {
+          "internal_name": "ACH_COMPLETE_ANCIENT_RUINS",
+          "localized_name": "Completed Ancient Ruins",
+          "icon": "3369e4ab24a91b02f16d18c088bf0548edccc7ef.jpg",
+          "icon_gray": "a574c5ce56b946bb95183b137073da5f83a78ff3.jpg",
+          "hidden": false,
+          "player_percent_unlocked": "2.3",
+          "internal_key": 774,
+          "groupid": 0,
+          "archived": false,
+          "progress_type": 0
+        },
+        {
+          "internal_name": "ACH_COMPLETE_ANCIENT_RUINS_UNDER_BUDGET",
+          "localized_name": "Completed Ancient Ruins Under Budget",
+          "icon": "899e51d0af8b5fa00b5cc54b39061b76b3c9e73d.jpg",
+          "icon_gray": "b6a1c12da1d4750c0a78de8821a2388528725eaa.jpg",
+          "hidden": false,
+          "player_percent_unlocked": "1.7",
+          "internal_key": 775,
+          "groupid": 0,
+          "archived": false,
+          "progress_type": 0
+        },
+        {
+          "internal_name": "ACH_COMPLETE_FUNLAND",
+          "localized_name": "Completed Fun Land",
+          "icon": "7c906747cc67e955ed91f572ac903fed0a5c1ad3.jpg",
+          "icon_gray": "164ce1cbbf4b2ec8017d95ae897b12d2a5dc60f0.jpg",
+          "hidden": false,
+          "player_percent_unlocked": "1.4",
+          "internal_key": 776,
+          "groupid": 0,
+          "archived": false,
+          "progress_type": 0
+        },
+        {
+          "internal_name": "ACH_COMPLETE_FUNLAND_UNDER_BUDGET",
+          "localized_name": "Completed Fun Land Under Budget",
+          "icon": "25cb0ddf46c5349a5adb6f0ad7d0777c0fcc510b.jpg",
+          "icon_gray": "1fd0e66c45c0164563e67e399e035f2343869f24.jpg",
+          "hidden": false,
+          "player_percent_unlocked": "1.2",
+          "internal_key": 777,
+          "groupid": 0,
+          "archived": false,
+          "progress_type": 0
+        },
+        {
+          "internal_name": "ACH_COMPLETE_SNOW_DRIFT",
+          "localized_name": "Completed Snow Drift",
+          "icon": "30d1b32505aaf0566d89a438f2cec6a46b17655c.jpg",
+          "icon_gray": "18656f5e4324f6a48a58ba01f71e93a70033cc8a.jpg",
+          "hidden": false,
+          "player_percent_unlocked": "3.2",
+          "internal_key": 778,
+          "groupid": 0,
+          "archived": false,
+          "progress_type": 0
+        },
+        {
+          "internal_name": "ACH_COMPLETE_SNOW_DRIFT_UNDER_BUDGET",
+          "localized_name": "Completed Snow Drift Under Budget",
+          "icon": "237673fa08d0f7b16dd30a4dfa5642a99c6bce8b.jpg",
+          "icon_gray": "0250a20cc33cefd6753309d66347c8fdb96929b2.jpg",
+          "hidden": false,
+          "player_percent_unlocked": "2.1",
+          "internal_key": 779,
+          "groupid": 0,
+          "archived": false,
+          "progress_type": 0
+        },
+        {
+          "internal_name": "ACH_COMPLETE_ZEN_GARDENS",
+          "localized_name": "Completed Zen Gardens",
+          "icon": "dca4e671ecadb3b921c44e04204fc53061a7dc25.jpg",
+          "icon_gray": "efb4f9f3d1a10e1ec12546b79c671f3132e612e0.jpg",
+          "hidden": false,
+          "player_percent_unlocked": "1.0",
+          "internal_key": 780,
+          "groupid": 0,
+          "archived": false,
+          "progress_type": 0
+        },
+        {
+          "internal_name": "ACH_COMPLETE_ZEN_GARDENS_UNDER_BUDGET",
+          "localized_name": "Completed Zen Gardens Under Budget",
+          "icon": "5db141018ee84c45fd371f2f1893d383f277770a.jpg",
+          "icon_gray": "4a8dfa40d78ef9d75d6181028e704132aa1f5fa2.jpg",
+          "hidden": false,
+          "player_percent_unlocked": "0.9",
+          "internal_key": 781,
+          "groupid": 0,
+          "archived": false,
+          "progress_type": 0
+        },
+        {
+          "internal_name": "ACH_COMPLETE_ALPINE_MEADOWS_UNDER_BUDGET_UNDER_STRESS",
+          "localized_name": "Completed Alpine Meadows Under Budget and Under 100% Stress",
+          "icon": "4d29a77acc2845784cfb794b009cee6e3a7bb781.jpg",
+          "icon_gray": "62199aea1f522f4da281e726a1721253c1d74f39.jpg",
+          "hidden": false,
+          "player_percent_unlocked": "12.7",
+          "internal_key": 782,
+          "groupid": 0,
+          "archived": false,
+          "progress_type": 0
+        },
+        {
+          "internal_name": "ACH_COMPLETE_DESERT_WINDS_UNDER_BUDGET_UNDER_STRESS",
+          "localized_name": "Completed Desert Winds Under Budget and Under 100% Stress",
+          "icon": "cf04d1edee4ab9a3b625d94675f33a53e160087f.jpg",
+          "icon_gray": "01ffad7e33d106ab5ce51ee1bb4ab7ea27707761.jpg",
+          "hidden": false,
+          "player_percent_unlocked": "4.6",
+          "internal_key": 783,
+          "groupid": 0,
+          "archived": false,
+          "progress_type": 0
+        },
+        {
+          "internal_name": "ACH_COMPLETE_SNOW_DRIFT_UNDER_BUDGET_UNDER_STRESS",
+          "localized_name": "Completed Snow Drift Under Budget and Under 100% Stress",
+          "icon": "86604eade4ae6ff08e7a360b029c641d25d7a8db.jpg",
+          "icon_gray": "55d125e9c2763adc3285834de294b9b98f198623.jpg",
+          "hidden": false,
+          "player_percent_unlocked": "1.8",
+          "internal_key": 785,
+          "groupid": 0,
+          "archived": false,
+          "progress_type": 0
+        },
+        {
+          "internal_name": "ACH_COMPLETE_FUNLAND_UNDER_BUDGET_UNDER_STRESS",
+          "localized_name": "Completed Fun Land Under Budget and Under 100% Stress",
+          "icon": "6fa45afeebc906870f43b8587f534f7065881343.jpg",
+          "icon_gray": "bcb4d6e72c45e9315a422aae9cce292456ce96f7.jpg",
+          "hidden": false,
+          "player_percent_unlocked": "1.0",
+          "internal_key": 786,
+          "groupid": 0,
+          "archived": false,
+          "progress_type": 0
+        },
+        {
+          "internal_name": "ACH_COMPLETE_ANCIENT_RUINS_UNDER_BUDGET_UNDER_STRESS",
+          "localized_name": "Completed Ancient Ruins Under Budget and Under 100% Stress",
+          "icon": "2fb75bdc4ce1daa419611c304ff9b58cc3895c42.jpg",
+          "icon_gray": "a74bbdd95bfc1ea80bc4d386cef3b88d9d89e872.jpg",
+          "hidden": false,
+          "player_percent_unlocked": "1.3",
+          "internal_key": 787,
+          "groupid": 0,
+          "archived": false,
+          "progress_type": 0
+        },
+        {
+          "internal_name": "ACH_COMPLETE_ZEN_GARDENS_UNDER_BUDGET_UNDER_STRESS",
+          "localized_name": "Completed Zen Gardens Under Budget and Under 100% Stress",
+          "icon": "530630a13b6b5f29c032da6de386c7e4ed157091.jpg",
+          "icon_gray": "7b9dc642e72ea4c9a0db0ef5124dfb2739e4a0ea.jpg",
+          "hidden": false,
+          "player_percent_unlocked": "0.9",
+          "internal_key": 788,
+          "groupid": 0,
+          "archived": false,
+          "progress_type": 0
+        },
+        {
+          "internal_name": "ACH_COMPLETE_TROPICAL_PARADISE",
+          "localized_name": "Completed Tropical Paradise",
+          "localized_desc": "Completed Tropical Paradise",
+          "icon": "c239218225fa014ea24e7023d8a7b170d784c028.jpg",
+          "icon_gray": "10437e0eb6fb984e2bcaf142646014e0feb8f775.jpg",
+          "hidden": false,
+          "player_percent_unlocked": "0.8",
+          "internal_key": 789,
+          "groupid": 0,
+          "archived": false,
+          "progress_type": 0
+        },
+        {
+          "internal_name": "ACH_COMPLETE_TROPICAL_PARADISE_UNDER_BUDGET",
+          "localized_name": "Completed Tropical Paradise Under Budget",
+          "localized_desc": "Completed Tropical Paradise Under Budget",
+          "icon": "e14b7c251329e39df0dac1dc41a12c1d6479c0cd.jpg",
+          "icon_gray": "b60a04ac76625e8751b05066d56e75ee36294183.jpg",
+          "hidden": false,
+          "player_percent_unlocked": "0.8",
+          "internal_key": 790,
+          "groupid": 0,
+          "archived": false,
+          "progress_type": 0
+        },
+        {
+          "internal_name": "ACH_COMPLETE_TROPICAL_PARADISE_UNDER_BUDGET_UNDER_STRESS",
+          "localized_name": " Completed Tropical Paradise Under Budget and Under 100% Stress",
+          "localized_desc": " Completed Tropical Paradise Under Budget and Under 100% Stress",
+          "icon": "c13d8e7de0979e99757a518cb43bc6e8347426d2.jpg",
+          "icon_gray": "7cf3c1635fa9aa779c5cd333173c8abcca38d492.jpg",
+          "hidden": false,
+          "player_percent_unlocked": "0.8",
+          "internal_key": 791,
+          "groupid": 0,
+          "archived": false,
+          "progress_type": 0
+        }
+      ],
+      "schema_version": 11,
+      "groups": [
+        {
+          "groupid": 0,
+          "localized_name": "",
+          "dlcappid": 0,
+          "archived": false,
+          "developeronly": false,
+          "order": 0,
+          "ispublic": true,
+          "total_achievements": 22,
+          "completion_achievements": 22
+        }
+      ],
+      "schema_hash": 358035769
+    }
+  }
+}
