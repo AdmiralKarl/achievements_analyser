@@ -15,12 +15,14 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from achievements_analyser.account_sync import AccountSyncService, LinkResult
 from achievements_analyser.crawler.steam_account_client import AccountNotFoundError, SteamAccountClient
-from achievements_analyser.crawler.steam_game_client import SteamGameClient
+from achievements_analyser.crawler.steam_game_client import SteamApiError, SteamGameClient
 from achievements_analyser.database.account_repository import AccountRepository
 from achievements_analyser.database.connection import create_db_engine, create_session_factory
 from achievements_analyser.database.game_repository import GameRepository
 from achievements_analyser.game_import import GameImportService, ImportResult
 from achievements_analyser.settings import ConfigError, DatabaseSettings, SteamSettings, load_env_file
+
+logger = logging.getLogger(__name__)
 
 
 def import_games(database: DatabaseSettings, app_ids: Sequence[int]) -> None:
@@ -31,7 +33,10 @@ def import_games(database: DatabaseSettings, app_ids: Sequence[int]) -> None:
             game_client = SteamGameClient(http)
             # Always asks Steam, also for apps skipped before: an explicit import is a deliberate re-check
             for app_id in app_ids:
-                print(f"{app_id}: {_import_game(session_factory, game_client, app_id).value}")
+                try:
+                    print(f"{app_id}: {_import_game(session_factory, game_client, app_id).value}")
+                except SteamApiError as error:
+                    print(f"{app_id}: failed ({error})")
     finally:
         engine.dispose()
 
@@ -55,25 +60,40 @@ def sync_account(database: DatabaseSettings, steam: SteamSettings, ref: str, nam
                 f"{len(plan.games_to_update)} to update, {len(plan.games_to_link)} to link"
             )
 
+            # A Steam error ends only its own game (each has its own transaction), the run goes on. No retries here:
+            # the task queue will replace this loop and retry failed tasks itself. The next sync picks them up anyway.
             imports: Counter[ImportResult] = Counter()
+            import_failures = 0
             for app_id in (*plan.games_to_import, *plan.games_to_update):
-                imports[_import_game(session_factory, game_client, app_id)] += 1
+                try:
+                    imports[_import_game(session_factory, game_client, app_id)] += 1
+                except SteamApiError as error:
+                    logger.warning("Game %s: import failed: %s", app_id, error)
+                    import_failures += 1
 
             results: Counter[LinkResult] = Counter()
+            link_failures = 0
             for link in plan.games_to_link:
-                result = _link_game(session_factory, account_client, plan.account_id, link.app_id, link.playtime_minutes)
-                if result is LinkResult.SCHEMA_OUTDATED:
-                    # What the task queue would do: refresh the game, then link again
-                    _import_game(session_factory, game_client, link.app_id)
+                try:
                     result = _link_game(session_factory, account_client, plan.account_id, link.app_id, link.playtime_minutes)
+                    if result is LinkResult.SCHEMA_OUTDATED:
+                        # What the task queue would do: refresh the game, then link again
+                        _import_game(session_factory, game_client, link.app_id)
+                        result = _link_game(session_factory, account_client, plan.account_id, link.app_id, link.playtime_minutes)
+                except SteamApiError as error:
+                    logger.warning("Game %s: link failed: %s", link.app_id, error)
+                    link_failures += 1
+                    continue
                 results[result] += 1
     finally:
         engine.dispose()
 
     for import_result in ImportResult:
         print(f"Import {import_result.value}: {imports[import_result]}")
+    print(f"Import failed: {import_failures}")
     for result in LinkResult:
         print(f"Link {result.value}: {results[result]}")
+    print(f"Link failed: {link_failures}")
 
 
 def _import_game(session_factory: sessionmaker[Session], game_client: SteamGameClient, app_id: int) -> ImportResult:
