@@ -24,6 +24,8 @@ PROFILE = AccountProfile(STEAM_ID, "Jan6969", is_public=True, last_logoff=dateti
 UNLOCK = AchievementUnlock("ACH_A", datetime(2017, 6, 24, tzinfo=UTC))
 NOW = datetime.now(UTC)
 FRESH, STALE = NOW - timedelta(days=1), NOW - timedelta(days=30)
+# Older than DEFAULT_UNLOCKS_MAX_AGE with room to spare, so the test does not depend on how fast it runs
+OLD = NOW - timedelta(days=31)
 
 
 def pending(playtime: int) -> OwnedGameState:
@@ -126,15 +128,19 @@ def test_plan_sorts_owned_games_into_import_update_and_link():
         OwnedGameEntry(20, 60),  # stale game data, playtime changed
         OwnedGameEntry(30, 90),  # fresh, unchanged and unlocks current
         OwnedGameEntry(40, 5),  # fresh, linked earlier but unlocks not current (e.g. schema was outdated)
-        OwnedGameEntry(50, 0),  # fresh, unchanged, never played
+        OwnedGameEntry(50, 0),  # fresh, unchanged, never fetched (playtime 0 can also be a private playtime)
+        OwnedGameEntry(60, 90),  # fresh, unchanged, but unlocks fetched long ago
+        OwnedGameEntry(70, 90),  # fresh, unchanged, but the achievements were hidden last time
     )
     owned = {
         20: fetched(30),
         30: fetched(90),
         40: pending(5),
         50: pending(0),
+        60: fetched(90, at=OLD),
+        70: replace(fetched(90), achievements_status=AchievementsStatus.HIDDEN),
     }
-    store = FakeStore(owned=owned, game_ages={20: STALE, 30: FRESH, 40: FRESH, 50: FRESH})
+    store = FakeStore(owned=owned, game_ages={20: STALE, 30: FRESH, 40: FRESH, 50: FRESH, 60: FRESH, 70: FRESH})
 
     plan = AccountSyncService(FakeApi(games), store).sync_profile("ref")
 
@@ -143,7 +149,9 @@ def test_plan_sorts_owned_games_into_import_update_and_link():
         games_hidden=False,
         games_to_import=(10,),
         games_to_update=(20,),
-        games_to_link=(GameLink(10, 0), GameLink(20, 60), GameLink(40, 5)),
+        games_to_link=(
+            GameLink(10, 0), GameLink(20, 60), GameLink(40, 5), GameLink(50, 0), GameLink(60, 90), GameLink(70, 90),
+        ),
     )
     assert store.saved_accounts == [(Platform.STEAM, PROFILE, None)]
 
@@ -200,19 +208,27 @@ def test_link_fetches_unlocks_for_a_new_played_game():
     assert store.saved_unlocks == [(620, (UNLOCK,), 100)]
 
 
+def test_link_without_fetching_when_unlocks_are_current():
+    api, store = FakeApi(), FakeStore(owned={620: fetched(100)}, achievements={620: frozenset({"ACH_A"})})
+
+    assert AccountSyncService(api, store).link_game(7, 620, 100) is LinkResult.LINKED
+    assert api.unlock_requests == []
+
+
 @pytest.mark.parametrize(
     ("owned", "playtime"),
     [
-        ({}, 0),  # never played: nothing to unlock
-        ({620: fetched(100)}, 100),  # unlocks already current for this playtime
+        ({}, 0),  # playtime 0: never played, or a private playtime
+        ({620: fetched(100, at=OLD)}, 100),  # same playtime, but fetched long ago
+        ({620: replace(fetched(100), achievements_status=AchievementsStatus.HIDDEN)}, 100),  # hidden last time
     ],
 )
-def test_link_without_fetching(owned: dict[int, OwnedGameState], playtime: int):
+def test_link_fetches_regardless_of_the_playtime(owned: dict[int, OwnedGameState], playtime: int):
     api, store = FakeApi(), FakeStore(owned=owned, achievements={620: frozenset({"ACH_A"})})
 
-    assert AccountSyncService(api, store).link_game(7, 620, playtime) is LinkResult.LINKED
-    assert api.unlock_requests == []
-    assert store.owned[620].playtime_minutes == playtime
+    assert AccountSyncService(api, store).link_game(7, 620, playtime) is LinkResult.UNLOCKS_UPDATED
+    assert api.unlock_requests == [(STEAM_ID, 620)]
+    assert store.owned[620].achievements_status is AchievementsStatus.FETCHED
 
 
 def test_link_game_without_achievements_marks_unlocks_current_without_a_request():

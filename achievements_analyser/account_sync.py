@@ -55,7 +55,7 @@ class LinkResult(StrEnum):
     """Outcome of link_game, so the task queue knows what to do next."""
 
     GAME_MISSING = "game_missing"  # game not in the database (import skipped or failed); nothing stored
-    LINKED = "linked"  # owned game stored, no achievements fetched (none to fetch, or already current)
+    LINKED = "linked"  # owned game stored, no achievements fetched (none to fetch, or still current)
     UNLOCKS_UPDATED = "unlocks_updated"  # unlocked achievements fetched and stored
     # The platform reports unlocked achievements the database does not know: the game's schema changed.
     # Only achievements_status SCHEMA_OUTDATED is stored; run import_game(app_id) and then link_game again.
@@ -69,6 +69,9 @@ class AccountSyncService:
     DEFAULT_GAME_MAX_AGE: Final = timedelta(days=7)
     # A skipped app can change (back in the store, new achievements), so it is checked again after a while
     DEFAULT_SKIP_MAX_AGE: Final = timedelta(days=30)
+    # Unlocks are fetched again when the playtime changed or after this time. The playtime alone is not enough:
+    # a player can keep it private, then Steam reports 0 and it never changes.
+    DEFAULT_UNLOCKS_MAX_AGE: Final = timedelta(days=30)
 
     def __init__(
         self,
@@ -76,11 +79,13 @@ class AccountSyncService:
         store: AccountStore,
         game_max_age: timedelta = DEFAULT_GAME_MAX_AGE,
         skip_max_age: timedelta = DEFAULT_SKIP_MAX_AGE,
+        unlocks_max_age: timedelta = DEFAULT_UNLOCKS_MAX_AGE,
     ) -> None:
         self._api = api
         self._store = store
         self._game_max_age = game_max_age
         self._skip_max_age = skip_max_age
+        self._unlocks_max_age = unlocks_max_age
 
     def sync_profile(self, ref: str, name: Optional[str] = None) -> AccountSyncPlan:
         """Create or update the account and work out which games the follow-up tasks have to handle.
@@ -112,17 +117,20 @@ class AccountSyncService:
         return plan
 
     def link_game(self, account_id: int, app_id: int, playtime_minutes: int) -> LinkResult:
-        """Store that the account owns the game and, if needed, fetch its unlocked achievements."""
+        """Store that the account owns the game and, if needed, fetch its unlocked achievements.
+
+        Fetched regardless of the playtime: 0 can also mean a private playtime (Steam then reports 0).
+        """
         names = self._store.achievement_names(app_id)
         if names is None:
             return LinkResult.GAME_MISSING
 
         before = self._store.get_owned_game(account_id, app_id)
         self._store.save_owned_game(account_id, app_id, playtime_minutes)
-        if playtime_minutes == 0 or (before is not None and before.achievements_playtime == playtime_minutes):
+        if before is not None and not self._needs_fetch(before, playtime_minutes):
             return LinkResult.LINKED
         if not names:
-            # Nothing to fetch; marked as current so the game is not planned for linking again
+            # Nothing to fetch; marked as fetched, so the game is only linked again once the unlocks are too old
             self._store.save_unlocks(account_id, app_id, (), playtime_minutes)
             return LinkResult.LINKED
 
@@ -170,9 +178,17 @@ class AccountSyncService:
         oldest_allowed = datetime.now(UTC) - self._skip_max_age
         return frozenset(app_id for app_id, checked_at in self._store.skip_ages(app_ids).items() if checked_at >= oldest_allowed)
 
-    @staticmethod
-    def _needs_link(state: Optional[OwnedGameState], playtime_minutes: int) -> bool:
+    def _needs_link(self, state: Optional[OwnedGameState], playtime_minutes: int) -> bool:
         if state is None or state.playtime_minutes != playtime_minutes:
             return True
-        # Same playtime, but the unlocks are not current for it yet (e.g. an earlier link ended with SCHEMA_OUTDATED)
-        return playtime_minutes > 0 and state.achievements_playtime != playtime_minutes
+        return self._needs_fetch(state, playtime_minutes)
+
+    def _needs_fetch(self, state: OwnedGameState, playtime_minutes: int) -> bool:
+        """Whether the stored unlocks are not current: never fetched, last attempt failed (hidden, schema
+        outdated), playtime changed, or fetched too long ago."""
+        if state.achievements_status is not AchievementsStatus.FETCHED or state.achievements_fetched_at is None:
+            return True
+        if state.achievements_playtime != playtime_minutes:
+            return True
+        # Only compared, never stored, so Python's clock is fine here (CONVENTIONS.md §11 is about stored times)
+        return state.achievements_fetched_at < datetime.now(UTC) - self._unlocks_max_age
