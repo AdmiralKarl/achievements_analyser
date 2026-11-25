@@ -5,8 +5,9 @@ from sqlalchemy.orm import Session
 
 from achievements_analyser.database.models import OwnedGame, PlayerAccount
 from achievements_analyser.database.stats_repository import StatsRepository
-from achievements_analyser.game_enums import AppType, Platform
-from achievements_analyser.stats_dto import GameFilter
+from achievements_analyser.game_dto import AchievementText
+from achievements_analyser.game_enums import AppType, Language, Platform
+from achievements_analyser.stats_dto import AchievementPercent, GameFilter
 from tests.factories import make_achievement, make_game, make_set
 
 pytestmark = pytest.mark.db
@@ -122,3 +123,65 @@ def test_known_accounts(session: Session):
     first, second, _ = _filtered_world(session)
 
     assert StatsRepository(session).known_accounts({first, second, 999999}) == {first, second}
+
+
+def test_summary_has_mean_rarest_and_most_common_per_game(session: Session):
+    _add_game(session, 620, 10.0, 50.0, 90.0)
+    _add_game(session, 570)  # no achievements: not in the summary
+    _add_game(session, 1, 30.0, archived=True)  # only archived achievements: not in the summary either
+    session.flush()
+
+    [portal] = StatsRepository(session).game_percentage_summary(Language.ENGLISH)
+
+    assert (portal.app_id, portal.achievement_count, portal.average) == (620, 3, 50.0)
+    assert (portal.rarest.api_name, portal.rarest.global_percent) == ("a0", 10.0)
+    assert (portal.most_common.api_name, portal.most_common.global_percent) == ("a2", 90.0)
+
+
+def test_summary_leaves_out_archived_achievements(session: Session):
+    achievements = [make_achievement("old", global_percent=0.1, archived=True), make_achievement("new", global_percent=40.0)]
+    session.add(make_game(620, sets=[make_set(achievements=achievements)]))
+    session.flush()
+
+    [portal] = StatsRepository(session).game_percentage_summary(Language.ENGLISH)
+
+    assert (portal.achievement_count, portal.average, portal.rarest.api_name) == (1, 40.0, "new")
+
+
+def test_summary_breaks_ties_by_api_name(session: Session):
+    # Steam rounds to one decimal, so equal percentages are common
+    achievements = [make_achievement(name, global_percent=percent) for name, percent in (("b", 5.0), ("a", 5.0), ("d", 70.0), ("c", 70.0))]
+    session.add(make_game(620, sets=[make_set(achievements=achievements)]))
+    session.flush()
+
+    [portal] = StatsRepository(session).game_percentage_summary(Language.ENGLISH)
+
+    assert (portal.rarest.api_name, portal.most_common.api_name) == ("a", "c")
+
+
+def test_summary_names_fall_back_to_english(session: Session):
+    german = {Language.ENGLISH: AchievementText("Wake Up Call", "…"), Language.GERMAN: AchievementText("Weckruf", "…")}
+    english = {Language.ENGLISH: AchievementText("Tea Time", "…")}
+    achievements = [make_achievement("rare", global_percent=2.0, texts=german), make_achievement("common", global_percent=80.0, texts=english)]
+    names = {Language.ENGLISH: "Landwirtschafts-Simulator 22 (en)", Language.GERMAN: "Landwirtschafts-Simulator 22"}
+    session.add(make_game(1248130, names=names, sets=[make_set(achievements=achievements)]))
+    session.add(make_game(620, names={Language.ENGLISH: "Portal 2"}, sets=[make_set(achievements=[make_achievement("x")])]))
+    session.flush()
+
+    # Sorted by app_id: 620 before 1248130
+    portal, farming = StatsRepository(session).game_percentage_summary(Language.GERMAN)
+
+    assert (farming.name, farming.rarest.name, farming.most_common.name) == ("Landwirtschafts-Simulator 22", "Weckruf", "Tea Time")
+    assert portal.name == "Portal 2"
+    # Without any translation the name stays None
+    assert portal.rarest == AchievementPercent("x", None, 50.0)
+
+
+def test_summary_covers_only_games_the_accounts_own(session: Session):
+    first, second, empty = _filtered_world(session)
+    repository = StatsRepository(session)
+
+    assert [game.app_id for game in repository.game_percentage_summary(Language.ENGLISH, GameFilter(frozenset({first})))] == [570, 620]
+    both = GameFilter(frozenset({first, second}))
+    assert [game.app_id for game in repository.game_percentage_summary(Language.ENGLISH, both)] == [570, 620, 431960]
+    assert repository.game_percentage_summary(Language.ENGLISH, GameFilter(frozenset({empty}))) == []

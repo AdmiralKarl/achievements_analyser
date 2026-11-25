@@ -35,6 +35,28 @@ class StatsOverview:
 
 
 @dataclass(slots=True, frozen=True)
+class AchievementPercent:
+    api_name: str
+    name: Optional[str]  # in the requested language, else English; None only if the database has neither
+    global_percent: float
+
+
+@dataclass(slots=True, frozen=True)
+class GamePercentageSummary:
+    """Global unlock percentages of one game's not archived achievements: their mean, the rarest and the most common.
+
+    Ties (Steam rounds to one decimal) are broken by api_name, so the same achievement is picked every time.
+    """
+
+    app_id: int
+    name: Optional[str]  # in the requested language, else English; None only if the database has neither
+    achievement_count: int
+    average: float
+    rarest: AchievementPercent
+    most_common: AchievementPercent
+
+
+@dataclass(slots=True, frozen=True)
 class PercentageHistogram:
     """Not archived achievements by global unlock percentage, in bins of bin_width percent.
 
