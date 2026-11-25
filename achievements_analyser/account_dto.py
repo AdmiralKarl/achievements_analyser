@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional
 
+from achievements_analyser.game_enums import AchievementsStatus
+
 
 @dataclass(slots=True, frozen=True)
 class AccountProfile:
@@ -37,6 +39,8 @@ class OwnedGameState:
 
     playtime_minutes: int
     achievements_playtime: Optional[int]  # playtime at the last achievement fetch, None = never fetched
+    achievements_status: AchievementsStatus  # outcome of the last attempt
+    achievements_fetched_at: Optional[datetime]  # last successful fetch, None = never fetched
 
 
 @dataclass(slots=True, frozen=True)

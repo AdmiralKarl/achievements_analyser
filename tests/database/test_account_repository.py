@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameState
 from achievements_analyser.database.account_repository import AccountNotInDatabaseError, AccountRepository
 from achievements_analyser.database.models import Game, OwnedGame, PlayerAccount, UnlockedAchievement
-from achievements_analyser.game_enums import Platform
+from achievements_analyser.game_enums import AchievementsStatus, Platform
 from tests.factories import make_achievement, make_game, make_set
 
 pytestmark = pytest.mark.db
@@ -105,12 +105,11 @@ def test_owned_game_and_unlocks(session: Session, statements: list[str]):
     account_id = repository.save_account(Platform.STEAM, PROFILE, "Jan")
 
     repository.save_owned_game(account_id, APP_ID, 100)
-    assert repository.get_owned_game(account_id, APP_ID) == OwnedGameState(100, None)
+    assert repository.get_owned_game(account_id, APP_ID) == OwnedGameState(100, None, AchievementsStatus.PENDING, None)
 
     repository.save_unlocks(account_id, APP_ID, [AchievementUnlock("ACH_A", UNLOCKED_AT)], 100)
-    assert repository.get_owned_games(account_id) == {APP_ID: OwnedGameState(100, 100)}
-    owned = session.get_one(OwnedGame, (account_id, APP_ID))
-    assert owned.achievements_fetched_at == session.scalar(select(func.now()))
+    now = session.scalar(select(func.now()))
+    assert repository.get_owned_games(account_id) == {APP_ID: OwnedGameState(100, 100, AchievementsStatus.FETCHED, now)}
 
     # Later: one more unlock, the known one unchanged; nothing is deleted
     session.expire_all()
@@ -125,6 +124,26 @@ def test_owned_game_and_unlocks(session: Session, statements: list[str]):
     assert len([w for w in writes if w.startswith("INSERT INTO unlocked_achievement")]) == 1
     unlocked = session.scalars(select(UnlockedAchievement).order_by(UnlockedAchievement.api_name)).all()
     assert [(u.api_name, u.unlocked_at) for u in unlocked] == [("ACH_A", UNLOCKED_AT), ("ACH_B", None)]
+
+
+def test_achievements_status_keeps_the_unlocks_of_an_earlier_fetch(session: Session):
+    _add_game(session)
+    repository = AccountRepository(session)
+    account_id = repository.save_account(Platform.STEAM, PROFILE, "Jan")
+    repository.save_owned_game(account_id, APP_ID, 100)
+    repository.save_unlocks(account_id, APP_ID, [AchievementUnlock("ACH_A", UNLOCKED_AT)], 100)
+    fetched_at = session.scalar(select(func.now()))
+
+    repository.save_owned_game(account_id, APP_ID, 150)
+    repository.save_achievements_status(account_id, APP_ID, AchievementsStatus.HIDDEN)
+
+    assert repository.get_owned_game(account_id, APP_ID) == OwnedGameState(150, 100, AchievementsStatus.HIDDEN, fetched_at)
+    assert session.scalars(select(UnlockedAchievement.api_name)).all() == ["ACH_A"]
+
+
+def test_achievements_status_fetched_only_comes_with_unlocks(session: Session):
+    with pytest.raises(ValueError, match="save_unlocks"):
+        AccountRepository(session).save_achievements_status(1, APP_ID, AchievementsStatus.FETCHED)
 
 
 def test_unlock_of_unknown_achievement_is_rejected_by_the_database(session: Session):

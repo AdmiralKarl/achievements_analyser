@@ -15,7 +15,7 @@ from typing import Final, Optional
 from sqlalchemy import BigInteger, CheckConstraint, DateTime, Enum, ForeignKey, ForeignKeyConstraint, func, MetaData, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
-from achievements_analyser.game_enums import AppType, Language, Platform, SkipReason
+from achievements_analyser.game_enums import AchievementsStatus, AppType, Language, Platform, SkipReason
 
 # Fixed constraint names, so Alembic migrations can find constraints again when altering them.
 # MappingProxyType makes it read-only at runtime, Final protects the name itself.
@@ -215,7 +215,13 @@ class OwnedGame(Base):
     playtime_minutes: Mapped[int]
     # Playtime at the last achievement fetch: achievements are only fetched again once it changed
     achievements_playtime: Mapped[Optional[int]]
+    # Last successful fetch; achievements_status is the outcome of the last attempt
     achievements_fetched_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    achievements_status: Mapped[AchievementsStatus] = mapped_column(
+        Enum(AchievementsStatus, name="achievements_status", values_callable=lambda enum: [member.value for member in enum]),
+        default=AchievementsStatus.PENDING,
+        server_default=AchievementsStatus.PENDING.value,
+    )
 
     account: Mapped[PlayerAccount] = relationship(back_populates="owned_games")
     unlocked_achievements: Mapped[list[UnlockedAchievement]] = relationship(

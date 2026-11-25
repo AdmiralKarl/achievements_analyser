@@ -23,7 +23,7 @@ from achievements_analyser.database.models import (
     UnlockedAchievement,
 )
 from achievements_analyser.game_dto import AchievementText
-from achievements_analyser.game_enums import AppType, Language, Platform, SkipReason
+from achievements_analyser.game_enums import AchievementsStatus, AppType, Language, Platform, SkipReason
 from tests.factories import make_achievement, make_game, make_set
 
 pytestmark = pytest.mark.db
@@ -101,6 +101,12 @@ def test_platform_enum_in_database_matches_python_enum(session: Session):
     """Fails if a Platform member was added without the ALTER TYPE migration (Alembic does not detect this)."""
     in_database = session.scalars(text("SELECT unnest(enum_range(NULL::platform))::text")).all()
     assert in_database == [member.value for member in Platform]
+
+
+def test_achievements_status_enum_in_database_matches_python_enum(session: Session):
+    """Fails if an AchievementsStatus member was added without the ALTER TYPE migration (Alembic does not detect this)."""
+    in_database = session.scalars(text("SELECT unnest(enum_range(NULL::achievements_status))::text")).all()
+    assert in_database == [member.value for member in AchievementsStatus]
 
 
 def test_account_owns_game_with_unlocked_achievement(session: Session):

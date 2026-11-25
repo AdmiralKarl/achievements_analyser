@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameState
 from achievements_analyser.database.models import Achievement, Game, OwnedGame, PlayerAccount, SkippedApp, UnlockedAchievement
-from achievements_analyser.game_enums import Platform
+from achievements_analyser.game_enums import AchievementsStatus, Platform
 
 
 class AccountNotInDatabaseError(LookupError):
@@ -61,6 +61,14 @@ class AccountStore(Protocol):
         """Add new unlocks, update the time of known ones, and note that the unlocks are current for this playtime.
 
         The owned game must exist (save_owned_game). Every api_name must belong to the game.
+        Sets achievements_status to FETCHED.
+        """
+        ...
+
+    def save_achievements_status(self, account_id: int, app_id: int, status: AchievementsStatus) -> None:
+        """Note why the unlocks could not be fetched. The unlocks of an earlier fetch stay, and so does its time.
+
+        The owned game must exist (save_owned_game). For FETCHED use save_unlocks.
         """
         ...
 
@@ -109,12 +117,21 @@ class AccountRepository:
 
     def get_owned_games(self, account_id: int) -> Mapping[int, OwnedGameState]:
         rows = self._db_session.execute(
-            select(OwnedGame.app_id, OwnedGame.playtime_minutes, OwnedGame.achievements_playtime).where(
-                OwnedGame.account_id == account_id
-            )
+            select(
+                OwnedGame.app_id,
+                OwnedGame.playtime_minutes,
+                OwnedGame.achievements_playtime,
+                OwnedGame.achievements_status,
+                OwnedGame.achievements_fetched_at,
+            ).where(OwnedGame.account_id == account_id)
         )
         return {
-            row.app_id: OwnedGameState(playtime_minutes=row.playtime_minutes, achievements_playtime=row.achievements_playtime)
+            row.app_id: OwnedGameState(
+                playtime_minutes=row.playtime_minutes,
+                achievements_playtime=row.achievements_playtime,
+                achievements_status=row.achievements_status,
+                achievements_fetched_at=row.achievements_fetched_at,
+            )
             for row in rows
         }
 
@@ -135,7 +152,12 @@ class AccountRepository:
         owned = self._db_session.get(OwnedGame, (account_id, app_id))
         if owned is None:
             return None
-        return OwnedGameState(playtime_minutes=owned.playtime_minutes, achievements_playtime=owned.achievements_playtime)
+        return OwnedGameState(
+            playtime_minutes=owned.playtime_minutes,
+            achievements_playtime=owned.achievements_playtime,
+            achievements_status=owned.achievements_status,
+            achievements_fetched_at=owned.achievements_fetched_at,
+        )
 
     def save_owned_game(self, account_id: int, app_id: int, playtime_minutes: int) -> None:
         owned = self._db_session.get(OwnedGame, (account_id, app_id))
@@ -158,8 +180,17 @@ class AccountRepository:
                 owned.unlocked_achievements.append(UnlockedAchievement(api_name=unlock.api_name, unlocked_at=unlock.unlocked_at))
             else:
                 self._assign(row, unlocked_at=unlock.unlocked_at)
-        self._assign(owned, achievements_playtime=playtime_minutes)
+        self._assign(owned, achievements_playtime=playtime_minutes, achievements_status=AchievementsStatus.FETCHED)
         owned.achievements_fetched_at = func.now()
+        self._db_session.flush()
+
+    def save_achievements_status(self, account_id: int, app_id: int, status: AchievementsStatus) -> None:
+        if status is AchievementsStatus.FETCHED:
+            raise ValueError("FETCHED is set by save_unlocks, together with the unlocks")
+        owned = self._db_session.get(OwnedGame, (account_id, app_id))
+        if owned is None:
+            raise LookupError(f"Account {account_id} does not own game {app_id} in the database")
+        self._assign(owned, achievements_status=status)
         self._db_session.flush()
 
     @staticmethod

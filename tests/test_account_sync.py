@@ -1,6 +1,7 @@
 """AccountSyncService with fakes for the platform and the database (no Docker needed)."""
 
 from collections.abc import Collection, Mapping
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Optional
 
@@ -16,11 +17,24 @@ from achievements_analyser.account_dto import (
 )
 from achievements_analyser.account_sync import AccountSyncService, LinkResult
 from achievements_analyser.crawler.steam_account_client import AchievementsHiddenError, GamesHiddenError
-from achievements_analyser.game_enums import Platform
+from achievements_analyser.game_enums import AchievementsStatus, Platform
 
 STEAM_ID = "76561198000000042"
 PROFILE = AccountProfile(STEAM_ID, "Jan6969", is_public=True, last_logoff=datetime(2026, 11, 22, 2, 40, 7, tzinfo=UTC))
 UNLOCK = AchievementUnlock("ACH_A", datetime(2017, 6, 24, tzinfo=UTC))
+NOW = datetime.now(UTC)
+FRESH, STALE = NOW - timedelta(days=1), NOW - timedelta(days=30)
+
+
+def pending(playtime: int) -> OwnedGameState:
+    """Owned game whose unlocks were never fetched."""
+    return OwnedGameState(playtime, None, AchievementsStatus.PENDING, None)
+
+
+def fetched(playtime: int, achievements_playtime: Optional[int] = None, at: datetime = FRESH) -> OwnedGameState:
+    """Owned game whose unlocks were fetched, by default for its current playtime."""
+    at_playtime = playtime if achievements_playtime is None else achievements_playtime
+    return OwnedGameState(playtime, at_playtime, AchievementsStatus.FETCHED, at)
 
 
 class FakeApi:
@@ -95,15 +109,15 @@ class FakeStore:
 
     def save_owned_game(self, account_id: int, app_id: int, playtime_minutes: int) -> None:
         before = self.owned.get(app_id)
-        self.owned[app_id] = OwnedGameState(playtime_minutes, before.achievements_playtime if before else None)
+        self.owned[app_id] = pending(playtime_minutes) if before is None else replace(before, playtime_minutes=playtime_minutes)
 
     def save_unlocks(self, account_id: int, app_id: int, unlocks: Collection[AchievementUnlock], playtime_minutes: int) -> None:
         self.saved_unlocks.append((app_id, tuple(unlocks), playtime_minutes))
-        self.owned[app_id] = OwnedGameState(self.owned[app_id].playtime_minutes, playtime_minutes)
+        self.owned[app_id] = fetched(self.owned[app_id].playtime_minutes, playtime_minutes, at=NOW)
 
+    def save_achievements_status(self, account_id: int, app_id: int, status: AchievementsStatus) -> None:
+        self.owned[app_id] = replace(self.owned[app_id], achievements_status=status)
 
-NOW = datetime.now(UTC)
-FRESH, STALE = NOW - timedelta(days=1), NOW - timedelta(days=30)
 
 
 def test_plan_sorts_owned_games_into_import_update_and_link():
@@ -115,10 +129,10 @@ def test_plan_sorts_owned_games_into_import_update_and_link():
         OwnedGameEntry(50, 0),  # fresh, unchanged, never played
     )
     owned = {
-        20: OwnedGameState(30, 30),
-        30: OwnedGameState(90, 90),
-        40: OwnedGameState(5, None),
-        50: OwnedGameState(0, None),
+        20: fetched(30),
+        30: fetched(90),
+        40: pending(5),
+        50: pending(0),
     }
     store = FakeStore(owned=owned, game_ages={20: STALE, 30: FRESH, 40: FRESH, 50: FRESH})
 
@@ -190,7 +204,7 @@ def test_link_fetches_unlocks_for_a_new_played_game():
     ("owned", "playtime"),
     [
         ({}, 0),  # never played: nothing to unlock
-        ({620: OwnedGameState(100, 100)}, 100),  # unlocks already current for this playtime
+        ({620: fetched(100)}, 100),  # unlocks already current for this playtime
     ],
 )
 def test_link_without_fetching(owned: dict[int, OwnedGameState], playtime: int):
@@ -216,7 +230,7 @@ def test_link_with_unknown_achievement_reports_outdated_schema_and_stores_no_unl
     assert AccountSyncService(api, store).link_game(7, 620, 100) is LinkResult.SCHEMA_OUTDATED
     assert store.saved_unlocks == []
     # Owned game is stored, but its unlocks are not current, so the next plan links it again
-    assert store.owned[620] == OwnedGameState(100, None)
+    assert store.owned[620] == replace(pending(100), achievements_status=AchievementsStatus.SCHEMA_OUTDATED)
 
 
 def test_link_with_hidden_achievements_stores_the_owned_game_but_no_unlocks():
@@ -227,4 +241,13 @@ def test_link_with_hidden_achievements_stores_the_owned_game_but_no_unlocks():
     assert api.unlock_requests == [(STEAM_ID, 220)]
     assert store.saved_unlocks == []
     # Playtime stored, unlocks not current: the next sync asks again (the profile may be public by then)
-    assert store.owned[220] == OwnedGameState(100, None)
+    assert store.owned[220] == replace(pending(100), achievements_status=AchievementsStatus.HIDDEN)
+
+
+def test_hidden_achievements_keep_the_unlocks_of_an_earlier_fetch():
+    """The profile was public once and is private now: the old unlocks stay as a lower bound."""
+    api = FakeApi(achievements_hidden=True)
+    store = FakeStore(owned={220: fetched(50, at=STALE)}, achievements={220: frozenset({"ACH_A"})})
+
+    assert AccountSyncService(api, store).link_game(7, 220, 100) is LinkResult.ACHIEVEMENTS_HIDDEN
+    assert store.owned[220] == OwnedGameState(100, 50, AchievementsStatus.HIDDEN, STALE)

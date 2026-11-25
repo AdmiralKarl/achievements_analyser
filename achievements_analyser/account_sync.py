@@ -25,7 +25,7 @@ from achievements_analyser.account_dto import (
 )
 from achievements_analyser.crawler.steam_account_client import AchievementsHiddenError, GamesHiddenError
 from achievements_analyser.database.account_repository import AccountStore
-from achievements_analyser.game_enums import Platform
+from achievements_analyser.game_enums import AchievementsStatus, Platform
 
 logger = logging.getLogger(__name__)
 
@@ -58,10 +58,10 @@ class LinkResult(StrEnum):
     LINKED = "linked"  # owned game stored, no achievements fetched (none to fetch, or already current)
     UNLOCKS_UPDATED = "unlocks_updated"  # unlocked achievements fetched and stored
     # The platform reports unlocked achievements the database does not know: the game's schema changed.
-    # Nothing about the achievements is stored; run import_game(app_id) and then link_game again.
+    # Only achievements_status SCHEMA_OUTDATED is stored; run import_game(app_id) and then link_game again.
     SCHEMA_OUTDATED = "schema_outdated"
-    # Owned game stored, but the platform hides the achievements (e.g. a private profile). The unlocks stay
-    # unknown (unlocks_known false), so the next sync asks again; not an error, retrying now makes no sense.
+    # Owned game stored, but the platform hides the achievements (e.g. a private profile): achievements_status
+    # HIDDEN, unlocks of an earlier fetch stay. The next sync asks again; not an error, retrying now makes no sense.
     ACHIEVEMENTS_HIDDEN = "achievements_hidden"
 
 
@@ -130,10 +130,12 @@ class AccountSyncService:
             unlocks = self._api.fetch_unlocked_achievements(self._store.get_external_id(account_id), app_id)
         except AchievementsHiddenError:
             logger.info("Account %s, game %s: achievements hidden", account_id, app_id)
+            self._store.save_achievements_status(account_id, app_id, AchievementsStatus.HIDDEN)
             return LinkResult.ACHIEVEMENTS_HIDDEN
         unknown = {unlock.api_name for unlock in unlocks} - names
         if unknown:
             logger.info("Account %s, game %s: unknown achievements %s, schema outdated", account_id, app_id, sorted(unknown))
+            self._store.save_achievements_status(account_id, app_id, AchievementsStatus.SCHEMA_OUTDATED)
             return LinkResult.SCHEMA_OUTDATED
         self._store.save_unlocks(account_id, app_id, unlocks, playtime_minutes)
         return LinkResult.UNLOCKS_UPDATED
