@@ -1,12 +1,13 @@
-"""Statistics over the whole database (CONVENTIONS.md §12). Every logged-in user sees them.
+"""Statistics over the database (CONVENTIONS.md §12). Every logged-in user sees them.
 
     GET /api/stats/overview
         games (total, with/without achievements, by app type), achievements and accounts in total
     GET /api/stats/achievements/global-percentage-distribution
         not archived achievements per 1 % of global unlock percentage
 
-No parameters: there is no input to validate. Plain reading without logic, so the views use the
-repository directly (CONVENTIONS.md §4).
+Every endpoint takes ?account=<id> (repeatable, see web/params.py): then only the games these accounts own
+are counted. The number of accounts in the overview always covers all accounts.
+Plain reading without logic, so the views use the repository directly (CONVENTIONS.md §4).
 """
 
 from collections.abc import Callable
@@ -15,6 +16,7 @@ from flask import Blueprint, Response, jsonify
 from sqlalchemy.orm import Session
 
 from achievements_analyser.database.stats_repository import StatsRepository
+from achievements_analyser.web.params import game_filter_param
 from achievements_analyser.web.security import API_PREFIX
 
 
@@ -24,7 +26,8 @@ def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
 
     @blueprint.get("/overview")
     def overview() -> Response:
-        stats = StatsRepository(session()).overview()
+        repository = StatsRepository(session())
+        stats = repository.overview(game_filter_param(repository))
         return jsonify(
             games={
                 "total": stats.games.total,
@@ -38,7 +41,8 @@ def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
 
     @blueprint.get("/achievements/global-percentage-distribution")
     def global_percentage_distribution() -> Response:
-        histogram = StatsRepository(session()).global_percentage_distribution()
+        repository = StatsRepository(session())
+        histogram = repository.global_percentage_distribution(game_filter_param(repository))
         return jsonify(bin_width=histogram.bin_width, counts=list(histogram.counts))
 
     return blueprint

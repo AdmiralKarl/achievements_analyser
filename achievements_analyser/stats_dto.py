@@ -2,8 +2,19 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Optional
 
 from achievements_analyser.game_enums import AppType
+
+
+@dataclass(slots=True, frozen=True)
+class GameFilter:
+    """Which games a statistic covers. The statistics themselves stay the same, only their games change.
+
+    account_ids None: every game in the database. Otherwise the games owned by at least one of these accounts.
+    """
+
+    account_ids: Optional[frozenset[int]] = None
 
 
 @dataclass(slots=True, frozen=True)
@@ -20,7 +31,7 @@ class GameCounts:
 class StatsOverview:
     games: GameCounts
     achievements: int  # not archived
-    accounts: int
+    accounts: int  # always all accounts, also when the games are filtered
 
 
 @dataclass(slots=True, frozen=True)

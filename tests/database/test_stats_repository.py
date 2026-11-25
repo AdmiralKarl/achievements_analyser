@@ -3,18 +3,23 @@
 import pytest
 from sqlalchemy.orm import Session
 
-from achievements_analyser.database.models import PlayerAccount
+from achievements_analyser.database.models import OwnedGame, PlayerAccount
 from achievements_analyser.database.stats_repository import StatsRepository
 from achievements_analyser.game_enums import AppType, Platform
+from achievements_analyser.stats_dto import GameFilter
 from tests.factories import make_achievement, make_game, make_set
 
 pytestmark = pytest.mark.db
 
 
-def _add_account(session: Session, external_id: str) -> None:
-    session.add(
-        PlayerAccount(platform=Platform.STEAM, external_id=external_id, name="x", display_name="x", is_public=True)
-    )
+def _add_account(session: Session, external_id: str, *owned_app_ids: int) -> int:
+    """The account owns the given games, which must be added (and flushed) before. Returns the account id."""
+    account = PlayerAccount(platform=Platform.STEAM, external_id=external_id, name="x", display_name="x", is_public=True)
+    session.add(account)
+    session.flush()
+    session.add_all(OwnedGame(account_id=account.id, app_id=app_id, playtime_minutes=1) for app_id in owned_app_ids)
+    session.flush()
+    return account.id
 
 
 def _add_game(session: Session, app_id: int, *percentages: float, app_type: AppType = AppType.GAME, archived: bool = False) -> None:
@@ -74,3 +79,46 @@ def test_percentages_lower_bound_is_inclusive_and_100_is_in_the_last_bin(session
     # With 1 % bins: 0.0 and 0.3 in bin 0, 9.99 in bin 9, 10.0 in bin 10, 99.5 and 100.0 in the last one
     if StatsRepository.PERCENT_BIN_WIDTH == 1:
         assert expected == {0: 2, 9: 1, 10: 1, 99: 2}
+
+
+def _filtered_world(session: Session) -> tuple[int, int, int]:
+    """Three games; account 1 owns 620 and 570, account 2 owns 570 and 431960, account 3 owns nothing."""
+    _add_game(session, 620, 50.0, 10.0)
+    _add_game(session, 570, 30.5)
+    _add_game(session, 431960, 5.0, app_type=AppType.SOFTWARE)
+    session.flush()
+    return _add_account(session, "1", 620, 570), _add_account(session, "2", 570, 431960), _add_account(session, "3")
+
+
+def test_overview_counts_only_games_the_accounts_own_but_every_account(session: Session):
+    first, second, _ = _filtered_world(session)
+    repository = StatsRepository(session)
+
+    one = repository.overview(GameFilter(frozenset({first})))
+    assert (one.games.total, one.games.by_app_type[AppType.GAME], one.achievements, one.accounts) == (2, 2, 3, 3)
+
+    # Several accounts: the union of their games, a game owned by both counts once
+    both = repository.overview(GameFilter(frozenset({first, second})))
+    assert (both.games.total, both.games.by_app_type[AppType.SOFTWARE], both.achievements) == (3, 1, 4)
+
+
+def test_overview_of_an_account_without_games(session: Session):
+    *_, empty = _filtered_world(session)
+
+    overview = StatsRepository(session).overview(GameFilter(frozenset({empty})))
+
+    assert (overview.games.total, overview.achievements, overview.accounts) == (0, 0, 3)
+
+
+def test_distribution_counts_only_achievements_of_owned_games(session: Session):
+    _, second, _ = _filtered_world(session)
+
+    histogram = StatsRepository(session).global_percentage_distribution(GameFilter(frozenset({second})))
+
+    assert sum(histogram.counts) == 2  # 570: 30.5 %, 431960: 5.0 %
+
+
+def test_known_accounts(session: Session):
+    first, second, _ = _filtered_world(session)
+
+    assert StatsRepository(session).known_accounts({first, second, 999999}) == {first, second}
