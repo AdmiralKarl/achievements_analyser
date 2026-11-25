@@ -72,6 +72,31 @@
       "table": "Table",
       "view": "View",
       "chart": "Chart"
+    },
+    "swarm": {
+      "title": "Games by global unlock rate",
+      "description": "Each dot is a game with achievements. Average: the mean global unlock rate of its achievements. Rarest / most common: its achievement with the lowest / highest rate. The five lowest and five highest values are labeled; where several games share a value, the label shows how many.",
+      "mode": "Value",
+      "average": "Average",
+      "rarest": "Rarest achievement",
+      "mostCommon": "Most common achievement",
+      "view": "View",
+      "chart": "Chart",
+      "table": "Table",
+      "game": "Game",
+      "value": "Value",
+      "achievement": "Achievement",
+      "xLabel": "Global unlock rate (%)",
+      "unnamed": "App {appId}",
+      "empty": "No games with achievements yet.",
+      "sortBy": "Sort by {column}",
+      "zoom": "Zoom",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoomReset": "Reset",
+      "zoomHint": "Drag to move, Ctrl + mouse wheel or pinch to zoom.",
+      "group": "{count} games · {value}",
+      "more": "+ {count} more"
     }
   },
   "appType": {

@@ -26,3 +26,23 @@ export interface PercentageDistribution {
   bin_width: number
   counts: number[]
 }
+
+/** One achievement in GET /api/stats/games/global-percentage-summary; name in the requested language, else English */
+export interface AchievementPercent {
+  api_name: string
+  name: string | null
+  global_percent: number
+}
+
+/**
+ * GET /api/stats/games/global-percentage-summary?lang=<Language> (web/stats.py)
+ * One entry per game with at least one not archived achievement, sorted by app_id. Percentages are 0–100.
+ */
+export interface GamePercentageSummary {
+  app_id: number
+  name: string | null
+  achievement_count: number
+  average: number
+  rarest: AchievementPercent
+  most_common: AchievementPercent
+}

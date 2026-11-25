@@ -1,23 +1,46 @@
 <script setup lang="ts">
-/** Games page: key figures, games by app type and the distribution of the achievements by global unlock rate. */
+/**
+ * Games page: key figures, games by app type, the distribution of the achievements by global unlock rate and the
+ * games themselves by global unlock rate.
+ */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { getJson } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
-import type { AppType, PercentageDistribution, StatsOverview } from '@/api/types'
+import type { AppType, GamePercentageSummary, PercentageDistribution, StatsOverview } from '@/api/types'
+import GamePercentageSwarm from '@/components/GamePercentageSwarm.vue'
 import PercentageHistogram from '@/components/PercentageHistogram.vue'
 import { useNumberFormat } from '@/composables/useNumberFormat'
+import { languageOf } from '@/i18n'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { formatNumber, formatShare } = useNumberFormat()
 
 const overview = ref<StatsOverview | null>(null)
 const distribution = ref<PercentageDistribution | null>(null)
 const error = ref<string | null>(null)
 
+// Game and achievement names come in the chosen language, so a language switch loads them again
+const summary = ref<GamePercentageSummary[] | null>(null)
+const summaryError = ref<string | null>(null)
+
+async function loadSummary(): Promise<void> {
+  const language = languageOf(locale.value)
+  summaryError.value = null
+  try {
+    const answer = await getJson<GamePercentageSummary[]>(`/api/stats/games/global-percentage-summary?lang=${encodeURIComponent(language)}`)
+    // An older answer arriving after a quick second switch must not replace the newer one
+    if (languageOf(locale.value) === language) summary.value = answer
+  } catch (caught) {
+    summaryError.value = errorMessage(caught)
+  }
+}
+watch(locale, loadSummary)
+
 onMounted(async () => {
+  void loadSummary()
   try {
     // Both at once: neither waits for the other
     ;[overview.value, distribution.value] = await Promise.all([
@@ -89,10 +112,20 @@ const byAppType = computed(() => {
       </div>
     </section>
 
-    <section>
+    <section class="mb-4">
       <h2 class="h5">{{ t('games.distribution.title') }}</h2>
       <p class="small text-body-secondary">{{ t('games.distribution.description') }}</p>
       <PercentageHistogram :distribution="distribution" />
+    </section>
+
+    <section>
+      <h2 class="h5">{{ t('games.swarm.title') }}</h2>
+      <p class="small text-body-secondary">{{ t('games.swarm.description') }}</p>
+      <BAlert :model-value="summaryError !== null" variant="danger">{{ summaryError }}</BAlert>
+      <GamePercentageSwarm v-if="summary" :games="summary" />
+      <div v-else-if="summaryError === null" class="text-center py-4">
+        <BSpinner :label="t('common.loading')" />
+      </div>
     </section>
   </template>
 </template>

@@ -72,6 +72,31 @@
       "table": "Tabelle",
       "view": "Ansicht",
       "chart": "Diagramm"
+    },
+    "swarm": {
+      "title": "Spiele nach globaler Freischaltquote",
+      "description": "Jeder Punkt ist ein Spiel mit Erfolgen. Durchschnitt: die mittlere globale Freischaltquote seiner Erfolge. Seltenster / häufigster: sein Erfolg mit der niedrigsten / höchsten Quote. Die fünf niedrigsten und fünf höchsten Werte sind beschriftet; teilen sich mehrere Spiele einen Wert, steht dort ihre Anzahl.",
+      "mode": "Wert",
+      "average": "Durchschnitt",
+      "rarest": "Seltenster Erfolg",
+      "mostCommon": "Häufigster Erfolg",
+      "view": "Ansicht",
+      "chart": "Grafik",
+      "table": "Tabelle",
+      "game": "Spiel",
+      "value": "Wert",
+      "achievement": "Erfolg",
+      "xLabel": "Globale Freischaltquote (%)",
+      "unnamed": "App {appId}",
+      "empty": "Noch keine Spiele mit Erfolgen.",
+      "sortBy": "Nach {column} sortieren",
+      "zoom": "Zoom",
+      "zoomIn": "Hineinzoomen",
+      "zoomOut": "Herauszoomen",
+      "zoomReset": "Zurücksetzen",
+      "zoomHint": "Ziehen verschiebt, Strg + Mausrad oder zwei Finger zoomen.",
+      "group": "{count} Spiele · {value}",
+      "more": "+ {count} weitere"
     }
   },
   "appType": {
