@@ -42,6 +42,17 @@ class AppType(StrEnum):
     BETA = "beta"
 
 
+class SkipReason(StrEnum):
+    """Why the game import does not store an app. The value is stored in the database (skipped_app).
+
+    Adding a member needs a migration with: op.execute("ALTER TYPE skip_reason ADD VALUE '<value>'")
+    test_skip_reason_enum_in_database_matches_python_enum fails if it is missing.
+    """
+
+    STORE_UNAVAILABLE = "store_unavailable"  # the Steam store has no visible entry (delisted, hidden, no such app)
+    UNSUPPORTED_TYPE = "unsupported_type"  # a kind of app this project does not store (DLC, music, advertising, ...)
+
+
 class Platform(StrEnum):
     """Platform a player account belongs to. The value is stored in the database.
 

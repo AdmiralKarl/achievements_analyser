@@ -9,7 +9,7 @@ The game import is a separate building block (game_import.py); this service neve
 """
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
@@ -62,11 +62,20 @@ class LinkResult(StrEnum):
 
 class AccountSyncService:
     DEFAULT_GAME_MAX_AGE: Final = timedelta(days=7)
+    # A skipped app can change (back in the store, new achievements), so it is checked again after a while
+    DEFAULT_SKIP_MAX_AGE: Final = timedelta(days=30)
 
-    def __init__(self, api: PlayerAccountApi, store: AccountStore, game_max_age: timedelta = DEFAULT_GAME_MAX_AGE) -> None:
+    def __init__(
+        self,
+        api: PlayerAccountApi,
+        store: AccountStore,
+        game_max_age: timedelta = DEFAULT_GAME_MAX_AGE,
+        skip_max_age: timedelta = DEFAULT_SKIP_MAX_AGE,
+    ) -> None:
         self._api = api
         self._store = store
         self._game_max_age = game_max_age
+        self._skip_max_age = skip_max_age
 
     def sync_profile(self, ref: str, name: Optional[str] = None) -> AccountSyncPlan:
         """Create or update the account and work out which games the follow-up tasks have to handle.
@@ -88,10 +97,12 @@ class AccountSyncService:
             return AccountSyncPlan(account_id=account_id, games_hidden=True, games_to_import=(), games_to_update=(), games_to_link=())
 
         account_id = self._store.save_account(platform, profile, name)
-        plan = self._plan(account_id, games, self._store.get_owned_games(account_id), self._store.game_ages([game.app_id for game in games]))
+        app_ids = [game.app_id for game in games]
+        recently_skipped = self._recently_skipped(app_ids)
+        plan = self._plan(account_id, games, self._store.get_owned_games(account_id), self._store.game_ages(app_ids), recently_skipped)
         logger.info(
-            "Account %s: %d games, %d to import, %d to update, %d to link",
-            account_id, len(games), len(plan.games_to_import), len(plan.games_to_update), len(plan.games_to_link),
+            "Account %s: %d games, %d to import, %d to update, %d to link, %d skipped recently",
+            account_id, len(games), len(plan.games_to_import), len(plan.games_to_update), len(plan.games_to_link), len(recently_skipped),
         )
         return plan
 
@@ -124,22 +135,29 @@ class AccountSyncService:
         games: tuple[OwnedGameEntry, ...],
         stored: Mapping[int, OwnedGameState],
         game_ages: Mapping[int, datetime],
+        recently_skipped: frozenset[int],
     ) -> AccountSyncPlan:
+        """Recently skipped apps are neither imported nor updated, but still linked: a stored game can be skipped
+        later (e.g. removed from the store), and link_game answers GAME_MISSING without asking the platform.
+        """
         # Only compared, never stored, so Python's clock is fine here (CONVENTIONS.md §11 is about stored times)
         oldest_allowed = datetime.now(UTC) - self._game_max_age
+        to_fetch = [game.app_id for game in games if game.app_id not in recently_skipped]
         return AccountSyncPlan(
             account_id=account_id,
             games_hidden=False,
-            games_to_import=tuple(sorted(game.app_id for game in games if game.app_id not in game_ages)),
-            games_to_update=tuple(
-                sorted(game.app_id for game in games if game.app_id in game_ages and game_ages[game.app_id] < oldest_allowed)
-            ),
+            games_to_import=tuple(sorted(app_id for app_id in to_fetch if app_id not in game_ages)),
+            games_to_update=tuple(sorted(app_id for app_id in to_fetch if app_id in game_ages and game_ages[app_id] < oldest_allowed)),
             games_to_link=tuple(
                 GameLink(app_id=game.app_id, playtime_minutes=game.playtime_minutes)
                 for game in sorted(games, key=lambda game: game.app_id)
                 if self._needs_link(stored.get(game.app_id), game.playtime_minutes)
             ),
         )
+
+    def _recently_skipped(self, app_ids: Collection[int]) -> frozenset[int]:
+        oldest_allowed = datetime.now(UTC) - self._skip_max_age
+        return frozenset(app_id for app_id, checked_at in self._store.skip_ages(app_ids).items() if checked_at >= oldest_allowed)
 
     @staticmethod
     def _needs_link(state: Optional[OwnedGameState], playtime_minutes: int) -> bool:

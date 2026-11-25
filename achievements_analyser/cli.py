@@ -8,26 +8,19 @@ import argparse
 import logging
 from collections import Counter
 from collections.abc import Callable, Sequence
-from typing import Final, Optional
+from typing import Optional
 
 import requests
 from sqlalchemy.orm import Session, sessionmaker
 
 from achievements_analyser.account_sync import AccountSyncService, LinkResult
 from achievements_analyser.crawler.steam_account_client import AccountNotFoundError, SteamAccountClient
-from achievements_analyser.crawler.steam_game_client import (
-    SteamGameClient,
-    StoreItemUnavailableError,
-    UnsupportedAppTypeError,
-)
+from achievements_analyser.crawler.steam_game_client import SteamGameClient
 from achievements_analyser.database.account_repository import AccountRepository
 from achievements_analyser.database.connection import create_db_engine, create_session_factory
 from achievements_analyser.database.game_repository import GameRepository
-from achievements_analyser.game_import import GameImportService
+from achievements_analyser.game_import import GameImportService, ImportResult
 from achievements_analyser.settings import ConfigError, DatabaseSettings, SteamSettings, load_env_file
-
-# Errors after which importing a game again makes no sense; a task queue would not retry them
-FINAL_GAME_ERRORS: Final = (StoreItemUnavailableError, UnsupportedAppTypeError)
 
 
 def import_games(database: DatabaseSettings, app_ids: Sequence[int]) -> None:
@@ -36,13 +29,9 @@ def import_games(database: DatabaseSettings, app_ids: Sequence[int]) -> None:
     try:
         with requests.Session() as http:
             game_client = SteamGameClient(http)
+            # Always asks Steam, also for apps skipped before: an explicit import is a deliberate re-check
             for app_id in app_ids:
-                try:
-                    _import_game(session_factory, game_client, app_id)
-                except FINAL_GAME_ERRORS as error:
-                    print(f"{app_id}: {error}, skipped")
-                    continue
-                print(f"{app_id}: imported")
+                print(f"{app_id}: {_import_game(session_factory, game_client, app_id).value}")
     finally:
         engine.dispose()
 
@@ -66,13 +55,9 @@ def sync_account(database: DatabaseSettings, steam: SteamSettings, ref: str, nam
                 f"{len(plan.games_to_update)} to update, {len(plan.games_to_link)} to link"
             )
 
-            skipped = 0
+            imports: Counter[ImportResult] = Counter()
             for app_id in (*plan.games_to_import, *plan.games_to_update):
-                try:
-                    _import_game(session_factory, game_client, app_id)
-                except FINAL_GAME_ERRORS as error:
-                    logging.getLogger(__name__).info("Game %s skipped: %s", app_id, error)
-                    skipped += 1
+                imports[_import_game(session_factory, game_client, app_id)] += 1
 
             results: Counter[LinkResult] = Counter()
             for link in plan.games_to_link:
@@ -85,15 +70,16 @@ def sync_account(database: DatabaseSettings, steam: SteamSettings, ref: str, nam
     finally:
         engine.dispose()
 
-    print(f"Games skipped by the import: {skipped}")
+    for import_result in ImportResult:
+        print(f"Import {import_result.value}: {imports[import_result]}")
     for result in LinkResult:
         print(f"Link {result.value}: {results[result]}")
 
 
-def _import_game(session_factory: sessionmaker[Session], game_client: SteamGameClient, app_id: int) -> None:
+def _import_game(session_factory: sessionmaker[Session], game_client: SteamGameClient, app_id: int) -> ImportResult:
     # One transaction per game: a failing game does not roll back the ones before it
     with session_factory.begin() as session:
-        GameImportService(game_client, GameRepository(session)).import_game(app_id)
+        return GameImportService(game_client, GameRepository(session)).import_game(app_id)
 
 
 def _link_game(

@@ -15,7 +15,7 @@ from typing import Final, Optional
 from sqlalchemy import BigInteger, CheckConstraint, DateTime, Enum, ForeignKey, ForeignKeyConstraint, func, MetaData, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
-from achievements_analyser.game_enums import AppType, Language, Platform
+from achievements_analyser.game_enums import AppType, Language, Platform, SkipReason
 
 # Fixed constraint names, so Alembic migrations can find constraints again when altering them.
 # MappingProxyType makes it read-only at runtime, Final protects the name itself.
@@ -163,6 +163,25 @@ class AchievementTranslation(Base):
     description: Mapped[str]
 
     achievement: Mapped[Achievement] = relationship(back_populates="translations")
+
+
+class SkippedApp(Base):
+    """An app the game import does not store, see SkipReason. The sync checks it again after a while.
+
+    No foreign key to game: a skipped app is usually not in the database. A stored game can end up here too,
+    e.g. when it is removed from the store; it then stays in the database with its last data.
+    """
+
+    __tablename__ = "skipped_app"
+
+    app_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    reason: Mapped[SkipReason] = mapped_column(
+        Enum(SkipReason, name="skip_reason", values_callable=lambda enum: [member.value for member in enum])
+    )
+    detail: Mapped[Optional[str]]
+    achievement_count: Mapped[int]
+    # Set by PostgreSQL: server_default on insert, the repository assigns func.now() on every later check
+    checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class PlayerAccount(Base):

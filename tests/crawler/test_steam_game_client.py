@@ -242,14 +242,22 @@ def test_fetch_store_item_sends_language_and_country():
 
 def test_invisible_store_item_raises():
     # success 1, but not visible; the case success 15 is a real answer in test_steam_responses.py
-    with pytest.raises(StoreItemUnavailableError, match="1623730"):
+    with pytest.raises(StoreItemUnavailableError, match="1623730") as raised:
         _fetch_store_item(_store_item(visible=False))
+    assert raised.value.name == "Palworld"
+
+
+def test_invisible_store_item_without_name_has_none():
+    with pytest.raises(StoreItemUnavailableError) as raised:
+        _fetch_store_item(_store_item(success=15, visible=False, name=""))
+    assert raised.value.name is None
 
 
 @pytest.mark.parametrize(("number", "name"), [(11, "music"), (3, "movie"), (13, "tool")])  # dlc: real answer in test_steam_responses.py
 def test_unsupported_app_type_raises(number, name):
-    with pytest.raises(UnsupportedAppTypeError, match=f"1623730 is of type {name}"):
+    with pytest.raises(UnsupportedAppTypeError, match=f"1623730 is of type {name}") as raised:
         _fetch_store_item(_store_item(type=number))
+    assert raised.value.type_name == name
 
 
 def test_every_steam_app_type_number_is_mapped_exactly_once():

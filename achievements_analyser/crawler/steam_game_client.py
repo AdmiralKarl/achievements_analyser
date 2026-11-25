@@ -27,9 +27,17 @@ __all__ = ["GameDataApi", "SteamApiError", "SteamGameClient", "StoreItemUnavaila
 class UnsupportedAppTypeError(SteamApiError):
     """The app is of a kind this project does not store (e.g. a soundtrack or a DLC), see AppType."""
 
+    def __init__(self, app_id: int, type_name: str) -> None:
+        super().__init__(f"App {app_id} is of type {type_name}, which is not stored")
+        self.type_name = type_name  # Steam's name of the type, e.g. "advertising"
+
 
 class StoreItemUnavailableError(SteamApiError):
     """The Steam store has no visible entry for this app, although it may have achievements."""
+
+    def __init__(self, app_id: int, name: Optional[str]) -> None:
+        super().__init__(f"The Steam store has no visible entry for app {app_id}")
+        self.name = name  # some hidden items still have their name (e.g. F1 2019, delisted), most have ""
 
 
 class GameDataApi(Protocol):
@@ -179,7 +187,7 @@ class SteamGameClient(SteamHttp):
             if item["id"] != app_id:
                 raise ValueError(f"store item for app {item['id']}")
             if item["success"] != cls.STORE_ITEM_FOUND or not item["visible"]:
-                raise StoreItemUnavailableError(f"The Steam store has no visible entry for app {app_id}")
+                raise StoreItemUnavailableError(app_id, item.get("name") or None)
             return cls._build_store_item(app_id, language, item)
         except (KeyError, TypeError, ValueError) as error:
             raise SteamApiError(f"Unexpected store response format for app {app_id}: {error!r}") from error
@@ -187,7 +195,7 @@ class SteamGameClient(SteamHttp):
     @classmethod
     def _app_type(cls, app_id: int, number: int) -> AppType:
         if number in cls.UNSUPPORTED_APP_TYPES:
-            raise UnsupportedAppTypeError(f"App {app_id} is of type {cls.UNSUPPORTED_APP_TYPES[number]}, which is not stored")
+            raise UnsupportedAppTypeError(app_id, cls.UNSUPPORTED_APP_TYPES[number])
         return cls.APP_TYPES[number]
 
     @classmethod

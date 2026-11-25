@@ -55,10 +55,12 @@ class FakeStore:
     ACCOUNT_ID = 7
 
     def __init__(self, known_account: bool = True, owned: Optional[dict[int, OwnedGameState]] = None,
-                 game_ages: Optional[dict[int, datetime]] = None, achievements: Optional[dict[int, frozenset[str]]] = None) -> None:
+                 game_ages: Optional[dict[int, datetime]] = None, achievements: Optional[dict[int, frozenset[str]]] = None,
+                 skip_ages: Optional[dict[int, datetime]] = None) -> None:
         self.known_account = known_account
         self.owned = owned or {}
         self.ages = game_ages or {}
+        self.skips = skip_ages or {}
         self.achievements = achievements or {}
         self.saved_accounts: list[tuple[Platform, AccountProfile, Optional[str]]] = []
         self.saved_unlocks: list[tuple[int, tuple[AchievementUnlock, ...], int]] = []
@@ -78,6 +80,9 @@ class FakeStore:
 
     def game_ages(self, app_ids: Collection[int]) -> Mapping[int, datetime]:
         return {app_id: age for app_id, age in self.ages.items() if app_id in app_ids}
+
+    def skip_ages(self, app_ids: Collection[int]) -> Mapping[int, datetime]:
+        return {app_id: age for app_id, age in self.skips.items() if app_id in app_ids}
 
     def achievement_names(self, app_id: int) -> Optional[frozenset[str]]:
         return self.achievements.get(app_id)
@@ -124,6 +129,20 @@ def test_plan_sorts_owned_games_into_import_update_and_link():
         games_to_link=(GameLink(10, 0), GameLink(20, 60), GameLink(40, 5)),
     )
     assert store.saved_accounts == [(Platform.STEAM, PROFILE, None)]
+
+
+def test_plan_leaves_out_recently_skipped_apps_but_still_links_them():
+    games = (
+        OwnedGameEntry(10, 30),  # skipped yesterday, not in the database
+        OwnedGameEntry(20, 30),  # skipped long ago: checked again
+        OwnedGameEntry(30, 30),  # stored, stale, but skipped yesterday (e.g. removed from the store)
+    )
+    store = FakeStore(game_ages={30: STALE}, skip_ages={10: FRESH, 20: NOW - timedelta(days=31), 30: FRESH})
+
+    plan = AccountSyncService(FakeApi(games), store).sync_profile("ref")
+
+    assert (plan.games_to_import, plan.games_to_update) == ((20,), ())
+    assert [link.app_id for link in plan.games_to_link] == [10, 20, 30]
 
 
 def test_new_account_needs_a_name():

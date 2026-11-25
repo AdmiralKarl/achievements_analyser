@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional
 
-from achievements_analyser.game_enums import AppType, Language
+from achievements_analyser.game_enums import AppType, Language, SkipReason
 
 
 @dataclass(slots=True, frozen=True)
@@ -30,6 +30,19 @@ class StoreItem:
     original_release_date: Optional[datetime]
     is_early_access: bool
     texts: Mapping[Language, GameText]
+
+
+@dataclass(slots=True, frozen=True)
+class SkippedApp:
+    """An app the game import does not store, and why. Kept so it is not fetched again on every sync."""
+
+    app_id: int
+    reason: SkipReason
+    # Steam's name of the unsupported type (e.g. "advertising"), or the name a hidden store item still has
+    detail: Optional[str]
+    # From the achievement schema, fetched before the store: apps with achievements are the cases still
+    # undecided (TODO.md, "Apps mit Erfolgen, die der Import überspringt")
+    achievement_count: int
 
 
 @dataclass(slots=True, frozen=True)

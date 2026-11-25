@@ -6,9 +6,10 @@ from typing import Optional
 
 import pytest
 
-from achievements_analyser.game_dto import AchievementText, GameSchema, GameText, SchemaState, StoreItem
-from achievements_analyser.game_enums import AppType, Language
-from achievements_analyser.game_import import GameImportService
+from achievements_analyser.crawler.steam_game_client import SteamApiError, StoreItemUnavailableError, UnsupportedAppTypeError
+from achievements_analyser.game_dto import AchievementText, GameSchema, GameText, SchemaState, SkippedApp, StoreItem
+from achievements_analyser.game_enums import AppType, Language, SkipReason
+from achievements_analyser.game_import import GameImportService, ImportResult
 from tests.factories import make_achievement_schema, make_game_schema, make_game_without_schema, make_set_schema, make_store_item
 
 NAMES = {
@@ -36,8 +37,9 @@ def _store_response(language: Language) -> StoreItem:
 
 
 class FakeSteam:
-    def __init__(self, has_schema: bool = True) -> None:
+    def __init__(self, has_schema: bool = True, store_error: Optional[SteamApiError] = None) -> None:
         self.has_schema = has_schema
+        self.store_error = store_error
         self.requested: list[tuple[int, Language]] = []
         self.store_requested: list[tuple[int, Language]] = []
 
@@ -47,6 +49,8 @@ class FakeSteam:
 
     def fetch_store_item(self, app_id: int, language: Language) -> StoreItem:
         self.store_requested.append((app_id, language))
+        if self.store_error is not None:
+            raise self.store_error
         return _store_response(language)
 
 
@@ -56,6 +60,8 @@ class FakeStore:
         self.saved: list[tuple[GameSchema, StoreItem]] = []
         self.store_items: list[StoreItem] = []
         self.percentages: list[tuple[int, Mapping[str, float]]] = []
+        self.skipped: list[SkippedApp] = []
+        self.unskipped: list[int] = []
 
     def get_schema_state(self, app_id: int) -> Optional[SchemaState]:
         return self.state
@@ -69,14 +75,21 @@ class FakeStore:
     def update_percentages(self, app_id: int, percentages: Mapping[str, float]) -> None:
         self.percentages.append((app_id, percentages))
 
+    def save_skipped_app(self, skipped: SkippedApp) -> None:
+        self.skipped.append(skipped)
+
+    def delete_skipped_app(self, app_id: int) -> None:
+        self.unskipped.append(app_id)
+
 
 def test_new_game_fetches_every_language_and_merges_texts():
     steam, store = FakeSteam(), FakeStore(state=None)
 
-    GameImportService(steam, store).import_game(1158310)
+    assert GameImportService(steam, store).import_game(1158310) is ImportResult.IMPORTED
 
     assert steam.requested == [(1158310, language) for language in Language]
     assert steam.store_requested == [(1158310, language) for language in Language]
+    assert store.unskipped == [1158310]
     [(schema, store_item)] = store.saved
     assert store_item.texts == GAME_TEXTS
     assert (store_item.app_type, store_item.release_date) == (AppType.GAME, datetime(2020, 9, 1, tzinfo=UTC))
@@ -97,7 +110,7 @@ def test_new_game_fetches_every_language_and_merges_texts():
 def test_unchanged_schema_fetches_one_language_and_updates_percentages_and_store_data():
     steam, store = FakeSteam(), FakeStore(state=SchemaState(schema_version=34, schema_hash=123))
 
-    GameImportService(steam, store).import_game(1158310)
+    assert GameImportService(steam, store).import_game(1158310) is ImportResult.UPDATED
 
     assert steam.requested == [(1158310, Language.ENGLISH)]
     assert store.percentages == [(1158310, {"fp1_01_achievement": 4.2})]
@@ -150,6 +163,35 @@ def test_game_that_gets_a_schema_does_a_full_import():
     assert steam.requested == [(1158310, language) for language in Language]
     [(schema, _)] = store.saved
     assert len(schema.achievements) == 1
+
+
+# Crusader Kings III: Northern Lords is a DLC with achievements of its own; F1 2019 is delisted but keeps its name
+@pytest.mark.parametrize(
+    ("error", "reason", "detail"),
+    [
+        (UnsupportedAppTypeError(1158310, "dlc"), SkipReason.UNSUPPORTED_TYPE, "dlc"),
+        (StoreItemUnavailableError(1158310, "F1® 2019"), SkipReason.STORE_UNAVAILABLE, "F1® 2019"),
+        (StoreItemUnavailableError(1158310, None), SkipReason.STORE_UNAVAILABLE, None),
+    ],
+)
+def test_app_the_store_rejects_is_noted_with_its_achievement_count(error: SteamApiError, reason: SkipReason, detail: Optional[str]):
+    steam, store = FakeSteam(store_error=error), FakeStore(state=None)
+
+    assert GameImportService(steam, store).import_game(1158310) is ImportResult.SKIPPED
+
+    assert store.skipped == [SkippedApp(1158310, reason, detail, achievement_count=1)]
+    assert (store.saved, store.unskipped) == ([], [])
+    # The store fails on the first language; the other languages are not asked
+    assert steam.store_requested == [(1158310, Language.ENGLISH)]
+
+
+def test_other_steam_errors_are_raised_and_not_noted():
+    steam, store = FakeSteam(store_error=SteamApiError("timeout")), FakeStore(state=None)
+
+    with pytest.raises(SteamApiError, match="timeout"):
+        GameImportService(steam, store).import_game(1158310)
+
+    assert store.skipped == []
 
 
 def test_import_needs_a_language():

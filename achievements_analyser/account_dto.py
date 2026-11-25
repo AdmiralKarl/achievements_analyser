@@ -57,6 +57,6 @@ class AccountSyncPlan:
 
     account_id: int
     games_hidden: bool  # the platform does not show the games; then all lists are empty
-    games_to_import: tuple[int, ...]  # owned, not in the database yet
-    games_to_update: tuple[int, ...]  # owned, game data older than the allowed age
+    games_to_import: tuple[int, ...]  # owned, not in the database yet (and not skipped recently)
+    games_to_update: tuple[int, ...]  # owned, game data older than the allowed age (and not skipped recently)
     games_to_link: tuple[GameLink, ...]  # owned, new for the account or with changed playtime

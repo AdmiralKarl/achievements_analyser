@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameState
-from achievements_analyser.database.models import Achievement, Game, OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.database.models import Achievement, Game, OwnedGame, PlayerAccount, SkippedApp, UnlockedAchievement
 from achievements_analyser.game_enums import Platform
 
 
@@ -40,6 +40,10 @@ class AccountStore(Protocol):
 
     def game_ages(self, app_ids: Collection[int]) -> Mapping[int, datetime]:
         """last_fetched_at of those games that are in the database."""
+        ...
+
+    def skip_ages(self, app_ids: Collection[int]) -> Mapping[int, datetime]:
+        """checked_at of those apps the game import skipped (skipped_app)."""
         ...
 
     def achievement_names(self, app_id: int) -> Optional[frozenset[str]]:
@@ -117,6 +121,10 @@ class AccountRepository:
     def game_ages(self, app_ids: Collection[int]) -> Mapping[int, datetime]:
         rows = self._db_session.execute(select(Game.app_id, Game.last_fetched_at).where(Game.app_id.in_(app_ids)))
         return {row.app_id: row.last_fetched_at for row in rows}
+
+    def skip_ages(self, app_ids: Collection[int]) -> Mapping[int, datetime]:
+        rows = self._db_session.execute(select(SkippedApp.app_id, SkippedApp.checked_at).where(SkippedApp.app_id.in_(app_ids)))
+        return {row.app_id: row.checked_at for row in rows}
 
     def achievement_names(self, app_id: int) -> Optional[frozenset[str]]:
         if self._db_session.get(Game, app_id) is None:

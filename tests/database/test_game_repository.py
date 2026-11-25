@@ -9,9 +9,17 @@ from sqlalchemy import event, func, select
 from sqlalchemy.orm import Session
 
 from achievements_analyser.database.game_repository import GameNotFoundError, GameRepository
-from achievements_analyser.database.models import Achievement, AchievementSet, AchievementTranslation, Game
-from achievements_analyser.game_dto import AchievementSchema, AchievementSetSchema, AchievementText, GameSchema, GameText, SchemaState
-from achievements_analyser.game_enums import AppType, Language
+from achievements_analyser.database.models import Achievement, AchievementSet, AchievementTranslation, Game, SkippedApp as SkippedAppRow
+from achievements_analyser.game_dto import (
+    AchievementSchema,
+    AchievementSetSchema,
+    AchievementText,
+    GameSchema,
+    GameText,
+    SchemaState,
+    SkippedApp,
+)
+from achievements_analyser.game_enums import AppType, Language, SkipReason
 from tests.factories import APP_ID, make_achievement_schema, make_game_schema, make_game_without_schema, make_set_schema, make_store_item
 
 pytestmark = pytest.mark.db
@@ -183,6 +191,25 @@ def test_update_percentages_touches_only_percentages_and_last_fetched_at(session
     assert any(w.startswith("UPDATE achievement SET global_percent=") for w in writes)
     assert any(w.startswith("UPDATE game SET last_fetched_at=now() WHERE") for w in writes)
     assert session.get_one(Achievement, (APP_ID, "a")).global_percent == 61.5
+
+
+def test_skipped_app_is_saved_updated_and_deleted(session: Session, statements: list[str]):
+    repository = GameRepository(session)
+    repository.save_skipped_app(SkippedApp(476620, SkipReason.UNSUPPORTED_TYPE, "advertising", achievement_count=25))
+    row = session.get_one(SkippedAppRow, 476620)
+    assert (row.reason, row.detail, row.achievement_count) == (SkipReason.UNSUPPORTED_TYPE, "advertising", 25)
+    assert row.checked_at is not None
+
+    statements.clear()
+    repository.save_skipped_app(SkippedApp(476620, SkipReason.STORE_UNAVAILABLE, None, achievement_count=25))
+    session.refresh(row)
+    assert (row.reason, row.detail) == (SkipReason.STORE_UNAVAILABLE, None)
+    # checked_at is set by the database
+    assert any("checked_at=now()" in statement for statement in statements)
+
+    repository.delete_skipped_app(476620)
+    repository.delete_skipped_app(476620)  # a second time does nothing
+    assert session.get(SkippedAppRow, 476620) is None
 
 
 def test_update_percentages_of_unknown_game_raises(session: Session):

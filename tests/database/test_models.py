@@ -23,7 +23,7 @@ from achievements_analyser.database.models import (
     UnlockedAchievement,
 )
 from achievements_analyser.game_dto import AchievementText
-from achievements_analyser.game_enums import AppType, Language, Platform
+from achievements_analyser.game_enums import AppType, Language, Platform, SkipReason
 from tests.factories import make_achievement, make_game, make_set
 
 pytestmark = pytest.mark.db
@@ -89,6 +89,12 @@ def test_database_rejects_half_a_schema_state(session: Session, schema_version: 
                 f"VALUES (294100, 'game', false, {schema_version}, {schema_hash})"
             )
         )
+
+
+def test_skip_reason_enum_in_database_matches_python_enum(session: Session):
+    """Fails if a SkipReason member was added without the ALTER TYPE migration (Alembic does not detect this)."""
+    in_database = session.scalars(text("SELECT unnest(enum_range(NULL::skip_reason))::text")).all()
+    assert in_database == [member.value for member in SkipReason]
 
 
 def test_platform_enum_in_database_matches_python_enum(session: Session):

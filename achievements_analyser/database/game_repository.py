@@ -14,6 +14,7 @@ from achievements_analyser.database.models import (
     AchievementTranslation,
     Game,
     GameTranslation,
+    SkippedApp as SkippedAppRow,
 )
 from achievements_analyser.game_dto import (
     AchievementSchema,
@@ -21,6 +22,7 @@ from achievements_analyser.game_dto import (
     AchievementText,
     GameSchema,
     SchemaState,
+    SkippedApp,
     StoreItem,
 )
 from achievements_analyser.game_enums import Language
@@ -55,6 +57,14 @@ class GameStore(Protocol):
 
         Raises GameNotFoundError if the game is not in the database.
         """
+        ...
+
+    def save_skipped_app(self, skipped: SkippedApp) -> None:
+        """Note that the import does not store the app, or update the note; checked_at becomes now."""
+        ...
+
+    def delete_skipped_app(self, app_id: int) -> None:
+        """Forget that the app was skipped (it was imported now). Does nothing if it was not skipped."""
         ...
 
 
@@ -116,6 +126,23 @@ class GameRepository:
             logger.warning("Game %s: percentages for achievements not in the database: %s", app_id, sorted(unknown))
 
         self._db_session.flush()
+
+    def save_skipped_app(self, skipped: SkippedApp) -> None:
+        row = self._db_session.get(SkippedAppRow, skipped.app_id)
+        if row is None:
+            # checked_at comes from the server_default
+            row = SkippedAppRow(app_id=skipped.app_id)
+            self._db_session.add(row)
+        else:
+            row.checked_at = func.now()
+        self._assign(row, reason=skipped.reason, detail=skipped.detail, achievement_count=skipped.achievement_count)
+        self._db_session.flush()
+
+    def delete_skipped_app(self, app_id: int) -> None:
+        row = self._db_session.get(SkippedAppRow, app_id)
+        if row is not None:
+            self._db_session.delete(row)
+            self._db_session.flush()
 
     def _load_game(self, app_id: int) -> Optional[Game]:
         # The whole game in a few queries instead of one per set / achievement / translation
