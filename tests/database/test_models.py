@@ -80,6 +80,17 @@ def test_database_rejects_unsupported_app_type(session: Session):
         )
 
 
+@pytest.mark.parametrize(("schema_version", "schema_hash"), [("1", "NULL"), ("NULL", "1")])
+def test_database_rejects_half_a_schema_state(session: Session, schema_version: str, schema_hash: str):
+    with pytest.raises(DBAPIError, match="ck_game_schema_state"):
+        session.execute(
+            text(
+                "INSERT INTO game (app_id, app_type, is_early_access, schema_version, schema_hash) "
+                f"VALUES (294100, 'game', false, {schema_version}, {schema_hash})"
+            )
+        )
+
+
 def test_platform_enum_in_database_matches_python_enum(session: Session):
     """Fails if a Platform member was added without the ALTER TYPE migration (Alembic does not detect this)."""
     in_database = session.scalars(text("SELECT unnest(enum_range(NULL::platform))::text")).all()

@@ -21,14 +21,7 @@ from achievements_analyser.game_enums import AppType, Language
 logger = logging.getLogger(__name__)
 
 # SteamApiError lives in steam_http (shared by all clients); re-exported so callers keep importing it from here
-__all__ = ["GameDataApi", "SteamApiError", "SteamGameClient", "StoreItemUnavailableError", "UnknownAppError", "UnsupportedAppTypeError"]
-
-
-class UnknownAppError(SteamApiError):
-    """Steam has no achievement schema for this app id, i.e. the app does not exist.
-
-    Every real app has one, even without achievements (e.g. Dota 2); unknown ids get an empty response.
-    """
+__all__ = ["GameDataApi", "SteamApiError", "SteamGameClient", "StoreItemUnavailableError", "UnsupportedAppTypeError"]
 
 
 class UnsupportedAppTypeError(SteamApiError):
@@ -45,8 +38,9 @@ class GameDataApi(Protocol):
     def fetch_game_achievements(self, app_id: int, language: Language) -> GameSchema:
         """The texts (set names, achievement names and descriptions) contain only the requested language.
 
-        Raises UnknownAppError if the app does not exist, SteamApiError for any other failure
-        (including a response that does not have the expected format).
+        An app without achievement schema gives a GameSchema without version, sets and achievements. Steam gives the
+        same empty answer for an app that does not exist; the store data tells the two apart.
+        Raises SteamApiError for any failure (including a response that does not have the expected format).
         """
         ...
 
@@ -98,8 +92,9 @@ class SteamGameClient(SteamHttp):
         """
         data = self._get_json(self.GAME_ACHIEVEMENTS_URL, {"appid": app_id, "language": language})
         response = data.get("response", {})
-        if "schema_version" not in response:
-            raise UnknownAppError(f"Steam has no achievement schema for app {app_id}")
+        if not response:
+            # No schema: many games without achievements (e.g. RimWorld), and apps that do not exist
+            return GameSchema(app_id=app_id, schema_version=None, schema_hash=None, sets=(), achievements=())
         return self._parse_game_achievements(app_id, language, response)
 
     def fetch_store_item(self, app_id: int, language: Language) -> StoreItem:

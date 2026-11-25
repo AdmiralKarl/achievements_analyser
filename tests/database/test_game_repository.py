@@ -12,7 +12,7 @@ from achievements_analyser.database.game_repository import GameNotFoundError, Ga
 from achievements_analyser.database.models import Achievement, AchievementSet, AchievementTranslation, Game
 from achievements_analyser.game_dto import AchievementSchema, AchievementSetSchema, AchievementText, GameSchema, GameText, SchemaState
 from achievements_analyser.game_enums import AppType, Language
-from tests.factories import APP_ID, make_achievement_schema, make_game_schema, make_set_schema, make_store_item
+from tests.factories import APP_ID, make_achievement_schema, make_game_schema, make_game_without_schema, make_set_schema, make_store_item
 
 pytestmark = pytest.mark.db
 
@@ -157,6 +157,16 @@ def test_schema_state_of_stored_and_unknown_game(session: Session):
     repository.save_game(_schema(_achievement("a")), STORE_ITEM)
 
     assert repository.get_schema_state(APP_ID) == SchemaState(schema_version=1, schema_hash=111)
+
+
+def test_game_without_schema_is_stored_without_sets(session: Session):
+    repository = GameRepository(session)
+
+    repository.save_game(make_game_without_schema(), STORE_ITEM)
+
+    game = session.get_one(Game, APP_ID)
+    assert (game.schema_version, game.schema_hash, game.sets) == (None, None, [])
+    assert repository.get_schema_state(APP_ID) == SchemaState(schema_version=None, schema_hash=None)
 
 
 def test_update_percentages_touches_only_percentages_and_last_fetched_at(session: Session, statements: list[str]):

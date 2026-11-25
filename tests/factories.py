@@ -88,6 +88,11 @@ def make_game_schema(
     )
 
 
+def make_game_without_schema(app_id: int = APP_ID) -> GameSchema:
+    """What the Steam client returns for a game without achievement schema (e.g. RimWorld)."""
+    return GameSchema(app_id=app_id, schema_version=None, schema_hash=None, sets=(), achievements=())
+
+
 def make_store_item(
     app_id: int = APP_ID,
     *,

@@ -28,9 +28,9 @@ class GameImportService:
         Then the achievements are not fetched in the other languages, which saves one Steam call per extra
         language. The store data is always fetched in every language: names, descriptions and the early
         access state change independently of the achievement schema.
+        A game without achievement schema is stored too, with neither sets nor achievements.
         """
         first_language, *other_languages = self._languages
-        # Achievements first: for an app that does not exist this raises UnknownAppError
         first = self._steam.fetch_game_achievements(app_id, first_language)
         store_item = self._merge_store_items([self._steam.fetch_store_item(app_id, language) for language in self._languages])
 
@@ -41,7 +41,9 @@ class GameImportService:
             self._store.save_store_item(store_item)
             logger.info("Game %s: schema unchanged, updated percentages and store data", app_id)
         else:
-            schemas = [first, *(self._steam.fetch_game_achievements(app_id, language) for language in other_languages)]
+            # Without a schema there are no texts to fetch in the other languages
+            remaining_languages = () if first.schema_version is None else other_languages
+            schemas = [first, *(self._steam.fetch_game_achievements(app_id, language) for language in remaining_languages)]
             self._store.save_game(self._merge_languages(schemas), store_item)
             logger.info("Game %s: full import (%s)", app_id, "new game" if stored_state is None else "schema changed")
 

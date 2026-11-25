@@ -66,18 +66,25 @@ class AchievementSchema:
 
 @dataclass(slots=True, frozen=True)
 class GameSchema:
-    """Everything Steam tells us about the achievements of one game, in all supported languages."""
+    """Everything Steam tells us about the achievements of one game, in all supported languages.
+
+    Many games without achievements (e.g. RimWorld) have no schema at all: then schema_version and schema_hash
+    are None and there are neither sets nor achievements. A few (e.g. Dota 2) have a schema with an empty default set.
+    """
 
     app_id: int
-    schema_version: int
-    schema_hash: int
+    schema_version: Optional[int]
+    schema_hash: Optional[int]
     sets: tuple[AchievementSetSchema, ...]
     achievements: tuple[AchievementSchema, ...]
 
 
 @dataclass(slots=True, frozen=True)
 class SchemaState:
-    """Identifies a version of a game's achievement schema. Equal state = same sets, texts and achievements."""
+    """Identifies a version of a game's achievement schema. Equal state = same sets, texts and achievements.
 
-    schema_version: int
-    schema_hash: int
+    Both None: Steam has no schema for the game (see GameSchema).
+    """
+
+    schema_version: Optional[int]
+    schema_hash: Optional[int]

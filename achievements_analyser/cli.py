@@ -18,7 +18,6 @@ from achievements_analyser.crawler.steam_account_client import AccountNotFoundEr
 from achievements_analyser.crawler.steam_game_client import (
     SteamGameClient,
     StoreItemUnavailableError,
-    UnknownAppError,
     UnsupportedAppTypeError,
 )
 from achievements_analyser.database.account_repository import AccountRepository
@@ -28,7 +27,7 @@ from achievements_analyser.game_import import GameImportService
 from achievements_analyser.settings import ConfigError, DatabaseSettings, SteamSettings, load_env_file
 
 # Errors after which importing a game again makes no sense; a task queue would not retry them
-FINAL_GAME_ERRORS: Final = (UnknownAppError, StoreItemUnavailableError, UnsupportedAppTypeError)
+FINAL_GAME_ERRORS: Final = (StoreItemUnavailableError, UnsupportedAppTypeError)
 
 
 def import_games(database: DatabaseSettings, app_ids: Sequence[int]) -> None:

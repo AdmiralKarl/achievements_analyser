@@ -125,6 +125,21 @@ class FakeSession:
         return cast(requests.Session, self)
 
 
+def test_empty_achievements_response_is_a_game_without_schema():
+    session = FakeSession(data={"response": {}})
+    result = SteamGameClient(session.as_session()).fetch_game_achievements(294100, Language.ENGLISH)
+
+    assert (result.app_id, result.schema_version, result.schema_hash, result.sets, result.achievements) == (294100, None, None, (), ())
+
+
+def test_achievements_response_without_schema_version_raises():
+    # Not empty, but incomplete: a format change, not a game without schema
+    data = deepcopy(GAME_ACHIEVEMENTS_RESPONSE)
+    del data["response"]["schema_version"]
+    with pytest.raises(SteamApiError, match="Unexpected response format"):
+        SteamGameClient(FakeSession(data=data).as_session()).fetch_game_achievements(1158310, Language.ENGLISH)
+
+
 def test_fetch_game_achievements_maps_fields_and_sets():
     session = FakeSession()
     result = SteamGameClient(session.as_session()).fetch_game_achievements(1158310, Language.GERMAN)

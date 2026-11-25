@@ -16,7 +16,6 @@ from achievements_analyser.crawler.steam_game_client import (
     SteamApiError,
     SteamGameClient,
     StoreItemUnavailableError,
-    UnknownAppError,
     UnsupportedAppTypeError,
 )
 from achievements_analyser.game_dto import AchievementText, GameSchema, StoreItem
@@ -63,7 +62,6 @@ def _store_item(app_id: int) -> StoreItem:
 # --- Every saved file ---
 
 EXPECTED_ERRORS: Final[dict[tuple[str, int], type[SteamApiError]]] = {
-    ("achievements", 999999999): UnknownAppError,  # no such app: Steam answers with an empty response
     ("store", 1303183): UnsupportedAppTypeError,  # Crusader Kings III: Northern Lords, a DLC
     ("store", 999999999): StoreItemUnavailableError,  # no such app: success 15, not visible
 }
@@ -137,6 +135,15 @@ EXPECTED_SETS: Final[dict[int, list[SetRow]]] = {
         (0, None, 0, 0, ""),
     ],
 }
+
+
+# RimWorld: a real game without achievements and without any schema. Steam gives exactly the same empty answer
+# for an app that does not exist (999999999); only the store data tells the two apart.
+@pytest.mark.parametrize("app_id", [294100, 999999999])
+def test_game_without_achievement_schema(app_id: int):
+    schema = _achievements(app_id)
+
+    assert (schema.schema_version, schema.schema_hash, schema.sets, schema.achievements) == (None, None, (), ())
 
 
 @pytest.mark.parametrize("app_id", EXPECTED_SETS)

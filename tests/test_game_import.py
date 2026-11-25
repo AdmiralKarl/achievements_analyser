@@ -9,7 +9,7 @@ import pytest
 from achievements_analyser.game_dto import AchievementText, GameSchema, GameText, SchemaState, StoreItem
 from achievements_analyser.game_enums import AppType, Language
 from achievements_analyser.game_import import GameImportService
-from tests.factories import make_achievement_schema, make_game_schema, make_set_schema, make_store_item
+from tests.factories import make_achievement_schema, make_game_schema, make_game_without_schema, make_set_schema, make_store_item
 
 NAMES = {
     Language.ENGLISH: ("Northern Lords", "Far from Home", "Have your capital on an island"),
@@ -36,13 +36,14 @@ def _store_response(language: Language) -> StoreItem:
 
 
 class FakeSteam:
-    def __init__(self) -> None:
+    def __init__(self, has_schema: bool = True) -> None:
+        self.has_schema = has_schema
         self.requested: list[tuple[int, Language]] = []
         self.store_requested: list[tuple[int, Language]] = []
 
     def fetch_game_achievements(self, app_id: int, language: Language) -> GameSchema:
         self.requested.append((app_id, language))
-        return _response(language)
+        return _response(language) if self.has_schema else make_game_without_schema(app_id)
 
     def fetch_store_item(self, app_id: int, language: Language) -> StoreItem:
         self.store_requested.append((app_id, language))
@@ -117,6 +118,38 @@ def test_changed_schema_does_a_full_import(stored: SchemaState):
     assert len(store.saved) == 1
     assert store.percentages == []
     assert store.store_items == []
+
+
+def test_new_game_without_schema_is_stored_and_fetched_in_one_language():
+    steam, store = FakeSteam(has_schema=False), FakeStore(state=None)
+
+    GameImportService(steam, store).import_game(1158310)
+
+    assert steam.requested == [(1158310, Language.ENGLISH)]
+    [(schema, store_item)] = store.saved
+    assert (schema.schema_version, schema.schema_hash, schema.sets, schema.achievements) == (None, None, (), ())
+    assert store_item.texts == GAME_TEXTS
+
+
+def test_game_still_without_schema_only_updates_store_data():
+    steam, store = FakeSteam(has_schema=False), FakeStore(state=SchemaState(schema_version=None, schema_hash=None))
+
+    GameImportService(steam, store).import_game(1158310)
+
+    assert steam.requested == [(1158310, Language.ENGLISH)]
+    assert store.saved == []
+    assert store.percentages == [(1158310, {})]
+    assert len(store.store_items) == 1
+
+
+def test_game_that_gets_a_schema_does_a_full_import():
+    steam, store = FakeSteam(), FakeStore(state=SchemaState(schema_version=None, schema_hash=None))
+
+    GameImportService(steam, store).import_game(1158310)
+
+    assert steam.requested == [(1158310, language) for language in Language]
+    [(schema, _)] = store.saved
+    assert len(schema.achievements) == 1
 
 
 def test_import_needs_a_language():

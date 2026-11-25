@@ -12,7 +12,7 @@ from datetime import datetime
 from types import MappingProxyType
 from typing import Final, Optional
 
-from sqlalchemy import BigInteger, DateTime, Enum, ForeignKey, ForeignKeyConstraint, func, MetaData, UniqueConstraint
+from sqlalchemy import BigInteger, CheckConstraint, DateTime, Enum, ForeignKey, ForeignKeyConstraint, func, MetaData, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from achievements_analyser.game_enums import AppType, Language, Platform
@@ -41,6 +41,10 @@ class Base(DeclarativeBase):
 
 class Game(Base):
     __tablename__ = "game"
+    __table_args__ = (
+        # A schema has both values or none; name by NAMING_CONVENTION: ck_game_schema_state
+        CheckConstraint("(schema_version IS NULL) = (schema_hash IS NULL)", name="schema_state"),
+    )
 
     app_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
     # From the Steam store; see StoreItem for what the release dates mean during and after early access
@@ -51,9 +55,10 @@ class Game(Base):
     original_release_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     is_early_access: Mapped[bool]
     # schema_version / schema_hash from Steam; a change means achievements were added or changed.
+    # Both NULL: Steam has no achievement schema for the game (many games without achievements, e.g. RimWorld).
     # The hash does not fit into a 32-bit integer, hence BigInteger.
-    schema_version: Mapped[int]
-    schema_hash: Mapped[int] = mapped_column(BigInteger)
+    schema_version: Mapped[Optional[int]]
+    schema_hash: Mapped[Optional[int]] = mapped_column(BigInteger)
     # Set by PostgreSQL (now() = start of the transaction): server_default on insert,
     # the repository assigns func.now() on every later import
     last_fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
