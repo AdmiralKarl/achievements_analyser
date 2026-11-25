@@ -17,10 +17,13 @@ dependencies = [
     # reads the settings from .env at the entry points (cli, web app, migrations/env.py)
     "python-dotenv",
     "flask",
+    "werkzeug",
+    "click",
     # 5.9 fixed the inverted UserMixin.is_locked() logic of 5.8, which the login lockout relies on.
     # [common] brings argon2-cffi (password hash), nh3 (needed for the username login) and flask-mail
     # (for invitations once there is SMTP); its bcrypt stays unused while SECURITY_PASSWORD_HASH is argon2.
     "flask-security[common]>=5.9",
+    "flask-wtf",
 ]
 
 [project.optional-dependencies]
