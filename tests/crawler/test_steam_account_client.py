@@ -9,6 +9,7 @@ import requests
 from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameEntry
 from achievements_analyser.crawler.steam_account_client import (
     AccountNotFoundError,
+    AchievementsHiddenError,
     GamesHiddenError,
     SteamAccountClient,
 )
@@ -206,11 +207,17 @@ def test_unexpected_format_raises(url: str, data: dict[str, Any]):
 
 
 class FailingSession(FakeSession):
-    """Raises like requests does: with the full URL, key included, in the message."""
+    """Raises like requests does: with the status in the response and the full URL, key included, in the message."""
+
+    def __init__(self, status: int = 400) -> None:
+        super().__init__()
+        self.status = status
 
     def get(self, url: str, params: dict[str, Any], timeout: float) -> FakeResponse:
         query = "&".join(f"{name}={value}" for name, value in params.items())
-        raise requests.HTTPError(f"400 Client Error: Bad Request for url: {url}?{query}")
+        response = requests.Response()
+        response.status_code = self.status
+        raise requests.HTTPError(f"{self.status} Client Error for url: {url}?{query}", response=response)
 
 
 def test_request_errors_do_not_leak_the_key():
@@ -219,3 +226,24 @@ def test_request_errors_do_not_leak_the_key():
 
     assert API_KEY not in str(excinfo.value)
     assert "key=***" in str(excinfo.value)
+    assert excinfo.value.status_code == 400
+
+
+def test_forbidden_achievements_are_hidden():
+    # Real answer for a private profile, also for the owner of the key: 403 {"playerstats": {"error": "Profile is not public"}}
+    with pytest.raises(AchievementsHiddenError, match="220") as excinfo:
+        _client(FailingSession(403)).fetch_unlocked_achievements(STEAM_ID, 220)
+
+    assert excinfo.value.status_code == 403
+    assert API_KEY not in str(excinfo.value)
+    # The cause is kept, with the key masked as well
+    assert API_KEY not in str(excinfo.value.__cause__)
+
+
+@pytest.mark.parametrize("status", [400, 429, 500])
+def test_other_error_statuses_stay_steam_api_errors(status: int):
+    with pytest.raises(SteamApiError) as excinfo:
+        _client(FailingSession(status)).fetch_unlocked_achievements(STEAM_ID, 220)
+
+    assert not isinstance(excinfo.value, AchievementsHiddenError)
+    assert excinfo.value.status_code == status

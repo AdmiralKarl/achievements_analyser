@@ -15,7 +15,7 @@ from achievements_analyser.account_dto import (
     OwnedGameState,
 )
 from achievements_analyser.account_sync import AccountSyncService, LinkResult
-from achievements_analyser.crawler.steam_account_client import GamesHiddenError
+from achievements_analyser.crawler.steam_account_client import AchievementsHiddenError, GamesHiddenError
 from achievements_analyser.game_enums import Platform
 
 STEAM_ID = "76561198000000042"
@@ -25,9 +25,10 @@ UNLOCK = AchievementUnlock("ACH_A", datetime(2017, 6, 24, tzinfo=UTC))
 
 class FakeApi:
     def __init__(self, games: tuple[OwnedGameEntry, ...] = (), games_hidden: bool = False,
-                 unlocks: tuple[AchievementUnlock, ...] = (UNLOCK,)) -> None:
+                 unlocks: tuple[AchievementUnlock, ...] = (UNLOCK,), achievements_hidden: bool = False) -> None:
         self.games = games
         self.games_hidden = games_hidden
+        self.achievements_hidden = achievements_hidden
         self.unlocks = unlocks
         self.unlock_requests: list[tuple[str, int]] = []
 
@@ -48,6 +49,8 @@ class FakeApi:
 
     def fetch_unlocked_achievements(self, external_id: str, app_id: int) -> tuple[AchievementUnlock, ...]:
         self.unlock_requests.append((external_id, app_id))
+        if self.achievements_hidden:
+            raise AchievementsHiddenError("Profile is not public", 403)
         return self.unlocks
 
 
@@ -214,3 +217,14 @@ def test_link_with_unknown_achievement_reports_outdated_schema_and_stores_no_unl
     assert store.saved_unlocks == []
     # Owned game is stored, but its unlocks are not current, so the next plan links it again
     assert store.owned[620] == OwnedGameState(100, None)
+
+
+def test_link_with_hidden_achievements_stores_the_owned_game_but_no_unlocks():
+    api = FakeApi(achievements_hidden=True)
+    store = FakeStore(achievements={220: frozenset({"ACH_A"})})
+
+    assert AccountSyncService(api, store).link_game(7, 220, 100) is LinkResult.ACHIEVEMENTS_HIDDEN
+    assert api.unlock_requests == [(STEAM_ID, 220)]
+    assert store.saved_unlocks == []
+    # Playtime stored, unlocks not current: the next sync asks again (the profile may be public by then)
+    assert store.owned[220] == OwnedGameState(100, None)

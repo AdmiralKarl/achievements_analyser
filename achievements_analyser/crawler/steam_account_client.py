@@ -20,6 +20,16 @@ class GamesHiddenError(SteamApiError):
     """The account hides its game details (private profile or private game list)."""
 
 
+class AchievementsHiddenError(SteamApiError):
+    """Steam does not tell the account's achievements for this game (HTTP 403, "Profile is not public").
+
+    Key endpoints see a profile like a stranger does: game details that are private or friends only hide the
+    achievements, even from the owner of the API key (unlike GetOwnedGames, which shows the owner his games).
+    On a public profile single games can be hidden too: games marked private in the library, games the account
+    no longer owns, some adult games. A wrong API key gives 403 as well, but fails at fetch_profile already.
+    """
+
+
 class CommunityVisibility(IntEnum):
     """Steam's communityvisibilitystate of a profile. Only part of Steam's answer, not stored."""
 
@@ -35,6 +45,7 @@ class SteamAccountClient(SteamHttp):
     PLAYER_SUMMARIES_URL: Final = "https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/"
     OWNED_GAMES_URL: Final = "https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/"
     PLAYER_ACHIEVEMENTS_URL: Final = "https://api.steampowered.com/ISteamUserStats/GetPlayerAchievements/v1/"
+    HIDDEN_STATUS: Final = 403  # GetPlayerAchievements for achievements Steam does not show
 
     STEAM_ID: Final = re.compile(r"7656119\d{10}")
     PROFILE_URL: Final = re.compile(r"(?:https?://)?steamcommunity\.com/profiles/(7656119\d{10})/?")
@@ -99,8 +110,18 @@ class SteamAccountClient(SteamHttp):
             raise SteamApiError(f"Unexpected owned games response format for account {external_id}: {error!r}") from error
 
     def fetch_unlocked_achievements(self, external_id: str, app_id: int) -> tuple[AchievementUnlock, ...]:
-        """Only the achievements the account has unlocked. Steam answers HTTP 400 for apps without stats."""
-        data = self._get_keyed(self.PLAYER_ACHIEVEMENTS_URL, {"steamid": external_id, "appid": app_id})
+        """Only the achievements the account has unlocked. Steam answers HTTP 400 for apps without stats.
+
+        Raises AchievementsHiddenError if Steam does not show them (private profile, private game).
+        """
+        try:
+            data = self._get_keyed(self.PLAYER_ACHIEVEMENTS_URL, {"steamid": external_id, "appid": app_id})
+        except SteamApiError as error:
+            if error.status_code == self.HIDDEN_STATUS:
+                raise AchievementsHiddenError(
+                    f"Steam hides the achievements of account {external_id} for app {app_id}", error.status_code
+                ) from error
+            raise
         try:
             stats = data["playerstats"]
             if stats["success"] is not True:

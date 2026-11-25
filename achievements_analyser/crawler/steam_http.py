@@ -1,12 +1,20 @@
 """HTTP access shared by all Steam Web API clients."""
 
-from typing import Any, Final
+from typing import Any, Final, Optional
 
 import requests
 
 
 class SteamApiError(Exception):
-    """A request to the Steam Web API failed. The message never contains the API key."""
+    """A request to the Steam Web API failed. The message never contains the API key.
+
+    status_code is the HTTP status if Steam answered with an error status, else None (no connection,
+    timeout, unexpected format, ...).
+    """
+
+    def __init__(self, message: str, status_code: Optional[int] = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
 
 
 class SteamHttp:
@@ -27,9 +35,10 @@ class SteamHttp:
             response.raise_for_status()
         except requests.RequestException as error:
             message = self._redact_key(str(error), params)
+            status_code = error.response.status_code if error.response is not None else None
         else:
             return response.json()
-        raise SteamApiError(message)
+        raise SteamApiError(message, status_code)
 
     @staticmethod
     def _redact_key(text: str, params: dict[str, Any]) -> str:

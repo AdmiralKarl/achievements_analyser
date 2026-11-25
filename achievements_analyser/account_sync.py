@@ -23,7 +23,7 @@ from achievements_analyser.account_dto import (
     OwnedGameEntry,
     OwnedGameState,
 )
-from achievements_analyser.crawler.steam_account_client import GamesHiddenError
+from achievements_analyser.crawler.steam_account_client import AchievementsHiddenError, GamesHiddenError
 from achievements_analyser.database.account_repository import AccountStore
 from achievements_analyser.game_enums import Platform
 
@@ -46,7 +46,9 @@ class PlayerAccountApi(Protocol):
         """Raises GamesHiddenError if the account hides its games."""
         ...
 
-    def fetch_unlocked_achievements(self, external_id: str, app_id: int) -> tuple[AchievementUnlock, ...]: ...
+    def fetch_unlocked_achievements(self, external_id: str, app_id: int) -> tuple[AchievementUnlock, ...]:
+        """Raises AchievementsHiddenError if the platform does not show them (e.g. a private profile)."""
+        ...
 
 
 class LinkResult(StrEnum):
@@ -58,6 +60,9 @@ class LinkResult(StrEnum):
     # The platform reports unlocked achievements the database does not know: the game's schema changed.
     # Nothing about the achievements is stored; run import_game(app_id) and then link_game again.
     SCHEMA_OUTDATED = "schema_outdated"
+    # Owned game stored, but the platform hides the achievements (e.g. a private profile). The unlocks stay
+    # unknown (unlocks_known false), so the next sync asks again; not an error, retrying now makes no sense.
+    ACHIEVEMENTS_HIDDEN = "achievements_hidden"
 
 
 class AccountSyncService:
@@ -121,7 +126,11 @@ class AccountSyncService:
             self._store.save_unlocks(account_id, app_id, (), playtime_minutes)
             return LinkResult.LINKED
 
-        unlocks = self._api.fetch_unlocked_achievements(self._store.get_external_id(account_id), app_id)
+        try:
+            unlocks = self._api.fetch_unlocked_achievements(self._store.get_external_id(account_id), app_id)
+        except AchievementsHiddenError:
+            logger.info("Account %s, game %s: achievements hidden", account_id, app_id)
+            return LinkResult.ACHIEVEMENTS_HIDDEN
         unknown = {unlock.api_name for unlock in unlocks} - names
         if unknown:
             logger.info("Account %s, game %s: unknown achievements %s, schema outdated", account_id, app_id, sorted(unknown))
