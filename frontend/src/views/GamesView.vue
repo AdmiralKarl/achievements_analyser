@@ -12,6 +12,7 @@ import { errorMessage } from '@/api/errorMessage'
 import type { AppType, GamePercentageSummary, PercentageDistribution, StatsOverview } from '@/api/types'
 import GamePercentageSwarm from '@/components/GamePercentageSwarm.vue'
 import PercentageHistogram from '@/components/PercentageHistogram.vue'
+import StatCard from '@/components/StatCard.vue'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { languageOf } from '@/i18n'
 
@@ -83,10 +84,7 @@ const byAppType = computed(() => {
   <template v-if="overview && distribution">
     <div class="row g-3 mb-4">
       <div v-for="figure in figures" :key="figure.label" class="col-6 col-lg-3">
-        <section class="h-100 p-3 rounded bg-body-secondary">
-          <h2 class="h6 text-body-secondary mb-1">{{ figure.label }}</h2>
-          <p class="fs-3 fw-semibold text-body-emphasis mb-0">{{ formatNumber(figure.value) }}</p>
-        </section>
+        <StatCard :label="figure.label" :value="formatNumber(figure.value)" />
       </div>
     </div>
 
