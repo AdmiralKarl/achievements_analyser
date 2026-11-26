@@ -16,8 +16,12 @@ logger = logging.getLogger(__name__)
 
 # Stricter than nothing, looser than the API's "default-src 'none'": the page loads its own script and CSS.
 # data: images are Bootstrap's inline SVG icons (e.g. the arrow of a select box).
+# Steam pictures (achievement icons, avatars, store headers) come straight from Steam's CDN. A wildcard, because
+# Steam's hosts differ by kind and CDN (shared.akamai, shared.fastly, avatars.fastly, ...) and may change; it only
+# allows images, no scripts or connections.
 FRONTEND_CSP: Final = (
-    "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    "default-src 'self'; img-src 'self' data: https://*.steamstatic.com; object-src 'none'; base-uri 'none'; "
+    "form-action 'self'; frame-ancestors 'none'"
 )
 # Vite puts a content hash into every asset name, so a changed file gets a new name: safe to cache forever,
 # also during development. index.html itself is always revalidated, it names the current assets.

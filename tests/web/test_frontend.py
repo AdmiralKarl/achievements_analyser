@@ -36,6 +36,17 @@ def test_app_paths_answer_with_index_html_without_login(frontend: FlaskClient, p
     assert response.headers["Cache-Control"] == INDEX_CACHE_CONTROL
 
 
+def test_csp_allows_images_from_steam_only(frontend: FlaskClient) -> None:
+    directives = dict(
+        directive.strip().split(" ", 1) for directive in frontend.get("/").headers["Content-Security-Policy"].split(";")
+    )
+
+    assert directives["img-src"] == "'self' data: https://*.steamstatic.com"
+    # Scripts, styles and connections fall back to default-src: only our own server
+    assert directives["default-src"] == "'self'"
+    assert not {"script-src", "style-src", "connect-src"} & directives.keys()
+
+
 def test_assets_are_served_and_cached_for_good(frontend: FlaskClient) -> None:
     response = frontend.get("/assets/index-a1b2c3.js")
 
