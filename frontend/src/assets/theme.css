@@ -11,6 +11,8 @@
   --app-figure-color: var(--bs-success-text-emphasis); /* key figures */
   --app-progress-color: #1a9fff; /* progress bars, as in Steam's comparison */
   --app-watch-color: #e0a800; /* "on the watchlist" */
+  --app-sidebar-active-bg: var(--bs-primary-bg-subtle); /* current page in a sidebar (SidebarLayout) */
+  --app-sidebar-active-color: var(--bs-primary-text-emphasis);
 }
 
 [data-bs-theme='dark'] {
@@ -27,4 +29,6 @@
   --bs-link-hover-color-rgb: 163, 216, 248;
 
   --app-figure-color: #8fd14f;
+  --app-sidebar-active-bg: #1f3b57;
+  --app-sidebar-active-color: #fff;
 }
