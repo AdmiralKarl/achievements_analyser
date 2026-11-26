@@ -9,16 +9,10 @@ from typing import Final
 
 from sqlalchemy import ColumnElement, Integer, Subquery, cast, exists, func, select, true
 from sqlalchemy.dialects.postgresql import distinct_on
-from sqlalchemy.orm import InstrumentedAttribute, Session, aliased
+from sqlalchemy.orm import InstrumentedAttribute, Session
 
-from achievements_analyser.database.models import (
-    Achievement,
-    AchievementTranslation,
-    Game,
-    GameTranslation,
-    OwnedGame,
-    PlayerAccount,
-)
+from achievements_analyser.database.models import Achievement, Game, OwnedGame, PlayerAccount
+from achievements_analyser.database.translated_names import achievement_name, game_name
 from achievements_analyser.game_enums import AppType, Language
 from achievements_analyser.stats_dto import (
     AchievementPercent,
@@ -124,14 +118,14 @@ class StatsRepository:
         )
         rarest = self._extreme_achievement(active, Achievement.global_percent.asc(), "rarest")
         most_common = self._extreme_achievement(active, Achievement.global_percent.desc(), "most_common")
-        game_name = self._game_name(per_game, language)
-        rarest_name = self._achievement_name(rarest, language)
-        most_common_name = self._achievement_name(most_common, language)
+        name_column = game_name(per_game.c.app_id, language)
+        rarest_name = achievement_name(rarest.c.app_id, rarest.c.api_name, language)
+        most_common_name = achievement_name(most_common.c.app_id, most_common.c.api_name, language)
 
         rows = self._session.execute(
             select(
                 per_game.c.app_id,
-                game_name,
+                name_column,
                 per_game.c.count,
                 per_game.c.average,
                 rarest.c.api_name,
@@ -171,35 +165,6 @@ class StatsRepository:
             .order_by(Achievement.app_id, order, Achievement.api_name)
             .subquery(name)
         )
-
-    @staticmethod
-    def _game_name(per_game: Subquery, language: Language) -> ColumnElement[str]:
-        """Scalar subqueries instead of joins: one value per game and language, missing means NULL."""
-        def name_in(wanted: Language) -> ColumnElement[str]:
-            translation = aliased(GameTranslation)
-            return (
-                select(translation.name)
-                .where(translation.app_id == per_game.c.app_id, translation.language == wanted)
-                .scalar_subquery()
-            )
-
-        return func.coalesce(name_in(language), name_in(Language.ENGLISH))
-
-    @staticmethod
-    def _achievement_name(achievement: Subquery, language: Language) -> ColumnElement[str]:
-        def name_in(wanted: Language) -> ColumnElement[str]:
-            translation = aliased(AchievementTranslation)
-            return (
-                select(translation.display_name)
-                .where(
-                    translation.app_id == achievement.c.app_id,
-                    translation.api_name == achievement.c.api_name,
-                    translation.language == wanted,
-                )
-                .scalar_subquery()
-            )
-
-        return func.coalesce(name_in(language), name_in(Language.ENGLISH))
 
     @staticmethod
     def _game_condition(games: GameFilter, app_id: InstrumentedAttribute[int]) -> ColumnElement[bool]:
