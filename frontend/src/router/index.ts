@@ -6,6 +6,9 @@ import GamesView from '@/views/GamesView.vue'
 import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
+import PlayerOverviewView from '@/views/player/PlayerOverviewView.vue'
+import PlayerProfileView from '@/views/PlayerProfileView.vue'
+import PlayersView from '@/views/PlayersView.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -32,13 +35,18 @@ const router = createRouter({
       name: 'games',
       component: GamesView,
     },
-    // Areas of the navbar that come with later sub-plans (PLAN_frontend/PLAN.md)
     {
       path: '/players',
       name: 'players',
-      component: ComingSoonView,
-      meta: { title: 'nav.players' },
+      component: PlayersView,
     },
+    {
+      // Only numeric ids; anything else is the 404 page. The sub-pages are the profile's sidebar (T5, T6, T8, T10, T11).
+      path: '/players/:id(\\d+)',
+      component: PlayerProfileView,
+      children: [{ path: '', name: 'player-overview', component: PlayerOverviewView }],
+    },
+    // Areas of the navbar that come with later sub-plans (PLAN_frontend/PLAN.md)
     {
       path: '/groups',
       name: 'groups',

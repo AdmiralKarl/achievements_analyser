@@ -153,5 +153,108 @@
     "mod": "Mod",
     "software": "Software",
     "beta": "Beta"
+  },
+  "statCard": {
+    "info": "How it is computed"
+  },
+  "sidebar": {
+    "comingWith": "Comes with {plan}"
+  },
+  "players": {
+    "title": "Players",
+    "subtitle": "{count} Steam account, {private} of them private | {count} Steam accounts, {private} of them private",
+    "filter": "Filter by name …",
+    "columns": {
+      "player": "Player",
+      "gamesWithAchievements": "Games with achievements",
+      "achievements": "Achievements",
+      "averageCompletion": "Avg. completion",
+      "perfectGames": "At 100 %",
+      "lastFetched": "Updated"
+    },
+    "sortBy": "Sort by {column}",
+    "private": "private",
+    "notCounted": "{count} game with achievements is not fetched yet and does not count | {count} games with achievements are not fetched yet and do not count",
+    "empty": "No players yet. For now, accounts are added on the command line.",
+    "noMatch": "No player matches the filter.",
+    "hint": "Click a column to sort, click a row to open the profile. Private profiles always stay at the bottom, their figures are unknown.",
+    "subtitleHidden": "{count} with hidden achievements | {count} with hidden achievements",
+    "hidden": "achievements hidden",
+    "hiddenTitle": "The Steam profile is visible, its game details are not: Steam shows none of the achievements."
+  },
+  "player": {
+    "breadcrumb": "Breadcrumb",
+    "backToList": "To the list of players",
+    "steamName": "“{name}” on Steam",
+    "steamProfile": "Steam profile",
+    "compare": "Compare with …",
+    "private": "Profile private",
+    "lastFetched": "last updated {when}",
+    "games": "{total} game, {withAchievements} with achievements | {total} games, {withAchievements} with achievements",
+    "privateHint": "The Steam profile is private. Games and achievements are not visible, so there are no figures.",
+    "unnamedGame": "App {appId}",
+    "hint": {
+      "intro": "Data of the game with achievements: {parts}. | Data of the {total} games with achievements: {parts}.",
+      "pending": "{count} not fetched yet",
+      "hidden": "{count} with hidden achievements",
+      "outdated": "{count} possibly outdated",
+      "notCounted": "The figures leave out {count} game, because its unlocks were never fetched. | The figures leave out {count} games, because their unlocks were never fetched.",
+      "lastKnown": "For {count} game the last fetched state counts. | For {count} games the last fetched state counts."
+    },
+    "tiles": {
+      "unavailablePrivate": "Not available: profile private",
+      "averageCompletion": {
+        "label": "Avg. completion",
+        "info": "Mean completion per game, only over games with at least one unlocked achievement. This is how Steam computes it.",
+        "sub": "over {count} started game | over {count} started games"
+      },
+      "share": {
+        "label": "of all achievements",
+        "info": "Unlocked achievements divided by all achievements of the fetched games.",
+        "sub": "{unlocked} of {total}"
+      },
+      "perfectGames": {
+        "label": "Games at 100 %",
+        "info": "Games in which every achievement that is not archived is unlocked.",
+        "sub": "of {count} fetched game | of {count} fetched games"
+      },
+      "achievements": {
+        "label": "Achievements",
+        "info": "Number of unlocked achievements, without archived ones.",
+        "sub": "last {when}"
+      },
+      "rarest": {
+        "label": "Rarest achievement",
+        "info": "Unlocked achievement with the lowest global percentage. If several share the place, their number is shown below.",
+        "ties": "{count} achievements share first place"
+      },
+      "averageRarity": {
+        "label": "Avg. rarity",
+        "info": "Mean global percentage of the unlocked achievements. Smaller = rarer.",
+        "sub": "Mean over all achievements"
+      }
+    },
+    "nav": {
+      "label": "Sub-pages of the profile",
+      "overview": "Overview",
+      "games": "Games",
+      "open": "Open achievements",
+      "rarest": "Rarest",
+      "activity": "Activity",
+      "watchlist": "Watchlist",
+      "compare": "Comparisons"
+    },
+    "overview": {
+      "private": "There is no overview for private profiles.",
+      "title": "Data status",
+      "fetched": "fetched",
+      "pending": "not fetched yet",
+      "hidden": "achievements hidden",
+      "outdated": "possibly outdated",
+      "withoutAchievements": "games without achievements",
+      "bar": "Fetch status of the {total} games with achievements",
+      "counted": "{counted} of {total} game with achievements counts towards the figures | {counted} of {total} games with achievements count towards the figures",
+      "gamesFetched": "list of games updated {when}"
+    }
   }
 }

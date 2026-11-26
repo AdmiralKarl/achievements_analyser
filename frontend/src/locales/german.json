@@ -153,5 +153,108 @@
     "mod": "Mod",
     "software": "Software",
     "beta": "Beta"
+  },
+  "statCard": {
+    "info": "Berechnung"
+  },
+  "sidebar": {
+    "comingWith": "Kommt mit {plan}"
+  },
+  "players": {
+    "title": "Spieler",
+    "subtitle": "{count} Steam-Account, davon {private} privat | {count} Steam-Accounts, davon {private} privat",
+    "filter": "Name filtern …",
+    "columns": {
+      "player": "Spieler",
+      "gamesWithAchievements": "Spiele mit Erfolgen",
+      "achievements": "Erfolge",
+      "averageCompletion": "Ø Abschlussquote",
+      "perfectGames": "Zu 100 %",
+      "lastFetched": "Stand"
+    },
+    "sortBy": "Nach {column} sortieren",
+    "private": "privat",
+    "notCounted": "{count} Spiel mit Erfolgen ist noch nicht abgerufen und zählt nicht mit | {count} Spiele mit Erfolgen sind noch nicht abgerufen und zählen nicht mit",
+    "empty": "Noch keine Spieler. Accounts werden vorerst über die Kommandozeile hinzugefügt.",
+    "noMatch": "Kein Spieler passt zum Filter.",
+    "hint": "Klick auf eine Spalte sortiert, Klick auf eine Zeile öffnet das Profil. Private Profile stehen immer unten, ihre Zahlen sind unbekannt.",
+    "subtitleHidden": "{count} mit verborgenen Erfolgen",
+    "hidden": "Erfolge verborgen",
+    "hiddenTitle": "Das Steam-Profil ist sichtbar, die Spieldetails nicht: Steam zeigt keinen einzigen Erfolg."
+  },
+  "player": {
+    "breadcrumb": "Pfad",
+    "backToList": "Zur Spielerliste",
+    "steamName": "„{name}“ auf Steam",
+    "steamProfile": "Steam-Profil",
+    "compare": "Vergleichen mit …",
+    "private": "Profil privat",
+    "lastFetched": "zuletzt abgerufen {when}",
+    "games": "{total} Spiel, davon {withAchievements} mit Erfolgen | {total} Spiele, davon {withAchievements} mit Erfolgen",
+    "privateHint": "Das Steam-Profil ist privat. Spiele und Erfolge sind nicht sichtbar, deshalb gibt es keine Kennzahlen.",
+    "unnamedGame": "App {appId}",
+    "hint": {
+      "intro": "Datenstand des Spiels mit Erfolgen: {parts}. | Datenstand der {total} Spiele mit Erfolgen: {parts}.",
+      "pending": "{count} noch nicht abgerufen",
+      "hidden": "{count} mit versteckten Erfolgen",
+      "outdated": "{count} mit veraltetem Stand",
+      "notCounted": "Die Kennzahlen lassen {count} Spiel aus, weil seine Freischaltungen noch nie abgerufen wurden. | Die Kennzahlen lassen {count} Spiele aus, weil ihre Freischaltungen noch nie abgerufen wurden.",
+      "lastKnown": "Bei {count} Spiel zählt der zuletzt abgerufene Stand. | Bei {count} Spielen zählt der zuletzt abgerufene Stand."
+    },
+    "tiles": {
+      "unavailablePrivate": "Nicht verfügbar: Profil privat",
+      "averageCompletion": {
+        "label": "Ø Abschlussquote",
+        "info": "Durchschnitt der Quote je Spiel, nur über Spiele mit mindestens einem freigeschalteten Erfolg. So rechnet Steam.",
+        "sub": "über {count} angefangenes Spiel | über {count} angefangene Spiele"
+      },
+      "share": {
+        "label": "aller Erfolge",
+        "info": "Freigeschaltete Erfolge geteilt durch alle Erfolge seiner abgerufenen Spiele.",
+        "sub": "{unlocked} von {total}"
+      },
+      "perfectGames": {
+        "label": "Spiele zu 100 %",
+        "info": "Spiele, in denen alle nicht archivierten Erfolge freigeschaltet sind.",
+        "sub": "von {count} abgerufenen Spiel | von {count} abgerufenen Spielen"
+      },
+      "achievements": {
+        "label": "Erfolge",
+        "info": "Anzahl freigeschalteter Erfolge, ohne archivierte.",
+        "sub": "zuletzt {when}"
+      },
+      "rarest": {
+        "label": "seltenster Erfolg",
+        "info": "Freigeschalteter Erfolg mit der niedrigsten globalen Quote. Teilen sich mehrere Erfolge den Platz, steht darunter ihre Anzahl.",
+        "ties": "{count} Erfolge teilen sich Platz 1"
+      },
+      "averageRarity": {
+        "label": "Ø Seltenheit",
+        "info": "Mittlere globale Quote seiner freigeschalteten Erfolge. Kleiner = seltener.",
+        "sub": "Mittel über alle Erfolge"
+      }
+    },
+    "nav": {
+      "label": "Unterseiten des Profils",
+      "overview": "Übersicht",
+      "games": "Spiele",
+      "open": "Offene Erfolge",
+      "rarest": "Seltenste",
+      "activity": "Aktivität",
+      "watchlist": "Merkliste",
+      "compare": "Vergleiche"
+    },
+    "overview": {
+      "private": "Für private Profile gibt es keine Übersicht.",
+      "title": "Datenstand",
+      "fetched": "abgerufen",
+      "pending": "noch nicht abgerufen",
+      "hidden": "Erfolge versteckt",
+      "outdated": "Stand veraltet",
+      "withoutAchievements": "Spiele ohne Erfolge",
+      "bar": "Abrufstand der {total} Spiele mit Erfolgen",
+      "counted": "{counted} von {total} Spiel mit Erfolgen zählt in den Kennzahlen | {counted} von {total} Spielen mit Erfolgen zählen in den Kennzahlen",
+      "gamesFetched": "Spieleliste {when} abgerufen"
+    }
   }
 }

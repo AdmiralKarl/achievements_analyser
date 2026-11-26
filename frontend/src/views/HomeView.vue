@@ -58,7 +58,7 @@ const topics = computed<Topic[]>(() => {
       icon: 'bi-person-badge',
       figure: data ? formatNumber(data.accounts.total) : null,
       text: t('home.topics.players.text'),
-      to: null,
+      to: { name: 'players' },
     },
     { key: 'open', icon: 'bi-list-check', figure: null, text: t('home.topics.open.text'), to: null },
     { key: 'rarity', icon: 'bi-gem', figure: null, text: t('home.topics.rarity.text'), to: null },

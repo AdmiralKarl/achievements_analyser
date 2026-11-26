@@ -46,3 +46,80 @@ export interface GamePercentageSummary {
   rarest: AchievementPercent
   most_common: AchievementPercent
 }
+
+/** AchievementsStatus in game_enums.py: outcome of the last attempt to fetch the unlocks of an owned game */
+export type AchievementsStatus = 'pending' | 'fetched' | 'hidden' | 'schema_outdated'
+
+/**
+ * One entry of GET /api/accounts (web/player_accounts.py), sorted by id.
+ * The figures are null for a private profile. Only games with fetched unlocks count (CONVENTIONS.md §12);
+ * not_counted_games says how many games with achievements are left out. Percentages are 0–100.
+ */
+export interface AccountListEntry {
+  id: number
+  name: string
+  display_name: string
+  avatar_url: string | null
+  is_public: boolean
+  /** ISO 8601 */
+  last_fetched_at: string
+  games_with_achievements: number | null
+  unlocked_achievements: number | null
+  /** Mean completion per game over the games with at least one unlock (as Steam); null also without any unlock */
+  average_completion: number | null
+  perfect_games: number | null
+  not_counted_games: number | null
+  /** Games with achievements Steam does not show (achievements_status hidden) */
+  hidden_games: number | null
+}
+
+/** GET /api/accounts/<id> (web/player_accounts.py): the head of a profile. games is null for a private profile. */
+export interface AccountDetail {
+  id: number
+  platform: 'steam'
+  /** For Steam the SteamID64 */
+  external_id: string
+  name: string
+  display_name: string
+  avatar_url: string | null
+  is_public: boolean
+  /** ISO 8601 */
+  last_fetched_at: string
+  games: { total: number; with_achievements: number } | null
+}
+
+/**
+ * GET /api/accounts/<id>/stats/overview?lang=<Language> (web/player_accounts.py)
+ * Every field is null for a private profile. Percentages are 0–100.
+ */
+export interface AccountOverview {
+  games: {
+    total: number
+    with_achievements: number
+    without_achievements: number
+    /** Only games with achievements */
+    by_status: Record<AchievementsStatus, number>
+    /** Games with achievements whose unlocks were fetched at least once: they count towards the figures */
+    counted: number
+    /** Never fetched: left out of every figure */
+    not_counted: number
+  } | null
+  completion: { average: number | null; started_games: number } | null
+  achievements: { unlocked: number; total: number; last_unlocked_at: string | null } | null
+  perfect_games: number | null
+  /** null without any unlock. achievement is only named if no other unlock shares the lowest percentage. */
+  rarest: {
+    global_percent: number
+    count: number
+    achievement: {
+      app_id: number
+      api_name: string
+      /** In the requested language, else English */
+      name: string | null
+      game_name: string | null
+      icon_url: string
+    } | null
+  } | null
+  /** Mean global percentage of all unlocks; null without any unlock */
+  average_rarity: number | null
+}
