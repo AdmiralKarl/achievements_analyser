@@ -67,6 +67,9 @@ class SteamGameClient(SteamHttp):
     GAME_ACHIEVEMENTS_URL: Final = "https://api.steampowered.com/IPlayerService/GetGameAchievements/v1/"
     ICON_URL_FORMAT: Final = "https://shared.akamai.steamstatic.com/community_assets/images/apps/{app_id}/{icon}"
     STORE_ITEMS_URL: Final = "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/"
+    # Base of the store's "asset_url_format", the same as STORE_ITEM_BASE_URL in the config of Steam's own pages
+    STORE_ASSET_BASE_URL: Final = "https://shared.fastly.steamstatic.com/store_item_assets/"
+    STORE_ASSET_FILENAME: Final = "${FILENAME}"
     # GetItems answers with nothing at all without a country. The country only decides visibility, not the
     # language: in Germany e.g. Dying Light (239140) is hidden, in the US it is not.
     STORE_COUNTRY: Final = "US"
@@ -106,11 +109,11 @@ class SteamGameClient(SteamHttp):
         return self._parse_game_achievements(app_id, language, response)
 
     def fetch_store_item(self, app_id: int, language: Language) -> StoreItem:
-        """Name, short description, type and release dates over IStoreBrowseService/GetItems (no API key needed)."""
+        """Name, short description, type, release dates and header over IStoreBrowseService/GetItems (no API key needed)."""
         request = {
             "ids": [{"appid": app_id}],
             "context": {"language": language, "country_code": self.STORE_COUNTRY},
-            "data_request": {"include_basic_info": True, "include_release": True},
+            "data_request": {"include_basic_info": True, "include_release": True, "include_assets": True},
         }
         data = self._get_json(self.STORE_ITEMS_URL, {"input_json": json.dumps(request)})
         return self._parse_store_item(app_id, language, data)
@@ -213,8 +216,17 @@ class SteamGameClient(SteamHttp):
             release_date=cls._timestamp(release.get("steam_release_date")),
             original_release_date=cls._timestamp(release.get("original_steam_release_date")),
             is_early_access=release.get("is_early_access", False),
+            header_url=cls._asset_url(item.get("assets", {}), "header"),
             texts={language: GameText(name=item["name"], short_description=short_description)},
         )
+
+    @classmethod
+    def _asset_url(cls, assets: dict[str, Any], name: str) -> Optional[str]:
+        """E.g. format "steam/apps/620/${FILENAME}?t=1790187113" and header "faffc0…/header.jpg"."""
+        url_format, filename = assets.get("asset_url_format"), assets.get(name)
+        if not url_format or not filename:
+            return None
+        return cls.STORE_ASSET_BASE_URL + url_format.replace(cls.STORE_ASSET_FILENAME, filename)
 
     @staticmethod
     def _timestamp(value: Optional[int]) -> Optional[datetime]:

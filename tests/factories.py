@@ -100,6 +100,7 @@ def make_store_item(
     release_date: Optional[datetime] = None,
     original_release_date: Optional[datetime] = None,
     is_early_access: bool = False,
+    header_url: Optional[str] = None,
     texts: Optional[Mapping[Language, GameText]] = None,
 ) -> StoreItem:
     return StoreItem(
@@ -108,6 +109,7 @@ def make_store_item(
         release_date=release_date,
         original_release_date=original_release_date,
         is_early_access=is_early_access,
+        header_url=header_url,
         texts={Language.ENGLISH: GameText(f"Game {app_id}", None)} if texts is None else texts,
     )
 

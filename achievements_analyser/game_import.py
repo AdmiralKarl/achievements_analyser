@@ -77,7 +77,8 @@ class GameImportService:
 
     @staticmethod
     def _merge_store_items(items: Sequence[StoreItem]) -> StoreItem:
-        """Combine one single-language store item per language. Everything except the texts is taken from the first."""
+        """Combine one single-language store item per language. Everything except the texts is taken from the first
+        (header included, though a few games have a localized one)."""
         texts: dict[Language, GameText] = {}
         for item in items:
             texts.update(item.texts)

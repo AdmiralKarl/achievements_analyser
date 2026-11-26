@@ -19,6 +19,7 @@ class AccountProfile:
     # When the player last went offline. While the player is online it is still the previous logoff.
     # None if the platform does not show it (Steam: only for public profiles).
     last_logoff: Optional[datetime]
+    avatar_url: Optional[str]  # full URL of the profile picture, None if the platform gives none
 
 
 @dataclass(slots=True, frozen=True)

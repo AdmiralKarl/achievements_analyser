@@ -38,9 +38,11 @@ def _schema(*achievements: AchievementSchema, sets: tuple[AchievementSetSchema, 
     return make_game_schema(*achievements, schema_hash=111, sets=sets)
 
 
+HEADER_URL = "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1158310/a1/header.jpg?t=1"
 STORE_ITEM = make_store_item(
     release_date=datetime(2020, 9, 1, tzinfo=UTC),
     is_early_access=True,
+    header_url=HEADER_URL,
     texts={Language.ENGLISH: GameText("Crusader Kings III", "Sequel"), Language.GERMAN: GameText("Crusader Kings III", None)},
 )
 
@@ -69,11 +71,12 @@ def test_new_game_is_created_with_sets_achievements_and_translations(session: Se
     # now() is the start of the transaction, the same moment the database used for the insert
     assert game.last_fetched_at == session.scalar(select(func.now()))
     assert session.scalar(select(func.count()).select_from(AchievementTranslation)) == 4
-    assert (game.app_type, game.release_date, game.original_release_date, game.is_early_access) == (
+    assert (game.app_type, game.release_date, game.original_release_date, game.is_early_access, game.header_url) == (
         AppType.GAME,
         datetime(2020, 9, 1, tzinfo=UTC),
         None,
         True,
+        HEADER_URL,
     )
     assert {t.language: (t.name, t.short_description) for t in game.translations} == {
         Language.ENGLISH: ("Crusader Kings III", "Sequel"),
@@ -229,6 +232,7 @@ def test_store_data_is_updated_in_place(session: Session, statements: list[str])
         release_date=datetime(2021, 3, 1, tzinfo=UTC),
         original_release_date=datetime(2020, 9, 1, tzinfo=UTC),
         is_early_access=False,
+        header_url=HEADER_URL.replace("a1", "b2"),
         texts={**STORE_ITEM.texts, Language.GERMAN: GameText("Kreuzritter-Könige III", "Fortsetzung")},
     )
     repository.save_store_item(full_release)
@@ -239,10 +243,11 @@ def test_store_data_is_updated_in_place(session: Session, statements: list[str])
     assert any(w.startswith("UPDATE game SET") for w in writes)
     assert any(w.startswith("UPDATE game_translation SET") for w in writes)
     game = session.get_one(Game, APP_ID)
-    assert (game.release_date, game.original_release_date, game.is_early_access) == (
+    assert (game.release_date, game.original_release_date, game.is_early_access, game.header_url) == (
         datetime(2021, 3, 1, tzinfo=UTC),
         datetime(2020, 9, 1, tzinfo=UTC),
         False,
+        HEADER_URL.replace("a1", "b2"),
     )
     assert {t.language: (t.name, t.short_description) for t in game.translations}[Language.GERMAN] == (
         "Kreuzritter-Könige III",

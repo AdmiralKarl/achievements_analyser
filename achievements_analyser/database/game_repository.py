@@ -166,6 +166,7 @@ class GameRepository:
             release_date=item.release_date,
             original_release_date=item.original_release_date,
             is_early_access=item.is_early_access,
+            header_url=item.header_url,
         )
         by_language = {translation.language: translation for translation in game.translations}
         for language, text in item.texts.items():

@@ -1,7 +1,7 @@
 {
   "app_id": 431960,
   "language": "english",
-  "downloaded_at": "2026-11-24T13:48:47+00:00",
+  "downloaded_at": "2026-11-26T15:40:16+00:00",
   "response": {
     "response": {
       "store_items": [
@@ -36,6 +36,21 @@
                 "name": "Wallpaper Engine Team"
               }
             ]
+          },
+          "assets": {
+            "asset_url_format": "steam/apps/431960/${FILENAME}?t=1779452230",
+            "main_capsule": "capsule_616x353.jpg",
+            "small_capsule": "capsule_231x87.jpg",
+            "header": "header.jpg",
+            "page_background": "page_bg_generated_v6b.jpg",
+            "hero_capsule": "hero_capsule.jpg",
+            "library_capsule": "library_600x900.jpg",
+            "library_capsule_2x": "library_600x900_2x.jpg",
+            "library_hero": "library_hero.jpg",
+            "community_icon": "72edaed9d748c6cf7397ffb1c83f0b837b9ebd9d",
+            "page_background_path": "app/431960?t=1779452230",
+            "raw_page_background": "page_bg_raw.jpg",
+            "last_modified": 1779452230
           },
           "release": {
             "steam_release_date": 1542391380,

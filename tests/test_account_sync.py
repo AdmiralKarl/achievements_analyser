@@ -20,7 +20,9 @@ from achievements_analyser.crawler.steam_account_client import AchievementsHidde
 from achievements_analyser.game_enums import AchievementsStatus, Platform
 
 STEAM_ID = "76561198000000042"
-PROFILE = AccountProfile(STEAM_ID, "Jan6969", is_public=True, last_logoff=datetime(2026, 11, 22, 2, 40, 7, tzinfo=UTC))
+PROFILE = AccountProfile(
+    STEAM_ID, "Jan6969", is_public=True, last_logoff=datetime(2026, 11, 22, 2, 40, 7, tzinfo=UTC), avatar_url=None
+)
 UNLOCK = AchievementUnlock("ACH_A", datetime(2017, 6, 24, tzinfo=UTC))
 NOW = datetime.now(UTC)
 FRESH, STALE = NOW - timedelta(days=1), NOW - timedelta(days=30)

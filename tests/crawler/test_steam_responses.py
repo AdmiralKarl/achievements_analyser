@@ -209,6 +209,20 @@ def test_store_item_without_release_date():
     assert (item.release_date, item.original_release_date) == (None, None)
 
 
+def test_store_item_header_with_hash():
+    # Palworld: newer pictures sit in a folder named by a hash, so a new header gets a new URL
+    assert _store_item(1623730).header_url == (
+        "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1623730/6912f19c43a95ff5fe514eedd35e68bf12335459/header.jpg?t=1795546914"
+    )
+
+
+def test_store_item_header_without_hash():
+    # Portal: an old header directly in the app's folder
+    assert _store_item(400).header_url == (
+        "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/400/header.jpg?t=1745368554"
+    )
+
+
 def test_store_item_of_software():
     # Wallpaper Engine: software, not a game, but with achievements
     assert _store_item(431960).app_type is AppType.SOFTWARE

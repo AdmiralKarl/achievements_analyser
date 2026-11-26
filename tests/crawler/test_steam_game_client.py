@@ -69,6 +69,11 @@ STORE_ITEMS_RESPONSE = {
                     "release_from_early_access_date": 1783641600,
                     "release_from_early_access_style": 1,
                 },
+                "assets": {
+                    "asset_url_format": "steam/apps/1623730/${FILENAME}?t=1795546914",
+                    "header": "6912f19c43a95ff5fe514eedd35e68bf12335459/header.jpg",
+                    "community_icon": "f5523077a8f4c923c2e8d8c17794b3319035fa73",
+                },
             }
         ]
     }
@@ -236,8 +241,33 @@ def test_fetch_store_item_sends_language_and_country():
     assert json.loads(params["input_json"]) == {
         "ids": [{"appid": 1623730}],
         "context": {"language": "german", "country_code": "US"},
-        "data_request": {"include_basic_info": True, "include_release": True},
+        "data_request": {"include_basic_info": True, "include_release": True, "include_assets": True},
     }
+
+
+def test_store_item_header_url_is_built_from_the_asset_format():
+    item, _ = _fetch_store_item()
+
+    assert item.header_url == (
+        "https://shared.fastly.steamstatic.com/store_item_assets/"
+        "steam/apps/1623730/6912f19c43a95ff5fe514eedd35e68bf12335459/header.jpg?t=1795546914"
+    )
+
+
+def test_store_item_without_assets_has_no_header():
+    data = _store_item()
+    del data["response"]["store_items"][0]["assets"]
+
+    item, _ = _fetch_store_item(data)
+
+    assert item.header_url is None
+
+
+@pytest.mark.parametrize("assets", [{}, {"asset_url_format": "steam/apps/1623730/${FILENAME}"}, {"header": "a/header.jpg"}])
+def test_store_item_with_incomplete_assets_has_no_header(assets: dict):
+    item, _ = _fetch_store_item(_store_item(assets=assets))
+
+    assert item.header_url is None
 
 
 def test_invisible_store_item_raises():

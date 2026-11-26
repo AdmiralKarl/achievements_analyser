@@ -88,6 +88,8 @@ class SteamAccountClient(SteamHttp):
                 is_public=CommunityVisibility(player["communityvisibilitystate"]) is CommunityVisibility.PUBLIC,
                 # Only in the answer for profiles Steam shows publicly, so missing is a valid answer
                 last_logoff=self._timestamp(player.get("lastlogoff", 0)),
+                # 184x184, the largest size; Steam gives a default picture to players without one
+                avatar_url=player.get("avatarfull") or None,
             )
         except (KeyError, TypeError, ValueError) as error:
             raise SteamApiError(f"Unexpected profile response format for account {external_id}: {error!r}") from error

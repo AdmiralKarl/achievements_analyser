@@ -54,6 +54,9 @@ class Game(Base):
     release_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     original_release_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     is_early_access: Mapped[bool]
+    # Full URL on Steam's CDN, updated on every import. None if the store has none, or until the first import after
+    # this column was added.
+    header_url: Mapped[Optional[str]]
     # schema_version / schema_hash from Steam; a change means achievements were added or changed.
     # Both NULL: Steam has no achievement schema for the game (many games without achievements, e.g. RimWorld).
     # The hash does not fit into a 32-bit integer, hence BigInteger.
@@ -201,6 +204,8 @@ class PlayerAccount(Base):
     is_public: Mapped[bool]  # profile and game details visible
     # From the platform: when the player last went offline (still the previous one while online), None if hidden
     last_logoff: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    # Full URL on the platform's CDN, updated on every sync. None until the first sync after this column was added.
+    avatar_url: Mapped[Optional[str]]
     last_fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     owned_games: Mapped[list[OwnedGame]] = relationship(back_populates="account", cascade="all, delete-orphan")

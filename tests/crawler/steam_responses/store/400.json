@@ -1,7 +1,7 @@
 {
   "app_id": 400,
   "language": "english",
-  "downloaded_at": "2026-11-24T13:48:47+00:00",
+  "downloaded_at": "2026-11-26T15:40:15+00:00",
   "response": {
     "response": {
       "store_items": [
@@ -75,6 +75,19 @@
             "featured_creator_home_clan_account_ids": [
               4
             ]
+          },
+          "assets": {
+            "asset_url_format": "steam/apps/400/${FILENAME}?t=1745368554",
+            "main_capsule": "capsule_616x353.jpg",
+            "small_capsule": "capsule_231x87.jpg",
+            "header": "header.jpg",
+            "hero_capsule": "hero_capsule.jpg",
+            "library_capsule": "library_600x900.jpg",
+            "library_capsule_2x": "library_600x900_2x.jpg",
+            "library_hero": "library_hero.jpg",
+            "community_icon": "cfa928ab4119dd137e50d728e8fe703e4e970aff",
+            "page_background_path": "app/400?t=1745368554",
+            "last_modified": 1745368554
           },
           "release": {
             "steam_release_date": 1191999660,

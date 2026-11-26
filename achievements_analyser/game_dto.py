@@ -29,6 +29,9 @@ class StoreItem:
     # Only after an early access ended: its start. Missing for some older games (e.g. Baldur's Gate 3).
     original_release_date: Optional[datetime]
     is_early_access: bool
+    # Full URL of the store header (460x215). A new picture gets a new path (newer games) or at least a new "?t=",
+    # unlike the URL built from the app id alone, which may still show an old picture. None if the store has none.
+    header_url: Optional[str]
     texts: Mapping[Language, GameText]
 
 

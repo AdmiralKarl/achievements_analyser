@@ -1,7 +1,7 @@
 {
   "app_id": 382310,
   "language": "english",
-  "downloaded_at": "2026-11-24T13:48:46+00:00",
+  "downloaded_at": "2026-11-26T15:40:15+00:00",
   "response": {
     "response": {
       "store_items": [
@@ -43,6 +43,26 @@
                 "creator_clan_account_id": 38964165
               }
             ]
+          },
+          "assets": {
+            "asset_url_format": "steam/apps/382310/${FILENAME}?t=1780512554",
+            "main_capsule": "7fbe4fbde5ef9c1ccb70a176da3c6736f6c78231/capsule_616x353.jpg",
+            "main_capsule_2x": "7fbe4fbde5ef9c1ccb70a176da3c6736f6c78231/capsule_616x353_2x.jpg",
+            "small_capsule": "72a2b6a6050d350faa2cb61358d58ac89e444b73/capsule_231x87.jpg",
+            "small_capsule_2x": "72a2b6a6050d350faa2cb61358d58ac89e444b73/capsule_231x87_2x.jpg",
+            "header": "669bd5d9c8d2469a776d81011670f2889fac86b0/header.jpg",
+            "header_2x": "669bd5d9c8d2469a776d81011670f2889fac86b0/header_2x.jpg",
+            "page_background": "page_bg_generated_v6b.jpg",
+            "hero_capsule": "fd49469f6d461e194fa2a1dd1afb3cf005f97d66/hero_capsule.jpg",
+            "hero_capsule_2x": "fd49469f6d461e194fa2a1dd1afb3cf005f97d66/hero_capsule_2x.jpg",
+            "library_capsule": "library_600x900.jpg",
+            "library_capsule_2x": "library_600x900_2x.jpg",
+            "library_hero": "e6485ccf5d45e2ec1b76377f74d454167816e5f7/library_hero.jpg",
+            "library_hero_2x": "e6485ccf5d45e2ec1b76377f74d454167816e5f7/library_hero_2x.jpg",
+            "community_icon": "a96eb4bd8b20008867c38bbc400d79003c32d6cf",
+            "page_background_path": "app/382310?t=1780512554",
+            "raw_page_background": "page_bg_raw.jpg",
+            "last_modified": 1780512554
           },
           "release": {
             "steam_release_date": 1517939940,
