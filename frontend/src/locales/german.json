@@ -63,6 +63,9 @@
       }
     }
   },
+  "images": {
+    "playerMissing": "{name} hat ihn noch nicht"
+  },
   "colorMode": {
     "label": "Farbschema",
     "light": "Hell",

@@ -63,6 +63,9 @@
       }
     }
   },
+  "images": {
+    "playerMissing": "{name} does not have it yet"
+  },
   "colorMode": {
     "label": "Color mode",
     "light": "Light",
