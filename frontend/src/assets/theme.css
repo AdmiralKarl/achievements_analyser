@@ -1,0 +1,30 @@
+/*
+ * Our colors on top of Bootstrap, only through its CSS variables (no Sass yet, see TODO.md "Frontend-Bundle verkleinern").
+ * Loaded after bootstrap.css: same selectors, so these win.
+ *
+ * Dark mode is the default (colorMode.ts) and leans towards Steam: blue-grey surfaces, Steam's light blue for links.
+ * Light mode keeps Bootstrap's colors.
+ */
+
+:root {
+  /* Accents with a fixed meaning on every page */
+  --app-figure-color: var(--bs-success-text-emphasis); /* key figures */
+  --app-progress-color: #1a9fff; /* progress bars, as in Steam's comparison */
+  --app-watch-color: #e0a800; /* "on the watchlist" */
+}
+
+[data-bs-theme='dark'] {
+  --bs-body-bg: #11161d;
+  --bs-body-bg-rgb: 17, 22, 29;
+  --bs-secondary-bg: #1b2430;
+  --bs-secondary-bg-rgb: 27, 36, 48;
+  --bs-tertiary-bg: #161e28;
+  --bs-tertiary-bg-rgb: 22, 30, 40;
+  --bs-border-color: #2a3644;
+  --bs-link-color: #66c0f4;
+  --bs-link-color-rgb: 102, 192, 244;
+  --bs-link-hover-color: #a3d8f8;
+  --bs-link-hover-color-rgb: 163, 216, 248;
+
+  --app-figure-color: #8fd14f;
+}

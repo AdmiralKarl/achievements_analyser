@@ -1,40 +1,80 @@
 <script setup lang="ts">
 /**
- * Frame of every page after the login. The navigation style (top bar or dashboard with a sidebar) is not
- * decided yet; switching it only touches this file.
+ * Frame of every page after the login: navbar at the top, footer at the bottom (PLAN_frontend/PLAN.md).
+ * Pages with many analyses get their own sidebar inside the content; the navbar itself has no nested menus.
+ * Below the lg breakpoint the navbar collapses behind a toggle button.
  */
-import { BContainer, BDropdownItemButton, BNavbar, BNavbarBrand, BNavbarNav, BNavItemDropdown } from 'bootstrap-vue-next'
+import {
+  BCollapse,
+  BContainer,
+  BFormInput,
+  BNavbar,
+  BNavbarBrand,
+  BNavbarNav,
+  BNavbarToggle,
+  BNavForm,
+  BNavItem,
+} from 'bootstrap-vue-next'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 
-import ColorModeSwitcher from '@/components/ColorModeSwitcher.vue'
-import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
+import UserMenu from '@/components/UserMenu.vue'
 import { useAuthStore } from '@/stores/auth'
 
 const { t } = useI18n()
 const auth = useAuthStore()
-const router = useRouter()
+const route = useRoute()
 
-async function logout(): Promise<void> {
-  await auth.logout()
-  await router.push({ name: 'login' })
+const NAV_ID = 'main-nav'
+
+/** Main areas; each one stays highlighted on its sub-pages too (e.g. a game below /games) */
+const MAIN_ITEMS = [
+  { path: '/games', label: 'nav.games' },
+  { path: '/players', label: 'nav.players' },
+  { path: '/groups', label: 'nav.groups' },
+  { path: '/achievements', label: 'nav.achievements' },
+] as const
+
+function isActive(path: string): boolean {
+  return route.path === path || route.path.startsWith(`${path}/`)
 }
 </script>
 
 <template>
-  <BNavbar class="bg-body-tertiary mb-4">
-    <BContainer>
-      <BNavbarBrand :to="{ name: 'home' }">{{ t('app.title') }}</BNavbarBrand>
-      <BNavbarNav class="ms-auto">
-        <LanguageSwitcher />
-        <ColorModeSwitcher />
-        <BNavItemDropdown v-if="auth.user" :text="auth.user.username" placement="bottom-end">
-          <BDropdownItemButton @click="logout">{{ t('auth.logout') }}</BDropdownItemButton>
-        </BNavItemDropdown>
-      </BNavbarNav>
-    </BContainer>
-  </BNavbar>
-  <BContainer>
-    <slot />
-  </BContainer>
+  <div class="d-flex flex-column min-vh-100">
+    <!-- BNavbar wraps its content in a container itself (same width as the page); a BContainer inside would break the flex layout -->
+    <BNavbar toggleable="lg" sticky="top" container class="bg-body-tertiary border-bottom">
+      <BNavbarBrand :to="{ name: 'home' }" class="fw-semibold">
+        <i class="bi bi-trophy-fill text-warning me-2" aria-hidden="true"></i>{{ t('app.title') }}
+      </BNavbarBrand>
+      <BNavbarToggle :target="NAV_ID" :label="t('nav.toggle')" />
+      <BCollapse :id="NAV_ID" is-nav>
+        <BNavbarNav>
+          <BNavItem v-for="item in MAIN_ITEMS" :key="item.path" :to="item.path" :active="isActive(item.path)">
+            {{ t(item.label) }}
+          </BNavItem>
+        </BNavbarNav>
+        <!-- The search comes with T13; the field shows its place already -->
+        <BNavForm class="ms-lg-auto me-lg-2 my-2 my-lg-0" @submit.prevent>
+          <BFormInput type="search" size="sm" disabled :placeholder="t('nav.searchSoon')" :aria-label="t('nav.search')" />
+        </BNavForm>
+        <BNavbarNav>
+          <BNavItem v-if="auth.isAdmin" to="/admin" :active="isActive('/admin')">
+            <i class="bi bi-gear me-1" aria-hidden="true"></i>{{ t('nav.admin') }}
+          </BNavItem>
+          <UserMenu />
+        </BNavbarNav>
+      </BCollapse>
+    </BNavbar>
+
+    <main class="flex-grow-1 py-4">
+      <BContainer>
+        <slot />
+      </BContainer>
+    </main>
+
+    <footer class="border-top py-4 mt-4 small text-body-secondary">
+      <BContainer>{{ t('footer.source') }}</BContainer>
+    </footer>
+  </div>
 </template>

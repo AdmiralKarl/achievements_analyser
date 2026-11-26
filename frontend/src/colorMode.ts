@@ -7,14 +7,24 @@ import { readonly, ref } from 'vue'
  *
  * Bootstrap's examples set the attribute in an inline script at the top of <head>; our CSP forbids inline
  * scripts, so main.ts calls initColorMode() before mounting the app. The page is still empty until then.
+ *
+ * Without a stored choice the page is dark (decided 2026-11-26, PLAN_frontend/PLAN.md); "auto" stays selectable.
  */
 export const COLOR_MODES = ['light', 'dark', 'auto'] as const
 export type ColorMode = (typeof COLOR_MODES)[number]
 
+/** Bootstrap Icons class per mode, the same as in Bootstrap's own color mode switcher */
+export const COLOR_MODE_ICONS: Record<ColorMode, string> = {
+  light: 'bi-sun-fill',
+  dark: 'bi-moon-stars-fill',
+  auto: 'bi-circle-half',
+}
+
 const STORAGE_KEY = 'color-mode'
+const DEFAULT_MODE: ColorMode = 'dark'
 const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)')
 
-const current = ref<ColorMode>('auto')
+const current = ref<ColorMode>(DEFAULT_MODE)
 /** The chosen mode, for the switcher */
 export const colorMode = readonly(current)
 
@@ -36,7 +46,7 @@ export function setColorMode(mode: ColorMode): void {
 /** Called once at startup, before the app is mounted. */
 export function initColorMode(): void {
   const stored = localStorage.getItem(STORAGE_KEY)
-  current.value = isColorMode(stored) ? stored : 'auto'
+  current.value = isColorMode(stored) ? stored : DEFAULT_MODE
   apply()
   // "auto" follows the system setting also when it changes while the page is open
   systemPrefersDark.addEventListener('change', apply)

@@ -7,15 +7,60 @@
     "name": "English",
     "label": "Language"
   },
+  "nav": {
+    "toggle": "Show navigation",
+    "games": "Games",
+    "players": "Players",
+    "groups": "Groups",
+    "achievements": "Achievements",
+    "admin": "Admin",
+    "search": "Search",
+    "searchSoon": "Search is coming soon"
+  },
+  "footer": {
+    "source": "Data from Steam. Not affiliated with Valve."
+  },
+  "comingSoon": {
+    "badge": "soon",
+    "text": "This page is coming soon."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "There is no page at this address.",
+    "home": "To the start page"
+  },
   "home": {
-    "title": "Overview",
-    "games": {
-      "label": "Games",
-      "split": "{with} with achievements, {without} without",
-      "more": "Learn more →"
+    "welcome": {
+      "title": "Welcome!",
+      "text": "Statistics, interesting facts and funny findings about Steam achievements: for single players, for groups and across everyone we track.",
+      "hint": "Pick a topic below. More topics follow step by step."
     },
-    "accounts": {
-      "label": "Steam accounts"
+    "topics": {
+      "games": {
+        "title": "Games",
+        "text": "{achievements} achievements in {games} games with achievements",
+        "textLoading": "All games and their achievements"
+      },
+      "players": {
+        "title": "Players",
+        "text": "Steam accounts we track: rankings and profiles"
+      },
+      "open": {
+        "title": "Open achievements",
+        "text": "Easy achievements still missing in games where someone already has achievements"
+      },
+      "rarity": {
+        "title": "Rarity",
+        "text": "The rarest achievements our players have unlocked"
+      },
+      "groups": {
+        "title": "Groups",
+        "text": "Progress of a group together, and who is ahead of whom"
+      },
+      "activity": {
+        "title": "Activity",
+        "text": "Recently unlocked achievements and a calendar of all unlocks"
+      }
     }
   },
   "colorMode": {

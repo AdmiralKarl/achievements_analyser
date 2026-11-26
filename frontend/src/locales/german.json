@@ -7,15 +7,60 @@
     "name": "Deutsch",
     "label": "Sprache"
   },
+  "nav": {
+    "toggle": "Navigation anzeigen",
+    "games": "Spiele",
+    "players": "Spieler",
+    "groups": "Gruppen",
+    "achievements": "Erfolge",
+    "admin": "Admin",
+    "search": "Suche",
+    "searchSoon": "Die Suche kommt bald"
+  },
+  "footer": {
+    "source": "Daten von Steam. Nicht mit Valve verbunden."
+  },
+  "comingSoon": {
+    "badge": "bald",
+    "text": "Diese Seite kommt bald."
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "text": "Unter dieser Adresse gibt es keine Seite.",
+    "home": "Zur Startseite"
+  },
   "home": {
-    "title": "Übersicht",
-    "games": {
-      "label": "Spiele",
-      "split": "{with} mit Erfolgen, {without} ohne",
-      "more": "Mehr erfahren →"
+    "welcome": {
+      "title": "Willkommen!",
+      "text": "Statistiken, interessante Fakten und lustige Auffälligkeiten zu Steam-Erfolgen: für einzelne Spieler, für Gruppen und über alle, die wir verfolgen.",
+      "hint": "Wähle unten ein Thema. Weitere Themen kommen nach und nach dazu."
     },
-    "accounts": {
-      "label": "Steam-Accounts"
+    "topics": {
+      "games": {
+        "title": "Spiele",
+        "text": "{achievements} Erfolge in {games} Spielen mit Erfolgen",
+        "textLoading": "Alle Spiele und ihre Erfolge"
+      },
+      "players": {
+        "title": "Spieler",
+        "text": "Verfolgte Steam-Accounts: Ranglisten und Profile"
+      },
+      "open": {
+        "title": "Offene Erfolge",
+        "text": "Leichte Erfolge, die noch fehlen, in Spielen, in denen jemand schon Erfolge hat"
+      },
+      "rarity": {
+        "title": "Seltenheit",
+        "text": "Die seltensten Erfolge, die unsere Spieler freigeschaltet haben"
+      },
+      "groups": {
+        "title": "Gruppen",
+        "text": "Gemeinsamer Fortschritt einer Gruppe und wer wem was voraus hat"
+      },
+      "activity": {
+        "title": "Aktivität",
+        "text": "Zuletzt freigeschaltete Erfolge und ein Kalender aller Freischaltungen"
+      }
     }
   },
   "colorMode": {

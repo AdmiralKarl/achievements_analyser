@@ -9,11 +9,16 @@ export interface User {
   roles: string[]
 }
 
+/** RoleName.ADMIN in database/user_models.py */
+const ADMIN_ROLE = 'admin'
+
 /** Who is logged in. The session itself is the server's cookie; this only mirrors it for the interface. */
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(null)
   const checked = ref(false)
   const loggedIn = computed(() => user.value !== null)
+  /** Only decides what the interface shows; the server checks the role itself on every /api/admin request */
+  const isAdmin = computed(() => user.value?.roles.includes(ADMIN_ROLE) ?? false)
 
   /** Ask the server whether the session is still valid. */
   async function load(): Promise<void> {
@@ -51,5 +56,5 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
   }
 
-  return { user, loggedIn, load, ensureChecked, login, logout, forget }
+  return { user, loggedIn, isAdmin, load, ensureChecked, login, logout, forget }
 })
