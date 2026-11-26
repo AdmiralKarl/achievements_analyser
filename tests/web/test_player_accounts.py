@@ -1,0 +1,185 @@
+"""GET /api/accounts/... Tests marked db run against the PostgreSQL test container.
+
+The figures themselves are tested in tests/database/test_account_stats_repository.py; here the answers' shape.
+"""
+
+from datetime import UTC, datetime
+
+import pytest
+from flask import Flask
+from flask.testing import FlaskClient
+from sqlalchemy import Connection
+from sqlalchemy.orm import Session
+
+from achievements_analyser.database.models import OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.game_dto import AchievementText
+from achievements_analyser.game_enums import AchievementsStatus, Language, Platform
+from tests.factories import make_achievement, make_game, make_set
+from tests.web.web_testing import PASSWORD, AddUser, Login
+
+PATHS = ["/api/accounts", "/api/accounts/1", "/api/accounts/1/stats/overview"]
+UNLOCKED_AT = datetime(2026, 10, 3, 12, 30, tzinfo=UTC)
+
+
+@pytest.mark.parametrize("path", PATHS)
+def test_accounts_need_a_login(offline_app: Flask, path: str) -> None:
+    assert offline_app.test_client().get(path).status_code == 401
+
+
+def _add_world(connection: Connection) -> tuple[int, int]:
+    """A public account that unlocked one of two achievements of Portal 2, and a private one. Returns both ids.
+
+    Written through the test's connection, so the app sees it and it is rolled back afterwards.
+    """
+    texts = {Language.ENGLISH: AchievementText("Wake Up Call", "…"), Language.GERMAN: AchievementText("Weckruf", "…")}
+    achievements = [make_achievement("rare", global_percent=2.5, texts=texts), make_achievement("common", global_percent=80.0)]
+    with Session(bind=connection, join_transaction_mode="create_savepoint") as session:
+        session.add_all([make_game(620, names={Language.ENGLISH: "Portal 2"}, sets=[make_set(achievements=achievements)]), make_game(570)])
+        public = PlayerAccount(
+            platform=Platform.STEAM,
+            external_id="76561198000000001",
+            name="Georg",
+            display_name="Admiral",
+            is_public=True,
+            avatar_url="https://avatars.fastly.steamstatic.com/a_full.jpg",
+        )
+        private = PlayerAccount(platform=Platform.STEAM, external_id="76561198000000002", name="Jay", display_name="JayY", is_public=False)
+        session.add_all([public, private])
+        session.flush()
+        session.add_all([
+            OwnedGame(
+                account_id=public.id,
+                app_id=620,
+                playtime_minutes=10,
+                achievements_playtime=10,
+                achievements_fetched_at=UNLOCKED_AT,
+                achievements_status=AchievementsStatus.FETCHED,
+            ),
+            OwnedGame(account_id=public.id, app_id=570, playtime_minutes=10, achievements_status=AchievementsStatus.FETCHED),
+            OwnedGame(account_id=private.id, app_id=620, playtime_minutes=10),
+        ])
+        session.flush()
+        session.add(UnlockedAchievement(account_id=public.id, app_id=620, api_name="rare", unlocked_at=UNLOCKED_AT))
+        session.commit()
+        return public.id, private.id
+
+
+@pytest.fixture
+def logged_in(add_user: AddUser, login: Login) -> None:
+    add_user()
+    login("georg", PASSWORD)
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+def test_empty_list(client: FlaskClient) -> None:
+    response = client.get("/api/accounts")
+
+    assert response.status_code == 200
+    assert response.get_json() == []
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+def test_list_answer(client: FlaskClient, connection: Connection) -> None:
+    public, private = _add_world(connection)
+
+    [first, second] = client.get("/api/accounts").get_json()
+
+    assert first.pop("last_fetched_at").endswith("+00:00")
+    assert first == {
+        "id": public,
+        "name": "Georg",
+        "display_name": "Admiral",
+        "avatar_url": "https://avatars.fastly.steamstatic.com/a_full.jpg",
+        "is_public": True,
+        "games_with_achievements": 1,
+        "unlocked_achievements": 1,
+        "average_completion": 50.0,
+        "perfect_games": 0,
+        "not_counted_games": 0,
+        "hidden_games": 0,
+    }
+    assert second["id"] == private and second["is_public"] is False
+    assert [second[key] for key in ("games_with_achievements", "unlocked_achievements", "average_completion", "perfect_games")] == [None] * 4
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+def test_account_answer(client: FlaskClient, connection: Connection) -> None:
+    public, private = _add_world(connection)
+
+    answer = client.get(f"/api/accounts/{public}").get_json()
+
+    assert answer.pop("last_fetched_at").endswith("+00:00")
+    assert answer == {
+        "id": public,
+        "platform": "steam",
+        "external_id": "76561198000000001",
+        "name": "Georg",
+        "display_name": "Admiral",
+        "avatar_url": "https://avatars.fastly.steamstatic.com/a_full.jpg",
+        "is_public": True,
+        "games": {"total": 2, "with_achievements": 1},
+    }
+    assert client.get(f"/api/accounts/{private}").get_json()["games"] is None
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+def test_overview_answer(client: FlaskClient, connection: Connection) -> None:
+    public, _ = _add_world(connection)
+
+    response = client.get(f"/api/accounts/{public}/stats/overview", query_string={"lang": "german"})
+
+    assert response.status_code == 200
+    assert response.get_json() == {
+        "games": {
+            "total": 2,
+            "with_achievements": 1,
+            "without_achievements": 1,
+            "by_status": {"fetched": 1, "pending": 0, "hidden": 0, "schema_outdated": 0},
+            "counted": 1,
+            "not_counted": 0,
+        },
+        "completion": {"average": 50.0, "started_games": 1},
+        "achievements": {"unlocked": 1, "total": 2, "last_unlocked_at": "2026-10-03T12:30:00+00:00"},
+        "perfect_games": 0,
+        "rarest": {
+            "global_percent": 2.5,
+            "count": 1,
+            "achievement": {"app_id": 620, "api_name": "rare", "name": "Weckruf", "game_name": "Portal 2", "icon_url": "rare.jpg"},
+        },
+        "average_rarity": 2.5,
+    }
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+def test_overview_of_a_private_account_has_no_figures(client: FlaskClient, connection: Connection) -> None:
+    _, private = _add_world(connection)
+
+    response = client.get(f"/api/accounts/{private}/stats/overview")
+
+    assert response.status_code == 200
+    assert response.get_json() == dict.fromkeys(["games", "completion", "achievements", "perfect_games", "rarest", "average_rarity"])
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+@pytest.mark.parametrize("path", ["/api/accounts/{id}", "/api/accounts/{id}/stats/overview"])
+@pytest.mark.parametrize("account_id", ["424242", "99999999999", "x", "-1"])
+def test_unknown_account_is_not_found(client: FlaskClient, path: str, account_id: str) -> None:
+    response = client.get(path.format(id=account_id))
+
+    assert response.status_code == 404
+    assert response.get_json()["response"]["code"] == "not_found"
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+def test_overview_rejects_unknown_language(client: FlaskClient) -> None:
+    response = client.get("/api/accounts/424242/stats/overview", query_string={"lang": "klingon"})
+
+    assert response.status_code == 400
+    assert response.get_json()["response"]["details"] == {"parameter": "lang"}

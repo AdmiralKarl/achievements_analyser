@@ -1,0 +1,151 @@
+"""The tracked player accounts and their own statistics (CONVENTIONS.md §12). Every logged-in user sees them.
+
+    GET /api/accounts
+        every account with the figures of the list of players
+    GET /api/accounts/<id>
+        head data of a profile: names, platform id, avatar, number of games
+    GET /api/accounts/<id>/stats/overview?lang=<Language value>
+        the key figures of a profile and how far its unlocks are known
+
+Only games with fetched unlocks count (CONVENTIONS.md §12); `games.not_counted` says how many are left out.
+A private profile has its account data, but every figure is null. An unknown id answers 404 not_found.
+Percentages are 0–100. Plain reading without logic, so the views use the repository directly (CONVENTIONS.md §4).
+
+Not to be confused with web/account.py: that one is about the logged-in web user.
+"""
+
+from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import Optional
+
+from flask import Blueprint, Response, jsonify
+from sqlalchemy.orm import Session
+
+from achievements_analyser.account_stats_dto import AccountGames, AccountRarity, AccountSummary
+from achievements_analyser.database.account_stats_repository import AccountStatsRepository
+from achievements_analyser.game_enums import AchievementsStatus
+from achievements_analyser.web.errors import ApiError, ErrorCode
+from achievements_analyser.web.params import MAX_ID, language_param
+from achievements_analyser.web.security import API_PREFIX
+
+
+def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
+    """`session` returns the database session of the current request (the app's scoped_session)."""
+    blueprint = Blueprint("player_accounts", __name__, url_prefix=f"{API_PREFIX}/accounts")
+
+    @blueprint.get("")
+    def accounts() -> Response:
+        # The whole list: it grows with the accounts someone adds by hand, not with the database (CONVENTIONS.md §12)
+        return jsonify([_list_entry_json(summary) for summary in AccountStatsRepository(session()).summaries()])
+
+    @blueprint.get("/<int:account_id>")
+    def account(account_id: int) -> Response:
+        summary = _summary_or_404(AccountStatsRepository(session()), account_id)
+        info = summary.account
+        games = summary.games
+        return jsonify(
+            id=info.id,
+            platform=info.platform.value,
+            external_id=info.external_id,
+            name=info.name,
+            display_name=info.display_name,
+            avatar_url=info.avatar_url,
+            is_public=info.is_public,
+            last_fetched_at=_utc_iso(info.last_fetched_at),
+            games=None if games is None else {"total": games.total, "with_achievements": games.with_achievements},
+        )
+
+    @blueprint.get("/<int:account_id>/stats/overview")
+    def overview(account_id: int) -> Response:
+        # Parameters first: an invalid lang answers 400 before the account is looked up
+        language = language_param()
+        repository = AccountStatsRepository(session())
+        summary = _summary_or_404(repository, account_id)
+        games, progress = summary.games, summary.progress
+        if games is None or progress is None:
+            return jsonify(games=None, completion=None, achievements=None, perfect_games=None, rarest=None, average_rarity=None)
+        rarity = repository.rarity(account_id, language)
+        return jsonify(
+            games=_games_json(games),
+            completion={"average": progress.average_completion, "started_games": progress.started_games},
+            achievements={
+                "unlocked": progress.unlocked,
+                "total": progress.achievements,
+                "last_unlocked_at": _last_unlocked_at(rarity),
+            },
+            perfect_games=progress.perfect_games,
+            rarest=_rarest_json(rarity),
+            average_rarity=None if rarity is None else rarity.average_percent,
+        )
+
+    return blueprint
+
+
+def _summary_or_404(repository: AccountStatsRepository, account_id: int) -> AccountSummary:
+    # A larger id would make the query fail instead of finding nothing
+    summary = repository.summary(account_id) if account_id <= MAX_ID else None
+    if summary is None:
+        raise ApiError(404, ErrorCode.NOT_FOUND)
+    return summary
+
+
+def _list_entry_json(summary: AccountSummary) -> dict[str, object]:
+    info, games, progress = summary.account, summary.games, summary.progress
+    return {
+        "id": info.id,
+        "name": info.name,
+        "display_name": info.display_name,
+        "avatar_url": info.avatar_url,
+        "is_public": info.is_public,
+        "last_fetched_at": _utc_iso(info.last_fetched_at),
+        "games_with_achievements": None if games is None else games.with_achievements,
+        "unlocked_achievements": None if progress is None else progress.unlocked,
+        "average_completion": None if progress is None else progress.average_completion,
+        "perfect_games": None if progress is None else progress.perfect_games,
+        "not_counted_games": None if games is None else games.not_counted,
+        # Games with achievements Steam does not show; equal to games_with_achievements: the player hides them all
+        "hidden_games": None if games is None else games.by_status[AchievementsStatus.HIDDEN],
+    }
+
+
+def _games_json(games: AccountGames) -> dict[str, object]:
+    return {
+        "total": games.total,
+        "with_achievements": games.with_achievements,
+        "without_achievements": games.without_achievements,
+        "by_status": {status.value: count for status, count in games.by_status.items()},
+        "counted": games.counted,
+        "not_counted": games.not_counted,
+    }
+
+
+def _last_unlocked_at(rarity: Optional[AccountRarity]) -> Optional[str]:
+    if rarity is None or rarity.last_unlocked_at is None:
+        return None
+    return _utc_iso(rarity.last_unlocked_at)
+
+
+def _utc_iso(moment: datetime) -> str:
+    """ISO 8601 in UTC (CONVENTIONS.md §12). The driver returns the time in the session's time zone, not always UTC;
+    Flask's jsonify would send a datetime as an HTTP date instead."""
+    return moment.astimezone(UTC).isoformat()
+
+
+def _rarest_json(rarity: Optional[AccountRarity]) -> Optional[dict[str, object]]:
+    if rarity is None:
+        return None
+    rarest = rarity.rarest
+    single = rarest.achievement
+    return {
+        "global_percent": rarest.global_percent,
+        "count": rarest.count,
+        "achievement": None
+        if single is None
+        else {
+            "app_id": single.app_id,
+            "api_name": single.api_name,
+            "name": single.name,
+            "game_name": single.game_name,
+            "icon_url": single.icon_url,
+        },
+    }

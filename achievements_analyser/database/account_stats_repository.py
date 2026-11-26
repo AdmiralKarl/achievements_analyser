@@ -1,0 +1,225 @@
+"""Read-only statistics per player account, for the web layer (CONVENTIONS.md §4: reading without logic).
+
+- Only games whose unlocks were fetched at least once count towards the figures (CONVENTIONS.md §12). How many
+  games are left out, AccountGames says.
+- Archived achievements count nowhere, as in StatsRepository: neither as achievement of a game nor as unlock.
+- A private profile gets no figures (None), even if the database still holds data from when it was public.
+  Its games and unlocks are not visible on the platform, so whatever is stored may be long outdated.
+"""
+
+from collections import defaultdict
+from collections.abc import Sequence
+from types import MappingProxyType
+from typing import Final, Optional
+
+from sqlalchemy import ColumnElement, Float, Integer, and_, cast, exists, func, select, true
+from sqlalchemy.orm import InstrumentedAttribute, Session
+
+from achievements_analyser.account_stats_dto import (
+    AccountGames,
+    AccountInfo,
+    AccountProgress,
+    AccountRarity,
+    AccountSummary,
+    RarestUnlock,
+    UnlockedAchievementName,
+)
+from achievements_analyser.database.models import Achievement, OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.database.translated_names import achievement_name, game_name
+from achievements_analyser.game_enums import AchievementsStatus, Language
+
+
+class AccountStatsRepository:
+    # An account without any (counted) game
+    NO_GAMES: Final = AccountGames(
+        total=0,
+        with_achievements=0,
+        without_achievements=0,
+        by_status=MappingProxyType(dict.fromkeys(AchievementsStatus, 0)),
+        counted=0,
+        not_counted=0,
+    )
+    NO_PROGRESS: Final = AccountProgress(average_completion=None, started_games=0, unlocked=0, achievements=0, perfect_games=0)
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def summaries(self) -> list[AccountSummary]:
+        """Every account, sorted by id."""
+        return self._summaries(None)
+
+    def summary(self, account_id: int) -> Optional[AccountSummary]:
+        """None if there is no such account."""
+        found = self._summaries(account_id)
+        return found[0] if found else None
+
+    def rarity(self, account_id: int, language: Language) -> Optional[AccountRarity]:
+        """None for an account without any counted unlock. Does not check is_public; the caller asks summary() first."""
+        unlocks = (
+            select(Achievement.app_id, Achievement.api_name, Achievement.icon_url, Achievement.global_percent, UnlockedAchievement.unlocked_at)
+            .select_from(UnlockedAchievement)
+            .join(OwnedGame, and_(OwnedGame.account_id == UnlockedAchievement.account_id, OwnedGame.app_id == UnlockedAchievement.app_id))
+            .join(Achievement, and_(Achievement.app_id == UnlockedAchievement.app_id, Achievement.api_name == UnlockedAchievement.api_name))
+            .where(
+                UnlockedAchievement.account_id == account_id,
+                OwnedGame.achievements_fetched_at.is_not(None),
+                Achievement.archived.is_(False),
+            )
+            .subquery("unlocks")
+        )
+        average, last_unlocked_at = self._session.execute(
+            select(func.avg(unlocks.c.global_percent), func.max(unlocks.c.unlocked_at))
+        ).one()
+        if average is None:
+            return None
+
+        lowest = select(func.min(unlocks.c.global_percent)).scalar_subquery()
+        # count() over () is computed before LIMIT: the number of all unlocks that share the lowest percentage
+        rarest = (
+            select(unlocks.c.app_id, unlocks.c.api_name, unlocks.c.icon_url, unlocks.c.global_percent, func.count().over().label("ties"))
+            .where(unlocks.c.global_percent == lowest)
+            .order_by(unlocks.c.app_id, unlocks.c.api_name)
+            .limit(1)
+            .subquery("rarest")
+        )
+        app_id, api_name, icon_url, percent, ties, name, game = self._session.execute(
+            select(
+                rarest.c.app_id,
+                rarest.c.api_name,
+                rarest.c.icon_url,
+                rarest.c.global_percent,
+                rarest.c.ties,
+                achievement_name(rarest.c.app_id, rarest.c.api_name, language),
+                game_name(rarest.c.app_id, language),
+            )
+        ).one()
+        single = UnlockedAchievementName(app_id, api_name, name, game, icon_url) if ties == 1 else None
+        return AccountRarity(
+            average_percent=average,
+            rarest=RarestUnlock(global_percent=percent, count=ties, achievement=single),
+            last_unlocked_at=last_unlocked_at,
+        )
+
+    def _summaries(self, account_id: Optional[int]) -> list[AccountSummary]:
+        rows = self._session.execute(
+            select(
+                PlayerAccount.id,
+                PlayerAccount.platform,
+                PlayerAccount.external_id,
+                PlayerAccount.name,
+                PlayerAccount.display_name,
+                PlayerAccount.avatar_url,
+                PlayerAccount.is_public,
+                PlayerAccount.last_fetched_at,
+            )
+            .where(self._account_condition(PlayerAccount.id, account_id))
+            .order_by(PlayerAccount.id)
+        ).all()
+        accounts = [AccountInfo(*row) for row in rows]
+        if not any(account.is_public for account in accounts):
+            return [AccountSummary(account, None, None) for account in accounts]
+
+        games = self._games(account_id)
+        progress = self._progress(account_id)
+        return [
+            AccountSummary(
+                account,
+                games.get(account.id, self.NO_GAMES),
+                progress.get(account.id, self.NO_PROGRESS),
+            )
+            if account.is_public
+            else AccountSummary(account, None, None)
+            for account in accounts
+        ]
+
+    def _games(self, account_id: Optional[int]) -> dict[int, AccountGames]:
+        has_achievements = exists().where(Achievement.app_id == OwnedGame.app_id, Achievement.archived.is_(False))
+        owned = (
+            select(
+                OwnedGame.account_id,
+                has_achievements.label("has_achievements"),
+                OwnedGame.achievements_status.label("status"),
+                OwnedGame.achievements_fetched_at.is_not(None).label("known"),
+            )
+            .where(self._account_condition(OwnedGame.account_id, account_id))
+            .subquery("owned")
+        )
+        # A few rows per account, one per combination; summed up below
+        rows = self._session.execute(
+            select(owned.c.account_id, owned.c.has_achievements, owned.c.status, owned.c.known, func.count()).group_by(
+                owned.c.account_id, owned.c.has_achievements, owned.c.status, owned.c.known
+            )
+        ).all()
+        by_account: defaultdict[int, list[tuple[bool, AchievementsStatus, bool, int]]] = defaultdict(list)
+        for account, has_achievements, status, known, count in rows:
+            by_account[account].append((has_achievements, status, known, count))
+        return {account: self._game_counts(groups) for account, groups in by_account.items()}
+
+    @staticmethod
+    def _game_counts(rows: Sequence[tuple[bool, AchievementsStatus, bool, int]]) -> AccountGames:
+        total = sum(count for *_, count in rows)
+        with_achievements = [(status, known, count) for has_achievements, status, known, count in rows if has_achievements]
+        by_status = dict.fromkeys(AchievementsStatus, 0)
+        for status, _, count in with_achievements:
+            by_status[status] += count
+        counted = sum(count for _, known, count in with_achievements if known)
+        with_count = sum(count for *_, count in with_achievements)
+        return AccountGames(
+            total=total,
+            with_achievements=with_count,
+            without_achievements=total - with_count,
+            by_status=by_status,
+            counted=counted,
+            not_counted=with_count - counted,
+        )
+
+    def _progress(self, account_id: Optional[int]) -> dict[int, AccountProgress]:
+        # One row per counted game with achievements: its not archived achievements and how many of them are unlocked
+        per_game = (
+            select(
+                OwnedGame.account_id,
+                func.count().label("achievements"),
+                func.count(UnlockedAchievement.api_name).label("unlocked"),
+            )
+            .select_from(OwnedGame)
+            .join(Achievement, and_(Achievement.app_id == OwnedGame.app_id, Achievement.archived.is_(False)))
+            .outerjoin(
+                UnlockedAchievement,
+                and_(
+                    UnlockedAchievement.account_id == OwnedGame.account_id,
+                    UnlockedAchievement.app_id == Achievement.app_id,
+                    UnlockedAchievement.api_name == Achievement.api_name,
+                ),
+            )
+            .where(OwnedGame.achievements_fetched_at.is_not(None), self._account_condition(OwnedGame.account_id, account_id))
+            .group_by(OwnedGame.account_id, OwnedGame.app_id)
+            .subquery("per_game")
+        )
+        started = per_game.c.unlocked > 0
+        # A float numerator: integer division would round every share down to 0
+        completion = cast(per_game.c.unlocked, Float) * 100 / per_game.c.achievements
+        rows = self._session.execute(
+            select(
+                per_game.c.account_id,
+                func.avg(completion).filter(started),
+                func.count().filter(started),
+                # sum() of a count is numeric in PostgreSQL, which would arrive as Decimal
+                cast(func.sum(per_game.c.unlocked), Integer),
+                cast(func.sum(per_game.c.achievements), Integer),
+                func.count().filter(per_game.c.unlocked == per_game.c.achievements),
+            ).group_by(per_game.c.account_id)
+        ).all()
+        return {
+            account: AccountProgress(
+                average_completion=average,
+                started_games=started_games,
+                unlocked=unlocked,
+                achievements=achievements,
+                perfect_games=perfect,
+            )
+            for account, average, started_games, unlocked, achievements, perfect in rows
+        }
+
+    @staticmethod
+    def _account_condition(column: InstrumentedAttribute[int], account_id: Optional[int]) -> ColumnElement[bool]:
+        return true() if account_id is None else column == account_id
