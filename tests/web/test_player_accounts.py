@@ -89,6 +89,7 @@ def test_list_answer(client: FlaskClient, connection: Connection) -> None:
     assert first.pop("last_fetched_at").endswith("+00:00")
     assert first == {
         "id": public,
+        "external_id": "76561198000000001",
         "name": "Georg",
         "display_name": "Admiral",
         "avatar_url": "https://avatars.fastly.steamstatic.com/a_full.jpg",

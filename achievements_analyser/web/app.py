@@ -19,8 +19,8 @@ from sqlalchemy.orm import Session, scoped_session, sessionmaker
 from achievements_analyser.database.connection import create_db_engine, create_session_factory
 from achievements_analyser.database.user_models import Role, WebUser
 from achievements_analyser.settings import DatabaseSettings, WebSettings, load_env_file
-from achievements_analyser.web import account
 from achievements_analyser.web.access import init_access
+from achievements_analyser.web.account import account_blueprint
 from achievements_analyser.web.commands import register_commands
 from achievements_analyser.web.frontend import init_frontend
 from achievements_analyser.web.login_lockout import LoginLockout
@@ -57,7 +57,7 @@ def create_app(settings: Optional[WebSettings] = None, session_factory: Optional
     security = init_security(app, datastore)
     LoginLockout(datastore).connect(app)
     init_access(app, settings.secure_cookies)
-    app.register_blueprint(account.blueprint)
+    app.register_blueprint(account_blueprint(db_session))
     app.register_blueprint(stats_blueprint(db_session))
     app.register_blueprint(player_accounts_blueprint(db_session))
     init_frontend(app, settings.frontend_dir)

@@ -93,6 +93,8 @@ def _list_entry_json(summary: AccountSummary) -> dict[str, object]:
     info, games, progress = summary.account, summary.games, summary.progress
     return {
         "id": info.id,
+        # The settings page searches the list by platform id too, when a user links their account
+        "external_id": info.external_id,
         "name": info.name,
         "display_name": info.display_name,
         "avatar_url": info.avatar_url,

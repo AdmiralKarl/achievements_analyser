@@ -15,7 +15,7 @@ from achievements_analyser.settings import WebSettings
 
 # Everything under it needs a login (except the login itself); everything else is the frontend (web/access.py)
 API_PREFIX: Final = "/api"
-# URL prefix of all Flask-Security endpoints (login, logout, change password)
+# URL prefix of all Flask-Security endpoints (login, logout, change password, change username)
 AUTH_URL_PREFIX: Final = f"{API_PREFIX}/auth"
 
 
@@ -44,6 +44,10 @@ def security_config(settings: WebSettings) -> dict[str, Any]:
         "SECURITY_CONFIRMABLE": False,
         "SECURITY_CHANGEABLE": True,
         "SECURITY_SEND_PASSWORD_CHANGE_EMAIL": False,
+        # Change username asks for no password: it needs a fresh login (SECURITY_FRESHNESS, 24 hours by default),
+        # and every session ends after 12 hours anyway. Same rules as for new names (4–32 letters or digits).
+        "SECURITY_CHANGE_USERNAME": True,
+        "SECURITY_SEND_USERNAME_CHANGE_EMAIL": False,
         # No IP addresses or login times stored
         "SECURITY_TRACKABLE": False,
         # Same answer for an unknown user, a wrong password, a locked or a deactivated account
