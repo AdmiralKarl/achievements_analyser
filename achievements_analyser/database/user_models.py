@@ -6,6 +6,8 @@ Kept apart from models.py so the import and the Pyright exception below stay in 
 
 A web user is someone who logs in to the site. It is independent of the player accounts in models.py.
 There is deliberately no email column (no mail server yet) and no login tracking (no IP addresses stored).
+A web user may link player accounts (web_user_linked_account) to see pages from their point of view. A link proves
+nothing and grants no rights: anyone may link any account, several users the same one (PLAN_frontend/PLAN.md, T4).
 
 Roles are rows, but every role the code checks is a member of RoleName and is created by a migration,
 never by hand: a new role needs a RoleName member plus a migration that inserts it, removing one needs a
@@ -24,7 +26,7 @@ from typing import Final, Optional
 
 from flask_security import RoleMixin, UserMixin
 from flask_security.utils import get_message
-from sqlalchemy import Column, DateTime, ForeignKey, Index, String, Table, func
+from sqlalchemy import Column, DateTime, ForeignKey, Index, String, Table, false, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from achievements_analyser.database.models import Base
@@ -91,3 +93,20 @@ class WebUser(Base, UserMixin):
 # Login looks usernames up case-insensitively, so "Georg" and "georg" must not both exist.
 # Defined after the class because it needs the column; it attaches itself to the table.
 Index("ix_web_user_username_lower", func.lower(WebUser.username), unique=True)
+
+
+class WebUserLinkedAccount(Base):
+    """A player account a web user says is theirs. Optional, unchecked and without any rights (module docstring)."""
+
+    __tablename__ = "web_user_linked_account"
+    __table_args__ = (
+        # At most one main account per web user. Having none is valid, also with linked accounts: unlinking the main
+        # account does not promote another one (decided 2026-11-27).
+        Index("ix_web_user_linked_account_main", "web_user_id", unique=True, postgresql_where=text("is_main")),
+    )
+
+    web_user_id: Mapped[int] = mapped_column(ForeignKey("web_user.id", ondelete="CASCADE"), primary_key=True)
+    # A deleted player account just disappears from the users' links
+    account_id: Mapped[int] = mapped_column(ForeignKey("player_account.id", ondelete="CASCADE"), primary_key=True, index=True)
+    is_main: Mapped[bool] = mapped_column(server_default=false())
+    linked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
