@@ -256,5 +256,73 @@
       "counted": "{counted} of {total} game with achievements counts towards the figures | {counted} of {total} games with achievements count towards the figures",
       "gamesFetched": "list of games updated {when}"
     }
+  },
+  "userMenu": {
+    "profile": "My profile"
+  },
+  "accountPicker": {
+    "label": "View for",
+    "main": "{name} (main)"
+  },
+  "linkHint": {
+    "text": "This view needs a linked Steam account.",
+    "link": "Link an account",
+    "others": "Or have a look at another player:"
+  },
+  "settings": {
+    "title": "Settings",
+    "loggedInAs": "Signed in as {name}",
+    "nav": {
+      "label": "Settings",
+      "account": "Account",
+      "linkedAccounts": "Linked accounts",
+      "display": "Display"
+    },
+    "account": {
+      "save": "Save",
+      "username": {
+        "title": "Change username",
+        "new": "New username",
+        "help": "{min} to {max} letters or digits. You will sign in with it from now on.",
+        "length": "The username needs {min} to {max} characters.",
+        "chars": "Letters and digits only, no spaces or special characters.",
+        "taken": "This username is already taken.",
+        "saved": "Username changed."
+      },
+      "password": {
+        "title": "Change password",
+        "current": "Current password",
+        "new": "New password",
+        "confirm": "Repeat new password",
+        "help": "At least {min} characters. A sentence of several words is easier to remember.",
+        "submit": "Change password",
+        "currentMissing": "Please enter your current password.",
+        "length": "The new password needs at least {min} characters.",
+        "same": "The new password must differ from the current one.",
+        "mismatch": "The two passwords do not match.",
+        "wrong": "The current password is not correct.",
+        "refused": "The new password was not accepted.",
+        "saved": "Password changed. Other sessions were signed out."
+      }
+    },
+    "linkedAccounts": {
+      "intro": "Link the Steam accounts that belong to you. Pages such as “What am I missing?” then show your view. This is optional: without a link you see every page, only the “me” parts are missing.",
+      "linked": "Linked",
+      "none": "No account linked yet.",
+      "main": "Main account",
+      "makeMain": "Make main account",
+      "unlink": "Unlink",
+      "noMain": "No main account chosen. “My profile” only appears with one.",
+      "linkTitle": "Link an account",
+      "search": "Name, Steam name or Steam ID …",
+      "thisIsMe": "This is me",
+      "noMatch": "No match.",
+      "allLinked": "All accounts are linked already.",
+      "missing": "Your account is missing? An admin adds new accounts.",
+      "noRights": "A link grants no rights and is not verified. Several users can link the same account."
+    },
+    "display": {
+      "stored": "Stored in this browser, not with your account."
+    }
   }
 }

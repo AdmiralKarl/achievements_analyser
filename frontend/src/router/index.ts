@@ -9,6 +9,10 @@ import NotFoundView from '@/views/NotFoundView.vue'
 import PlayerOverviewView from '@/views/player/PlayerOverviewView.vue'
 import PlayerProfileView from '@/views/PlayerProfileView.vue'
 import PlayersView from '@/views/PlayersView.vue'
+import SettingsAccountView from '@/views/settings/SettingsAccountView.vue'
+import SettingsDisplayView from '@/views/settings/SettingsDisplayView.vue'
+import SettingsLinkedAccountsView from '@/views/settings/SettingsLinkedAccountsView.vue'
+import SettingsView from '@/views/SettingsView.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -45,6 +49,17 @@ const router = createRouter({
       path: '/players/:id(\\d+)',
       component: PlayerProfileView,
       children: [{ path: '', name: 'player-overview', component: PlayerOverviewView }],
+    },
+    {
+      // Settings of the logged-in user (T4); /settings itself shows the first sub-page
+      path: '/settings',
+      component: SettingsView,
+      children: [
+        { path: '', name: 'settings', redirect: { name: 'settings-account' } },
+        { path: 'account', name: 'settings-account', component: SettingsAccountView },
+        { path: 'linked-accounts', name: 'settings-linked-accounts', component: SettingsLinkedAccountsView },
+        { path: 'display', name: 'settings-display', component: SettingsDisplayView },
+      ],
     },
     // Areas of the navbar that come with later sub-plans (PLAN_frontend/PLAN.md)
     {

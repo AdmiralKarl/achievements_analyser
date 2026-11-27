@@ -1,13 +1,21 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
-import { ApiError, freshCsrfToken, getJson, LOGIN_PATH, postJson } from '@/api/client'
+import { ApiError, deleteJson, freshCsrfToken, getJson, LOGIN_PATH, patchJson, postJson } from '@/api/client'
+import type { LinkedAccount } from '@/api/types'
 
 /** GET /api/me (web/account.py) */
 export interface User {
   username: string
   roles: string[]
+  /** Linked player accounts, in the order they were linked; may be empty */
+  accounts: LinkedAccount[]
 }
+
+const ACCOUNTS_PATH = '/api/me/accounts'
+/** Flask-Security's endpoint (web/security.py); change password is /api/auth/change */
+const CHANGE_USERNAME_PATH = '/api/auth/change-username'
+const CHANGE_PASSWORD_PATH = '/api/auth/change'
 
 /** RoleName.ADMIN in database/user_models.py */
 const ADMIN_ROLE = 'admin'
@@ -19,6 +27,9 @@ export const useAuthStore = defineStore('auth', () => {
   const loggedIn = computed(() => user.value !== null)
   /** Only decides what the interface shows; the server checks the role itself on every /api/admin request */
   const isAdmin = computed(() => user.value?.roles.includes(ADMIN_ROLE) ?? false)
+  const linkedAccounts = computed(() => user.value?.accounts ?? [])
+  /** null without linked accounts, and after the main account was unlinked (no other one is promoted) */
+  const mainAccount = computed(() => linkedAccounts.value.find((account) => account.is_main) ?? null)
 
   /** Ask the server whether the session is still valid. */
   async function load(): Promise<void> {
@@ -56,5 +67,53 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = null
   }
 
-  return { user, loggedIn, isAdmin, load, ensureChecked, login, logout, forget }
+  // Each write answers with all linked accounts afterwards
+  function setAccounts(accounts: LinkedAccount[]): void {
+    if (user.value) user.value.accounts = accounts
+  }
+
+  async function linkAccount(accountId: number): Promise<void> {
+    setAccounts(await postJson<LinkedAccount[]>(ACCOUNTS_PATH, { account_id: accountId }))
+  }
+
+  async function unlinkAccount(accountId: number): Promise<void> {
+    setAccounts(await deleteJson<LinkedAccount[]>(`${ACCOUNTS_PATH}/${accountId}`))
+  }
+
+  /** true: this one becomes the main account instead of the old one */
+  async function setMainAccount(accountId: number, isMain = true): Promise<void> {
+    setAccounts(await patchJson<LinkedAccount[]>(`${ACCOUNTS_PATH}/${accountId}`, { is_main: isMain }))
+  }
+
+  /** Throws ApiError with fieldErrors.username if the server refuses (e.g. the name is taken). */
+  async function changeUsername(username: string): Promise<void> {
+    await postJson(CHANGE_USERNAME_PATH, { username })
+    await load()
+  }
+
+  /**
+   * Throws ApiError with fieldErrors (password: wrong current password, new_password, new_password_confirm).
+   * The server logs the user in again, so the session stays; other sessions of the user end.
+   */
+  async function changePassword(password: string, newPassword: string, newPasswordConfirm: string): Promise<void> {
+    await postJson(CHANGE_PASSWORD_PATH, { password, new_password: newPassword, new_password_confirm: newPasswordConfirm })
+  }
+
+  return {
+    user,
+    loggedIn,
+    isAdmin,
+    linkedAccounts,
+    mainAccount,
+    load,
+    ensureChecked,
+    login,
+    logout,
+    forget,
+    linkAccount,
+    unlinkAccount,
+    setMainAccount,
+    changeUsername,
+    changePassword,
+  }
 })

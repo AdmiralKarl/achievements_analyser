@@ -4,6 +4,7 @@
  * to it (default slot, usually a RouterView). Below the lg breakpoint the sidebar becomes a horizontal bar above the
  * content that scrolls sideways.
  * An item without `to` is not built yet: shown disabled, with its sub-plan as badge (e.g. "T5").
+ * `count` adds a small number behind the label, e.g. how many accounts are linked.
  */
 import { BBadge } from 'bootstrap-vue-next'
 import { useI18n } from 'vue-i18n'
@@ -17,6 +18,8 @@ export interface SidebarItem {
   to?: RouteLocationRaw | null
   /** Sub-plan that builds a disabled item */
   plan?: string | null
+  /** Shown as a badge behind the label; null or 0 shows none */
+  count?: number | null
 }
 
 const { items, label } = defineProps<{
@@ -35,6 +38,7 @@ const { t } = useI18n()
         <template v-for="item in items" :key="item.key">
           <RouterLink v-if="item.to" :to="item.to" class="nav-link" active-class="active">
             <i :class="['bi', item.icon, 'me-1']" aria-hidden="true"></i>{{ item.label }}
+            <BBadge v-if="item.count" variant="secondary" class="ms-1">{{ item.count }}</BBadge>
           </RouterLink>
           <span
             v-else

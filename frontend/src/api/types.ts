@@ -57,6 +57,8 @@ export type AchievementsStatus = 'pending' | 'fetched' | 'hidden' | 'schema_outd
  */
 export interface AccountListEntry {
   id: number
+  /** The platform's id, for Steam the SteamID64 */
+  external_id: string
   name: string
   display_name: string
   avatar_url: string | null
@@ -122,4 +124,19 @@ export interface AccountOverview {
   } | null
   /** Mean global percentage of all unlocks; null without any unlock */
   average_rarity: number | null
+}
+
+/**
+ * A player account the logged-in web user linked: "accounts" in GET /api/me and the answer of every write to
+ * /api/me/accounts (web/account.py), in the order they were linked. At most one has is_main.
+ * A link proves nothing and grants no rights (PLAN_frontend/PLAN.md, T4).
+ */
+export interface LinkedAccount {
+  id: number
+  platform: 'steam'
+  external_id: string
+  name: string
+  display_name: string
+  avatar_url: string | null
+  is_main: boolean
 }

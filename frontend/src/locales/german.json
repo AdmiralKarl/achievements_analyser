@@ -256,5 +256,73 @@
       "counted": "{counted} von {total} Spiel mit Erfolgen zählt in den Kennzahlen | {counted} von {total} Spielen mit Erfolgen zählen in den Kennzahlen",
       "gamesFetched": "Spieleliste {when} abgerufen"
     }
+  },
+  "userMenu": {
+    "profile": "Mein Profil"
+  },
+  "accountPicker": {
+    "label": "Ansicht für",
+    "main": "{name} (Haupt)"
+  },
+  "linkHint": {
+    "text": "Für diese Ansicht brauchst du einen verknüpften Steam-Account.",
+    "link": "Account verknüpfen",
+    "others": "Oder schau dir einen anderen Spieler an:"
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "loggedInAs": "Angemeldet als {name}",
+    "nav": {
+      "label": "Einstellungen",
+      "account": "Konto",
+      "linkedAccounts": "Verknüpfte Accounts",
+      "display": "Darstellung"
+    },
+    "account": {
+      "save": "Speichern",
+      "username": {
+        "title": "Benutzername ändern",
+        "new": "Neuer Benutzername",
+        "help": "{min} bis {max} Buchstaben oder Ziffern. Damit meldest du dich künftig an.",
+        "length": "Der Benutzername braucht {min} bis {max} Zeichen.",
+        "chars": "Nur Buchstaben und Ziffern, keine Leer- oder Sonderzeichen.",
+        "taken": "Dieser Benutzername ist schon vergeben.",
+        "saved": "Benutzername geändert."
+      },
+      "password": {
+        "title": "Passwort ändern",
+        "current": "Aktuelles Passwort",
+        "new": "Neues Passwort",
+        "confirm": "Neues Passwort wiederholen",
+        "help": "Mindestens {min} Zeichen. Ein Satz aus mehreren Wörtern ist leichter zu merken.",
+        "submit": "Passwort ändern",
+        "currentMissing": "Bitte das aktuelle Passwort eingeben.",
+        "length": "Das neue Passwort braucht mindestens {min} Zeichen.",
+        "same": "Das neue Passwort muss sich vom aktuellen unterscheiden.",
+        "mismatch": "Die beiden Passwörter stimmen nicht überein.",
+        "wrong": "Das aktuelle Passwort stimmt nicht.",
+        "refused": "Das neue Passwort wurde nicht angenommen.",
+        "saved": "Passwort geändert. Andere Sitzungen wurden abgemeldet."
+      }
+    },
+    "linkedAccounts": {
+      "intro": "Verknüpfe die Steam-Accounts, die dir gehören. Seiten wie „Was fehlt mir?“ zeigen dann deine Sicht. Das ist freiwillig: Ohne Verknüpfung siehst du alle Seiten, nur die „Mir“-Teile fehlen.",
+      "linked": "Verknüpft",
+      "none": "Noch kein Account verknüpft.",
+      "main": "Hauptaccount",
+      "makeMain": "Als Hauptaccount",
+      "unlink": "Lösen",
+      "noMain": "Kein Hauptaccount gewählt. „Mein Profil“ erscheint erst mit einem.",
+      "linkTitle": "Account verknüpfen",
+      "search": "Name, Steam-Name oder Steam-ID …",
+      "thisIsMe": "Das bin ich",
+      "noMatch": "Kein Treffer.",
+      "allLinked": "Alle Accounts sind schon verknüpft.",
+      "missing": "Dein Account fehlt? Neue Accounts fügt ein Admin hinzu.",
+      "noRights": "Eine Verknüpfung gibt keine Rechte und wird nicht geprüft. Mehrere Nutzer können denselben Account verknüpfen."
+    },
+    "display": {
+      "stored": "Gespeichert in diesem Browser, nicht an deinem Konto."
+    }
   }
 }

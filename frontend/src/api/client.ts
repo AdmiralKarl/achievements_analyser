@@ -3,7 +3,8 @@
  * {"meta": {"code": 400}, "response": {"errors": ["Bad Request"]}} (web/access.py, Flask-Security).
  *
  * Our own errors also carry a machine-readable `code` (ErrorCode in web/errors.py, CONVENTIONS.md §12);
- * Flask-Security's do not.
+ * Flask-Security's do not, but its forms (change password, change username) name the fields that failed in
+ * `field_errors`. Their texts are English only, so the frontend shows its own text per field.
  *
  * CSRF: Flask-Security puts the token into the XSRF-TOKEN cookie at login and wants it back in the
  * X-XSRF-Token header of every request that changes something (web/security.py).
@@ -19,6 +20,8 @@ export class ApiError extends Error {
     /** null for Flask-Security's errors */
     readonly code: string | null,
     readonly details: Record<string, string>,
+    /** Flask-Security's forms: field name → its messages (English). Empty for every other error. */
+    readonly fieldErrors: Record<string, string[]> = {},
   ) {
     super(`API answered ${status} (${code ?? 'no code'})`)
   }
@@ -46,6 +49,14 @@ export async function postJson<T>(path: string, body?: unknown, csrfToken?: stri
   return request<T>('POST', path, body, csrfToken ?? (await currentCsrfToken()))
 }
 
+export async function patchJson<T>(path: string, body: unknown): Promise<T> {
+  return request<T>('PATCH', path, body, await currentCsrfToken())
+}
+
+export async function deleteJson<T>(path: string): Promise<T> {
+  return request<T>('DELETE', path, undefined, await currentCsrfToken())
+}
+
 /** A token straight from the server. The login needs it: after the session expired, the cookie may be stale. */
 export async function freshCsrfToken(): Promise<string> {
   return (await getJson<LoginInfo>(LOGIN_PATH)).response.csrf_token
@@ -60,7 +71,7 @@ async function currentCsrfToken(): Promise<string> {
 }
 
 async function request<T>(
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
   path: string,
   body?: unknown,
   csrfToken?: string,
@@ -84,10 +95,11 @@ async function request<T>(
     if (response.status === 401 && !expectUnauthorized && onUnauthorized !== null) {
       onUnauthorized()
     }
-    const error = (data as { response?: { code?: unknown; details?: unknown } } | null)?.response
+    const error = (data as { response?: { code?: unknown; details?: unknown; field_errors?: unknown } } | null)?.response
     const code = typeof error?.code === 'string' ? error.code : null
     const details = typeof error?.details === 'object' && error.details !== null ? error.details : {}
-    throw new ApiError(response.status, code, details as Record<string, string>)
+    const fieldErrors = typeof error?.field_errors === 'object' && error.field_errors !== null ? error.field_errors : {}
+    throw new ApiError(response.status, code, details as Record<string, string>, fieldErrors as Record<string, string[]>)
   }
   return data as T
 }
