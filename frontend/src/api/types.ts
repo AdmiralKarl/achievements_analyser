@@ -127,6 +127,26 @@ export interface AccountOverview {
 }
 
 /**
+ * One entry of GET /api/accounts/<id>/games?lang=<Language> (web/player_accounts.py): every owned game, sorted by
+ * app id; empty for a private profile. Searching, filtering and sorting happen in the browser (CONVENTIONS.md §12).
+ */
+export interface AccountGame {
+  app_id: number
+  /** In the requested language, else English; null only if the database has neither */
+  name: string | null
+  name_english: string | null
+  header_url: string | null
+  playtime_minutes: number
+  achievements_status: AchievementsStatus
+  /** Not archived achievements of the game; 0: a game without achievements */
+  achievements: number
+  /** null while the unlocks were never fetched: unknown, not 0. After an earlier fetch the state of that fetch. */
+  unlocked: number | null
+  /** ISO 8601; null also if Steam gave no time */
+  last_unlocked_at: string | null
+}
+
+/**
  * A player account the logged-in web user linked: "accounts" in GET /api/me and the answer of every write to
  * /api/me/accounts (web/account.py), in the order they were linked. At most one has is_main.
  * A link proves nothing and grants no rights (PLAN_frontend/PLAN.md, T4).

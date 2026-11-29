@@ -6,6 +6,7 @@ import GamesView from '@/views/GamesView.vue'
 import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
+import PlayerGamesView from '@/views/player/PlayerGamesView.vue'
 import PlayerOverviewView from '@/views/player/PlayerOverviewView.vue'
 import PlayerProfileView from '@/views/PlayerProfileView.vue'
 import PlayersView from '@/views/PlayersView.vue'
@@ -40,6 +41,13 @@ const router = createRouter({
       component: GamesView,
     },
     {
+      // Page of one game, ?account=<id> for one player's point of view; comes with T7
+      path: '/games/:appId(\\d+)',
+      name: 'game',
+      component: ComingSoonView,
+      meta: { title: 'game.title' },
+    },
+    {
       path: '/players',
       name: 'players',
       component: PlayersView,
@@ -48,7 +56,10 @@ const router = createRouter({
       // Only numeric ids; anything else is the 404 page. The sub-pages are the profile's sidebar (T5, T6, T8, T10, T11).
       path: '/players/:id(\\d+)',
       component: PlayerProfileView,
-      children: [{ path: '', name: 'player-overview', component: PlayerOverviewView }],
+      children: [
+        { path: '', name: 'player-overview', component: PlayerOverviewView },
+        { path: 'games', name: 'player-games', component: PlayerGamesView },
+      ],
     },
     {
       // Settings of the logged-in user (T4); /settings itself shows the first sub-page

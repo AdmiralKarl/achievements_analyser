@@ -16,6 +16,7 @@ export function useDateFormat() {
   const { locale } = useI18n()
   const relative = computed(() => new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }))
   const dateTime = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }))
+  const date = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }))
   return {
     /** "vor 3 Stunden", "gestern", "3 days ago" */
     formatRelative: (iso: string, now: number = Date.now()) => {
@@ -25,5 +26,7 @@ export function useDateFormat() {
     },
     /** "26.11.2026, 14:30" */
     formatDateTime: (iso: string) => dateTime.value.format(new Date(iso)),
+    /** "26.11.2026" */
+    formatDate: (iso: string) => date.value.format(new Date(iso)),
   }
 }
