@@ -65,6 +65,25 @@ class AccountSummary:
 
 
 @dataclass(slots=True, frozen=True)
+class AccountGame:
+    """One owned game with the account's progress in it. Archived achievements count nowhere.
+
+    unlocked and last_unlocked_at are None while the unlocks were never fetched (CONVENTIONS.md §12): unknown, not 0.
+    With HIDDEN or SCHEMA_OUTDATED after an earlier fetch they hold that fetch's state.
+    """
+
+    app_id: int
+    name: Optional[str]  # in the requested language, else English; None only if the database has neither
+    name_english: Optional[str]
+    header_url: Optional[str]
+    playtime_minutes: int
+    achievements_status: AchievementsStatus
+    achievements: int  # not archived achievements of the game; 0 for a game without any
+    unlocked: Optional[int]
+    last_unlocked_at: Optional[datetime]  # also None if the platform gave no time for any unlock
+
+
+@dataclass(slots=True, frozen=True)
 class UnlockedAchievementName:
     app_id: int
     api_name: str

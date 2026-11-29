@@ -210,3 +210,55 @@ def test_rarity_without_unlocks(session: Session):
     _own(session, account_id, 10)
 
     assert AccountStatsRepository(session).rarity(account_id, Language.ENGLISH) is None
+
+
+def test_games_lists_every_owned_game_with_its_progress(session: Session):
+    achievements = [
+        make_achievement("a0", global_percent=10.0),
+        make_achievement("a1", global_percent=20.0),
+        make_achievement("x0", global_percent=1.0, archived=True),
+    ]
+    names = {Language.ENGLISH: "Portal 2", Language.GERMAN: "Portal 2 (de)"}
+    session.add(make_game(620, names=names, sets=[make_set(achievements=achievements)]))
+    session.flush()
+    _add_game(session, 10, 50.0)  # no translation at all
+    _add_game(session, 20)  # no achievements
+    _add_game(session, 30, 50.0)
+    account_id = _add_account(session)
+    other = _add_account(session, "2")
+    first, last = datetime(2026, 10, 1, tzinfo=UTC), datetime(2026, 10, 5, tzinfo=UTC)
+    _own(session, account_id, 620, "a0", "x0", unlocked_at=first)  # the archived unlock counts nowhere
+    session.add(UnlockedAchievement(account_id=account_id, app_id=620, api_name="a1", unlocked_at=last))
+    _own(session, account_id, 10, "a0", status=AchievementsStatus.PENDING, fetched=False)  # never fetched: unknown
+    _own(session, account_id, 20)
+    _own(session, other, 30, "a0")  # another account's game
+
+    games = AccountStatsRepository(session).games(account_id, Language.GERMAN)
+
+    assert [game.app_id for game in games] == [10, 20, 620]
+    unknown, without, portal = games
+    assert (portal.name, portal.name_english, portal.achievements, portal.unlocked, portal.last_unlocked_at) == (
+        "Portal 2 (de)",
+        "Portal 2",
+        2,
+        2,
+        last,
+    )
+    assert (portal.playtime_minutes, portal.achievements_status, portal.header_url) == (1, AchievementsStatus.FETCHED, None)
+    assert (unknown.name, unknown.achievements, unknown.unlocked, unknown.last_unlocked_at) == (None, 1, None, None)
+    assert unknown.achievements_status == AchievementsStatus.PENDING
+    assert (without.achievements, without.unlocked) == (0, 0)
+
+
+def test_games_keep_the_state_of_an_earlier_fetch(session: Session):
+    _add_game(session, 10, 50.0, 60.0)
+    account_id = _add_account(session)
+    _own(session, account_id, 10, "a0", status=AchievementsStatus.HIDDEN)
+
+    [game] = AccountStatsRepository(session).games(account_id, Language.ENGLISH)
+
+    assert (game.achievements_status, game.unlocked, game.achievements) == (AchievementsStatus.HIDDEN, 1, 2)
+
+
+def test_games_of_an_account_without_games(session: Session):
+    assert AccountStatsRepository(session).games(_add_account(session), Language.ENGLISH) == []

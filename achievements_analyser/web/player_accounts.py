@@ -6,9 +6,11 @@
         head data of a profile: names, platform id, avatar, number of games
     GET /api/accounts/<id>/stats/overview?lang=<Language value>
         the key figures of a profile and how far its unlocks are known
+    GET /api/accounts/<id>/games?lang=<Language value>
+        every owned game with its progress; the frontend searches, filters and sorts (CONVENTIONS.md §12)
 
 Only games with fetched unlocks count (CONVENTIONS.md §12); `games.not_counted` says how many are left out.
-A private profile has its account data, but every figure is null. An unknown id answers 404 not_found.
+A private profile has its account data, but every figure is null and its list of games is empty. An unknown id answers 404 not_found.
 Percentages are 0–100. Plain reading without logic, so the views use the repository directly (CONVENTIONS.md §4).
 
 Not to be confused with web/account.py: that one is about the logged-in web user.
@@ -21,7 +23,7 @@ from typing import Optional
 from flask import Blueprint, Response, jsonify
 from sqlalchemy.orm import Session
 
-from achievements_analyser.account_stats_dto import AccountGames, AccountRarity, AccountSummary
+from achievements_analyser.account_stats_dto import AccountGame, AccountGames, AccountRarity, AccountSummary
 from achievements_analyser.database.account_stats_repository import AccountStatsRepository
 from achievements_analyser.game_enums import AchievementsStatus
 from achievements_analyser.web.errors import ApiError, ErrorCode
@@ -78,7 +80,31 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
             average_rarity=None if rarity is None else rarity.average_percent,
         )
 
+    @blueprint.get("/<int:account_id>/games")
+    def games(account_id: int) -> Response:
+        language = language_param()
+        repository = AccountStatsRepository(session())
+        summary = _summary_or_404(repository, account_id)
+        if not summary.account.is_public:
+            return jsonify([])
+        # The whole list: limited by the account's library (CONVENTIONS.md §12, sorting in the browser)
+        return jsonify([_game_json(game) for game in repository.games(account_id, language)])
+
     return blueprint
+
+
+def _game_json(game: AccountGame) -> dict[str, object]:
+    return {
+        "app_id": game.app_id,
+        "name": game.name,
+        "name_english": game.name_english,
+        "header_url": game.header_url,
+        "playtime_minutes": game.playtime_minutes,
+        "achievements_status": game.achievements_status.value,
+        "achievements": game.achievements,
+        "unlocked": game.unlocked,
+        "last_unlocked_at": None if game.last_unlocked_at is None else _utc_iso(game.last_unlocked_at),
+    }
 
 
 def _summary_or_404(repository: AccountStatsRepository, account_id: int) -> AccountSummary:

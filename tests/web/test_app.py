@@ -32,6 +32,7 @@ def test_only_the_expected_endpoints_exist(offline_app: Flask) -> None:
         "/api/accounts",
         "/api/accounts/<int:account_id>",
         "/api/accounts/<int:account_id>/stats/overview",
+        "/api/accounts/<int:account_id>/games",
     }
     frontend = {"/", "/<path:path>", "/assets/<path:filename>"}
     assert rules == api | frontend

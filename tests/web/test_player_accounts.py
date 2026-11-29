@@ -17,7 +17,7 @@ from achievements_analyser.game_enums import AchievementsStatus, Language, Platf
 from tests.factories import make_achievement, make_game, make_set
 from tests.web.web_testing import PASSWORD, AddUser, Login
 
-PATHS = ["/api/accounts", "/api/accounts/1", "/api/accounts/1/stats/overview"]
+PATHS = ["/api/accounts", "/api/accounts/1", "/api/accounts/1/stats/overview", "/api/accounts/1/games"]
 UNLOCKED_AT = datetime(2026, 10, 3, 12, 30, tzinfo=UTC)
 
 
@@ -168,7 +168,7 @@ def test_overview_of_a_private_account_has_no_figures(client: FlaskClient, conne
 
 @pytest.mark.db
 @pytest.mark.usefixtures("logged_in")
-@pytest.mark.parametrize("path", ["/api/accounts/{id}", "/api/accounts/{id}/stats/overview"])
+@pytest.mark.parametrize("path", ["/api/accounts/{id}", "/api/accounts/{id}/stats/overview", "/api/accounts/{id}/games"])
 @pytest.mark.parametrize("account_id", ["424242", "99999999999", "x", "-1"])
 def test_unknown_account_is_not_found(client: FlaskClient, path: str, account_id: str) -> None:
     response = client.get(path.format(id=account_id))
@@ -179,8 +179,55 @@ def test_unknown_account_is_not_found(client: FlaskClient, path: str, account_id
 
 @pytest.mark.db
 @pytest.mark.usefixtures("logged_in")
-def test_overview_rejects_unknown_language(client: FlaskClient) -> None:
-    response = client.get("/api/accounts/424242/stats/overview", query_string={"lang": "klingon"})
+def test_games_answer(client: FlaskClient, connection: Connection) -> None:
+    public, _ = _add_world(connection)
+
+    response = client.get(f"/api/accounts/{public}/games", query_string={"lang": "german"})
+
+    assert response.status_code == 200
+    assert response.get_json() == [
+        {
+            "app_id": 570,
+            # No name in the database at all
+            "name": None,
+            "name_english": None,
+            "header_url": None,
+            "playtime_minutes": 10,
+            "achievements_status": "fetched",
+            "achievements": 0,
+            "unlocked": None,
+            "last_unlocked_at": None,
+        },
+        {
+            "app_id": 620,
+            "name": "Portal 2",
+            "name_english": "Portal 2",
+            "header_url": None,
+            "playtime_minutes": 10,
+            "achievements_status": "fetched",
+            "achievements": 2,
+            "unlocked": 1,
+            "last_unlocked_at": "2026-10-03T12:30:00+00:00",
+        },
+    ]
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+def test_games_of_a_private_account_are_empty(client: FlaskClient, connection: Connection) -> None:
+    _, private = _add_world(connection)
+
+    response = client.get(f"/api/accounts/{private}/games")
+
+    assert response.status_code == 200
+    assert response.get_json() == []
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+@pytest.mark.parametrize("path", ["/api/accounts/424242/stats/overview", "/api/accounts/424242/games"])
+def test_rejects_unknown_language(client: FlaskClient, path: str) -> None:
+    response = client.get(path, query_string={"lang": "klingon"})
 
     assert response.status_code == 400
     assert response.get_json()["response"]["details"] == {"parameter": "lang"}

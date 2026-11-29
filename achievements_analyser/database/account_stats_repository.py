@@ -16,6 +16,7 @@ from sqlalchemy import ColumnElement, Float, Integer, and_, cast, exists, func, 
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from achievements_analyser.account_stats_dto import (
+    AccountGame,
     AccountGames,
     AccountInfo,
     AccountProgress,
@@ -24,7 +25,7 @@ from achievements_analyser.account_stats_dto import (
     RarestUnlock,
     UnlockedAchievementName,
 )
-from achievements_analyser.database.models import Achievement, OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.database.models import Achievement, Game, OwnedGame, PlayerAccount, UnlockedAchievement
 from achievements_analyser.database.translated_names import achievement_name, game_name
 from achievements_analyser.game_enums import AchievementsStatus, Language
 
@@ -99,6 +100,56 @@ class AccountStatsRepository:
             rarest=RarestUnlock(global_percent=percent, count=ties, achievement=single),
             last_unlocked_at=last_unlocked_at,
         )
+
+    def games(self, account_id: int, language: Language) -> list[AccountGame]:
+        """Every owned game of the account, sorted by app id. Does not check is_public; the caller asks summary() first."""
+        achievements = (
+            select(Achievement.app_id, func.count().label("count"))
+            .where(Achievement.archived.is_(False))
+            .group_by(Achievement.app_id)
+            .subquery("achievements")
+        )
+        unlocks = (
+            select(UnlockedAchievement.app_id, func.count().label("count"), func.max(UnlockedAchievement.unlocked_at).label("last"))
+            .join(Achievement, and_(Achievement.app_id == UnlockedAchievement.app_id, Achievement.api_name == UnlockedAchievement.api_name))
+            .where(UnlockedAchievement.account_id == account_id, Achievement.archived.is_(False))
+            .group_by(UnlockedAchievement.app_id)
+            .subquery("unlocks")
+        )
+        rows = self._session.execute(
+            select(
+                OwnedGame.app_id,
+                game_name(OwnedGame.app_id.expression, language),
+                game_name(OwnedGame.app_id.expression, Language.ENGLISH),
+                Game.header_url,
+                OwnedGame.playtime_minutes,
+                OwnedGame.achievements_status,
+                func.coalesce(achievements.c.count, 0),
+                OwnedGame.achievements_fetched_at.is_not(None),
+                func.coalesce(unlocks.c.count, 0),
+                unlocks.c.last,
+            )
+            .join(Game, Game.app_id == OwnedGame.app_id)
+            .outerjoin(achievements, achievements.c.app_id == OwnedGame.app_id)
+            .outerjoin(unlocks, unlocks.c.app_id == OwnedGame.app_id)
+            .where(OwnedGame.account_id == account_id)
+            .order_by(OwnedGame.app_id)
+        ).all()
+        return [
+            AccountGame(
+                app_id=app_id,
+                name=name,
+                name_english=name_english,
+                header_url=header_url,
+                playtime_minutes=playtime,
+                achievements_status=status,
+                achievements=count,
+                # Unlocks stored before a first successful fetch are not trusted either (CONVENTIONS.md §12)
+                unlocked=unlocked if known else None,
+                last_unlocked_at=last if known else None,
+            )
+            for app_id, name, name_english, header_url, playtime, status, count, known, unlocked, last in rows
+        ]
 
     def _summaries(self, account_id: Optional[int]) -> list[AccountSummary]:
         rows = self._session.execute(
