@@ -5,6 +5,7 @@
  * content that scrolls sideways.
  * An item without `to` is not built yet: shown disabled, with its sub-plan as badge (e.g. "T5").
  * `count` adds a small number behind the label, e.g. how many accounts are linked.
+ * Only the exact route counts as current: the overview of a profile (/players/1) is a prefix of its other sub-pages.
  */
 import { BBadge } from 'bootstrap-vue-next'
 import { useI18n } from 'vue-i18n'
@@ -36,7 +37,7 @@ const { t } = useI18n()
     <div class="col-lg-3 col-xl-2">
       <nav class="side-nav nav flex-lg-column flex-row flex-nowrap overflow-auto gap-1 pb-2" :aria-label="label">
         <template v-for="item in items" :key="item.key">
-          <RouterLink v-if="item.to" :to="item.to" class="nav-link" active-class="active">
+          <RouterLink v-if="item.to" :to="item.to" class="nav-link" active-class="" exact-active-class="active">
             <i :class="['bi', item.icon, 'me-1']" aria-hidden="true"></i>{{ item.label }}
             <BBadge v-if="item.count" variant="secondary" class="ms-1">{{ item.count }}</BBadge>
           </RouterLink>
