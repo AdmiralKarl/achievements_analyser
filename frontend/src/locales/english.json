@@ -163,7 +163,7 @@
   "players": {
     "title": "Players",
     "subtitle": "{count} Steam account, {private} of them private | {count} Steam accounts, {private} of them private",
-    "filter": "Filter by name …",
+    "filter": "Search names, typos allowed …",
     "columns": {
       "player": "Player",
       "gamesWithAchievements": "Games with achievements",
@@ -177,7 +177,7 @@
     "notCounted": "{count} game with achievements is not fetched yet and does not count | {count} games with achievements are not fetched yet and do not count",
     "empty": "No players yet. For now, accounts are added on the command line.",
     "noMatch": "No player matches the filter.",
-    "hint": "Click a column to sort, click a row to open the profile. Private profiles always stay at the bottom, their figures are unknown.",
+    "hint": "Click a column to sort, click a row to open the profile. Private profiles always stay at the bottom, their figures are unknown. While searching, the best hits come first.",
     "subtitleHidden": "{count} with hidden achievements | {count} with hidden achievements",
     "hidden": "achievements hidden",
     "hiddenTitle": "The Steam profile is visible, its game details are not: Steam shows none of the achievements."
@@ -323,6 +323,80 @@
     },
     "display": {
       "stored": "Stored in this browser, not with your account."
+    }
+  },
+  "search": {
+    "clear": "Clear search"
+  },
+  "game": {
+    "title": "Game"
+  },
+  "playerGames": {
+    "private": "This profile is private. Its games are not visible.",
+    "empty": "This account owns no games.",
+    "search": "Search games, typos allowed …",
+    "noMatch": "No game found.",
+    "count": "{count} game | {count} games",
+    "hits": "{count} hit for “{query}” | {count} hits for “{query}”",
+    "elsewhere": "show {count} more in other filters | show {count} more in other filters",
+    "bestFirst": "best hits first",
+    "played": "{time} played",
+    "lastUnlockedOn": "last unlocked on {date}",
+    "progressLabel": "Unlocked achievements",
+    "status": {
+      "noAchievements": "no achievements",
+      "pending": "not fetched yet",
+      "pendingTitle": "The achievements of this game were not fetched yet. It does not count.",
+      "hidden": "achievements hidden",
+      "hiddenTitle": "Steam does not show the achievements of this game (game details private). A bar shows the state of an earlier fetch.",
+      "schema_outdated": "achievements changed, fetch pending",
+      "schema_outdatedTitle": "The game has achievements the database does not know yet. A bar shows the state of the last fetch."
+    },
+    "figures": {
+      "averageSteam": {
+        "label": "Avg. completion (like Steam)",
+        "info": "Mean completion per game, only over games with at least one unlocked achievement. This is how Steam computes it.",
+        "sub": "over {count} started game | over {count} started games"
+      },
+      "averageAll": {
+        "label": "Completion over all games",
+        "info": "Mean completion per game over all games with achievements. Games never started count with 0 %.",
+        "sub": "over {count} game with achievements | over all {count} games with achievements"
+      },
+      "achievements": {
+        "label": "Achievements in total",
+        "info": "Unlocked achievements out of all achievements. Every achievement counts the same, so large games weigh more.",
+        "sub": "{share} of all achievements"
+      }
+    },
+    "sort": {
+      "label": "Sort:",
+      "name": "Game",
+      "progress": "Progress",
+      "unlocked": "Unlocked",
+      "playtime": "Play time",
+      "lastUnlocked": "Last unlock",
+      "ascending": "Sorted ascending, reverse",
+      "descending": "Sorted descending, reverse"
+    },
+    "view": {
+      "label": "View",
+      "table": "Table",
+      "rows": "Rows",
+      "tiles": "Tiles"
+    },
+    "filters": {
+      "label": "Filter by state",
+      "withAchievements": "With achievements",
+      "started": "Started",
+      "notStarted": "Not started",
+      "perfect": "100 %",
+      "missing": "Data missing",
+      "withoutAchievements": "Without achievements",
+      "all": "All"
+    },
+    "columns": {
+      "image": "Image"
     }
   }
 }

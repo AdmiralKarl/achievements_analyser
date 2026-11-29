@@ -3,9 +3,9 @@
  * List of the tracked players: one row per account with its key figures. The whole list comes in one answer;
  * sorting and filtering happen here (CONVENTIONS.md §12). A click on a column head sorts, on a row opens the profile.
  * Private profiles have no figures and stay at the bottom whatever the sorting.
- * The filter looks for parts of the names for now; the fault-tolerant search follows with T5.
+ * The search (FuzzySearchInput, typos allowed) looks in both names; while searching, the best hits come first.
  */
-import { BAlert, BBadge, BFormInput, BSpinner, vBTooltip } from 'bootstrap-vue-next'
+import { BAlert, BBadge, BSpinner, vBTooltip } from 'bootstrap-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -13,9 +13,12 @@ import { useRouter } from 'vue-router'
 import { getJson } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
 import type { AccountListEntry } from '@/api/types'
+import FuzzySearchInput from '@/components/FuzzySearchInput.vue'
+import HighlightedText from '@/components/HighlightedText.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
+import { useFuzzySearch } from '@/composables/useFuzzySearch'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 
 const { t, locale } = useI18n()
@@ -25,7 +28,8 @@ const router = useRouter()
 
 const accounts = ref<AccountListEntry[] | null>(null)
 const error = ref<string | null>(null)
-const filter = ref('')
+const query = ref('')
+const { hits, hitOf } = useFuzzySearch(() => accounts.value ?? [], ['name', 'display_name'], query)
 
 onMounted(async () => {
   try {
@@ -101,10 +105,9 @@ function compare(a: AccountListEntry, b: AccountListEntry): number {
 }
 
 const rows = computed(() => {
-  const wanted = filter.value.trim().toLocaleLowerCase(locale.value)
-  return (accounts.value ?? [])
-    .filter((account) => !wanted || `${account.name} ${account.display_name}`.toLocaleLowerCase(locale.value).includes(wanted))
-    .sort(compare)
+  // Searching: best hits first (Fuse.js keeps the order of the list for equal scores)
+  if (hits.value) return hits.value.map((hit) => hit.item)
+  return [...(accounts.value ?? [])].sort(compare)
 })
 
 /**
@@ -141,7 +144,7 @@ const figure = (value: number | null) => (value === null ? '–' : formatNumber(
 <template>
   <PageHeader :title="t('players.title')" :subtitle="subtitle">
     <template #actions>
-      <BFormInput v-model="filter" type="search" size="sm" :placeholder="t('players.filter')" :aria-label="t('players.filter')" />
+      <FuzzySearchInput v-model="query" :placeholder="t('players.filter')" />
     </template>
   </PageHeader>
 
@@ -182,13 +185,15 @@ const figure = (value: number | null) => (value === null ? '–' : formatNumber(
                   <PlayerAvatar :name="account.name" :url="account.avatar_url" />
                   <div>
                     <RouterLink :to="{ name: 'player-overview', params: { id: account.id } }" class="fw-semibold text-decoration-none">
-                      {{ account.name }}
+                      <HighlightedText :text="account.name" :ranges="hitOf.get(account)?.matches.name" />
                     </RouterLink>
                     <BBadge v-if="!account.is_public" variant="secondary" class="ms-1">{{ t('players.private') }}</BBadge>
                     <BBadge v-else-if="hidesAchievements(account)" variant="secondary" class="ms-1" :title="t('players.hiddenTitle')">
                       {{ t('players.hidden') }}
                     </BBadge>
-                    <div class="small text-body-secondary">{{ account.display_name }}</div>
+                    <div class="small text-body-secondary">
+                      <HighlightedText :text="account.display_name" :ranges="hitOf.get(account)?.matches.display_name" />
+                    </div>
                   </div>
                 </div>
               </td>

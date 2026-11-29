@@ -163,7 +163,7 @@
   "players": {
     "title": "Spieler",
     "subtitle": "{count} Steam-Account, davon {private} privat | {count} Steam-Accounts, davon {private} privat",
-    "filter": "Name filtern …",
+    "filter": "Name suchen, Tippfehler erlaubt …",
     "columns": {
       "player": "Spieler",
       "gamesWithAchievements": "Spiele mit Erfolgen",
@@ -177,7 +177,7 @@
     "notCounted": "{count} Spiel mit Erfolgen ist noch nicht abgerufen und zählt nicht mit | {count} Spiele mit Erfolgen sind noch nicht abgerufen und zählen nicht mit",
     "empty": "Noch keine Spieler. Accounts werden vorerst über die Kommandozeile hinzugefügt.",
     "noMatch": "Kein Spieler passt zum Filter.",
-    "hint": "Klick auf eine Spalte sortiert, Klick auf eine Zeile öffnet das Profil. Private Profile stehen immer unten, ihre Zahlen sind unbekannt.",
+    "hint": "Klick auf eine Spalte sortiert, Klick auf eine Zeile öffnet das Profil. Private Profile stehen immer unten, ihre Zahlen sind unbekannt. Bei einer Suche stehen die besten Treffer zuerst.",
     "subtitleHidden": "{count} mit verborgenen Erfolgen",
     "hidden": "Erfolge verborgen",
     "hiddenTitle": "Das Steam-Profil ist sichtbar, die Spieldetails nicht: Steam zeigt keinen einzigen Erfolg."
@@ -323,6 +323,80 @@
     },
     "display": {
       "stored": "Gespeichert in diesem Browser, nicht an deinem Konto."
+    }
+  },
+  "search": {
+    "clear": "Suche leeren"
+  },
+  "game": {
+    "title": "Spiel"
+  },
+  "playerGames": {
+    "private": "Das Profil ist privat. Seine Spiele sind nicht sichtbar.",
+    "empty": "Dieser Account besitzt keine Spiele.",
+    "search": "Spiel suchen, Tippfehler erlaubt …",
+    "noMatch": "Kein Spiel gefunden.",
+    "count": "{count} Spiel | {count} Spiele",
+    "hits": "{count} Treffer für „{query}“ | {count} Treffer für „{query}“",
+    "elsewhere": "{count} weiterer in anderen Filtern anzeigen | {count} weitere in anderen Filtern anzeigen",
+    "bestFirst": "beste Treffer zuerst",
+    "played": "{time} gespielt",
+    "lastUnlockedOn": "zuletzt freigeschaltet am {date}",
+    "progressLabel": "Freigeschaltete Erfolge",
+    "status": {
+      "noAchievements": "keine Erfolge",
+      "pending": "noch nicht abgerufen",
+      "pendingTitle": "Die Erfolge dieses Spiels wurden noch nicht abgerufen. Es zählt nicht mit.",
+      "hidden": "Erfolge verborgen",
+      "hiddenTitle": "Steam zeigt die Erfolge dieses Spiels nicht (Spieldetails privat). Ein Balken zeigt den Stand eines früheren Abrufs.",
+      "schema_outdated": "Erfolge geändert, Abruf steht aus",
+      "schema_outdatedTitle": "Das Spiel hat Erfolge, die die Datenbank noch nicht kennt. Ein Balken zeigt den Stand des letzten Abrufs."
+    },
+    "figures": {
+      "averageSteam": {
+        "label": "Ø Abschlussquote (wie Steam)",
+        "info": "Durchschnitt der Quote je Spiel, nur über Spiele mit mindestens einem freigeschalteten Erfolg. So rechnet Steam.",
+        "sub": "über {count} angefangenes Spiel | über {count} angefangene Spiele"
+      },
+      "averageAll": {
+        "label": "Abschlussquote über alle Spiele",
+        "info": "Durchschnitt der Quote je Spiel über alle Spiele mit Erfolgen. Nie angefangene Spiele zählen mit 0 %.",
+        "sub": "über {count} Spiel mit Erfolgen | über alle {count} Spiele mit Erfolgen"
+      },
+      "achievements": {
+        "label": "Erfolge gesamt",
+        "info": "Freigeschaltete Erfolge von allen Erfolgen. Jeder Erfolg zählt gleich, große Spiele wiegen also mehr.",
+        "sub": "{share} aller Erfolge"
+      }
+    },
+    "sort": {
+      "label": "Sortieren:",
+      "name": "Spiel",
+      "progress": "Fortschritt",
+      "unlocked": "Freigeschaltet",
+      "playtime": "Spielzeit",
+      "lastUnlocked": "Letzte Freischaltung",
+      "ascending": "Aufsteigend sortiert, umkehren",
+      "descending": "Absteigend sortiert, umkehren"
+    },
+    "view": {
+      "label": "Darstellung",
+      "table": "Tabelle",
+      "rows": "Zeilen",
+      "tiles": "Kacheln"
+    },
+    "filters": {
+      "label": "Nach Stand filtern",
+      "withAchievements": "Mit Erfolgen",
+      "started": "Angefangen",
+      "notStarted": "Nicht angefangen",
+      "perfect": "100 %",
+      "missing": "Daten fehlen",
+      "withoutAchievements": "Ohne Erfolge",
+      "all": "Alle"
+    },
+    "columns": {
+      "image": "Bild"
     }
   }
 }
