@@ -84,4 +84,11 @@ const { t } = useI18n()
 .plan {
   font-size: 0.65rem;
 }
+
+/* As a column the sidebar is narrow (col-xl-2): long items wrap instead of scrolling sideways */
+@media (min-width: 992px) {
+  .side-nav .nav-link {
+    white-space: normal;
+  }
+}
 </style>
