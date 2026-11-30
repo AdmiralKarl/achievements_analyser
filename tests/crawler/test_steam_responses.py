@@ -167,6 +167,14 @@ def test_achievement_fields_of_a_real_achievement():
     assert wake_up_call.icon_gray_url.endswith("/620/SURVIVE_CONTAINER_RIDE_BW.jpg")
 
 
+def test_display_order_is_the_position_in_steams_list():
+    # Portal 2 lists its single player achievements in story order: "Wake Up Call" before "You Monster"
+    schema = _achievements(620)
+
+    assert [achievement.display_order for achievement in schema.achievements] == list(range(len(schema.achievements)))
+    assert [achievement.api_name for achievement in schema.achievements[:3]] == ["ACH.SURVIVE_CONTAINER_RIDE", "ACH.WAKE_UP", "ACH.LASER"]
+
+
 def test_achievements_without_description():
     # Planet Coaster: Steam leaves "localized_desc" out for 19 of 22 achievements, the description is then empty
     schema = _achievements(367450)

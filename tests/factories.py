@@ -57,6 +57,7 @@ def make_achievement_schema(
     hidden: bool = False,
     archived: bool = False,
     global_percent: float = 50.0,
+    display_order: int = 0,
     texts: Optional[Mapping[Language, AchievementText]] = None,
 ) -> AchievementSchema:
     return AchievementSchema(
@@ -67,6 +68,7 @@ def make_achievement_schema(
         icon_url=f"{api_name}.jpg",
         icon_gray_url=f"{api_name}_gray.jpg",
         global_percent=global_percent,
+        display_order=display_order,
         texts={Language.ENGLISH: AchievementText(api_name, "")} if texts is None else texts,
     )
 
@@ -123,6 +125,7 @@ def make_achievement(
     hidden: bool = False,
     archived: bool = False,
     global_percent: float = 50.0,
+    display_order: Optional[int] = None,
     texts: Optional[Mapping[Language, AchievementText]] = None,
 ) -> Achievement:
     """Belongs to the set it is appended to; without texts it has no translations."""
@@ -133,6 +136,7 @@ def make_achievement(
         icon_url=f"{api_name}.jpg",
         icon_gray_url=f"{api_name}_gray.jpg",
         global_percent=global_percent,
+        display_order=display_order,
         translations=[
             AchievementTranslation(language=language, display_name=text.display_name, description=text.description)
             for language, text in (texts or {}).items()

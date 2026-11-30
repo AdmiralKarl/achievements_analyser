@@ -77,6 +77,7 @@ class AchievementSchema:
     icon_url: str
     icon_gray_url: str
     global_percent: float
+    display_order: int  # position in Steam's list of the game's achievements, from 0 (see Achievement)
     texts: Mapping[Language, AchievementText]
 
 

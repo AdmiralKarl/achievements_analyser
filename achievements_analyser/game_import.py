@@ -33,7 +33,8 @@ class GameImportService:
     def import_game(self, app_id: int) -> ImportResult:
         """Add the game with its store data and all its achievements, or update it if it is already known.
 
-        Shortcut: if the schema (version + hash) is unchanged, only the global percentages change.
+        Shortcut: if the schema (version + hash) is unchanged, only the global percentages change (the display order
+        is written along with them, see GameStore.update_percentages).
         Then the achievements are not fetched in the other languages, which saves one Steam call per extra
         language. The store data is always fetched in every language: names, descriptions and the early
         access state change independently of the achievement schema.
@@ -56,7 +57,8 @@ class GameImportService:
         stored_state = self._store.get_schema_state(app_id)
         if stored_state == SchemaState(schema_version=first.schema_version, schema_hash=first.schema_hash):
             percentages = {achievement.api_name: achievement.global_percent for achievement in first.achievements}
-            self._store.update_percentages(app_id, percentages)
+            display_orders = {achievement.api_name: achievement.display_order for achievement in first.achievements}
+            self._store.update_percentages(app_id, percentages, display_orders)
             self._store.save_store_item(store_item)
             logger.info("Game %s: schema unchanged, updated percentages and store data", app_id)
             return ImportResult.UPDATED

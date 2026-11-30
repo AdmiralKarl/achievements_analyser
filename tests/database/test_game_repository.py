@@ -5,7 +5,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
-from sqlalchemy import event, func, select
+from sqlalchemy import event, func, select, update
 from sqlalchemy.orm import Session
 
 from achievements_analyser.database.game_repository import GameNotFoundError, GameRepository
@@ -186,7 +186,7 @@ def test_update_percentages_touches_only_percentages_and_last_fetched_at(session
     session.expire_all()
     statements.clear()
 
-    repository.update_percentages(APP_ID, {"a": 61.5, "b": 10.0})
+    repository.update_percentages(APP_ID, {"a": 61.5, "b": 10.0}, {"a": 0, "b": 0})
 
     writes = [" ".join(s.split()) for s in statements if s.lstrip().upper().startswith(("UPDATE", "INSERT", "DELETE"))]
     # Only the changed percentage of "a" and the timestamp; nothing about sets or translations
@@ -215,9 +215,33 @@ def test_skipped_app_is_saved_updated_and_deleted(session: Session, statements: 
     assert session.get(SkippedAppRow, 476620) is None
 
 
+def test_update_percentages_fills_a_missing_display_order(session: Session):
+    """Achievements stored before migration 0010 have none; the next sync with an unchanged schema adds it."""
+    repository = GameRepository(session)
+    repository.save_game(_schema(_achievement("a"), _achievement("b")), STORE_ITEM)
+    session.execute(update(Achievement).values(display_order=None))
+    session.expire_all()
+
+    repository.update_percentages(APP_ID, {"a": 50.0, "b": 50.0}, {"a": 1, "b": 0})
+
+    assert session.get_one(Achievement, (APP_ID, "a")).display_order == 1
+    assert session.get_one(Achievement, (APP_ID, "b")).display_order == 0
+
+
+def test_display_order_is_saved_and_updated(session: Session):
+    repository = GameRepository(session)
+    repository.save_game(_schema(replace(_achievement("a"), display_order=0), replace(_achievement("b"), display_order=1)), STORE_ITEM)
+    assert session.get_one(Achievement, (APP_ID, "b")).display_order == 1
+
+    repository.save_game(_schema(replace(_achievement("a"), display_order=1), replace(_achievement("b"), display_order=0)), STORE_ITEM)
+
+    assert session.get_one(Achievement, (APP_ID, "a")).display_order == 1
+    assert session.get_one(Achievement, (APP_ID, "b")).display_order == 0
+
+
 def test_update_percentages_of_unknown_game_raises(session: Session):
     with pytest.raises(GameNotFoundError):
-        GameRepository(session).update_percentages(APP_ID, {"a": 1.0})
+        GameRepository(session).update_percentages(APP_ID, {"a": 1.0}, {"a": 0})
 
 
 def test_store_data_is_updated_in_place(session: Session, statements: list[str]):

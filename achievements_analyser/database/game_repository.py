@@ -52,8 +52,11 @@ class GameStore(Protocol):
         """
         ...
 
-    def update_percentages(self, app_id: int, percentages: Mapping[str, float]) -> None:
-        """Only update the global percentages (by api_name) of a game whose schema is unchanged.
+    def update_percentages(self, app_id: int, percentages: Mapping[str, float], display_orders: Mapping[str, int]) -> None:
+        """Only update the global percentages and display orders (both by api_name) of a game whose schema is unchanged.
+
+        The display order is written here too, so that achievements stored before migration 0010 get it on the next
+        sync without a full import (and in case a developer reorders achievements without a new schema).
 
         Raises GameNotFoundError if the game is not in the database.
         """
@@ -109,7 +112,7 @@ class GameRepository:
         self._apply_store_item(game, store_item)
         self._db_session.flush()
 
-    def update_percentages(self, app_id: int, percentages: Mapping[str, float]) -> None:
+    def update_percentages(self, app_id: int, percentages: Mapping[str, float], display_orders: Mapping[str, int]) -> None:
         game = self._db_session.get(Game, app_id)
         if game is None:
             raise GameNotFoundError(f"Game {app_id} is not in the database")
@@ -119,6 +122,8 @@ class GameRepository:
         for achievement in achievements:
             if achievement.api_name in percentages:
                 self._assign(achievement, global_percent=percentages[achievement.api_name])
+            if achievement.api_name in display_orders:
+                self._assign(achievement, display_order=display_orders[achievement.api_name])
 
         # With an unchanged schema Steam returns exactly the stored achievements; anything else is worth noticing
         unknown = percentages.keys() - {achievement.api_name for achievement in achievements}
@@ -225,6 +230,7 @@ class GameRepository:
             icon_url=schema.icon_url,
             icon_gray_url=schema.icon_gray_url,
             global_percent=schema.global_percent,
+            display_order=schema.display_order,
             translations=[
                 AchievementTranslation(language=language, display_name=text.display_name, description=text.description)
                 for language, text in schema.texts.items()
@@ -251,6 +257,7 @@ class GameRepository:
             icon_url=schema.icon_url,
             icon_gray_url=schema.icon_gray_url,
             global_percent=schema.global_percent,
+            display_order=schema.display_order,
         )
         cls._update_texts(achievement, schema.texts)
 

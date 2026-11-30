@@ -166,6 +166,7 @@ def test_fetch_game_achievements_maps_fields_and_sets():
     assert base.archived is False
     assert base.icon_url == "https://shared.akamai.steamstatic.com/community_assets/images/apps/1158310/a.jpg"
     assert base.set_id == 0
+    assert (base.display_order, dlc.display_order) == (0, 1)  # position in Steam's list
 
     assert dlc.hidden is True
     assert dlc.archived is True

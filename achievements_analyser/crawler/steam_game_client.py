@@ -172,11 +172,13 @@ class SteamGameClient(SteamHttp):
                 icon_gray_url=cls._icon_url(app_id, entry["icon_gray"]),
                 # Steam sends the percentage as a string, e.g. "61.5"
                 global_percent=float(entry["player_percent_unlocked"]),
+                # Steam sends no order per achievement; the list itself is in the developer's order
+                display_order=position,
                 # Left out by Steam for an empty description (Planet Coaster: 19 of 22 achievements), like empty store fields
                 texts={language: AchievementText(display_name=entry["localized_name"], description=entry.get("localized_desc", ""))},
             )
             # Games without achievements (e.g. Dota 2) have no "achievements" at all
-            for entry in response.get("achievements", [])
+            for position, entry in enumerate(response.get("achievements", []))
         )
         return GameSchema(
             app_id=app_id,

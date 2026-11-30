@@ -144,6 +144,9 @@ class Achievement(Base):
     icon_gray_url: Mapped[str]
     # Current value only, overwritten on every fetch
     global_percent: Mapped[float]
+    # Position in Steam's list of the game's achievements (the developer's order, e.g. story order), from 0. Sort a set's
+    # achievements by it. None for achievements stored before migration 0010 until the game's next import.
+    display_order: Mapped[Optional[int]]
 
     achievement_set: Mapped[AchievementSet] = relationship(back_populates="achievements")
     translations: Mapped[list[AchievementTranslation]] = relationship(back_populates="achievement", cascade="all, delete-orphan")
