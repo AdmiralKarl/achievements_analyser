@@ -29,14 +29,14 @@ def test_me_needs_a_login(offline_app: Flask) -> None:
 
 @pytest.mark.db
 def test_me_shows_the_logged_in_user(add_user: AddUser, login: Login, client: FlaskClient) -> None:
-    add_user("Georg")
-    login("georg", PASSWORD)
+    add_user("Alice")
+    login("alice", PASSWORD)
 
     response = client.get("/api/me")
 
     assert response.status_code == 200
     # The stored spelling, not the one typed at login
-    assert response.get_json() == {"username": "Georg", "roles": [], "accounts": []}
+    assert response.get_json() == {"username": "Alice", "roles": [], "accounts": []}
 
 
 @pytest.mark.db
@@ -45,13 +45,13 @@ def test_me_shows_the_roles(
 ) -> None:
     add_user()
     with app.app_context():
-        user = datastore.find_user(username="georg")
+        user = datastore.find_user(username="alice")
         assert user is not None
         datastore.add_role_to_user(user, RoleName.ADMIN)
         datastore.commit()
-    login("georg", PASSWORD)
+    login("alice", PASSWORD)
 
-    assert client.get("/api/me").get_json() == {"username": "georg", "roles": ["admin"], "accounts": []}
+    assert client.get("/api/me").get_json() == {"username": "alice", "roles": ["admin"], "accounts": []}
 
 
 # ---------- Linked player accounts (/api/me/accounts) ----------
@@ -93,7 +93,7 @@ def _main_ids(answer: list[dict[str, object]]) -> list[object]:
 @pytest.fixture
 def logged_in(add_user: AddUser, login: Login) -> None:
     add_user()
-    login("georg", PASSWORD)
+    login("alice", PASSWORD)
 
 
 @pytest.mark.parametrize(
@@ -218,12 +218,12 @@ def test_an_unlinked_account_answers_404(client: FlaskClient, connection: Connec
 def test_links_belong_to_their_web_user(app: Flask, add_user: AddUser, login: Login, client: FlaskClient, connection: Connection) -> None:
     """Both may link the same account; neither sees nor changes the other's links."""
     [account] = _add_accounts(connection, 1)
-    add_user("georg")
+    add_user("alice")
     # At least 4 characters: Flask-Security checks the username rules at login too
-    add_user("maxim")
+    add_user("carol")
     other = app.test_client()
-    assert other.post(LOGIN_URL, json={"username": "maxim", "password": PASSWORD}, headers=_headers(other)).status_code == 200
-    login("georg", PASSWORD)
+    assert other.post(LOGIN_URL, json={"username": "carol", "password": PASSWORD}, headers=_headers(other)).status_code == 200
+    login("alice", PASSWORD)
 
     _link(client, account)
     assert other.get("/api/me").get_json()["accounts"] == []
@@ -239,17 +239,17 @@ def test_links_belong_to_their_web_user(app: Flask, add_user: AddUser, login: Lo
 @pytest.mark.db
 @pytest.mark.usefixtures("logged_in")
 def test_change_username(client: FlaskClient, add_user: AddUser) -> None:
-    add_user("maxim")
+    add_user("carol")
 
     # Taken in another spelling: names are unique regardless of upper and lower case
-    taken = client.post(CHANGE_USERNAME_URL, json={"username": "MAXIM"}, headers=_headers(client))
+    taken = client.post(CHANGE_USERNAME_URL, json={"username": "CAROL"}, headers=_headers(client))
     assert taken.status_code == 400
     assert list(taken.get_json()["response"]["field_errors"]) == ["username"]
 
-    changed = client.post(CHANGE_USERNAME_URL, json={"username": "Georg2"}, headers=_headers(client))
+    changed = client.post(CHANGE_USERNAME_URL, json={"username": "Alice2"}, headers=_headers(client))
     assert changed.status_code == 200
     # Still logged in, under the new name
-    assert client.get("/api/me").get_json()["username"] == "Georg2"
+    assert client.get("/api/me").get_json()["username"] == "Alice2"
 
 
 @pytest.mark.db
@@ -260,7 +260,7 @@ def test_change_username_checks_the_name(client: FlaskClient, username: str) -> 
 
     assert response.status_code == 400
     assert list(response.get_json()["response"]["field_errors"]) == ["username"]
-    assert client.get("/api/me").get_json()["username"] == "georg"
+    assert client.get("/api/me").get_json()["username"] == "alice"
 
 
 @pytest.mark.db
@@ -278,4 +278,4 @@ def test_change_password_keeps_the_session(client: FlaskClient, login: Login) ->
     assert client.get("/api/me").status_code == 200
     # The new password works for the next login
     logout(client)
-    assert login("georg", new_password).status_code == 200
+    assert login("alice", new_password).status_code == 200

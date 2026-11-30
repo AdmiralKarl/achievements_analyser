@@ -58,7 +58,7 @@ def test_auth_token_is_not_accepted(app: Flask, add_user: AddUser, datastore: SQ
     """Flask-Security would log a user in from a valid token in the header; only sessions count."""
     add_user()
     with app.test_request_context():
-        user = datastore.find_user(username="georg")
+        user = datastore.find_user(username="alice")
         assert user is not None
         token = user.get_auth_token()
 
@@ -70,7 +70,7 @@ def test_auth_token_is_not_accepted(app: Flask, add_user: AddUser, datastore: SQ
 @pytest.mark.db
 def test_logged_in_unknown_path_answers_404_as_json(add_user: AddUser, login: Login, client: FlaskClient) -> None:
     add_user()
-    login("georg", PASSWORD)
+    login("alice", PASSWORD)
 
     _assert_error(client.get("/api/does-not-exist"), 404, "Not Found", ErrorCode.NOT_FOUND)
 
@@ -84,7 +84,7 @@ def test_internal_error_reveals_nothing(app: Flask, add_user: AddUser, login: Lo
     # Like production: no exception propagation into the test, the error handler answers
     app.config["PROPAGATE_EXCEPTIONS"] = False
     add_user()
-    login("georg", PASSWORD)
+    login("alice", PASSWORD)
 
     response = client.get("/api/broken")
 

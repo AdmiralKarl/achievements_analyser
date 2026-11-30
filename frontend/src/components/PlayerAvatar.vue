@@ -28,7 +28,7 @@ const { src, onError } = useImageFallback(() => url)
 
 const label = computed(() => (missing ? t('images.playerMissing', { name }) : name))
 
-// Steam names are often one word ("Jan6969") or joined by _ - . ("xX_Pro_Xx"): up to two letters
+// Steam names are often one word ("Dave6767") or joined by _ - . ("xX_Pro_Xx"): up to two letters
 const initials = computed(() => {
   const words = name.split(/[\s_.-]+/).filter(Boolean)
   const letters = words.slice(0, 2).map((word) => Array.from(word)[0] ?? '')

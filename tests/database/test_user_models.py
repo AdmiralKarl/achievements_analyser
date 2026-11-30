@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from achievements_analyser.database.user_models import WEB_USER_ROLE, Role, RoleName, WebUser
 
 
-def _user(username: str = "georg", uniquifier: str = "u-1") -> WebUser:
+def _user(username: str = "alice", uniquifier: str = "u-1") -> WebUser:
     return WebUser(username=username, password="argon2-hash", active=True, fs_uniquifier=uniquifier)
 
 
@@ -48,7 +48,7 @@ def test_user_with_role_is_stored(session: Session) -> None:
     session.flush()
     session.expire_all()
 
-    stored = session.scalars(select(WebUser).where(WebUser.username == "georg")).one()
+    stored = session.scalars(select(WebUser).where(WebUser.username == "alice")).one()
     assert stored.has_role(RoleName.ADMIN)
     assert stored.failed_login_count == 0
     assert stored.locked_until is None
@@ -57,7 +57,7 @@ def test_user_with_role_is_stored(session: Session) -> None:
 
 @pytest.mark.db
 def test_usernames_are_unique_regardless_of_case(session: Session) -> None:
-    session.add_all([_user("Georg", "u-1"), _user("georg", "u-2")])
+    session.add_all([_user("Alice", "u-1"), _user("alice", "u-2")])
 
     with pytest.raises(IntegrityError, match="ix_web_user_username_lower"):
         session.flush()
@@ -65,7 +65,7 @@ def test_usernames_are_unique_regardless_of_case(session: Session) -> None:
 
 @pytest.mark.db
 def test_fs_uniquifier_is_unique(session: Session) -> None:
-    session.add_all([_user("anna", "same"), _user("bernd", "same")])
+    session.add_all([_user("erin", "same"), _user("frank", "same")])
 
     with pytest.raises(IntegrityError, match="uq_web_user_fs_uniquifier"):
         session.flush()
@@ -95,5 +95,5 @@ def test_deleting_a_role_keeps_its_users(session: Session) -> None:
     session.execute(delete(Role).where(Role.name == RoleName.ADMIN))
     session.expire_all()
 
-    stored = session.scalars(select(WebUser).where(WebUser.username == "georg")).one()
+    stored = session.scalars(select(WebUser).where(WebUser.username == "alice")).one()
     assert stored.roles == []

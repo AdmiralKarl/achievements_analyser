@@ -19,9 +19,9 @@ from achievements_analyser.account_sync import AccountSyncService, LinkResult
 from achievements_analyser.crawler.steam_account_client import AchievementsHiddenError, GamesHiddenError
 from achievements_analyser.game_enums import AchievementsStatus, Platform
 
-STEAM_ID = "76561198000000042"
+STEAM_ID = "76561198000000003"
 PROFILE = AccountProfile(
-    STEAM_ID, "Jan6969", is_public=True, last_logoff=datetime(2026, 11, 22, 2, 40, 7, tzinfo=UTC), avatar_url=None
+    STEAM_ID, "Dave6767", is_public=True, last_logoff=datetime(2026, 11, 22, 2, 40, 7, tzinfo=UTC), avatar_url=None
 )
 UNLOCK = AchievementUnlock("ACH_A", datetime(2017, 6, 24, tzinfo=UTC))
 NOW = datetime.now(UTC)
@@ -180,9 +180,9 @@ def test_new_account_needs_a_name():
 def test_new_account_with_name_is_saved():
     store = FakeStore(known_account=False)
 
-    AccountSyncService(FakeApi(), store).sync_profile("ref", "Jan")
+    AccountSyncService(FakeApi(), store).sync_profile("ref", "Dave")
 
-    assert store.saved_accounts == [(Platform.STEAM, PROFILE, "Jan")]
+    assert store.saved_accounts == [(Platform.STEAM, PROFILE, "Dave")]
 
 
 def test_hidden_games_mark_the_account_as_not_public():

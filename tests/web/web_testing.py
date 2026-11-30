@@ -18,7 +18,7 @@ PASSWORD: Final = "correct horse battery staple"
 class AddUser(Protocol):
     """Type of the add_user fixture."""
 
-    def __call__(self, username: str = "georg", password: str = PASSWORD, active: bool = True) -> None: ...
+    def __call__(self, username: str = "alice", password: str = PASSWORD, active: bool = True) -> None: ...
 
 
 class Login(Protocol):

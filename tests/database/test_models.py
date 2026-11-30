@@ -116,9 +116,9 @@ def test_account_owns_game_with_unlocked_achievement(session: Session):
     session.add(
         PlayerAccount(
             platform=Platform.STEAM,
-            external_id="76561198000000042",
-            name="Jan",
-            display_name="Jan6969",
+            external_id="76561198000000003",
+            name="Dave",
+            display_name="Dave6767",
             is_public=True,
             owned_games=[
                 OwnedGame(
@@ -132,7 +132,7 @@ def test_account_owns_game_with_unlocked_achievement(session: Session):
     session.commit()
 
     [unlock] = session.scalars(select(UnlockedAchievement)).all()
-    assert unlock.owned_game.account.display_name == "Jan6969"
+    assert unlock.owned_game.account.display_name == "Dave6767"
     assert session.scalars(text("SELECT platform::text FROM player_account")).all() == ["steam"]
 
 
@@ -147,7 +147,7 @@ def test_account_achievement_view_shows_unlocked_and_open_achievements(session: 
     session.add(sample)
     session.flush()
     account = PlayerAccount(
-        platform=Platform.STEAM, external_id="76561198000000042", name="Jan", display_name="Jan6969", is_public=True,
+        platform=Platform.STEAM, external_id="76561198000000003", name="Dave", display_name="Dave6767", is_public=True,
         owned_games=[
             OwnedGame(
                 app_id=1158310,
@@ -173,7 +173,7 @@ def test_account_achievement_view_marks_unknown_unlocks(session: Session):
     session.add(_ck3_sample())
     session.flush()
     account = PlayerAccount(
-        platform=Platform.STEAM, external_id="76561198000000042", name="Jan", display_name="Jan6969", is_public=True,
+        platform=Platform.STEAM, external_id="76561198000000003", name="Dave", display_name="Dave6767", is_public=True,
         owned_games=[OwnedGame(app_id=1158310, playtime_minutes=0)],  # never played, unlocks never fetched
     )
     session.add(account)

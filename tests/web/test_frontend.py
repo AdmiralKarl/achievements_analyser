@@ -24,7 +24,7 @@ def frontend(tmp_path: Path) -> FlaskClient:
     return create_app(replace(TEST_SETTINGS, frontend_dir=tmp_path), sessionmaker()).test_client()
 
 
-@pytest.mark.parametrize("path", ["/", "/accounts", "/accounts/76561198000000042/games"])
+@pytest.mark.parametrize("path", ["/", "/accounts", "/accounts/76561198000000003/games"])
 def test_app_paths_answer_with_index_html_without_login(frontend: FlaskClient, path: str) -> None:
     """The router of the app decides what a path shows; the login page itself is one of them."""
     response = frontend.get(path)

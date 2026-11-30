@@ -90,7 +90,7 @@ class WebUser(Base, UserMixin):
         return locked
 
 
-# Login looks usernames up case-insensitively, so "Georg" and "georg" must not both exist.
+# Login looks usernames up case-insensitively, so "Alice" and "alice" must not both exist.
 # Defined after the class because it needs the column; it attaches itself to the table.
 Index("ix_web_user_username_lower", func.lower(WebUser.username), unique=True)
 

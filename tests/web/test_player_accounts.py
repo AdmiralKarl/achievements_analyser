@@ -38,12 +38,12 @@ def _add_world(connection: Connection) -> tuple[int, int]:
         public = PlayerAccount(
             platform=Platform.STEAM,
             external_id="76561198000000001",
-            name="Georg",
-            display_name="Admiral",
+            name="Alice",
+            display_name="AliceA",
             is_public=True,
             avatar_url="https://avatars.fastly.steamstatic.com/a_full.jpg",
         )
-        private = PlayerAccount(platform=Platform.STEAM, external_id="76561198000000002", name="Jay", display_name="JayY", is_public=False)
+        private = PlayerAccount(platform=Platform.STEAM, external_id="76561198000000002", name="Grace", display_name="GraceY", is_public=False)
         session.add_all([public, private])
         session.flush()
         session.add_all([
@@ -67,7 +67,7 @@ def _add_world(connection: Connection) -> tuple[int, int]:
 @pytest.fixture
 def logged_in(add_user: AddUser, login: Login) -> None:
     add_user()
-    login("georg", PASSWORD)
+    login("alice", PASSWORD)
 
 
 @pytest.mark.db
@@ -90,8 +90,8 @@ def test_list_answer(client: FlaskClient, connection: Connection) -> None:
     assert first == {
         "id": public,
         "external_id": "76561198000000001",
-        "name": "Georg",
-        "display_name": "Admiral",
+        "name": "Alice",
+        "display_name": "AliceA",
         "avatar_url": "https://avatars.fastly.steamstatic.com/a_full.jpg",
         "is_public": True,
         "games_with_achievements": 1,
@@ -117,8 +117,8 @@ def test_account_answer(client: FlaskClient, connection: Connection) -> None:
         "id": public,
         "platform": "steam",
         "external_id": "76561198000000001",
-        "name": "Georg",
-        "display_name": "Admiral",
+        "name": "Alice",
+        "display_name": "AliceA",
         "avatar_url": "https://avatars.fastly.steamstatic.com/a_full.jpg",
         "is_public": True,
         "games": {"total": 2, "with_achievements": 1},

@@ -48,7 +48,7 @@ def test_login_page_answers_with_json_and_a_csrf_token(offline_app: Flask) -> No
 
 
 def test_login_without_csrf_token_is_rejected(offline_app: Flask) -> None:
-    response = offline_app.test_client().post(LOGIN_URL, json={"username": "georg", "password": PASSWORD})
+    response = offline_app.test_client().post(LOGIN_URL, json={"username": "alice", "password": PASSWORD})
 
     assert response.status_code == 400
 
@@ -62,7 +62,7 @@ def test_auth_tokens_are_switched_off(offline_app: Flask) -> None:
 def test_login_with_username_sets_a_strict_http_only_session_cookie(add_user: AddUser, login: Login) -> None:
     add_user()
 
-    response = login("georg", PASSWORD)
+    response = login("alice", PASSWORD)
 
     assert response.status_code == 200
     session_cookie = _set_cookies(response)["session"]
@@ -72,16 +72,16 @@ def test_login_with_username_sets_a_strict_http_only_session_cookie(add_user: Ad
 
 @pytest.mark.db
 def test_username_is_case_insensitive(add_user: AddUser, login: Login) -> None:
-    add_user("Georg")
+    add_user("Alice")
 
-    assert login("georg", PASSWORD).status_code == 200
+    assert login("alice", PASSWORD).status_code == 200
 
 
 @pytest.mark.db
 def test_remember_me_is_ignored(add_user: AddUser, login: Login) -> None:
     add_user()
 
-    response = login("georg", PASSWORD, remember=True)
+    response = login("alice", PASSWORD, remember=True)
 
     assert response.status_code == 200
     assert "remember_token" not in _set_cookies(response)
@@ -91,12 +91,12 @@ def test_remember_me_is_ignored(add_user: AddUser, login: Login) -> None:
 def test_failed_logins_all_get_the_same_answer(add_user: AddUser, login: Login) -> None:
     """Wrong password, unknown user and deactivated user must not be told apart."""
     add_user()
-    add_user("anna", active=False)
+    add_user("erin", active=False)
 
     answers = [
-        login("georg", "wrong password, long enough"),
+        login("alice", "wrong password, long enough"),
         login("nobody", PASSWORD),
-        login("anna", PASSWORD),
+        login("erin", PASSWORD),
     ]
 
     assert {response.status_code for response in answers} == {400}
@@ -106,7 +106,7 @@ def test_failed_logins_all_get_the_same_answer(add_user: AddUser, login: Login) 
 @pytest.mark.db
 def test_logout_ends_the_session(add_user: AddUser, login: Login, client: FlaskClient) -> None:
     add_user()
-    login("georg", PASSWORD)
+    login("alice", PASSWORD)
 
     assert logout(client).status_code == 200
     # Logged out: the change-password endpoint needs a login again

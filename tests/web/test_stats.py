@@ -26,7 +26,7 @@ def test_stats_need_a_login(offline_app: Flask, path: str) -> None:
 @pytest.mark.db
 def test_overview_answer(add_user: AddUser, login: Login, client: FlaskClient) -> None:
     add_user()
-    login("georg", PASSWORD)
+    login("alice", PASSWORD)
 
     response = client.get("/api/stats/overview")
 
@@ -46,7 +46,7 @@ def test_overview_answer(add_user: AddUser, login: Login, client: FlaskClient) -
 @pytest.mark.db
 def test_global_percentage_distribution_answer(add_user: AddUser, login: Login, client: FlaskClient) -> None:
     add_user()
-    login("georg", PASSWORD)
+    login("alice", PASSWORD)
 
     response = client.get("/api/stats/achievements/global-percentage-distribution")
 
@@ -59,7 +59,7 @@ def test_global_percentage_distribution_answer(add_user: AddUser, login: Login, 
 @pytest.mark.parametrize("account", ["x", "-1", "1.5", "", "99999999999"])
 def test_invalid_account_filter_is_rejected(add_user: AddUser, login: Login, client: FlaskClient, path: str, account: str) -> None:
     add_user()
-    login("georg", PASSWORD)
+    login("alice", PASSWORD)
 
     response = client.get(path, query_string={"account": account})
 
@@ -72,7 +72,7 @@ def test_invalid_account_filter_is_rejected(add_user: AddUser, login: Login, cli
 @pytest.mark.parametrize("path", PATHS)
 def test_unknown_account_in_filter_is_not_found(add_user: AddUser, login: Login, client: FlaskClient, path: str) -> None:
     add_user()
-    login("georg", PASSWORD)
+    login("alice", PASSWORD)
 
     response = client.get(path, query_string={"account": "424242"})
 
@@ -92,7 +92,7 @@ def test_account_filter_reaches_the_statistics(add_user: AddUser, login: Login, 
         session.commit()
         account_id = account.id
     add_user()
-    login("georg", PASSWORD)
+    login("alice", PASSWORD)
 
     overview = client.get("/api/stats/overview", query_string={"account": account_id}).get_json()
     distribution = client.get("/api/stats/achievements/global-percentage-distribution", query_string={"account": account_id}).get_json()
@@ -114,7 +114,7 @@ def test_global_percentage_summary_answer(add_user: AddUser, login: Login, clien
         session.add(make_game(620, names={Language.ENGLISH: "Portal 2"}, sets=[make_set(achievements=achievements)]))
         session.commit()
     add_user()
-    login("georg", PASSWORD)
+    login("alice", PASSWORD)
 
     response = client.get(SUMMARY, query_string={"lang": "german"})
 
@@ -135,7 +135,7 @@ def test_global_percentage_summary_answer(add_user: AddUser, login: Login, clien
 @pytest.mark.db
 def test_global_percentage_summary_rejects_unknown_language(add_user: AddUser, login: Login, client: FlaskClient) -> None:
     add_user()
-    login("georg", PASSWORD)
+    login("alice", PASSWORD)
 
     response = client.get(SUMMARY, query_string={"lang": "klingon"})
 

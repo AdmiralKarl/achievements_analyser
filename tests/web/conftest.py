@@ -46,7 +46,7 @@ def datastore(app: Flask) -> SQLAlchemySessionUserDatastore:
 
 @pytest.fixture
 def add_user(app: Flask, datastore: SQLAlchemySessionUserDatastore) -> AddUser:
-    def _add(username: str = "georg", password: str = PASSWORD, active: bool = True) -> None:
+    def _add(username: str = "alice", password: str = PASSWORD, active: bool = True) -> None:
         with app.app_context():
             datastore.create_user(username=username, password=hash_password(password), active=active)
             datastore.commit()

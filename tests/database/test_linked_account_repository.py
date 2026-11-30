@@ -33,8 +33,8 @@ def _main_ids(repository: LinkedAccountRepository, web_user_id: int) -> list[int
 
 
 def test_links_are_read_with_the_account_data(session: Session) -> None:
-    user = _add_user(session, "georg")
-    first = _add_account(session, "Georg", "76561198000000001")
+    user = _add_user(session, "alice")
+    first = _add_account(session, "Alice", "76561198000000001")
     second = _add_account(session, "Smurf", "76561198000000002")
     repository = LinkedAccountRepository(session)
 
@@ -42,14 +42,14 @@ def test_links_are_read_with_the_account_data(session: Session) -> None:
     assert repository.add_link(user, second, is_main=False) is True
 
     assert repository.linked_accounts(user) == [
-        LinkedAccount(first, Platform.STEAM, "76561198000000001", "Georg", "Georg on Steam", None, is_main=True),
+        LinkedAccount(first, Platform.STEAM, "76561198000000001", "Alice", "Alice on Steam", None, is_main=True),
         LinkedAccount(second, Platform.STEAM, "76561198000000002", "Smurf", "Smurf on Steam", None, is_main=False),
     ]
 
 
 def test_add_link_twice_keeps_the_first_link(session: Session) -> None:
-    user = _add_user(session, "georg")
-    account = _add_account(session, "Georg", "76561198000000001")
+    user = _add_user(session, "alice")
+    account = _add_account(session, "Alice", "76561198000000001")
     repository = LinkedAccountRepository(session)
     repository.add_link(user, account, is_main=True)
 
@@ -58,8 +58,8 @@ def test_add_link_twice_keeps_the_first_link(session: Session) -> None:
 
 
 def test_each_user_has_at_most_one_main_account(session: Session) -> None:
-    user = _add_user(session, "georg")
-    first = _add_account(session, "Georg", "76561198000000001")
+    user = _add_user(session, "alice")
+    first = _add_account(session, "Alice", "76561198000000001")
     second = _add_account(session, "Smurf", "76561198000000002")
     repository = LinkedAccountRepository(session)
     repository.add_link(user, first, is_main=True)
@@ -69,19 +69,19 @@ def test_each_user_has_at_most_one_main_account(session: Session) -> None:
 
 
 def test_several_users_may_have_the_same_main_account(session: Session) -> None:
-    georg, max_ = _add_user(session, "georg"), _add_user(session, "max")
-    account = _add_account(session, "Georg", "76561198000000001")
+    alice, carol = _add_user(session, "alice"), _add_user(session, "carol")
+    account = _add_account(session, "Alice", "76561198000000001")
     repository = LinkedAccountRepository(session)
 
-    repository.add_link(georg, account, is_main=True)
-    repository.add_link(max_, account, is_main=True)
+    repository.add_link(alice, account, is_main=True)
+    repository.add_link(carol, account, is_main=True)
 
-    assert _main_ids(repository, georg) == _main_ids(repository, max_) == [account]
+    assert _main_ids(repository, alice) == _main_ids(repository, carol) == [account]
 
 
 def test_set_main_moves_the_main_account(session: Session) -> None:
-    user, other = _add_user(session, "georg"), _add_user(session, "max")
-    first = _add_account(session, "Georg", "76561198000000001")
+    user, other = _add_user(session, "alice"), _add_user(session, "carol")
+    first = _add_account(session, "Alice", "76561198000000001")
     second = _add_account(session, "Smurf", "76561198000000002")
     repository = LinkedAccountRepository(session)
     repository.add_link(user, first, is_main=True)
@@ -99,8 +99,8 @@ def test_set_main_moves_the_main_account(session: Session) -> None:
 
 
 def test_set_main_and_remove_link_need_a_link(session: Session) -> None:
-    user = _add_user(session, "georg")
-    account = _add_account(session, "Georg", "76561198000000001")
+    user = _add_user(session, "alice")
+    account = _add_account(session, "Alice", "76561198000000001")
     repository = LinkedAccountRepository(session)
 
     assert repository.set_main(user, account, True) is False
@@ -112,7 +112,7 @@ def test_set_main_and_remove_link_need_a_link(session: Session) -> None:
 
 
 def test_account_exists(session: Session) -> None:
-    account = _add_account(session, "Georg", "76561198000000001")
+    account = _add_account(session, "Alice", "76561198000000001")
     repository = LinkedAccountRepository(session)
 
     assert repository.account_exists(account) is True
@@ -120,24 +120,24 @@ def test_account_exists(session: Session) -> None:
 
 
 def test_deleting_an_account_or_a_user_removes_the_links(session: Session) -> None:
-    georg, max_ = _add_user(session, "georg"), _add_user(session, "max")
-    kept = _add_account(session, "Georg", "76561198000000001")
+    alice, carol = _add_user(session, "alice"), _add_user(session, "carol")
+    kept = _add_account(session, "Alice", "76561198000000001")
     deleted = _add_account(session, "Smurf", "76561198000000002")
     repository = LinkedAccountRepository(session)
-    for user in (georg, max_):
+    for user in (alice, carol):
         repository.add_link(user, kept, is_main=True)
         repository.add_link(user, deleted, is_main=False)
 
     session.execute(delete(PlayerAccount).where(PlayerAccount.id == deleted))
-    session.execute(delete(WebUser).where(WebUser.id == max_))
+    session.execute(delete(WebUser).where(WebUser.id == carol))
 
     links = session.execute(select(WebUserLinkedAccount.web_user_id, WebUserLinkedAccount.account_id)).all()
-    assert [tuple(link) for link in links] == [(georg, kept)]
+    assert [tuple(link) for link in links] == [(alice, kept)]
 
 
 def test_is_main_defaults_to_false_in_the_database(session: Session) -> None:
-    user = _add_user(session, "georg")
-    account = _add_account(session, "Georg", "76561198000000001")
+    user = _add_user(session, "alice")
+    account = _add_account(session, "Alice", "76561198000000001")
     session.execute(insert(WebUserLinkedAccount).values(web_user_id=user, account_id=account))
 
     assert LinkedAccountRepository(session).linked_accounts(user)[0].is_main is False

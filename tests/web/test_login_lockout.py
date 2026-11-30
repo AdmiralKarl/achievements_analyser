@@ -24,7 +24,7 @@ def load_user(app: Flask, datastore: SQLAlchemySessionUserDatastore) -> Callable
 
     def _load() -> WebUser:
         with app.app_context():
-            user = datastore.find_user(username="georg")
+            user = datastore.find_user(username="alice")
             assert isinstance(user, WebUser)
             return user
 
@@ -33,7 +33,7 @@ def load_user(app: Flask, datastore: SQLAlchemySessionUserDatastore) -> Callable
 
 def _fail(login: Login, times: int) -> None:
     for _ in range(times):
-        assert login("georg", WRONG).status_code == 400
+        assert login("alice", WRONG).status_code == 400
 
 
 def test_failures_below_the_limit_are_only_counted(add_user: AddUser, login: Login, load_user: Callable[[], WebUser]) -> None:
@@ -62,8 +62,8 @@ def test_locked_account_rejects_even_the_right_password_with_the_generic_answer(
     add_user()
     _fail(login, MAX_FAILURES)
 
-    right = login("georg", PASSWORD)
-    wrong = login("georg", WRONG)
+    right = login("alice", PASSWORD)
+    wrong = login("alice", WRONG)
 
     assert right.status_code == wrong.status_code == 400
     assert right.get_json()["response"] == wrong.get_json()["response"]
@@ -75,12 +75,12 @@ def test_login_works_again_once_the_lock_has_expired(
     add_user()
     _fail(login, MAX_FAILURES)
     with app.app_context():
-        user = datastore.find_user(username="georg")
+        user = datastore.find_user(username="alice")
         assert isinstance(user, WebUser)
         user.locked_until = datetime.now(UTC) - timedelta(seconds=1)
         datastore.commit()
 
-    assert login("georg", PASSWORD).status_code == 200
+    assert login("alice", PASSWORD).status_code == 200
     assert load_user().locked_until is None
 
 
@@ -90,7 +90,7 @@ def test_successful_login_resets_the_count(
     add_user()
     _fail(login, MAX_FAILURES - 1)
 
-    assert login("georg", PASSWORD).status_code == 200
+    assert login("alice", PASSWORD).status_code == 200
 
     assert load_user().failed_login_count == 0
     # Log out, otherwise further attempts count as "already logged in" instead of as failures
@@ -107,4 +107,4 @@ def test_unknown_usernames_lock_nothing(add_user: AddUser, login: Login, load_us
         assert login("nobody", WRONG).status_code == 400
 
     assert load_user().failed_login_count == 0
-    assert login("georg", PASSWORD).status_code == 200
+    assert login("alice", PASSWORD).status_code == 200

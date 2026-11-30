@@ -23,40 +23,40 @@ def test_too_short_username_is_rejected(offline_app: Flask) -> None:
 
 @pytest.mark.db
 def test_created_user_can_log_in(app: Flask, login: Login) -> None:
-    result = _create_user(app, "georg")
+    result = _create_user(app, "alice")
 
     assert result.exit_code == 0, result.output
-    assert "User georg created" in result.output
+    assert "User alice created" in result.output
     assert PASSWORD not in result.output
-    assert login("georg", PASSWORD).status_code == 200
+    assert login("alice", PASSWORD).status_code == 200
 
 
 @pytest.mark.db
 def test_admin_flag_gives_the_admin_role(app: Flask, datastore: SQLAlchemySessionUserDatastore) -> None:
-    result = _create_user(app, "georg", "--admin")
+    result = _create_user(app, "alice", "--admin")
 
     assert result.exit_code == 0, result.output
     with app.app_context():
-        user = datastore.find_user(username="georg")
+        user = datastore.find_user(username="alice")
         assert user is not None
         assert user.has_role(RoleName.ADMIN)
 
 
 @pytest.mark.db
 def test_too_short_password_creates_no_user(app: Flask, datastore: SQLAlchemySessionUserDatastore) -> None:
-    result = _create_user(app, "georg", password="only 14 chars")
+    result = _create_user(app, "alice", password="only 14 chars")
 
     assert result.exit_code == 1
     assert "Password must be at least 15 characters" in result.output
     with app.app_context():
-        assert datastore.find_user(username="georg") is None
+        assert datastore.find_user(username="alice") is None
 
 
 @pytest.mark.db
 def test_taken_username_in_other_case_is_rejected(app: Flask) -> None:
-    assert _create_user(app, "Georg").exit_code == 0
+    assert _create_user(app, "Alice").exit_code == 0
 
-    result = _create_user(app, "georg")
+    result = _create_user(app, "alice")
 
     assert result.exit_code == 1
     assert "taken" in result.output

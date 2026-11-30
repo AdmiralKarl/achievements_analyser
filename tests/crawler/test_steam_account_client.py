@@ -15,7 +15,7 @@ from achievements_analyser.crawler.steam_account_client import (
 )
 from achievements_analyser.crawler.steam_http import SteamApiError
 
-STEAM_ID = "76561198000000042"
+STEAM_ID = "76561198000000003"
 API_KEY = "SECRET123"
 AVATAR_URL = "https://avatars.fastly.steamstatic.com/37d35649cffec21d6e095e33406eda19c16ad75f_full.jpg"
 
@@ -27,7 +27,7 @@ RESPONSES: dict[str, dict[str, Any]] = {
             "players": [
                 {
                     "steamid": STEAM_ID,
-                    "personaname": "Jan6969",
+                    "personaname": "Dave6767",
                     "communityvisibilitystate": 3,
                     "lastlogoff": 1795315207,
                     "avatar": AVATAR_URL.replace("_full", ""),
@@ -108,8 +108,8 @@ def test_steam_id_and_profile_url_need_no_request(ref: str):
 def test_custom_url_is_resolved_with_the_key():
     session = FakeSession()
 
-    assert _client(session).resolve_account_id("https://steamcommunity.com/id/jan_6969/") == STEAM_ID
-    assert session.calls == [(SteamAccountClient.RESOLVE_VANITY_URL, {"key": API_KEY, "vanityurl": "jan_6969"})]
+    assert _client(session).resolve_account_id("https://steamcommunity.com/id/dave_6767/") == STEAM_ID
+    assert session.calls == [(SteamAccountClient.RESOLVE_VANITY_URL, {"key": API_KEY, "vanityurl": "dave_6767"})]
 
 
 def test_unknown_custom_url_raises():
@@ -130,22 +130,22 @@ def test_fetch_profile_with_last_logoff():
 
     profile = _client(session).fetch_profile(STEAM_ID)
 
-    assert profile == AccountProfile(STEAM_ID, "Jan6969", True, datetime(2026, 11, 22, 2, 40, 7, tzinfo=UTC), AVATAR_URL)
+    assert profile == AccountProfile(STEAM_ID, "Dave6767", True, datetime(2026, 11, 22, 2, 40, 7, tzinfo=UTC), AVATAR_URL)
 
 
 @pytest.mark.parametrize(("visibility", "is_public"), [(3, True), (2, False), (1, False)])
 def test_fetch_profile(visibility: int, is_public: bool):
     # Without "lastlogoff", as Steam answers for profiles it does not show publicly
-    player = {"steamid": STEAM_ID, "personaname": "Jan6969", "communityvisibilitystate": visibility, "avatarfull": AVATAR_URL}
+    player = {"steamid": STEAM_ID, "personaname": "Dave6767", "communityvisibilitystate": visibility, "avatarfull": AVATAR_URL}
     session = FakeSession({SteamAccountClient.PLAYER_SUMMARIES_URL: {"response": {"players": [player]}}})
 
-    assert _client(session).fetch_profile(STEAM_ID) == AccountProfile(STEAM_ID, "Jan6969", is_public, None, AVATAR_URL)
+    assert _client(session).fetch_profile(STEAM_ID) == AccountProfile(STEAM_ID, "Dave6767", is_public, None, AVATAR_URL)
     assert session.calls == [(SteamAccountClient.PLAYER_SUMMARIES_URL, {"key": API_KEY, "steamids": STEAM_ID})]
 
 
 @pytest.mark.parametrize("avatar", [{}, {"avatarfull": ""}])
 def test_fetch_profile_without_avatar(avatar: dict[str, str]):
-    player = {"steamid": STEAM_ID, "personaname": "Jan6969", "communityvisibilitystate": 3, **avatar}
+    player = {"steamid": STEAM_ID, "personaname": "Dave6767", "communityvisibilitystate": 3, **avatar}
     session = FakeSession({SteamAccountClient.PLAYER_SUMMARIES_URL: {"response": {"players": [player]}}})
 
     assert _client(session).fetch_profile(STEAM_ID).avatar_url is None
