@@ -90,6 +90,7 @@
     "unreachable": "The server cannot be reached. Please try again later."
   },
   "common": {
+    "sortBy": "Sort by {column}",
     "loading": "Loading …"
   },
   "games": {
@@ -172,7 +173,6 @@
       "perfectGames": "At 100 %",
       "lastFetched": "Updated"
     },
-    "sortBy": "Sort by {column}",
     "private": "private",
     "notCounted": "{count} game with achievements is not fetched yet and does not count | {count} games with achievements are not fetched yet and do not count",
     "empty": "No players yet. For now, accounts are added on the command line.",

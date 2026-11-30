@@ -17,11 +17,13 @@ import FuzzySearchInput from '@/components/FuzzySearchInput.vue'
 import HighlightedText from '@/components/HighlightedText.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
+import SortableHeader from '@/components/SortableHeader.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useFuzzySearch } from '@/composables/useFuzzySearch'
 import { useNumberFormat } from '@/composables/useNumberFormat'
+import { useSorting, type SortValue } from '@/composables/useSorting'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const { formatNumber, formatShare } = useNumberFormat()
 const { formatRelative, formatDateTime } = useDateFormat()
 const router = useRouter()
@@ -39,7 +41,8 @@ onMounted(async () => {
   }
 })
 
-type SortKey = 'name' | 'games_with_achievements' | 'unlocked_achievements' | 'average_completion' | 'perfect_games' | 'last_fetched_at'
+const SORT_KEYS = ['name', 'games_with_achievements', 'unlocked_achievements', 'average_completion', 'perfect_games', 'last_fetched_at'] as const
+type SortKey = (typeof SORT_KEYS)[number]
 
 interface Column {
   key: SortKey
@@ -56,24 +59,13 @@ const columns = computed<Column[]>(() => [
   { key: 'last_fetched_at', label: t('players.columns.lastFetched'), numeric: true },
 ])
 
-const sortKey = ref<SortKey>('average_completion')
-/** 1 ascending, -1 descending */
-const sortDirection = ref<1 | -1>(-1)
-
-function sortBy(key: SortKey): void {
-  if (key === sortKey.value) {
-    sortDirection.value = sortDirection.value === 1 ? -1 : 1
-  } else {
-    sortKey.value = key
-    // Names A–Z; figures largest first; "last fetched" most recent first
-    sortDirection.value = key === 'name' ? 1 : -1
-  }
-}
-
-function ariaSort(key: SortKey): 'ascending' | 'descending' | 'none' {
-  if (key !== sortKey.value) return 'none'
-  return sortDirection.value === 1 ? 'ascending' : 'descending'
-}
+const sorting = useSorting<SortKey>({
+  keys: SORT_KEYS,
+  initialKey: 'average_completion',
+  initialDirection: -1,
+  // Names A–Z; figures largest first; "last fetched" most recent first
+  firstDirection: (key) => (key === 'name' ? 1 : -1),
+})
 
 /**
  * Figures over the unlocks are unknown when no game with achievements counts yet (none fetched, e.g. all hidden):
@@ -85,23 +77,19 @@ function unlockFigure(account: AccountListEntry, value: number | null): number |
 }
 
 /** null: unknown (private profile, nothing fetched, or no unlock yet), always sorted to the end */
-function sortValue(account: AccountListEntry, key: SortKey): string | number | null {
+function sortValue(account: AccountListEntry, key: SortKey): SortValue {
   if (key === 'name') return account.name
   if (key === 'last_fetched_at') return Date.parse(account.last_fetched_at)
   if (key === 'games_with_achievements') return account[key]
   return unlockFigure(account, account[key])
 }
 
-const collator = computed(() => new Intl.Collator(locale.value, { sensitivity: 'base', numeric: true }))
+const compareSorted = sorting.comparator<AccountListEntry>(sortValue, (a, b) => sorting.collator.value.compare(a.name, b.name))
 
+/** Private profiles stay at the bottom whatever the sorting */
 function compare(a: AccountListEntry, b: AccountListEntry): number {
   if (a.is_public !== b.is_public) return a.is_public ? -1 : 1
-  const x = sortValue(a, sortKey.value)
-  const y = sortValue(b, sortKey.value)
-  if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1
-  const order = typeof x === 'string' && typeof y === 'string' ? collator.value.compare(x, y) : Number(x) - Number(y)
-  // Equal values: by name, so the order does not jump
-  return order * sortDirection.value || collator.value.compare(a.name, b.name)
+  return compareSorted(a, b)
 }
 
 const rows = computed(() => {
@@ -160,22 +148,14 @@ const figure = (value: number | null) => (value === null ? '–' : formatNumber(
         <table class="table table-hover align-middle players mb-1">
           <thead>
             <tr>
-              <th
+              <SortableHeader
                 v-for="column in columns"
                 :key="column.key"
-                scope="col"
+                :sorting="sorting"
+                :column="column.key"
+                :label="column.label"
                 :class="{ 'text-end': column.numeric, 'completion-column': column.key === 'average_completion' }"
-                :aria-sort="ariaSort(column.key)"
-              >
-                <button type="button" class="sort-button" :title="t('players.sortBy', { column: column.label })" @click="sortBy(column.key)">
-                  {{ column.label }}
-                  <i
-                    class="bi"
-                    :class="column.key === sortKey ? (sortDirection === 1 ? 'bi-caret-up-fill' : 'bi-caret-down-fill') : 'bi-caret-down invisible'"
-                    aria-hidden="true"
-                  ></i>
-                </button>
-              </th>
+              />
             </tr>
           </thead>
           <tbody>
@@ -233,22 +213,6 @@ const figure = (value: number | null) => (value === null ? '–' : formatNumber(
 <style scoped>
 .player-row {
   cursor: pointer;
-}
-
-.sort-button {
-  all: unset;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.sort-button:hover,
-.sort-button:focus-visible {
-  color: var(--bs-link-color);
-}
-
-.sort-button:focus-visible {
-  outline: 2px solid var(--bs-link-color);
-  outline-offset: 2px;
 }
 
 .num {

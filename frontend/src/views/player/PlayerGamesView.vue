@@ -22,11 +22,13 @@ import FuzzySearchInput from '@/components/FuzzySearchInput.vue'
 import GameImage from '@/components/GameImage.vue'
 import GameName from '@/components/GameName.vue'
 import GameProgress from '@/components/GameProgress.vue'
+import SortableHeader from '@/components/SortableHeader.vue'
 import StatCard from '@/components/StatCard.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useFuzzySearch } from '@/composables/useFuzzySearch'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { usePlayerProfile } from '@/composables/usePlayerProfile'
+import { useSorting, type SortValue } from '@/composables/useSorting'
 import { useStoredChoice } from '@/composables/useStoredChoice'
 import { languageOf } from '@/i18n'
 
@@ -96,29 +98,18 @@ const { hits, hitOf } = useFuzzySearch(() => games.value ?? [], ['name', 'name_e
 
 const SORT_KEYS = ['name', 'progress', 'unlocked', 'playtime', 'lastUnlocked'] as const
 type SortKey = (typeof SORT_KEYS)[number]
-const sortKey = ref<SortKey>('lastUnlocked')
-/** 1 ascending, -1 descending */
-const sortDirection = ref<1 | -1>(-1)
-
-function sortBy(key: SortKey): void {
-  if (key === sortKey.value) {
-    sortDirection.value = sortDirection.value === 1 ? -1 : 1
-  } else {
-    sortKey.value = key
-    // Names A–Z, everything else largest or most recent first
-    sortDirection.value = key === 'name' ? 1 : -1
-  }
-}
-
-function ariaSort(key: SortKey): 'ascending' | 'descending' | 'none' {
-  if (key !== sortKey.value) return 'none'
-  return sortDirection.value === 1 ? 'ascending' : 'descending'
-}
+const sorting = useSorting<SortKey>({
+  keys: SORT_KEYS,
+  initialKey: 'lastUnlocked',
+  initialDirection: -1,
+  // Names A–Z, everything else largest or most recent first
+  firstDirection: (key) => (key === 'name' ? 1 : -1),
+})
 
 const displayName = (game: AccountGame) => game.name ?? game.name_english ?? t('player.unnamedGame', { appId: game.app_id })
 
 /** null: unknown or not applicable, always sorted to the end */
-function sortValue(game: AccountGame, key: SortKey): string | number | null {
+function sortValue(game: AccountGame, key: SortKey): SortValue {
   switch (key) {
     case 'name':
       return displayName(game)
@@ -133,19 +124,7 @@ function sortValue(game: AccountGame, key: SortKey): string | number | null {
   }
 }
 
-const collator = computed(() => new Intl.Collator(locale.value, { sensitivity: 'base', numeric: true }))
-
-function compare(a: AccountGame, b: AccountGame): number {
-  const x = sortValue(a, sortKey.value)
-  const y = sortValue(b, sortKey.value)
-  if (x === null || y === null) {
-    if (x !== y) return x === null ? 1 : -1
-    return collator.value.compare(displayName(a), displayName(b))
-  }
-  const order = typeof x === 'string' && typeof y === 'string' ? collator.value.compare(x, y) : Number(x) - Number(y)
-  // Equal values: by name, so the order does not jump
-  return order * sortDirection.value || collator.value.compare(displayName(a), displayName(b))
-}
+const compare = sorting.comparator<AccountGame>(sortValue, (a, b) => sorting.collator.value.compare(displayName(a), displayName(b)))
 
 // --- The list ---
 
@@ -243,19 +222,19 @@ const lastUnlockedText = (game: AccountGame) =>
               <select
                 id="games-sort"
                 class="form-select form-select-sm w-auto"
-                :value="sortKey"
-                @change="sortBy(($event.target as HTMLSelectElement).value as SortKey)"
+                :value="sorting.key.value"
+                @change="sorting.sortBy(($event.target as HTMLSelectElement).value as SortKey)"
               >
                 <option v-for="key in SORT_KEYS" :key="key" :value="key">{{ t(`playerGames.sort.${key}`) }}</option>
               </select>
               <button
                 type="button"
                 class="btn btn-sm btn-outline-secondary"
-                :title="t(sortDirection === 1 ? 'playerGames.sort.ascending' : 'playerGames.sort.descending')"
-                :aria-label="t(sortDirection === 1 ? 'playerGames.sort.ascending' : 'playerGames.sort.descending')"
-                @click="sortDirection = sortDirection === 1 ? -1 : 1"
+                :title="t(sorting.direction.value === 1 ? 'playerGames.sort.ascending' : 'playerGames.sort.descending')"
+                :aria-label="t(sorting.direction.value === 1 ? 'playerGames.sort.ascending' : 'playerGames.sort.descending')"
+                @click="sorting.toggleDirection()"
               >
-                <i class="bi" :class="sortDirection === 1 ? 'bi-sort-up' : 'bi-sort-down'" aria-hidden="true"></i>
+                <i class="bi" :class="sorting.direction.value === 1 ? 'bi-sort-up' : 'bi-sort-down'" aria-hidden="true"></i>
               </button>
             </div>
             <div class="btn-group btn-group-sm view-switch" role="group" :aria-label="t('playerGames.view.label')">
@@ -315,17 +294,14 @@ const lastUnlockedText = (game: AccountGame) =>
             <thead>
               <tr>
                 <th scope="col"><span class="visually-hidden">{{ t('playerGames.columns.image') }}</span></th>
-                <th v-for="key in ['name', 'progress', 'playtime', 'lastUnlocked'] as const" :key="key" scope="col" :aria-sort="ariaSort(key)"
-                  :class="{ 'text-end': key === 'playtime' || key === 'lastUnlocked', [`${key}-column`]: key === 'name' || key === 'progress' }">
-                  <button type="button" class="sort-button" :title="t('players.sortBy', { column: t(`playerGames.sort.${key}`) })" @click="sortBy(key)">
-                    {{ t(`playerGames.sort.${key}`) }}
-                    <i
-                      class="bi"
-                      :class="key === sortKey ? (sortDirection === 1 ? 'bi-caret-up-fill' : 'bi-caret-down-fill') : 'bi-caret-down invisible'"
-                      aria-hidden="true"
-                    ></i>
-                  </button>
-                </th>
+                <SortableHeader
+                  v-for="key in ['name', 'progress', 'playtime', 'lastUnlocked'] as const"
+                  :key="key"
+                  :sorting="sorting"
+                  :column="key"
+                  :label="t(`playerGames.sort.${key}`)"
+                  :class="{ 'text-end': key === 'playtime' || key === 'lastUnlocked', [`${key}-column`]: key === 'name' || key === 'progress' }"
+                />
               </tr>
             </thead>
             <tbody>
@@ -415,22 +391,6 @@ const lastUnlockedText = (game: AccountGame) =>
 .num {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.sort-button {
-  all: unset;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.sort-button:hover,
-.sort-button:focus-visible {
-  color: var(--bs-link-color);
-}
-
-.sort-button:focus-visible {
-  outline: 2px solid var(--bs-link-color);
-  outline-offset: 2px;
 }
 
 .game-card {

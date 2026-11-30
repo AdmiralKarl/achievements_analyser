@@ -90,6 +90,7 @@
     "unreachable": "Der Server ist nicht erreichbar. Bitte später erneut versuchen."
   },
   "common": {
+    "sortBy": "Nach {column} sortieren",
     "loading": "Lädt …"
   },
   "games": {
@@ -172,7 +173,6 @@
       "perfectGames": "Zu 100 %",
       "lastFetched": "Stand"
     },
-    "sortBy": "Nach {column} sortieren",
     "private": "privat",
     "notCounted": "{count} Spiel mit Erfolgen ist noch nicht abgerufen und zählt nicht mit | {count} Spiele mit Erfolgen sind noch nicht abgerufen und zählen nicht mit",
     "empty": "Noch keine Spieler. Accounts werden vorerst über die Kommandozeile hinzugefügt.",
