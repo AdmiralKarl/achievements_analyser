@@ -1,21 +1,30 @@
 """GET /api/stats/... Tests marked db run against the PostgreSQL test container."""
 
+from datetime import UTC, datetime
+from typing import Final
+
 import pytest
 from flask import Flask
 from flask.testing import FlaskClient
 from sqlalchemy import Connection
 from sqlalchemy.orm import Session
 
-from achievements_analyser.database.models import OwnedGame, PlayerAccount
+from achievements_analyser.database.models import OwnedGame, PlayerAccount, UnlockedAchievement
 from achievements_analyser.database.stats_repository import StatsRepository
 from achievements_analyser.game_dto import AchievementText
-from achievements_analyser.game_enums import Language, Platform
+from achievements_analyser.game_enums import AchievementsStatus, Language, Platform
 from tests.factories import make_achievement, make_game, make_set
 from tests.web.web_testing import PASSWORD, AddUser, Login
 
 
 SUMMARY = "/api/stats/games/global-percentage-summary"
+MISSED = "/api/stats/achievements/missed"
+FETCHED_AT: Final = datetime(2026, 11, 1, tzinfo=UTC)
 PATHS = ["/api/stats/overview", "/api/stats/achievements/global-percentage-distribution", SUMMARY]
+
+
+def test_missed_needs_a_login(offline_app: Flask) -> None:
+    assert offline_app.test_client().get(MISSED).status_code == 401
 
 
 @pytest.mark.parametrize("path", PATHS)
@@ -141,3 +150,94 @@ def test_global_percentage_summary_rejects_unknown_language(add_user: AddUser, l
 
     assert response.status_code == 400
     assert response.get_json()["response"]["details"] == {"parameter": "lang"}
+
+
+@pytest.mark.db
+def test_missed_answer(add_user: AddUser, login: Login, client: FlaskClient, connection: Connection) -> None:
+    add_user()
+    login("alice", PASSWORD)
+    with Session(bind=connection, join_transaction_mode="create_savepoint") as session:
+        achievements = [make_achievement("easy", global_percent=90.0), make_achievement("first", global_percent=95.0)]
+        dlc = make_set(1, dlc_app_id=621, names={Language.ENGLISH: "Peer Review"}, achievements=[make_achievement("dlc", global_percent=70.0)])
+        session.add(make_game(620, names={Language.ENGLISH: "Portal 2"}, sets=[make_set(achievements=achievements), dlc]))
+        alice = PlayerAccount(platform=Platform.STEAM, external_id="1", name="Alice", display_name="A", is_public=True, avatar_url="a.jpg")
+        bob = PlayerAccount(platform=Platform.STEAM, external_id="2", name="Bob", display_name="B", is_public=True)
+        session.add_all([alice, bob])
+        session.flush()
+        for account, playtime in ((alice, 600), (bob, 30)):
+            session.add(
+                OwnedGame(
+                    account_id=account.id,
+                    app_id=620,
+                    playtime_minutes=playtime,
+                    achievements_playtime=playtime,
+                    achievements_fetched_at=FETCHED_AT,
+                    achievements_status=AchievementsStatus.FETCHED,
+                )
+            )
+        session.flush()
+        session.add_all([
+            UnlockedAchievement(account_id=alice.id, app_id=620, api_name="first"),
+            UnlockedAchievement(account_id=bob.id, app_id=620, api_name="first"),
+            UnlockedAchievement(account_id=bob.id, app_id=620, api_name="easy"),
+        ])
+        session.commit()
+        alice_id = alice.id
+
+    response = client.get(MISSED, query_string={"limit": "1"})
+
+    assert response.status_code == 200
+    assert response.get_json() == {
+        "items": [
+            {
+                "app_id": 620,
+                "game_name": "Portal 2",
+                "header_url": None,
+                "api_name": "easy",
+                # No translation in the database
+                "name": None,
+                "description": None,
+                "hidden": False,
+                "icon_url": "easy.jpg",
+                "icon_gray_url": "easy_gray.jpg",
+                "global_percent": 90.0,
+                "achievement_set": None,
+                "missing": [{"account_id": alice_id, "name": "Alice", "avatar_url": "a.jpg", "playtime_minutes": 600}],
+                "owners": 2,
+            }
+        ],
+        # The DLC achievement both lack
+        "has_more": True,
+        "not_counted_games": 0,
+    }
+    dlc_row = client.get(MISSED).get_json()["items"][1]
+    assert dlc_row["achievement_set"] == {"set_id": 1, "name": "Peer Review", "dlc_app_id": 621}
+    assert [account["name"] for account in dlc_row["missing"]] == ["Alice", "Bob"]
+    assert len(client.get(MISSED, query_string={"hide_dlc": "1"}).get_json()["items"]) == 1
+
+
+@pytest.mark.db
+@pytest.mark.parametrize(("parameter", "value"), [("player", "424242"), ("app_id", "424242")])
+def test_missed_with_unknown_ids_is_not_found(add_user: AddUser, login: Login, client: FlaskClient, parameter: str, value: str) -> None:
+    add_user()
+    login("alice", PASSWORD)
+
+    response = client.get(MISSED, query_string={parameter: value})
+
+    assert response.status_code == 404
+    assert response.get_json()["response"]["details"] == {"parameter": parameter}
+
+
+@pytest.mark.db
+@pytest.mark.parametrize(
+    ("parameter", "value"),
+    [("per_game", "0"), ("per_player", "x"), ("limit", "201"), ("limit", "0"), ("most_of_us", "yes"), ("hide_dlc", "2"), ("lang", "klingon")],
+)
+def test_missed_rejects_invalid_parameters(add_user: AddUser, login: Login, client: FlaskClient, parameter: str, value: str) -> None:
+    add_user()
+    login("alice", PASSWORD)
+
+    response = client.get(MISSED, query_string={parameter: value})
+
+    assert response.status_code == 400
+    assert response.get_json()["response"]["details"] == {"parameter": parameter}

@@ -17,7 +17,7 @@ from achievements_analyser.game_enums import AchievementsStatus, Language, Platf
 from tests.factories import make_achievement, make_game, make_set
 from tests.web.web_testing import PASSWORD, AddUser, Login
 
-PATHS = ["/api/accounts", "/api/accounts/1", "/api/accounts/1/stats/overview", "/api/accounts/1/games"]
+PATHS = ["/api/accounts", "/api/accounts/1", "/api/accounts/1/stats/overview", "/api/accounts/1/games", "/api/accounts/1/stats/achievements/open"]
 UNLOCKED_AT = datetime(2026, 10, 3, 12, 30, tzinfo=UTC)
 
 
@@ -168,7 +168,9 @@ def test_overview_of_a_private_account_has_no_figures(client: FlaskClient, conne
 
 @pytest.mark.db
 @pytest.mark.usefixtures("logged_in")
-@pytest.mark.parametrize("path", ["/api/accounts/{id}", "/api/accounts/{id}/stats/overview", "/api/accounts/{id}/games"])
+@pytest.mark.parametrize(
+    "path", ["/api/accounts/{id}", "/api/accounts/{id}/stats/overview", "/api/accounts/{id}/games", "/api/accounts/{id}/stats/achievements/open"]
+)
 @pytest.mark.parametrize("account_id", ["424242", "99999999999", "x", "-1"])
 def test_unknown_account_is_not_found(client: FlaskClient, path: str, account_id: str) -> None:
     response = client.get(path.format(id=account_id))
@@ -225,9 +227,83 @@ def test_games_of_a_private_account_are_empty(client: FlaskClient, connection: C
 
 @pytest.mark.db
 @pytest.mark.usefixtures("logged_in")
-@pytest.mark.parametrize("path", ["/api/accounts/424242/stats/overview", "/api/accounts/424242/games"])
+@pytest.mark.parametrize(
+    "path", ["/api/accounts/424242/stats/overview", "/api/accounts/424242/games", "/api/accounts/424242/stats/achievements/open"]
+)
 def test_rejects_unknown_language(client: FlaskClient, path: str) -> None:
     response = client.get(path, query_string={"lang": "klingon"})
 
     assert response.status_code == 400
     assert response.get_json()["response"]["details"] == {"parameter": "lang"}
+
+
+OPEN = "/api/accounts/{id}/stats/achievements/open"
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+def test_open_achievements_answer(client: FlaskClient, connection: Connection) -> None:
+    public, _ = _add_world(connection)
+
+    response = client.get(OPEN.format(id=public), query_string={"lang": "german"})
+
+    assert response.status_code == 200
+    assert response.get_json() == {
+        "items": [
+            {
+                "app_id": 620,
+                "game_name": "Portal 2",
+                "header_url": None,
+                "api_name": "common",
+                "name": None,
+                "description": None,
+                "hidden": False,
+                "icon_url": "common.jpg",
+                "icon_gray_url": "common_gray.jpg",
+                "global_percent": 80.0,
+                "achievement_set": None,
+                "rank_in_game": 1,
+                "open_in_game": 1,
+            }
+        ],
+        "total": 1,
+        "page": 1,
+        "page_size": 50,
+        # 570 has no achievements, so nothing is missing
+        "not_counted_games": 0,
+    }
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+def test_open_achievements_of_a_private_account_are_empty(client: FlaskClient, connection: Connection) -> None:
+    _, private = _add_world(connection)
+
+    response = client.get(OPEN.format(id=private), query_string={"page": "2", "page_size": "10"})
+
+    assert response.status_code == 200
+    assert response.get_json() == {"items": [], "total": 0, "page": 2, "page_size": 10, "not_counted_games": 0}
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+def test_open_achievements_of_an_unknown_game_are_not_found(client: FlaskClient, connection: Connection) -> None:
+    public, _ = _add_world(connection)
+
+    response = client.get(OPEN.format(id=public), query_string={"app_id": "424242"})
+
+    assert response.status_code == 404
+    assert response.get_json()["response"]["details"] == {"parameter": "app_id"}
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+@pytest.mark.parametrize(
+    ("parameter", "value"),
+    [("page", "0"), ("page_size", "101"), ("games", "some"), ("per_game", "0"), ("per_game", "1001"), ("app_id", "x")],
+)
+def test_open_achievements_reject_invalid_parameters(client: FlaskClient, parameter: str, value: str) -> None:
+    response = client.get(OPEN.format(id=424242), query_string={parameter: value})
+
+    assert response.status_code == 400
+    assert response.get_json()["response"]["details"] == {"parameter": parameter}

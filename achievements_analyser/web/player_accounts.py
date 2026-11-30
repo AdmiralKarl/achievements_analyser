@@ -8,6 +8,11 @@
         the key figures of a profile and how far its unlocks are known
     GET /api/accounts/<id>/games?lang=<Language value>
         every owned game with its progress; the frontend searches, filters and sorts (CONVENTIONS.md §12)
+    GET /api/accounts/<id>/stats/achievements/open?lang=&page=1&page_size=50&games=started&per_game=all&app_id=
+        the account's open achievements, most common (by Steam's global percentage) first, paged by the server
+        (an account can have over 10,000). games=started (default): only games with at least one unlock, games=all:
+        every counted game. per_game=N (1–1000, or all): only a game's N most common; open_in_game tells how many
+        there are. app_id: only this game (404 if unknown). Answer: {items, total, page, page_size, not_counted_games}.
 
 Only games with fetched unlocks count (CONVENTIONS.md §12); `games.not_counted` says how many are left out.
 A private profile has its account data, but every figure is null and its list of games is empty. An unknown id answers 404 not_found.
@@ -18,17 +23,25 @@ Not to be confused with web/account.py: that one is about the logged-in web user
 
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Optional
+from typing import Final, Optional
 
 from flask import Blueprint, Response, jsonify
 from sqlalchemy.orm import Session
 
 from achievements_analyser.account_stats_dto import AccountGame, AccountGames, AccountRarity, AccountSummary
+from achievements_analyser.achievement_list_dto import OpenAchievementPage, OpenAchievementQuery
 from achievements_analyser.database.account_stats_repository import AccountStatsRepository
+from achievements_analyser.database.achievement_list_repository import AchievementListRepository
 from achievements_analyser.game_enums import AchievementsStatus
 from achievements_analyser.web.errors import ApiError, ErrorCode
-from achievements_analyser.web.params import MAX_ID, language_param
+from achievements_analyser.web.achievement_json import listed_achievement_json
+from achievements_analyser.web.params import MAX_ID, cap_param, choice_param, id_param, language_param, page_params
 from achievements_analyser.web.security import API_PREFIX
+
+OPEN_PAGE_SIZE: Final = 50
+OPEN_MAX_PAGE_SIZE: Final = 100
+# More than any game has achievements; only there to keep the number sane
+MAX_PER_GAME: Final = 1000
 
 
 def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
@@ -90,7 +103,39 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
         # The whole list: limited by the account's library (CONVENTIONS.md §12, sorting in the browser)
         return jsonify([_game_json(game) for game in repository.games(account_id, language)])
 
+    @blueprint.get("/<int:account_id>/stats/achievements/open")
+    def open_achievements(account_id: int) -> Response:
+        language = language_param()
+        page, page_size = page_params(OPEN_PAGE_SIZE, OPEN_MAX_PAGE_SIZE)
+        query = OpenAchievementQuery(
+            started_only=choice_param("games", ("started", "all"), "started") == "started",
+            per_game=cap_param("per_game", None, MAX_PER_GAME),
+            app_id=id_param("app_id"),
+            page=page,
+            page_size=page_size,
+        )
+        summary = _summary_or_404(AccountStatsRepository(session()), account_id)
+        lists = AchievementListRepository(session())
+        if query.app_id is not None and not lists.game_exists(query.app_id):
+            raise ApiError(404, ErrorCode.NOT_FOUND, {"parameter": "app_id"})
+        if not summary.account.is_public:
+            return _open_page_json(OpenAchievementPage(items=[], total=0, page=page, page_size=page_size, not_counted_games=0))
+        return _open_page_json(lists.open_achievements(account_id, language, query))
+
     return blueprint
+
+
+def _open_page_json(result: OpenAchievementPage) -> Response:
+    return jsonify(
+        items=[
+            listed_achievement_json(item.achievement) | {"rank_in_game": item.rank_in_game, "open_in_game": item.open_in_game}
+            for item in result.items
+        ],
+        total=result.total,
+        page=result.page,
+        page_size=result.page_size,
+        not_counted_games=result.not_counted_games,
+    )
 
 
 def _game_json(game: AccountGame) -> dict[str, object]:

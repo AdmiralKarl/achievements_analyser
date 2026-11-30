@@ -2,9 +2,13 @@
 
     ?lang=<Language value>      language of names and texts; without it english
     ?account=<id>[&account=..]  only the games these accounts own (a filter on the games, not on the unlocks)
+    ?page=1&page_size=50        one page of a list the server pages (CONVENTIONS.md §12)
+
+Single values of a list endpoint (filters, limits, switches) are read with the small helpers below.
 """
 
-from typing import Final
+from collections.abc import Collection
+from typing import Final, Optional
 
 from flask import request
 
@@ -43,3 +47,71 @@ def game_filter_param(stats: StatsRepository) -> GameFilter:
     if stats.known_accounts(account_ids) != account_ids:
         raise ApiError(404, ErrorCode.NOT_FOUND, {"parameter": "account"})
     return GameFilter(account_ids=account_ids)
+
+
+def id_param(name: str) -> Optional[int]:
+    """An optional id (account id, app id): None without it, 400 if it is not a whole number in the integer range."""
+    value = request.args.get(name)
+    if value is None:
+        return None
+    number = _whole_number(value)
+    if number is None or number > MAX_ID:
+        raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": name})
+    return number
+
+
+def page_params(default_size: int, max_size: int) -> tuple[int, int]:
+    """(page, page_size): page from 1, page_size from 1 to max_size. 400 for anything else."""
+    page = _int_param("page", 1, 1, MAX_ID)
+    return page, _int_param("page_size", default_size, 1, max_size)
+
+
+def limit_param(default: int, maximum: int) -> int:
+    """?limit=N for a top list: 1 to maximum."""
+    return _int_param("limit", default, 1, maximum)
+
+
+def cap_param(name: str, default: Optional[int], maximum: int) -> Optional[int]:
+    """At most N rows of something (e.g. per game): a whole number from 1 to maximum, or "all" for no limit (None)."""
+    value = request.args.get(name)
+    if value is None:
+        return default
+    if value == "all":
+        return None
+    number = _whole_number(value)
+    if number is None or not 1 <= number <= maximum:
+        raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": name})
+    return number
+
+
+def choice_param(name: str, allowed: Collection[str], default: str) -> str:
+    """One of the allowed values; 400 for any other."""
+    value = request.args.get(name, default)
+    if value not in allowed:
+        raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": name})
+    return value
+
+
+def flag_param(name: str) -> bool:
+    """A switch: "1" or "true" is on, "0" or "false" (or missing) is off; 400 for anything else."""
+    value = request.args.get(name, "0")
+    if value not in ("0", "1", "true", "false"):
+        raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": name})
+    return value in ("1", "true")
+
+
+def _int_param(name: str, default: int, minimum: int, maximum: int) -> int:
+    value = request.args.get(name)
+    if value is None:
+        return default
+    number = _whole_number(value)
+    if number is None or not minimum <= number <= maximum:
+        raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": name})
+    return number
+
+
+def _whole_number(value: str) -> Optional[int]:
+    # isdigit() alone would accept "²" or "٣"; only plain ASCII digits are a number. The length keeps int() cheap.
+    if not (value.isascii() and value.isdigit()) or len(value) > 12:
+        return None
+    return int(value)
