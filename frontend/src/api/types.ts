@@ -160,3 +160,66 @@ export interface LinkedAccount {
   avatar_url: string | null
   is_main: boolean
 }
+
+/**
+ * The set of an achievement in a list, null for the default set (T6). With dlc_app_id it is a DLC, otherwise a
+ * category of the base game (Portal 2: single player / coop).
+ */
+export interface AchievementSetLabel {
+  set_id: number
+  name: string | null
+  dlc_app_id: number | null
+}
+
+/** One achievement in a list (web/achievement_json.py). Texts in the requested language, else English. */
+export interface ListedAchievement {
+  app_id: number
+  game_name: string | null
+  header_url: string | null
+  api_name: string
+  name: string | null
+  description: string | null
+  /** Steam hides the description until unlocked */
+  hidden: boolean
+  icon_url: string
+  icon_gray_url: string
+  /** 0–100 */
+  global_percent: number
+  achievement_set: AchievementSetLabel | null
+}
+
+/**
+ * GET /api/accounts/<id>/stats/achievements/open (web/player_accounts.py), paged by the server, most common first.
+ * total counts the rows after per_game; open_in_game the game's open achievements without it.
+ */
+export interface OpenAchievementPage {
+  items: (ListedAchievement & { rank_in_game: number; open_in_game: number })[]
+  total: number
+  page: number
+  page_size: number
+  /** Games with achievements whose unlocks were never fetched (CONVENTIONS.md §12) */
+  not_counted_games: number
+}
+
+/** An account lacking an achievement in a game it started */
+export interface MissingAccount {
+  account_id: number
+  name: string
+  avatar_url: string | null
+  playtime_minutes: number
+}
+
+export interface MissedAchievement extends ListedAchievement {
+  /** Most playtime first */
+  missing: MissingAccount[]
+  /** Public accounts that started the game; owners - missing.length have the achievement */
+  owners: number
+}
+
+/** GET /api/stats/achievements/missed (web/stats.py): a top list of at most 200 rows */
+export interface MissedAchievementList {
+  items: MissedAchievement[]
+  has_more: boolean
+  /** Owned games of public accounts whose unlocks were never fetched (CONVENTIONS.md §12) */
+  not_counted_games: number
+}
