@@ -143,7 +143,7 @@
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
       "zoomReset": "Reset",
-      "zoomHint": "Drag to move, Ctrl + mouse wheel or pinch to zoom.",
+      "zoomHint": "Drag to move, Ctrl + mouse wheel or pinch to zoom. Click a dot to open the game.",
       "group": "{count} games · {value}",
       "more": "+ {count} more"
     }
@@ -328,8 +328,113 @@
   "search": {
     "clear": "Clear search"
   },
-  "game": {
-    "title": "Game"
+  "gamePage": {
+    "appId": "App ID {appId}",
+    "store": "Steam store",
+    "release": {
+      "released": "Released on {date}",
+      "earlyAccess": "In early access since {date}",
+      "afterEarlyAccess": "Released on {date}, early access from {start}",
+      "badge": "Early Access"
+    },
+    "figures": {
+      "achievements": {
+        "label": "Achievements",
+        "info": "Without achievements the developer removed (archived).",
+        "archived": "{count} removed one hidden | {count} removed ones hidden",
+        "sets": "in {count} set | in {count} sets"
+      },
+      "average": {
+        "label": "Avg. Steam rate",
+        "info": "Mean of the global unlock rates of all achievements.",
+        "sub": "of all achievements"
+      },
+      "rarest": {
+        "label": "Rarest achievement",
+        "info": "The achievement with the lowest global rate. If several share it, their number is shown.",
+        "ties": "{count} achievements share this rate"
+      },
+      "owners": {
+        "label": "Owned by us",
+        "info": "Our players with a public profile who own the game. Started = at least one known achievement; games whose achievements were never fetched do not count as started.",
+        "sub": "{count} started"
+      },
+      "ourAverage": {
+        "label": "Our avg. completion",
+        "info": "Mean completion over our players who started the game (as Steam: only with at least one achievement).",
+        "sub": "as Steam"
+      },
+      "everyone": {
+        "label": "Everyone of us",
+        "info": "Achievements every one of our players who started the game has.",
+        "sub": "achievements everyone has"
+      }
+    },
+    "view": {
+      "for": "View for {name}",
+      "progress": "{unlocked} of {total} achievements, {time} played",
+      "unknown": "the achievements in this game have not been fetched yet.",
+      "notOwned": "{name} does not own the game.",
+      "private": "{name}'s profile is private.",
+      "unknownAccount": "This player does not exist.",
+      "everyone": "Show for everyone"
+    },
+    "players": {
+      "title": "Players",
+      "count": "{owners} owns it, {started} started | {owners} own it, {started} started",
+      "none": "None of our players with a public profile owns this game.",
+      "noneStarted": "None of us has an achievement here yet.",
+      "name": "Player",
+      "progress": "Progress",
+      "playtime": "Playtime",
+      "lastUnlocked": "Last unlock",
+      "rowTitle": "Game page from {name}'s point of view",
+      "showWithout": "+ show {count} owner without achievements | + show {count} owners without achievements",
+      "hideWithout": "Hide owners without achievements"
+    },
+    "achievements": {
+      "title": "Achievements",
+      "none": "This game has no achievements.",
+      "search": "Search achievements …",
+      "noMatch": "No achievements for this filter.",
+      "unlockedOn": "{name} has it since {date}",
+      "unlocked": "{name} has it",
+      "who": "{count} of {of}",
+      "whoTitle": "Who of us has it?"
+    },
+    "filters": {
+      "label": "Filter of the achievements",
+      "all": "All",
+      "open": "Open for …",
+      "openFor": "Open for {name}",
+      "openHint": "First pick a player with known achievements in the table",
+      "nobody": "Nobody of us",
+      "everyone": "Everyone of us"
+    },
+    "sort": {
+      "label": "Sort:",
+      "steam": "as on Steam",
+      "percent": "Steam rate",
+      "name": "Name"
+    },
+    "sets": {
+      "main": "Main game",
+      "dlc": "DLC",
+      "matching": "{count} of {total} achievements",
+      "achievements": "{count} achievement | {count} achievements",
+      "complete": "{count} of {of} have all",
+      "more": "Show {count} more",
+      "all": "Show all {count}",
+      "shown": "({shown} of {count} shown)"
+    },
+    "owners": {
+      "have": "Have it ({count})",
+      "missing": "Missing ({count})",
+      "first": "first",
+      "unknownDate": "date unknown",
+      "nobody": "Nobody of us.",
+      "everyone": "All of us have it."
+    }
   },
   "playerGames": {
     "private": "This profile is private. Its games are not visible.",

@@ -198,7 +198,7 @@ const pickerGames = computed(() => scopeGames.value.map((game) => ({ app_id: gam
       </div>
     </div>
     <div v-else class="d-flex flex-column gap-1" :class="{ 'opacity-50': loading }">
-      <AchievementRow v-for="item in result.items" :key="`${item.app_id}/${item.api_name}`" :achievement="item" />
+      <AchievementRow v-for="item in result.items" :key="`${item.app_id}/${item.api_name}`" :achievement="item" :for-account="accountId" />
     </div>
     <div class="mt-3">
       <PaginationBar v-model="page" :page-count="pageCount" />

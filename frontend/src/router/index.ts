@@ -6,6 +6,7 @@ import MissedAchievementsView from '@/views/achievements/MissedAchievementsView.
 import MyOpenAchievementsView from '@/views/achievements/MyOpenAchievementsView.vue'
 import ComingSoonView from '@/views/ComingSoonView.vue'
 import GamesView from '@/views/GamesView.vue'
+import GameView from '@/views/GameView.vue'
 import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
@@ -47,11 +48,10 @@ const router = createRouter({
       component: GamesView,
     },
     {
-      // Page of one game, ?account=<id> for one player's point of view; comes with T7
+      // Page of one game (T7); ?account=<id> for one player's point of view, ?filter= and ?sort= for the list
       path: '/games/:appId(\\d+)',
       name: 'game',
-      component: ComingSoonView,
-      meta: { title: 'game.title' },
+      component: GameView,
     },
     {
       path: '/players',

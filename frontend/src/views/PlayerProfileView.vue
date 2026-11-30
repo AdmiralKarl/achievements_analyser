@@ -269,7 +269,11 @@ const sidebarItems = computed<SidebarItem[]>(() => [
       <div v-for="tile in tiles" :key="tile.key" class="col-6 col-md-4 col-xl-2">
         <StatCard :label="t(`player.tiles.${tile.key}.label`)" :value="tile.value" :info="tile.info" :sub="tile.sub">
           <template v-if="tile.key === 'rarest' && overview?.rarest?.achievement" #sub>
-            <span :title="tile.sub ?? undefined">
+            <RouterLink
+              :to="{ name: 'game', params: { appId: overview.rarest.achievement.app_id }, query: { account: String(accountId) } }"
+              :title="tile.sub ?? undefined"
+              class="text-reset"
+            >
               <AchievementIcon
                 :name="overview.rarest.achievement.name ?? overview.rarest.achievement.api_name"
                 :url="overview.rarest.achievement.icon_url"
@@ -277,7 +281,7 @@ const sidebarItems = computed<SidebarItem[]>(() => [
                 :size="16"
                 class="me-1 align-text-bottom"
               />{{ tile.sub }}
-            </span>
+            </RouterLink>
           </template>
         </StatCard>
       </div>

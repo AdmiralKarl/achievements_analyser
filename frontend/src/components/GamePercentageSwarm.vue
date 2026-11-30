@@ -14,10 +14,12 @@
  * Without Ctrl the wheel scrolls the page as usual. Zoomed in, the dots get more room, so the swarm flattens; the
  * labels go to the lowest and highest games of the visible range.
  * The chart has a fixed height in every mode and zoom: the lowest games are labeled above, the highest below the swarm.
+ * A click on a dot (or Enter on the game chosen with the arrow keys) and the names in the table open the game page (T7).
  */
 import { scaleLinear, select, zoom, zoomIdentity, type D3ZoomEvent, type ZoomTransform } from 'd3'
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 
 import type { GamePercentageSummary } from '@/api/types'
 import { useNumberFormat } from '@/composables/useNumberFormat'
@@ -25,6 +27,7 @@ import { useNumberFormat } from '@/composables/useNumberFormat'
 const props = defineProps<{ games: GamePercentageSummary[] }>()
 
 const { t } = useI18n()
+const router = useRouter()
 const { formatShare } = useNumberFormat()
 const id = useId()
 
@@ -334,7 +337,15 @@ const tooltipStyle = computed(() => {
   return { left: `${cx}px`, top: `${dotY(entry.appId) - RADIUS}px`, transform: `translate(${shift}, calc(-100% - 6px))` }
 })
 
+function openGame(appId: number): void {
+  void router.push({ name: 'game', params: { appId } })
+}
+
 function onKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Enter' && active.value !== null) {
+    openGame(active.value)
+    return
+  }
   const sorted = byValue.value
   const moves: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, Home: -Infinity, End: Infinity }
   const step = moves[event.key]
@@ -444,6 +455,7 @@ const sortArrow = (key: SortKey) => (sortKey.value === key ? (ascending.value ? 
             :class="{ labeled: labeledIds.has(entry.appId), active: entry.appId === active, instant: zooming }"
             :style="{ transform: `translate(${x(entry.value)}px, ${dotY(entry.appId)}px)` }"
             @pointerenter="hoverDot(entry.appId)"
+            @click="openGame(entry.appId)"
           />
         </g>
         <line class="baseline" :x1="MARGIN.left" :x2="chartWidth - MARGIN.right" :y1="axisY" :y2="axisY" />
@@ -481,7 +493,9 @@ const sortArrow = (key: SortKey) => (sortKey.value === key ? (ascending.value ? 
         </thead>
         <tbody>
           <tr v-for="entry in tableRows" :key="entry.appId">
-            <td>{{ entry.name }}</td>
+            <td>
+              <RouterLink :to="{ name: 'game', params: { appId: entry.appId } }" class="text-decoration-none">{{ entry.name }}</RouterLink>
+            </td>
             <td>
               <div class="d-flex align-items-center gap-2">
                 <div class="progress flex-grow-1" role="progressbar" :aria-valuenow="entry.value" aria-valuemin="0" aria-valuemax="100" :aria-label="entry.name">
@@ -512,6 +526,7 @@ const sortArrow = (key: SortKey) => (sortKey.value === key ? (ascending.value ? 
   outline-offset: 2px;
 }
 .dot {
+  cursor: pointer;
   fill: var(--bs-primary);
   fill-opacity: 0.55;
   stroke: var(--bs-primary);

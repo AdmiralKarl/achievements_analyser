@@ -143,7 +143,7 @@
       "zoomIn": "Hineinzoomen",
       "zoomOut": "Herauszoomen",
       "zoomReset": "Zurücksetzen",
-      "zoomHint": "Ziehen verschiebt, Strg + Mausrad oder zwei Finger zoomen.",
+      "zoomHint": "Ziehen verschiebt, Strg + Mausrad oder zwei Finger zoomen. Ein Klick auf einen Punkt öffnet das Spiel.",
       "group": "{count} Spiele · {value}",
       "more": "+ {count} weitere"
     }
@@ -328,8 +328,113 @@
   "search": {
     "clear": "Suche leeren"
   },
-  "game": {
-    "title": "Spiel"
+  "gamePage": {
+    "appId": "App-ID {appId}",
+    "store": "Im Steam-Shop",
+    "release": {
+      "released": "Veröffentlicht am {date}",
+      "earlyAccess": "Early Access seit {date}",
+      "afterEarlyAccess": "Veröffentlicht am {date}, Early Access ab {start}",
+      "badge": "Early Access"
+    },
+    "figures": {
+      "achievements": {
+        "label": "Erfolge",
+        "info": "Ohne Erfolge, die der Entwickler entfernt hat (archiviert).",
+        "archived": "{count} entfernter ausgeblendet | {count} entfernte ausgeblendet",
+        "sets": "in {count} Set | in {count} Sets"
+      },
+      "average": {
+        "label": "Ø Steam-Quote",
+        "info": "Mittel der weltweiten Freischaltquoten aller Erfolge.",
+        "sub": "aller Erfolge"
+      },
+      "rarest": {
+        "label": "Seltenster Erfolg",
+        "info": "Erfolg mit der niedrigsten weltweiten Quote. Teilen sich mehrere diese Quote, steht ihre Anzahl da.",
+        "ties": "{count} Erfolge mit dieser Quote"
+      },
+      "owners": {
+        "label": "Bei uns im Besitz",
+        "info": "Unsere Spieler mit öffentlichem Profil, die das Spiel besitzen. Angefangen = mindestens ein bekannter Erfolg; Spiele, deren Erfolge noch nie abgerufen wurden, zählen nicht als angefangen.",
+        "sub": "{count} angefangen"
+      },
+      "ourAverage": {
+        "label": "Unsere Ø Abschlussquote",
+        "info": "Mittel der Abschlussquote über unsere Spieler, die das Spiel angefangen haben (wie Steam: nur mit mindestens einem Erfolg).",
+        "sub": "wie Steam"
+      },
+      "everyone": {
+        "label": "Von allen von uns",
+        "info": "Erfolge, die jeder unserer Spieler mit angefangenem Spiel hat.",
+        "sub": "Erfolge, die jeder hat"
+      }
+    },
+    "view": {
+      "for": "Ansicht für {name}",
+      "progress": "{unlocked} von {total} Erfolgen, {time} gespielt",
+      "unknown": "Die Erfolge in diesem Spiel wurden noch nicht abgerufen.",
+      "notOwned": "{name} besitzt das Spiel nicht.",
+      "private": "Das Profil von {name} ist privat.",
+      "unknownAccount": "Diesen Spieler gibt es nicht.",
+      "everyone": "Für alle anzeigen"
+    },
+    "players": {
+      "title": "Spieler",
+      "count": "{owners} besitzt es, {started} angefangen | {owners} besitzen es, {started} angefangen",
+      "none": "Keiner unserer Spieler mit öffentlichem Profil besitzt dieses Spiel.",
+      "noneStarted": "Noch niemand von uns hat hier einen Erfolg.",
+      "name": "Spieler",
+      "progress": "Fortschritt",
+      "playtime": "Spielzeit",
+      "lastUnlocked": "Letzte Freischaltung",
+      "rowTitle": "Spielseite aus der Sicht von {name}",
+      "showWithout": "+ {count} Besitzer ohne Erfolg zeigen | + {count} Besitzer ohne Erfolg zeigen",
+      "hideWithout": "Besitzer ohne Erfolg ausblenden"
+    },
+    "achievements": {
+      "title": "Erfolge",
+      "none": "Dieses Spiel hat keine Erfolge.",
+      "search": "Erfolg suchen …",
+      "noMatch": "Keine Erfolge für diesen Filter.",
+      "unlockedOn": "{name} hat ihn seit {date}",
+      "unlocked": "{name} hat ihn",
+      "who": "{count} von {of}",
+      "whoTitle": "Wer von uns hat ihn?"
+    },
+    "filters": {
+      "label": "Filter der Erfolge",
+      "all": "Alle",
+      "open": "Offen für …",
+      "openFor": "Offen für {name}",
+      "openHint": "Erst einen Spieler mit bekannten Erfolgen in der Tabelle wählen",
+      "nobody": "Von niemandem von uns",
+      "everyone": "Von allen von uns"
+    },
+    "sort": {
+      "label": "Sortieren:",
+      "steam": "wie bei Steam",
+      "percent": "Steam-Quote",
+      "name": "Name"
+    },
+    "sets": {
+      "main": "Hauptspiel",
+      "dlc": "DLC",
+      "matching": "{count} von {total} Erfolgen",
+      "achievements": "{count} Erfolg | {count} Erfolge",
+      "complete": "{count} von {of} haben alle",
+      "more": "Weitere {count} zeigen",
+      "all": "Alle {count} zeigen",
+      "shown": "({shown} von {count} gezeigt)"
+    },
+    "owners": {
+      "have": "Haben ihn ({count})",
+      "missing": "Fehlt ({count})",
+      "first": "erster",
+      "unknownDate": "Datum unbekannt",
+      "nobody": "Niemand von uns.",
+      "everyone": "Alle von uns haben ihn."
+    }
   },
   "playerGames": {
     "private": "Das Profil ist privat. Seine Spiele sind nicht sichtbar.",
