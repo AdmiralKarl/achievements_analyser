@@ -398,5 +398,77 @@
     "columns": {
       "image": "Image"
     }
+  },
+  "pagination": {
+    "label": "Pages",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {page}"
+  },
+  "achievementRow": {
+    "hidden": "hidden",
+    "reveal": "Hidden achievement – show description",
+    "dlc": "DLC: {name}",
+    "dlcUnnamed": "unnamed",
+    "atSteam": "on Steam",
+    "percentLabel": "{percent} of all Steam players have it",
+    "bookmark": "Bookmark"
+  },
+  "gamePicker": {
+    "clear": "Remove game filter",
+    "noMatch": "No game found"
+  },
+  "openList": {
+    "scope": {
+      "label": "Which games",
+      "started": "Started games",
+      "all": "All games"
+    },
+    "gameFilter": "Filter by game, typos allowed …",
+    "perGame": "At most per game",
+    "perGameOff": "Does not apply while a game is filtered",
+    "all": "all",
+    "count": "{count} open achievement | {count} open achievements",
+    "shown": ", {count} shown (at most {perGame} per game)",
+    "order": "by Steam percentage, easiest first",
+    "page": "page {page} of {pages}",
+    "notCounted": "{count} game is not counted because its achievements have not been fetched yet. | {count} games are not counted because their achievements have not been fetched yet.",
+    "empty": "Nothing open.",
+    "private": "The profile is private. Its open achievements are not visible."
+  },
+  "missed": {
+    "perPlayer": "At most per player",
+    "perPlayerOff": "Does not apply while a player is filtered",
+    "hideDlc": "Hide DLC achievements",
+    "mostOfUs": "Only what most of us have",
+    "mostOfUsInfo": "Only achievements more than half of our players who started the game have, and only from 3 such players on. This drops e.g. multiplayer achievements almost all of us lack.",
+    "beta": "Beta",
+    "onlyFor": "Only for:",
+    "showAll": "show all",
+    "single": "{name} lacks it, after {time}",
+    "several": "{count} of {owners} lack it: {names}",
+    "ours": "{have} of {owners} of us have it",
+    "avatar": "{name}, played {time}: show only this player",
+    "notCounted": "{count} game of our players is not counted because its achievements have not been fetched yet. | {count} games of our players are not counted because their achievements have not been fetched yet.",
+    "empty": "Nothing found.",
+    "more": "Show {count} more",
+    "end": "End of the top {count}."
+  },
+  "achievements": {
+    "nav": {
+      "label": "Achievement analyses",
+      "missed": "Easily missed",
+      "mine": "What am I missing?",
+      "rarest": "Rarest",
+      "recent": "Recently unlocked"
+    },
+    "missed": {
+      "title": "Easily missed",
+      "subtitle": "Achievements almost everyone has, only some of us not"
+    },
+    "mine": {
+      "title": "What am I missing?",
+      "subtitle": "Open achievements of your account, easiest first"
+    }
   }
 }

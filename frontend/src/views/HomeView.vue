@@ -60,7 +60,7 @@ const topics = computed<Topic[]>(() => {
       text: t('home.topics.players.text'),
       to: { name: 'players' },
     },
-    { key: 'open', icon: 'bi-list-check', figure: null, text: t('home.topics.open.text'), to: null },
+    { key: 'open', icon: 'bi-list-check', figure: null, text: t('home.topics.open.text'), to: { name: 'achievements-missed' } },
     { key: 'rarity', icon: 'bi-gem', figure: null, text: t('home.topics.rarity.text'), to: null },
     { key: 'groups', icon: 'bi-people', figure: null, text: t('home.topics.groups.text'), to: null },
     { key: 'activity', icon: 'bi-calendar3', figure: null, text: t('home.topics.activity.text'), to: null },

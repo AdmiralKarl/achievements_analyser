@@ -398,5 +398,77 @@
     "columns": {
       "image": "Bild"
     }
+  },
+  "pagination": {
+    "label": "Seiten",
+    "previous": "Vorige Seite",
+    "next": "Nächste Seite",
+    "page": "Seite {page}"
+  },
+  "achievementRow": {
+    "hidden": "versteckt",
+    "reveal": "Versteckter Erfolg – Beschreibung anzeigen",
+    "dlc": "DLC: {name}",
+    "dlcUnnamed": "ohne Namen",
+    "atSteam": "bei Steam",
+    "percentLabel": "{percent} aller Steam-Spieler haben ihn",
+    "bookmark": "Merken"
+  },
+  "gamePicker": {
+    "clear": "Spielfilter entfernen",
+    "noMatch": "Kein Spiel gefunden"
+  },
+  "openList": {
+    "scope": {
+      "label": "Welche Spiele",
+      "started": "Angefangene Spiele",
+      "all": "Alle Spiele"
+    },
+    "gameFilter": "Spiel filtern, Tippfehler erlaubt …",
+    "perGame": "Je Spiel höchstens",
+    "perGameOff": "Gilt nicht, solange ein Spiel gefiltert ist",
+    "all": "alle",
+    "count": "{count} offener Erfolg | {count} offene Erfolge",
+    "shown": ", {count} angezeigt (je Spiel höchstens {perGame})",
+    "order": "nach Steam-Quote, leichteste zuerst",
+    "page": "Seite {page} von {pages}",
+    "notCounted": "{count} Spiel zählt nicht mit, weil seine Erfolge noch nicht abgerufen sind. | {count} Spiele zählen nicht mit, weil ihre Erfolge noch nicht abgerufen sind.",
+    "empty": "Nichts offen.",
+    "private": "Das Profil ist privat. Seine offenen Erfolge sind nicht sichtbar."
+  },
+  "missed": {
+    "perPlayer": "Je Spieler höchstens",
+    "perPlayerOff": "Gilt nicht, solange ein Spieler gefiltert ist",
+    "hideDlc": "DLC-Erfolge ausblenden",
+    "mostOfUs": "Nur was die meisten von uns haben",
+    "mostOfUsInfo": "Nur Erfolge, die mehr als die Hälfte unserer Spieler mit angefangenem Spiel hat, und erst ab 3 solchen Spielern. So fallen z. B. Mehrspieler-Erfolge weg, die fast allen von uns fehlen.",
+    "beta": "Beta",
+    "onlyFor": "Nur für:",
+    "showAll": "alle zeigen",
+    "single": "{name} fehlt er, nach {time}",
+    "several": "fehlt {count} von {owners}: {names}",
+    "ours": "{have} von {owners} bei uns haben ihn",
+    "avatar": "{name}, {time} gespielt: nur diesen Spieler zeigen",
+    "notCounted": "{count} Spiel unserer Spieler zählt nicht mit, weil seine Erfolge noch nicht abgerufen sind. | {count} Spiele unserer Spieler zählen nicht mit, weil ihre Erfolge noch nicht abgerufen sind.",
+    "empty": "Nichts gefunden.",
+    "more": "Weitere {count} zeigen",
+    "end": "Ende der Top {count}."
+  },
+  "achievements": {
+    "nav": {
+      "label": "Analysen der Erfolge",
+      "missed": "Leicht verpasst",
+      "mine": "Was fehlt mir?",
+      "rarest": "Seltenste",
+      "recent": "Neu freigeschaltet"
+    },
+    "missed": {
+      "title": "Leicht verpasst",
+      "subtitle": "Erfolge, die fast jeder hat, nur einige von uns nicht"
+    },
+    "mine": {
+      "title": "Was fehlt mir?",
+      "subtitle": "Offene Erfolge deines Accounts, die leichtesten zuerst"
+    }
   }
 }

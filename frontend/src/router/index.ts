@@ -1,12 +1,16 @@
 import { createRouter, createWebHistory, type RouteLocationRaw } from 'vue-router'
 
 import { useAuthStore } from '@/stores/auth'
+import AchievementsView from '@/views/AchievementsView.vue'
+import MissedAchievementsView from '@/views/achievements/MissedAchievementsView.vue'
+import MyOpenAchievementsView from '@/views/achievements/MyOpenAchievementsView.vue'
 import ComingSoonView from '@/views/ComingSoonView.vue'
 import GamesView from '@/views/GamesView.vue'
 import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 import PlayerGamesView from '@/views/player/PlayerGamesView.vue'
+import PlayerOpenAchievementsView from '@/views/player/PlayerOpenAchievementsView.vue'
 import PlayerOverviewView from '@/views/player/PlayerOverviewView.vue'
 import PlayerProfileView from '@/views/PlayerProfileView.vue'
 import PlayersView from '@/views/PlayersView.vue'
@@ -21,8 +25,10 @@ declare module 'vue-router' {
     public?: boolean
     /** Only for admins; others are sent to the start page. The API checks the role itself. */
     admin?: boolean
-    /** Message key of the page title, for pages that share a view (ComingSoonView) */
+    /** Message key of the page title, for pages that share a view (ComingSoonView, AchievementsView) */
     title?: string
+    /** Message key of the subtitle below it (AchievementsView) */
+    subtitle?: string
   }
 }
 
@@ -59,6 +65,7 @@ const router = createRouter({
       children: [
         { path: '', name: 'player-overview', component: PlayerOverviewView },
         { path: 'games', name: 'player-games', component: PlayerGamesView },
+        { path: 'achievements/open', name: 'player-open', component: PlayerOpenAchievementsView },
       ],
     },
     {
@@ -80,10 +87,24 @@ const router = createRouter({
       meta: { title: 'nav.groups' },
     },
     {
+      // Analyses over all players with a sidebar (T6, T9); /achievements itself shows the first one
       path: '/achievements',
-      name: 'achievements',
-      component: ComingSoonView,
-      meta: { title: 'nav.achievements' },
+      component: AchievementsView,
+      children: [
+        { path: '', name: 'achievements', redirect: { name: 'achievements-missed' } },
+        {
+          path: 'missed',
+          name: 'achievements-missed',
+          component: MissedAchievementsView,
+          meta: { title: 'achievements.missed.title', subtitle: 'achievements.missed.subtitle' },
+        },
+        {
+          path: 'open/mine',
+          name: 'achievements-mine',
+          component: MyOpenAchievementsView,
+          meta: { title: 'achievements.mine.title', subtitle: 'achievements.mine.subtitle' },
+        },
+      ],
     },
     {
       path: '/admin',
