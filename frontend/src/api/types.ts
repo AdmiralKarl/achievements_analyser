@@ -223,3 +223,69 @@ export interface MissedAchievementList {
   /** Owned games of public accounts whose unlocks were never fetched (CONVENTIONS.md §12) */
   not_counted_games: number
 }
+
+/**
+ * GET /api/games/<app_id>?lang=<Language> (web/games.py): the head of the game page. Release dates as ISO 8601: during
+ * early access release_date is its start; after it, release_date is the full release and original_release_date the
+ * start of early access (if Steam knows it). Archived achievements count nowhere, only their number is given.
+ */
+export interface GameHead {
+  app_id: number
+  name: string | null
+  header_url: string | null
+  app_type: AppType
+  release_date: string | null
+  original_release_date: string | null
+  is_early_access: boolean
+  achievements: {
+    total: number
+    archived: number
+    /** Sets with at least one not archived achievement */
+    sets: number
+    /** 0–100; null without achievements */
+    average_percent: number | null
+    /** null without achievements; achievement is only named if no other shares the lowest percentage */
+    rarest: {
+      global_percent: number
+      count: number
+      achievement: { api_name: string; name: string | null; icon_url: string } | null
+    } | null
+  }
+}
+
+/** One achievement of GET /api/games/<app_id>/achievements; texts in the requested language, else English */
+export interface GameAchievement {
+  api_name: string
+  name: string | null
+  description: string | null
+  hidden: boolean
+  icon_url: string
+  icon_gray_url: string
+  /** 0–100 */
+  global_percent: number
+}
+
+/**
+ * GET /api/games/<app_id>/achievements?lang=<Language> (web/games.py): the sets in Steam's order, each with its not
+ * archived achievements in Steam's order. set_id 0 is the default set (no name); with dlc_app_id a DLC, otherwise a
+ * category of the base game.
+ */
+export interface GameAchievementSet {
+  set_id: number
+  name: string | null
+  dlc_app_id: number | null
+  achievements: GameAchievement[]
+}
+
+/**
+ * One entry of GET /api/games/<app_id>/accounts (web/games.py): a public account owning the game, by name.
+ * unlocks maps api_name → time (ISO 8601, null if Steam gave none); null while never fetched (CONVENTIONS.md §12).
+ */
+export interface GameOwner {
+  account_id: number
+  name: string
+  avatar_url: string | null
+  playtime_minutes: number
+  achievements_status: AchievementsStatus
+  unlocks: Record<string, string | null> | null
+}

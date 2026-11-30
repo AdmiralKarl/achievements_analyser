@@ -12,7 +12,8 @@ import type { AccountGame } from '@/api/types'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 
 const { game, compact = false } = defineProps<{
-  game: AccountGame
+  /** A game of an account (T5), or an owner on the game page (T7) */
+  game: Pick<AccountGame, 'achievements' | 'unlocked' | 'achievements_status'>
   /** Narrow places (tiles): share below the bar instead of next to it */
   compact?: boolean
 }>()

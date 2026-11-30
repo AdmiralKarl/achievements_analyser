@@ -8,6 +8,12 @@
  *   with its name. The default set gets none.
  * - Slots: `extra` between text and percentage (e.g. avatars), `sub` below the description (e.g. who lacks it).
  * - The bookmark button stays disabled until the watchlist (T8).
+ *
+ * On the game page (T7) the row shows no game (`showGame`), and `unlocked` tells one player's state: true colors
+ * the icon and marks the row with a green edge (a hidden description is shown then), null colors it without a mark
+ * (nobody chosen). `expandable` turns the row into the head of a panel below it, like an FAQ: a click anywhere on
+ * the row except its links and buttons emits `toggle`, the arrow on the right turns, and the slot `details` fills
+ * the panel while `expanded`. The panel is the place for more about the achievement later (T16).
  */
 import { BBadge } from 'bootstrap-vue-next'
 import { computed, ref } from 'vue'
@@ -18,22 +24,54 @@ import AchievementIcon from '@/components/AchievementIcon.vue'
 import GameImage from '@/components/GameImage.vue'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 
-const { achievement, rank = null } = defineProps<{
+const {
+  achievement,
+  rank = null,
+  showGame = true,
+  forAccount = null,
+  unlocked = false,
+  expandable = false,
+  expanded = false,
+  detailsId = undefined,
+} = defineProps<{
   achievement: ListedAchievement
   /** Place in a top list; null shows none */
   rank?: number | null
+  /** The game's header and name; off where the page is about one game */
+  showGame?: boolean
+  /** The game page opens in this player's view (?account=) */
+  forAccount?: number | null
+  /** false: grey icon (open); true: unlocked by the chosen player; null: colored, nobody chosen */
+  unlocked?: boolean | null
+  expandable?: boolean
+  expanded?: boolean
+  /** id of the panel, for aria-controls of a button that toggles it */
+  detailsId?: string
 }>()
+
+const emit = defineEmits<{ toggle: [] }>()
 
 const { t } = useI18n()
 const { formatShare, formatNumber } = useNumberFormat()
 
 const revealed = ref(false)
-const covered = computed(() => achievement.hidden && !revealed.value)
+// Whoever unlocked it has seen the description on Steam anyway
+const covered = computed(() => achievement.hidden && !revealed.value && unlocked !== true)
 
 const gameName = computed(() => achievement.game_name ?? t('player.unnamedGame', { appId: achievement.app_id }))
 const name = computed(() => achievement.name ?? achievement.api_name)
 const percent = computed(() => formatShare(achievement.global_percent / 100))
-const gameLink = computed(() => ({ name: 'game', params: { appId: achievement.app_id } }))
+const gameLink = computed(() => ({
+  name: 'game',
+  params: { appId: achievement.app_id },
+  query: forAccount === null ? {} : { account: String(forAccount) },
+}))
+
+function onRowClick(event: MouseEvent): void {
+  // Links and buttons in the row (reveal, the counter of who has it, bookmark) do their own thing
+  if (!expandable || (event.target as HTMLElement).closest('a, button')) return
+  emit('toggle')
+}
 
 const setBadge = computed(() => {
   const set = achievement.achievement_set
@@ -44,45 +82,56 @@ const setBadge = computed(() => {
 </script>
 
 <template>
-  <div class="achievement-row d-flex align-items-center gap-3 p-2">
-    <span v-if="rank !== null" class="rank num">{{ formatNumber(rank) }}</span>
-    <RouterLink :to="gameLink" class="d-none d-md-block flex-shrink-0" :title="gameName">
-      <GameImage :name="gameName" :url="achievement.header_url" :width="120" />
-    </RouterLink>
-    <AchievementIcon :name="name" :url="achievement.icon_url" :gray-url="achievement.icon_gray_url" :unlocked="false" :size="48" />
-    <div class="flex-grow-1 text">
-      <div class="fw-semibold">
-        {{ name }}
-        <BBadge v-if="achievement.hidden" variant="secondary" class="ms-1 align-text-top">
-          <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ t('achievementRow.hidden') }}
-        </BBadge>
-        <BBadge v-if="setBadge" :variant="setBadge.dlc ? 'info' : 'secondary'" class="ms-1 align-text-top set-badge">{{ setBadge.text }}</BBadge>
+  <div class="achievement-item" :class="{ expanded }">
+    <div
+      class="achievement-row d-flex align-items-center gap-3 p-2"
+      :class="{ done: unlocked === true, expandable }"
+      @click="onRowClick"
+    >
+      <span v-if="rank !== null" class="rank num">{{ formatNumber(rank) }}</span>
+      <RouterLink v-if="showGame" :to="gameLink" class="d-none d-md-block flex-shrink-0" :title="gameName">
+        <GameImage :name="gameName" :url="achievement.header_url" :width="120" />
+      </RouterLink>
+      <AchievementIcon :name="name" :url="achievement.icon_url" :gray-url="achievement.icon_gray_url" :unlocked="unlocked !== false" :size="48" />
+      <div class="flex-grow-1 text">
+        <div class="fw-semibold">
+          {{ name }}
+          <BBadge v-if="achievement.hidden" variant="secondary" class="ms-1 align-text-top">
+            <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ t('achievementRow.hidden') }}
+          </BBadge>
+          <BBadge v-if="setBadge" :variant="setBadge.dlc ? 'info' : 'secondary'" class="ms-1 align-text-top set-badge">{{ setBadge.text }}</BBadge>
+        </div>
+        <button v-if="covered" type="button" class="covered small" @click="revealed = true">
+          <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ t('achievementRow.reveal') }}
+        </button>
+        <div v-else-if="achievement.description" class="small text-body-secondary">{{ achievement.description }}</div>
+        <div v-if="showGame" class="small text-body-secondary d-md-none">
+          <RouterLink :to="gameLink" class="text-reset">{{ gameName }}</RouterLink>
+        </div>
+        <slot name="sub" />
       </div>
-      <button v-if="covered" type="button" class="covered small" @click="revealed = true">
-        <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ t('achievementRow.reveal') }}
-      </button>
-      <div v-else-if="achievement.description" class="small text-body-secondary">{{ achievement.description }}</div>
-      <div class="small text-body-secondary d-md-none">
-        <RouterLink :to="gameLink" class="text-reset">{{ gameName }}</RouterLink>
+      <slot name="extra" />
+      <div class="percent-column">
+        <div class="d-flex justify-content-between small">
+          <span class="num fw-semibold">{{ percent }}</span>
+          <span class="text-body-secondary d-none d-sm-inline">{{ t('achievementRow.atSteam') }}</span>
+        </div>
+        <div class="progress" role="progressbar" :aria-label="t('achievementRow.percentLabel', { percent })">
+          <div class="progress-bar" :style="{ width: `${achievement.global_percent}%` }"></div>
+        </div>
       </div>
-      <slot name="sub" />
+      <!-- Comes with T8; a disabled button gets no tooltip, so the wrapper carries the title -->
+      <!-- .stop: a click on a disabled button reaches the wrapper and must not toggle the panel -->
+      <span :title="t('sidebar.comingWith', { plan: 'T8' })" class="d-none d-sm-inline" @click.stop>
+        <button type="button" class="btn btn-sm btn-outline-secondary" disabled :aria-label="t('achievementRow.bookmark')">
+          <i class="bi bi-bookmark-plus" aria-hidden="true"></i>
+        </button>
+      </span>
+      <i v-if="expandable" class="bi bi-chevron-down chevron" :class="{ turned: expanded }" aria-hidden="true"></i>
     </div>
-    <slot name="extra" />
-    <div class="percent-column">
-      <div class="d-flex justify-content-between small">
-        <span class="num fw-semibold">{{ percent }}</span>
-        <span class="text-body-secondary d-none d-sm-inline">{{ t('achievementRow.atSteam') }}</span>
-      </div>
-      <div class="progress" role="progressbar" :aria-label="t('achievementRow.percentLabel', { percent })">
-        <div class="progress-bar" :style="{ width: `${achievement.global_percent}%` }"></div>
-      </div>
+    <div v-if="expandable && expanded" :id="detailsId" class="details p-3">
+      <slot name="details" />
     </div>
-    <!-- Comes with T8; a disabled button gets no tooltip, so the wrapper carries the title -->
-    <span :title="t('sidebar.comingWith', { plan: 'T8' })" class="d-none d-sm-inline">
-      <button type="button" class="btn btn-sm btn-outline-secondary" disabled :aria-label="t('achievementRow.bookmark')">
-        <i class="bi bi-bookmark-plus" aria-hidden="true"></i>
-      </button>
-    </span>
   </div>
 </template>
 
@@ -90,6 +139,40 @@ const setBadge = computed(() => {
 .achievement-row {
   background-color: var(--bs-secondary-bg);
   border-radius: var(--bs-border-radius);
+}
+
+/* Unlocked by the chosen player: a green edge on the left, as the prototype of T7 */
+.achievement-row.done {
+  box-shadow: inset 3px 0 0 var(--bs-success);
+}
+
+.achievement-row.expandable {
+  cursor: pointer;
+}
+
+.achievement-row.expandable:hover,
+.expanded .achievement-row {
+  background-color: color-mix(in srgb, var(--bs-secondary-bg), var(--bs-body-color) 6%);
+}
+
+.expanded .achievement-row {
+  border-radius: var(--bs-border-radius) var(--bs-border-radius) 0 0;
+}
+
+.details {
+  background-color: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-top: 0;
+  border-radius: 0 0 var(--bs-border-radius) var(--bs-border-radius);
+}
+
+.chevron {
+  color: var(--bs-secondary-color);
+  transition: transform 0.15s;
+}
+
+.chevron.turned {
+  transform: rotate(180deg);
 }
 
 .rank {
