@@ -3,7 +3,7 @@
  * The user menu at the right of the navbar, one flat menu (no dropdown inside a dropdown, PLAN_frontend/PLAN.md):
  * "My profile" (only with a main account), "Settings" and sign-out. Language, color mode and the linked accounts
  * are on the settings page (T4); whose view a page shows is switched on the page itself (AccountPicker).
- * "My watchlist" joins with T8.
+ * "My watchlist" joins with the watchlist, postponed to version 2.0 (PLAN_frontend/PLAN.md, T8).
  */
 import { BDropdownDivider, BDropdownItem, BDropdownItemButton, BNavItemDropdown } from 'bootstrap-vue-next'
 import { useI18n } from 'vue-i18n'

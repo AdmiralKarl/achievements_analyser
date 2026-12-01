@@ -241,7 +241,6 @@
       "open": "Offene Erfolge",
       "rarest": "Seltenste",
       "activity": "Aktivität",
-      "watchlist": "Merkliste",
       "compare": "Vergleiche"
     },
     "overview": {
@@ -516,8 +515,7 @@
     "dlc": "DLC: {name}",
     "dlcUnnamed": "ohne Namen",
     "atSteam": "bei Steam",
-    "percentLabel": "{percent} aller Steam-Spieler haben ihn",
-    "bookmark": "Merken"
+    "percentLabel": "{percent} aller Steam-Spieler haben ihn"
   },
   "gamePicker": {
     "clear": "Spielfilter entfernen",

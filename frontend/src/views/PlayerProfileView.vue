@@ -202,9 +202,8 @@ const sidebarItems = computed<SidebarItem[]>(() => [
     count: account.value?.games?.total ?? null,
   },
   { key: 'open', label: t('player.nav.open'), icon: 'bi-list-check', to: { name: 'player-open', params: { id: accountId.value } } },
-  { key: 'rarest', label: t('player.nav.rarest'), icon: 'bi-gem', plan: 'T10' },
+  { key: 'rarest', label: t('player.nav.rarest'), icon: 'bi-gem', plan: 'T9' },
   { key: 'activity', label: t('player.nav.activity'), icon: 'bi-calendar3', plan: 'T10' },
-  { key: 'watchlist', label: t('player.nav.watchlist'), icon: 'bi-bookmark-star', plan: 'T8' },
   { key: 'compare', label: t('player.nav.compare'), icon: 'bi-arrow-left-right', plan: 'T11' },
 ])
 </script>

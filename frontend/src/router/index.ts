@@ -59,7 +59,7 @@ const router = createRouter({
       component: PlayersView,
     },
     {
-      // Only numeric ids; anything else is the 404 page. The sub-pages are the profile's sidebar (T5, T6, T8, T10, T11).
+      // Only numeric ids; anything else is the 404 page. The sub-pages are the profile's sidebar (T5, T6, T9, T10, T11).
       path: '/players/:id(\\d+)',
       component: PlayerProfileView,
       children: [
@@ -87,7 +87,7 @@ const router = createRouter({
       meta: { title: 'nav.groups' },
     },
     {
-      // Analyses over all players with a sidebar (T6, T9); /achievements itself shows the first one
+      // Analyses over all players with a sidebar (T6, T9, T10); /achievements itself shows the first one
       path: '/achievements',
       component: AchievementsView,
       children: [

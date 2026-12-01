@@ -241,7 +241,6 @@
       "open": "Open achievements",
       "rarest": "Rarest",
       "activity": "Activity",
-      "watchlist": "Watchlist",
       "compare": "Comparisons"
     },
     "overview": {
@@ -516,8 +515,7 @@
     "dlc": "DLC: {name}",
     "dlcUnnamed": "unnamed",
     "atSteam": "on Steam",
-    "percentLabel": "{percent} of all Steam players have it",
-    "bookmark": "Bookmark"
+    "percentLabel": "{percent} of all Steam players have it"
   },
   "gamePicker": {
     "clear": "Remove game filter",

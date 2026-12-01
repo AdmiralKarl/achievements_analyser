@@ -7,7 +7,6 @@
  * - A set with a DLC gets the badge "DLC: name"; any other named set (a category such as "Coop") a neutral badge
  *   with its name. The default set gets none.
  * - Slots: `extra` between text and percentage (e.g. avatars), `sub` below the description (e.g. who lacks it).
- * - The bookmark button stays disabled until the watchlist (T8).
  *
  * On the game page (T7) the row shows no game (`showGame`), and `unlocked` tells one player's state: true colors
  * the icon and marks the row with a green edge (a hidden description is shown then), null colors it without a mark
@@ -68,7 +67,7 @@ const gameLink = computed(() => ({
 }))
 
 function onRowClick(event: MouseEvent): void {
-  // Links and buttons in the row (reveal, the counter of who has it, bookmark) do their own thing
+  // Links and buttons in the row (reveal, the counter of who has it) do their own thing
   if (!expandable || (event.target as HTMLElement).closest('a, button')) return
   emit('toggle')
 }
@@ -120,13 +119,6 @@ const setBadge = computed(() => {
           <div class="progress-bar" :style="{ width: `${achievement.global_percent}%` }"></div>
         </div>
       </div>
-      <!-- Comes with T8; a disabled button gets no tooltip, so the wrapper carries the title -->
-      <!-- .stop: a click on a disabled button reaches the wrapper and must not toggle the panel -->
-      <span :title="t('sidebar.comingWith', { plan: 'T8' })" class="d-none d-sm-inline" @click.stop>
-        <button type="button" class="btn btn-sm btn-outline-secondary" disabled :aria-label="t('achievementRow.bookmark')">
-          <i class="bi bi-bookmark-plus" aria-hidden="true"></i>
-        </button>
-      </span>
       <i v-if="expandable" class="bi bi-chevron-down chevron" :class="{ turned: expanded }" aria-hidden="true"></i>
     </div>
     <div v-if="expandable && expanded" :id="detailsId" class="details p-3">
