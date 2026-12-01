@@ -1,18 +1,32 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-/** Numbers in the format of the chosen language, e.g. 1.234 (German) or 1,234 (English) */
+/**
+ * Numbers in the format of the chosen language, e.g. 1.234 (German) or 1,234 (English).
+ *
+ * Percentages come in three kinds (decided 2026-12-01, Nachbesserungen vor T9):
+ * - `formatShare`: rates we compute ourselves (progress, completion, averages), always two decimals.
+ * - `formatSteamPercent`: Steam's unlock rate of an achievement, at most one decimal, as Steam sends it.
+ * - `formatAxisPercent`: ticks on a chart axis, no decimals unless the ticks are finer than 1 %.
+ */
 export function useNumberFormat() {
   const { locale } = useI18n()
   const integer = computed(() => new Intl.NumberFormat(locale.value))
-  const percent = computed(() => new Intl.NumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 1 }))
+  const share = computed(
+    () => new Intl.NumberFormat(locale.value, { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  )
+  const steam = computed(() => new Intl.NumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 1 }))
   const hours = computed(() => new Intl.NumberFormat(locale.value, { style: 'unit', unit: 'hour', maximumFractionDigits: 1 }))
   const minutes = computed(() => new Intl.NumberFormat(locale.value, { style: 'unit', unit: 'minute' }))
   return {
     /** 1234 → "1.234" */
     formatNumber: (value: number) => integer.value.format(value),
-    /** 0.123 → "12,3 %" */
-    formatShare: (value: number) => percent.value.format(value),
+    /** Our own rate, 0 to 1: 0.1103 → "11,03 %", 1 → "100,00 %" */
+    formatShare: (value: number) => share.value.format(value),
+    /** Steam's rate of an achievement, 0 to 100: 61.5 → "61,5 %", 50 → "50 %" */
+    formatSteamPercent: (value: number) => steam.value.format(value / 100),
+    /** Axis tick, 0 to 1: 0.2 → "20 %"; a finer tick keeps one decimal (0.005 → "0,5 %"), so no two ticks read the same */
+    formatAxisPercent: (value: number) => steam.value.format(value),
     /** Play time: 45 → "45 Min.", 754 → "12,6 Std." */
     formatPlaytime: (totalMinutes: number) => (totalMinutes < 60 ? minutes.value.format(totalMinutes) : hours.value.format(totalMinutes / 60)),
   }

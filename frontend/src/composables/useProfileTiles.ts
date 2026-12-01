@@ -28,7 +28,7 @@ const DASH = '–'
  */
 export function useProfileTiles(account: Ref<AccountDetail | null>, overview: Ref<AccountOverview | null>) {
   const { t } = useI18n()
-  const { formatNumber, formatShare } = useNumberFormat()
+  const { formatNumber, formatShare, formatSteamPercent } = useNumberFormat()
   const { formatRelative } = useDateFormat()
 
   const percent = (value: number | null) => (value === null ? DASH : formatShare(value / 100))
@@ -120,7 +120,7 @@ export function useProfileTiles(account: Ref<AccountDetail | null>, overview: Re
       },
       {
         key: 'rarest',
-        value: rarest ? percent(rarest.global_percent) : DASH,
+        value: rarest ? formatSteamPercent(rarest.global_percent) : DASH,
         info: t('player.tiles.rarest.info'),
         sub: !rarest ? null : rarest.achievement ? unlockedText(rarest.achievement) : t('player.tiles.rarest.ties', { count: formatNumber(rarest.count) }),
         linked: rarest?.achievement ?? null,

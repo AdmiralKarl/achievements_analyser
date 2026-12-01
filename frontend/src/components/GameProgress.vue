@@ -81,7 +81,7 @@ const status = computed(() => {
 }
 
 .percent {
-  min-width: 3.5rem;
+  min-width: 4.5rem;
   text-align: right;
 }
 </style>

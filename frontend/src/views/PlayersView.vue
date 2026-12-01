@@ -224,7 +224,7 @@ const figure = (value: number | null) => (value === null ? '–' : formatNumber(
 }
 
 .completion-value {
-  min-width: 3.5rem;
+  min-width: 4.5rem;
 }
 
 .progress {

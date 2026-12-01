@@ -51,7 +51,7 @@ const {
 const emit = defineEmits<{ toggle: [] }>()
 
 const { t } = useI18n()
-const { formatShare, formatNumber } = useNumberFormat()
+const { formatSteamPercent, formatNumber } = useNumberFormat()
 
 const revealed = ref(false)
 // Whoever unlocked it has seen the description on Steam anyway
@@ -59,7 +59,7 @@ const covered = computed(() => achievement.hidden && !revealed.value && unlocked
 
 const gameName = computed(() => achievement.game_name ?? t('player.unnamedGame', { appId: achievement.app_id }))
 const name = computed(() => achievement.name ?? achievement.api_name)
-const percent = computed(() => formatShare(achievement.global_percent / 100))
+const percent = computed(() => formatSteamPercent(achievement.global_percent))
 const gameLink = computed(() => ({
   name: 'game',
   params: { appId: achievement.app_id },

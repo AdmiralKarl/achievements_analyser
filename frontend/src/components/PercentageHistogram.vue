@@ -16,7 +16,7 @@ import { useNumberFormat } from '@/composables/useNumberFormat'
 const props = defineProps<{ distribution: PercentageDistribution }>()
 
 const { t } = useI18n()
-const { formatNumber, formatShare } = useNumberFormat()
+const { formatNumber, formatShare, formatAxisPercent } = useNumberFormat()
 const id = useId()
 
 // --- Choices, remembered by the browser like language and color mode ---
@@ -118,7 +118,7 @@ const yTicks = computed(() => {
   // Counts are whole numbers: no 0.5 achievements on the axis
   return yMode.value === 'count' ? ticks.filter(Number.isInteger) : ticks
 })
-const formatY = (tick: number) => (yMode.value === 'count' ? formatNumber(tick) : formatShare(tick))
+const formatY = (tick: number) => (yMode.value === 'count' ? formatNumber(tick) : formatAxisPercent(tick))
 
 /** Path of a bar with a rounded top; empty for a bar of height 0 */
 function barPath(bin: Bin): string {

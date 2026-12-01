@@ -28,7 +28,7 @@ const props = defineProps<{ games: GamePercentageSummary[] }>()
 
 const { t } = useI18n()
 const router = useRouter()
-const { formatShare } = useNumberFormat()
+const { formatShare, formatSteamPercent, formatAxisPercent } = useNumberFormat()
 const id = useId()
 
 // --- Choices, remembered by the browser ---
@@ -77,7 +77,8 @@ const byValue = computed(() => [...entries.value].sort((a, b) => a.value - b.val
 
 const LABELED_PER_END = 5
 
-const percent = (value: number) => formatShare(value / 100)
+/** "average" is our mean over the achievements of a game; the rarest and most common are values from Steam */
+const percent = (value: number) => (mode.value === 'average' ? formatShare(value / 100) : formatSteamPercent(value))
 
 // --- Layout ---
 
@@ -460,7 +461,7 @@ const sortArrow = (key: SortKey) => (sortKey.value === key ? (ascending.value ? 
         </g>
         <line class="baseline" :x1="MARGIN.left" :x2="chartWidth - MARGIN.right" :y1="axisY" :y2="axisY" />
         <g class="axis-text">
-          <text v-for="tick in xTicks" :key="tick" :x="x(tick)" :y="axisY + 16" text-anchor="middle">{{ percent(tick) }}</text>
+          <text v-for="tick in xTicks" :key="tick" :x="x(tick)" :y="axisY + 16" text-anchor="middle">{{ formatAxisPercent(tick / 100) }}</text>
           <text :x="(MARGIN.left + chartWidth - MARGIN.right) / 2" :y="height - 4" text-anchor="middle">{{ t('games.swarm.xLabel') }}</text>
         </g>
       </svg>
@@ -581,6 +582,6 @@ const sortArrow = (key: SortKey) => (sortKey.value === key ? (ascending.value ? 
   min-width: 14rem;
 }
 .percent {
-  min-width: 3.5rem;
+  min-width: 4.5rem;
 }
 </style>

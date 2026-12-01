@@ -45,7 +45,7 @@ const FOLD_FROM = 300
 const { t, locale } = useI18n()
 const route = useRoute()
 const params = useQueryParams()
-const { formatNumber, formatShare, formatPlaytime } = useNumberFormat()
+const { formatNumber, formatShare, formatSteamPercent, formatPlaytime } = useNumberFormat()
 const { formatDate } = useDateFormat()
 
 const appId = computed(() => Number(route.params.appId))
@@ -205,7 +205,7 @@ const figures = computed(() => {
     },
     {
       key: 'rarest',
-      value: rarest ? formatShare(rarest.global_percent / 100) : '–',
+      value: rarest ? formatSteamPercent(rarest.global_percent) : '–',
       sub: rarest
         ? rarest.achievement
           ? (rarest.achievement.name ?? rarest.achievement.api_name)
