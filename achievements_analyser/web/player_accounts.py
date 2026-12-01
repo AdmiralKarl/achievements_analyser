@@ -29,7 +29,7 @@ from typing import Final, Optional
 from flask import Blueprint, Response, jsonify
 from sqlalchemy.orm import Session
 
-from achievements_analyser.account_stats_dto import AccountGame, AccountGames, AccountRarity, AccountSummary
+from achievements_analyser.account_stats_dto import AccountGame, AccountGames, AccountRarity, AccountSummary, UnlockedAchievementName
 from achievements_analyser.achievement_list_dto import OpenAchievementPage, OpenAchievementQuery
 from achievements_analyser.database.account_stats_repository import AccountStatsRepository
 from achievements_analyser.database.achievement_list_repository import AchievementListRepository
@@ -79,19 +79,22 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
         summary = _summary_or_404(repository, account_id)
         games, progress = summary.games, summary.progress
         if games is None or progress is None:
-            return jsonify(games=None, completion=None, achievements=None, perfect_games=None, rarest=None, average_rarity=None)
+            return jsonify(
+                games=None, completion=None, achievements=None, perfect_games=None, rarest=None, average_rarity=None, last_unlock=None
+            )
         rarity = repository.rarity(account_id, language)
         return jsonify(
             games=_games_json(games),
-            completion={"average": progress.average_completion, "started_games": progress.started_games},
-            achievements={
-                "unlocked": progress.unlocked,
-                "total": progress.achievements,
-                "last_unlocked_at": _last_unlocked_at(rarity),
+            completion={
+                "average": progress.average_completion,
+                "started_games": progress.started_games,
+                "average_all": progress.average_completion_all,
             },
+            achievements={"unlocked": progress.unlocked, "total": progress.achievements},
             perfect_games=progress.perfect_games,
             rarest=_rarest_json(rarity),
             average_rarity=None if rarity is None else rarity.average_percent,
+            last_unlock=_last_unlock_json(rarity),
         )
 
     @blueprint.get("/<int:account_id>/games")
@@ -190,10 +193,12 @@ def _games_json(games: AccountGames) -> dict[str, object]:
     }
 
 
-def _last_unlocked_at(rarity: Optional[AccountRarity]) -> Optional[str]:
-    if rarity is None or rarity.last_unlocked_at is None:
+def _last_unlock_json(rarity: Optional[AccountRarity]) -> Optional[dict[str, object]]:
+    """The latest unlock; of several at the same time the rarest (LastUnlock), count says how many share it."""
+    if rarity is None or rarity.last_unlock is None:
         return None
-    return _utc_iso(rarity.last_unlocked_at)
+    last = rarity.last_unlock
+    return {"unlocked_at": _utc_iso(last.unlocked_at), "count": last.count, "achievement": _unlocked_name_json(last.achievement)}
 
 
 def _utc_iso(moment: datetime) -> str:
@@ -206,17 +211,18 @@ def _rarest_json(rarity: Optional[AccountRarity]) -> Optional[dict[str, object]]
     if rarity is None:
         return None
     rarest = rarity.rarest
-    single = rarest.achievement
     return {
         "global_percent": rarest.global_percent,
         "count": rarest.count,
-        "achievement": None
-        if single is None
-        else {
-            "app_id": single.app_id,
-            "api_name": single.api_name,
-            "name": single.name,
-            "game_name": single.game_name,
-            "icon_url": single.icon_url,
-        },
+        "achievement": None if rarest.achievement is None else _unlocked_name_json(rarest.achievement),
+    }
+
+
+def _unlocked_name_json(achievement: UnlockedAchievementName) -> dict[str, object]:
+    return {
+        "app_id": achievement.app_id,
+        "api_name": achievement.api_name,
+        "name": achievement.name,
+        "game_name": achievement.game_name,
+        "icon_url": achievement.icon_url,
     }

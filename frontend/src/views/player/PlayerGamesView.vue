@@ -8,7 +8,8 @@
  *   the table also by its column heads (both set the same sorting).
  * - While searching, the best hits come first; a link shows hits hidden by the status filter.
  * - Games without achievements only show in their own filter (and "All").
- * - Only games with known unlocks count towards the figures (CONVENTIONS.md §12).
+ * - The key figures over all games are in the profile's head (useProfileTiles), computed by the server; this page
+ *   repeated them until 2026-12-02.
  */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
 import { computed, shallowRef, ref, watch } from 'vue'
@@ -23,7 +24,6 @@ import GameImage from '@/components/GameImage.vue'
 import GameName from '@/components/GameName.vue'
 import GameProgress from '@/components/GameProgress.vue'
 import SortableHeader from '@/components/SortableHeader.vue'
-import StatCard from '@/components/StatCard.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useFuzzySearch } from '@/composables/useFuzzySearch'
 import { useNumberFormat } from '@/composables/useNumberFormat'
@@ -33,7 +33,7 @@ import { useStoredChoice } from '@/composables/useStoredChoice'
 import { languageOf } from '@/i18n'
 
 const { t, locale } = useI18n()
-const { formatNumber, formatShare, formatPlaytime } = useNumberFormat()
+const { formatNumber, formatPlaytime } = useNumberFormat()
 const { formatDate, formatDateTime } = useDateFormat()
 const route = useRoute()
 const router = useRouter()
@@ -151,39 +151,6 @@ function openGame(game: AccountGame, event: MouseEvent): void {
   void router.push(gameLink(game))
 }
 
-// --- Key figures over the games with known unlocks (CONVENTIONS.md §12) ---
-
-const figures = computed(() => {
-  const counted = (games.value ?? []).filter(known)
-  const shares = counted.map((game) => game.unlocked! / game.achievements)
-  const startedShares = shares.filter((share) => share > 0)
-  const mean = (values: number[]) => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null)
-  const unlocked = counted.reduce((sum, game) => sum + game.unlocked!, 0)
-  const total = counted.reduce((sum, game) => sum + game.achievements, 0)
-  const share = (value: number | null) => (value === null ? '–' : formatShare(value))
-  return [
-    {
-      key: 'averageSteam',
-      value: share(mean(startedShares)),
-      info: t('playerGames.figures.averageSteam.info'),
-      // Nothing known (e.g. all hidden): "over 0 games" would only add noise to the dash
-      sub: startedShares.length ? t('playerGames.figures.averageSteam.sub', { count: formatNumber(startedShares.length) }, startedShares.length) : null,
-    },
-    {
-      key: 'averageAll',
-      value: share(mean(shares)),
-      info: t('playerGames.figures.averageAll.info'),
-      sub: shares.length ? t('playerGames.figures.averageAll.sub', { count: formatNumber(shares.length) }, shares.length) : null,
-    },
-    {
-      key: 'achievements',
-      value: total ? `${formatNumber(unlocked)} / ${formatNumber(total)}` : '–',
-      info: t('playerGames.figures.achievements.info'),
-      sub: total ? t('playerGames.figures.achievements.sub', { share: formatShare(unlocked / total) }) : null,
-    },
-  ]
-})
-
 const hitLine = computed(() => {
   const count = rows.value.length
   return query.value.trim()
@@ -206,12 +173,6 @@ const lastUnlockedText = (game: AccountGame) =>
     <template v-if="games">
       <p v-if="games.length === 0" class="text-body-secondary">{{ t('playerGames.empty') }}</p>
       <template v-else>
-        <div class="row g-2 mb-3">
-          <div v-for="figure in figures" :key="figure.key" class="col-sm-6 col-lg-4">
-            <StatCard :label="t(`playerGames.figures.${figure.key}.label`)" :value="figure.value" :info="figure.info" :sub="figure.sub" />
-          </div>
-        </div>
-
         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
           <div class="search">
             <FuzzySearchInput v-model="query" :placeholder="t('playerGames.search')" />

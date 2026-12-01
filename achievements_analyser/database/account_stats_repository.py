@@ -12,7 +12,7 @@ from collections.abc import Sequence
 from types import MappingProxyType
 from typing import Final, Optional
 
-from sqlalchemy import ColumnElement, Float, Integer, and_, cast, exists, func, select, true
+from sqlalchemy import ColumnElement, Float, Integer, Subquery, and_, cast, exists, func, select, true
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from achievements_analyser.account_stats_dto import (
@@ -22,6 +22,7 @@ from achievements_analyser.account_stats_dto import (
     AccountProgress,
     AccountRarity,
     AccountSummary,
+    LastUnlock,
     RarestUnlock,
     UnlockedAchievementName,
 )
@@ -40,7 +41,9 @@ class AccountStatsRepository:
         counted=0,
         not_counted=0,
     )
-    NO_PROGRESS: Final = AccountProgress(average_completion=None, started_games=0, unlocked=0, achievements=0, perfect_games=0)
+    NO_PROGRESS: Final = AccountProgress(
+        average_completion=None, started_games=0, average_completion_all=None, unlocked=0, achievements=0, perfect_games=0
+    )
 
     def __init__(self, session: Session) -> None:
         self._session = session
@@ -75,31 +78,43 @@ class AccountStatsRepository:
             return None
 
         lowest = select(func.min(unlocks.c.global_percent)).scalar_subquery()
-        # count() over () is computed before LIMIT: the number of all unlocks that share the lowest percentage
-        rarest = (
+        percent, ties, rarest = self._first_of(unlocks, unlocks.c.global_percent == lowest, language)
+        last_unlock = None
+        if last_unlocked_at is not None:
+            # Of several unlocks at the same time, the rarest is named (LastUnlock)
+            _, last_ties, latest = self._first_of(unlocks, unlocks.c.unlocked_at == last_unlocked_at, language)
+            last_unlock = LastUnlock(unlocked_at=last_unlocked_at, count=last_ties, achievement=latest)
+        return AccountRarity(
+            average_percent=average,
+            rarest=RarestUnlock(global_percent=percent, count=ties, achievement=rarest if ties == 1 else None),
+            last_unlock=last_unlock,
+        )
+
+    def _first_of(self, unlocks: Subquery, condition: ColumnElement[bool], language: Language) -> tuple[float, int, UnlockedAchievementName]:
+        """Of the unlocks matching `condition`, the rarest (ties by app id and api name), named in `language`.
+
+        Returns its global percentage, how many unlocks match, and the unlock itself.
+        """
+        # count() over () is computed before LIMIT: the number of all matching unlocks
+        first = (
             select(unlocks.c.app_id, unlocks.c.api_name, unlocks.c.icon_url, unlocks.c.global_percent, func.count().over().label("ties"))
-            .where(unlocks.c.global_percent == lowest)
-            .order_by(unlocks.c.app_id, unlocks.c.api_name)
+            .where(condition)
+            .order_by(unlocks.c.global_percent, unlocks.c.app_id, unlocks.c.api_name)
             .limit(1)
-            .subquery("rarest")
+            .subquery("first")
         )
         app_id, api_name, icon_url, percent, ties, name, game = self._session.execute(
             select(
-                rarest.c.app_id,
-                rarest.c.api_name,
-                rarest.c.icon_url,
-                rarest.c.global_percent,
-                rarest.c.ties,
-                achievement_name(rarest.c.app_id, rarest.c.api_name, language),
-                game_name(rarest.c.app_id, language),
+                first.c.app_id,
+                first.c.api_name,
+                first.c.icon_url,
+                first.c.global_percent,
+                first.c.ties,
+                achievement_name(first.c.app_id, first.c.api_name, language),
+                game_name(first.c.app_id, language),
             )
         ).one()
-        single = UnlockedAchievementName(app_id, api_name, name, game, icon_url) if ties == 1 else None
-        return AccountRarity(
-            average_percent=average,
-            rarest=RarestUnlock(global_percent=percent, count=ties, achievement=single),
-            last_unlocked_at=last_unlocked_at,
-        )
+        return percent, ties, UnlockedAchievementName(app_id, api_name, name, game, icon_url)
 
     def games(self, account_id: int, language: Language) -> list[AccountGame]:
         """Every owned game of the account, sorted by app id. Does not check is_public; the caller asks summary() first."""
@@ -254,6 +269,7 @@ class AccountStatsRepository:
                 per_game.c.account_id,
                 func.avg(completion).filter(started),
                 func.count().filter(started),
+                func.avg(completion),
                 # sum() of a count is numeric in PostgreSQL, which would arrive as Decimal
                 cast(func.sum(per_game.c.unlocked), Integer),
                 cast(func.sum(per_game.c.achievements), Integer),
@@ -264,11 +280,12 @@ class AccountStatsRepository:
             account: AccountProgress(
                 average_completion=average,
                 started_games=started_games,
+                average_completion_all=average_all,
                 unlocked=unlocked,
                 achievements=achievements,
                 perfect_games=perfect,
             )
-            for account, average, started_games, unlocked, achievements, perfect in rows
+            for account, average, started_games, average_all, unlocked, achievements, perfect in rows
         }
 
     @staticmethod

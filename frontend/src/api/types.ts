@@ -90,6 +90,15 @@ export interface AccountDetail {
   games: { total: number; with_achievements: number } | null
 }
 
+/** An unlocked achievement in the key figures of a profile; names in the requested language, else English */
+export interface UnlockedAchievementName {
+  app_id: number
+  api_name: string
+  name: string | null
+  game_name: string | null
+  icon_url: string
+}
+
 /**
  * GET /api/accounts/<id>/stats/overview?lang=<Language> (web/player_accounts.py)
  * Every field is null for a private profile. Percentages are 0–100.
@@ -106,24 +115,31 @@ export interface AccountOverview {
     /** Never fetched: left out of every figure */
     not_counted: number
   } | null
-  completion: { average: number | null; started_games: number } | null
-  achievements: { unlocked: number; total: number; last_unlocked_at: string | null } | null
+  /**
+   * average: mean completion per game over the started games (as Steam); average_all: over all counted games, also
+   * those without an unlock (null without counted games)
+   */
+  completion: { average: number | null; started_games: number; average_all: number | null } | null
+  achievements: { unlocked: number; total: number } | null
   perfect_games: number | null
   /** null without any unlock. achievement is only named if no other unlock shares the lowest percentage. */
   rarest: {
     global_percent: number
     count: number
-    achievement: {
-      app_id: number
-      api_name: string
-      /** In the requested language, else English */
-      name: string | null
-      game_name: string | null
-      icon_url: string
-    } | null
+    achievement: UnlockedAchievementName | null
   } | null
   /** Mean global percentage of all unlocks; null without any unlock */
   average_rarity: number | null
+  /**
+   * The latest unlock with a known time; null without one. Of several at the same time (count) the rarest is named,
+   * ties by app id and api name.
+   */
+  last_unlock: {
+    /** ISO 8601 */
+    unlocked_at: string
+    count: number
+    achievement: UnlockedAchievementName
+  } | null
 }
 
 /**

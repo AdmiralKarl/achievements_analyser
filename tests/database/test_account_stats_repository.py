@@ -6,7 +6,7 @@ from typing import Final, Optional
 import pytest
 from sqlalchemy.orm import Session
 
-from achievements_analyser.account_stats_dto import UnlockedAchievementName
+from achievements_analyser.account_stats_dto import LastUnlock, UnlockedAchievementName
 from achievements_analyser.database.account_stats_repository import AccountStatsRepository
 from achievements_analyser.database.models import OwnedGame, PlayerAccount, UnlockedAchievement
 from achievements_analyser.game_dto import AchievementText
@@ -116,7 +116,7 @@ def test_progress_counts_only_fetched_games_and_not_archived_achievements(sessio
     account_id = _add_account(session)
     _own(session, account_id, 10, "a0", "a1", "x0")  # all not archived ones: 100 %, the archived unlock does not count
     _own(session, account_id, 20, "a0")  # 25 %
-    _own(session, account_id, 30)  # not started: left out of the mean
+    _own(session, account_id, 30)  # not started: left out of Steam's mean, 0 % in the mean over all games
     _own(session, account_id, 40, "a0", status=AchievementsStatus.PENDING, fetched=False)  # unknown: left out of everything
 
     summary = AccountStatsRepository(session).summary(account_id)
@@ -124,6 +124,7 @@ def test_progress_counts_only_fetched_games_and_not_archived_achievements(sessio
     progress = summary.progress
 
     assert progress.average_completion == pytest.approx(62.5)
+    assert progress.average_completion_all == pytest.approx(125 / 3)
     assert (progress.started_games, progress.unlocked, progress.achievements, progress.perfect_games) == (2, 3, 9, 1)
 
 
@@ -136,6 +137,7 @@ def test_progress_without_any_unlock_has_no_average(session: Session):
     assert summary is not None and summary.progress is not None
 
     assert summary.progress.average_completion is None
+    assert summary.progress.average_completion_all == 0.0
     assert (summary.progress.started_games, summary.progress.achievements, summary.progress.perfect_games) == (0, 1, 0)
 
 
@@ -186,8 +188,10 @@ def test_rarity_names_a_single_rarest_unlock(session: Session):
     assert rarity.average_percent == pytest.approx(41.25)
     assert (rarity.rarest.global_percent, rarity.rarest.count) == (2.5, 1)
     # The game has no German name: English instead
-    assert rarity.rarest.achievement == UnlockedAchievementName(620, "rare", "Weckruf", "Portal 2", "rare.jpg")
-    assert rarity.last_unlocked_at == datetime(2026, 10, 3, tzinfo=UTC)
+    rare = UnlockedAchievementName(620, "rare", "Weckruf", "Portal 2", "rare.jpg")
+    assert rarity.rarest.achievement == rare
+    # Both unlocks share the latest time: the rarer one is named
+    assert rarity.last_unlock == LastUnlock(datetime(2026, 10, 3, tzinfo=UTC), 2, rare)
 
 
 def test_rarity_counts_ties_and_names_none(session: Session):
@@ -201,7 +205,30 @@ def test_rarity_counts_ties_and_names_none(session: Session):
 
     assert rarity is not None
     assert (rarity.rarest.global_percent, rarity.rarest.count, rarity.rarest.achievement) == (1.5, 3, None)
-    assert rarity.last_unlocked_at is None
+    assert rarity.last_unlock is None
+
+
+def test_last_unlock_names_the_rarest_of_the_latest(session: Session):
+    _add_game(session, 10, 50.0, 30.0, 40.0, 1.0)
+    _add_game(session, 20, 0.5)
+    account_id = _add_account(session)
+    earlier, latest = datetime(2026, 9, 1, tzinfo=UTC), datetime(2026, 10, 3, tzinfo=UTC)
+    _own(session, account_id, 10)
+    _own(session, account_id, 20)
+    session.add_all([
+        UnlockedAchievement(account_id=account_id, app_id=10, api_name="a0", unlocked_at=latest),
+        UnlockedAchievement(account_id=account_id, app_id=10, api_name="a1", unlocked_at=latest),
+        UnlockedAchievement(account_id=account_id, app_id=10, api_name="a2", unlocked_at=earlier),
+        # Without a time it is never the latest, however rare
+        UnlockedAchievement(account_id=account_id, app_id=10, api_name="a3", unlocked_at=None),
+        UnlockedAchievement(account_id=account_id, app_id=20, api_name="a0", unlocked_at=earlier),
+    ])
+    session.flush()
+
+    rarity = AccountStatsRepository(session).rarity(account_id, Language.ENGLISH)
+
+    assert rarity is not None
+    assert rarity.last_unlock == LastUnlock(latest, 2, UnlockedAchievementName(10, "a1", None, None, "a1.jpg"))
 
 
 def test_rarity_without_unlocks(session: Session):

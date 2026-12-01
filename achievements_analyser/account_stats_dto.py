@@ -50,6 +50,8 @@ class AccountProgress:
     # None while no game has an unlock.
     average_completion: Optional[float]
     started_games: int  # games with at least one unlock: what average_completion is the mean of
+    # Mean completion percentage over all counted games, also those without an unlock.
+    average_completion_all: Optional[float]
     unlocked: int
     achievements: int  # all achievements of the counted games, unlocked or not
     perfect_games: int  # every achievement unlocked
@@ -105,9 +107,25 @@ class RarestUnlock:
 
 
 @dataclass(slots=True, frozen=True)
+class LastUnlock:
+    """The account's latest unlock with a known time, for the tile "Last unlocked" of the profile.
+
+    Several unlocks can share that time (Steam gives seconds; a game may unlock several at once). Then the rarest of
+    them is named (lowest global percentage, then app id and api name), and count says how many share the time.
+    """
+
+    unlocked_at: datetime
+    count: int
+    achievement: UnlockedAchievementName
+
+
+@dataclass(slots=True, frozen=True)
 class AccountRarity:
-    """How rare the account's unlocks are, over the counted games. Only for an account with at least one unlock."""
+    """How rare the account's unlocks are, over the counted games, and the latest of them (it reads the same unlocks).
+
+    Only for an account with at least one unlock.
+    """
 
     average_percent: float  # mean global percentage over all unlocks: smaller is rarer
     rarest: RarestUnlock
-    last_unlocked_at: Optional[datetime]  # None if the platform gave no time for any unlock
+    last_unlock: Optional[LastUnlock]  # None if the platform gave no time for any unlock

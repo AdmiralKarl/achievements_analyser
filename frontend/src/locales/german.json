@@ -204,27 +204,36 @@
     "tiles": {
       "unavailablePrivate": "Nicht verfügbar: Profil privat",
       "averageCompletion": {
-        "label": "Ø Abschlussquote",
+        "label": "Ø Abschlussquote wie Steam",
         "info": "Durchschnitt der Quote je Spiel, nur über Spiele mit mindestens einem freigeschalteten Erfolg. So rechnet Steam.",
         "sub": "über {count} angefangenes Spiel | über {count} angefangene Spiele"
       },
+      "averageAll": {
+        "label": "Ø Abschlussquote aller Spiele",
+        "info": "Durchschnitt der Quote je Spiel über alle abgerufenen Spiele mit Erfolgen, auch die ohne Freischaltung (0 %). Ein neu angefangenes Spiel hebt den Wert, statt ihn wie bei Steam zu senken.",
+        "sub": "über {count} Spiel mit Erfolgen | über {count} Spiele mit Erfolgen"
+      },
+      "achievements": {
+        "label": "Erfolge",
+        "info": "Freigeschaltete Erfolge in seinen abgerufenen Spielen, ohne archivierte.",
+        "sub": "von {total} möglichen"
+      },
       "share": {
-        "label": "aller Erfolge",
-        "info": "Freigeschaltete Erfolge geteilt durch alle Erfolge seiner abgerufenen Spiele.",
-        "sub": "{unlocked} von {total}"
+        "label": "Anteil aller Erfolge",
+        "info": "Freigeschaltete Erfolge geteilt durch alle Erfolge seiner abgerufenen Spiele. Jeder Erfolg zählt gleich, große Spiele wiegen also mehr."
+      },
+      "lastUnlock": {
+        "label": "Zuletzt freigeschaltet",
+        "info": "Der zuletzt freigeschaltete Erfolg. Wurden mehrere zur selben Sekunde freigeschaltet, steht der seltenste da und dahinter die Zahl der übrigen.",
+        "more": "+{count}"
       },
       "perfectGames": {
         "label": "Spiele zu 100 %",
         "info": "Spiele, in denen alle nicht archivierten Erfolge freigeschaltet sind.",
         "sub": "von {count} abgerufenen Spiel | von {count} abgerufenen Spielen"
       },
-      "achievements": {
-        "label": "Erfolge",
-        "info": "Anzahl freigeschalteter Erfolge, ohne archivierte.",
-        "sub": "zuletzt {when}"
-      },
       "rarest": {
-        "label": "seltenster Erfolg",
+        "label": "Seltenster Erfolg",
         "info": "Freigeschalteter Erfolg mit der niedrigsten globalen Quote. Teilen sich mehrere Erfolge den Platz, steht darunter ihre Anzahl.",
         "ties": "{count} Erfolge teilen sich Platz 1"
       },
@@ -445,23 +454,6 @@
       "hiddenTitle": "Steam zeigt die Erfolge dieses Spiels nicht (Spieldetails privat). Ein Balken zeigt den Stand eines früheren Abrufs.",
       "schema_outdated": "Erfolge geändert, Abruf steht aus",
       "schema_outdatedTitle": "Das Spiel hat Erfolge, die die Datenbank noch nicht kennt. Ein Balken zeigt den Stand des letzten Abrufs."
-    },
-    "figures": {
-      "averageSteam": {
-        "label": "Ø Abschlussquote (wie Steam)",
-        "info": "Durchschnitt der Quote je Spiel, nur über Spiele mit mindestens einem freigeschalteten Erfolg. So rechnet Steam.",
-        "sub": "über {count} angefangenes Spiel | über {count} angefangene Spiele"
-      },
-      "averageAll": {
-        "label": "Abschlussquote über alle Spiele",
-        "info": "Durchschnitt der Quote je Spiel über alle Spiele mit Erfolgen. Nie angefangene Spiele zählen mit 0 %.",
-        "sub": "über {count} Spiel mit Erfolgen | über alle {count} Spiele mit Erfolgen"
-      },
-      "achievements": {
-        "label": "Erfolge gesamt",
-        "info": "Freigeschaltete Erfolge von allen Erfolgen. Jeder Erfolg zählt gleich, große Spiele wiegen also mehr.",
-        "sub": "{share} aller Erfolge"
-      }
     },
     "sort": {
       "label": "Sortieren:",

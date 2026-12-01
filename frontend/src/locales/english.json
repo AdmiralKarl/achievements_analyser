@@ -204,24 +204,33 @@
     "tiles": {
       "unavailablePrivate": "Not available: profile private",
       "averageCompletion": {
-        "label": "Avg. completion",
+        "label": "Avg. completion as Steam",
         "info": "Mean completion per game, only over games with at least one unlocked achievement. This is how Steam computes it.",
         "sub": "over {count} started game | over {count} started games"
       },
+      "averageAll": {
+        "label": "Avg. completion, all games",
+        "info": "Mean completion per game over all fetched games with achievements, also those without an unlock (0 %). Starting a new game raises the figure instead of lowering it as on Steam.",
+        "sub": "over {count} game with achievements | over {count} games with achievements"
+      },
+      "achievements": {
+        "label": "Achievements",
+        "info": "Unlocked achievements in the fetched games, without archived ones.",
+        "sub": "of {total} possible"
+      },
       "share": {
-        "label": "of all achievements",
-        "info": "Unlocked achievements divided by all achievements of the fetched games.",
-        "sub": "{unlocked} of {total}"
+        "label": "Share of all achievements",
+        "info": "Unlocked achievements divided by all achievements of the fetched games. Every achievement counts the same, so large games weigh more."
+      },
+      "lastUnlock": {
+        "label": "Last unlocked",
+        "info": "The achievement unlocked last. If several were unlocked in the same second, the rarest of them is shown, followed by the number of the others.",
+        "more": "+{count}"
       },
       "perfectGames": {
         "label": "Games at 100 %",
         "info": "Games in which every achievement that is not archived is unlocked.",
         "sub": "of {count} fetched game | of {count} fetched games"
-      },
-      "achievements": {
-        "label": "Achievements",
-        "info": "Number of unlocked achievements, without archived ones.",
-        "sub": "last {when}"
       },
       "rarest": {
         "label": "Rarest achievement",
@@ -445,23 +454,6 @@
       "hiddenTitle": "Steam does not show the achievements of this game (game details private). A bar shows the state of an earlier fetch.",
       "schema_outdated": "achievements changed, fetch pending",
       "schema_outdatedTitle": "The game has achievements the database does not know yet. A bar shows the state of the last fetch."
-    },
-    "figures": {
-      "averageSteam": {
-        "label": "Avg. completion (like Steam)",
-        "info": "Mean completion per game, only over games with at least one unlocked achievement. This is how Steam computes it.",
-        "sub": "over {count} started game | over {count} started games"
-      },
-      "averageAll": {
-        "label": "Completion over all games",
-        "info": "Mean completion per game over all games with achievements. Games never started count with 0 %.",
-        "sub": "over {count} game with achievements | over all {count} games with achievements"
-      },
-      "achievements": {
-        "label": "Achievements in total",
-        "info": "Unlocked achievements out of all achievements. Every achievement counts the same, so large games weigh more.",
-        "sub": "{share} of all achievements"
-      }
     },
     "sort": {
       "label": "Sort:",

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Profile of a player account in the style of SteamDB (PLAN_frontend/PLAN.md): head with picture, names and links,
- * the six key figures, and a sidebar with the sub-pages (nested routes below /players/:id).
+ * the four most important key figures (useProfileTiles; the others are on the sub-page "Overview"), and a sidebar
+ * with the sub-pages (nested routes below /players/:id).
  * Only games with fetched unlocks count (CONVENTIONS.md §12); a hint names the games left out or possibly outdated.
  * A private profile shows its head, but no figures.
  */
@@ -13,7 +14,6 @@ import { useRoute } from 'vue-router'
 import { ApiError, getJson } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
 import type { AccountDetail, AccountOverview } from '@/api/types'
-import AchievementIcon from '@/components/AchievementIcon.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import SidebarLayout, { type SidebarItem } from '@/components/SidebarLayout.vue'
@@ -21,10 +21,11 @@ import StatCard from '@/components/StatCard.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { providePlayerProfile } from '@/composables/usePlayerProfile'
+import { useProfileTiles } from '@/composables/useProfileTiles'
 import { languageOf } from '@/i18n'
 
 const { t, locale } = useI18n()
-const { formatNumber, formatShare } = useNumberFormat()
+const { formatNumber } = useNumberFormat()
 const { formatRelative } = useDateFormat()
 const route = useRoute()
 
@@ -77,9 +78,6 @@ watch(
 )
 watch(locale, () => loadOverview(accountId.value))
 
-const percent = (value: number) => formatShare(value / 100)
-const DASH = '–'
-
 const meta = computed(() => {
   const data = account.value
   if (!data) return null
@@ -115,13 +113,6 @@ const dataHint = computed(() => {
     .join(' ')
 })
 
-interface Tile {
-  key: string
-  value: string
-  info: string
-  sub: string | null
-}
-
 const isPrivate = computed(() => account.value !== null && !account.value.is_public)
 /** All achievements hidden by Steam (game details private), see PlayersView */
 const hidesAchievements = computed(() => {
@@ -129,68 +120,7 @@ const hidesAchievements = computed(() => {
   return games ? games.with_achievements > 0 && games.by_status.hidden === games.with_achievements : false
 })
 
-const tiles = computed<Tile[]>(() => {
-  const data = overview.value
-  const keys = ['averageCompletion', 'share', 'perfectGames', 'achievements', 'rarest', 'averageRarity'] as const
-  // Nothing fetched yet (e.g. all hidden): "0 achievements" would claim more than we know (CONVENTIONS.md §12)
-  const nothingKnown = data?.games ? data.games.with_achievements > 0 && data.games.counted === 0 : false
-  if (isPrivate.value || nothingKnown || !data?.completion || !data.achievements || !data.games) {
-    return keys.map((key) => ({
-      key,
-      value: DASH,
-      info: isPrivate.value ? t('player.tiles.unavailablePrivate') : t(`player.tiles.${key}.info`),
-      sub: null,
-    }))
-  }
-  const { completion, achievements, rarest } = data
-  return [
-    {
-      key: 'averageCompletion',
-      value: completion.average === null ? DASH : percent(completion.average),
-      info: t('player.tiles.averageCompletion.info'),
-      sub: t('player.tiles.averageCompletion.sub', { count: formatNumber(completion.started_games) }, completion.started_games),
-    },
-    {
-      key: 'share',
-      value: achievements.total ? formatShare(achievements.unlocked / achievements.total) : DASH,
-      info: t('player.tiles.share.info'),
-      sub: t('player.tiles.share.sub', { unlocked: formatNumber(achievements.unlocked), total: formatNumber(achievements.total) }),
-    },
-    {
-      key: 'perfectGames',
-      value: formatNumber(data.perfect_games ?? 0),
-      info: t('player.tiles.perfectGames.info'),
-      sub: t('player.tiles.perfectGames.sub', { count: formatNumber(data.games.counted) }, data.games.counted),
-    },
-    {
-      key: 'achievements',
-      value: formatNumber(achievements.unlocked),
-      info: t('player.tiles.achievements.info'),
-      sub: achievements.last_unlocked_at ? t('player.tiles.achievements.sub', { when: formatRelative(achievements.last_unlocked_at) }) : null,
-    },
-    {
-      key: 'rarest',
-      value: rarest ? percent(rarest.global_percent) : DASH,
-      info: t('player.tiles.rarest.info'),
-      sub: rarestText.value,
-    },
-    {
-      key: 'averageRarity',
-      value: data.average_rarity === null ? DASH : percent(data.average_rarity),
-      info: t('player.tiles.averageRarity.info'),
-      sub: data.average_rarity === null ? null : t('player.tiles.averageRarity.sub'),
-    },
-  ]
-})
-
-const rarestText = computed(() => {
-  const rarest = overview.value?.rarest
-  if (!rarest) return null
-  const single = rarest.achievement
-  if (!single) return t('player.tiles.rarest.ties', { count: formatNumber(rarest.count) })
-  const game = single.game_name ?? t('player.unnamedGame', { appId: single.app_id })
-  return `${single.name ?? single.api_name} · ${game}`
-})
+const { head: headTiles } = useProfileTiles(account, overview)
 
 const sidebarItems = computed<SidebarItem[]>(() => [
   { key: 'overview', label: t('player.nav.overview'), icon: 'bi-grid', to: { name: 'player-overview', params: { id: accountId.value } } },
@@ -265,24 +195,8 @@ const sidebarItems = computed<SidebarItem[]>(() => [
     </BAlert>
 
     <div class="row g-2 mb-4">
-      <div v-for="tile in tiles" :key="tile.key" class="col-6 col-md-4 col-xl-2">
-        <StatCard :label="t(`player.tiles.${tile.key}.label`)" :value="tile.value" :info="tile.info" :sub="tile.sub">
-          <template v-if="tile.key === 'rarest' && overview?.rarest?.achievement" #sub>
-            <RouterLink
-              :to="{ name: 'game', params: { appId: overview.rarest.achievement.app_id }, query: { account: String(accountId) } }"
-              :title="tile.sub ?? undefined"
-              class="text-reset"
-            >
-              <AchievementIcon
-                :name="overview.rarest.achievement.name ?? overview.rarest.achievement.api_name"
-                :url="overview.rarest.achievement.icon_url"
-                :gray-url="overview.rarest.achievement.icon_url"
-                :size="16"
-                class="me-1 align-text-bottom"
-              />{{ tile.sub }}
-            </RouterLink>
-          </template>
-        </StatCard>
+      <div v-for="tile in headTiles" :key="tile.key" class="col-6 col-lg-3">
+        <StatCard :label="t(`player.tiles.${tile.key}.label`)" :value="tile.value" :info="tile.info" :sub="tile.sub" />
       </div>
     </div>
 

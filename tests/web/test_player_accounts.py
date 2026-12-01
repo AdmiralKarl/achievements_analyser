@@ -134,6 +134,7 @@ def test_overview_answer(client: FlaskClient, connection: Connection) -> None:
     response = client.get(f"/api/accounts/{public}/stats/overview", query_string={"lang": "german"})
 
     assert response.status_code == 200
+    rare = {"app_id": 620, "api_name": "rare", "name": "Weckruf", "game_name": "Portal 2", "icon_url": "rare.jpg"}
     assert response.get_json() == {
         "games": {
             "total": 2,
@@ -143,15 +144,12 @@ def test_overview_answer(client: FlaskClient, connection: Connection) -> None:
             "counted": 1,
             "not_counted": 0,
         },
-        "completion": {"average": 50.0, "started_games": 1},
-        "achievements": {"unlocked": 1, "total": 2, "last_unlocked_at": "2026-10-03T12:30:00+00:00"},
+        "completion": {"average": 50.0, "started_games": 1, "average_all": 50.0},
+        "achievements": {"unlocked": 1, "total": 2},
         "perfect_games": 0,
-        "rarest": {
-            "global_percent": 2.5,
-            "count": 1,
-            "achievement": {"app_id": 620, "api_name": "rare", "name": "Weckruf", "game_name": "Portal 2", "icon_url": "rare.jpg"},
-        },
+        "rarest": {"global_percent": 2.5, "count": 1, "achievement": rare},
         "average_rarity": 2.5,
+        "last_unlock": {"unlocked_at": "2026-10-03T12:30:00+00:00", "count": 1, "achievement": rare},
     }
 
 
@@ -163,7 +161,7 @@ def test_overview_of_a_private_account_has_no_figures(client: FlaskClient, conne
     response = client.get(f"/api/accounts/{private}/stats/overview")
 
     assert response.status_code == 200
-    assert response.get_json() == dict.fromkeys(["games", "completion", "achievements", "perfect_games", "rarest", "average_rarity"])
+    assert response.get_json() == dict.fromkeys(["games", "completion", "achievements", "perfect_games", "rarest", "average_rarity", "last_unlock"])
 
 
 @pytest.mark.db
