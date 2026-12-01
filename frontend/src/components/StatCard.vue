@@ -3,6 +3,8 @@
  * One key figure in a tile, e.g. on /games or in the head of a profile.
  * `info` explains how the figure is computed (tooltip on an info icon); `sub` is a short line below, cut off with
  * an ellipsis if too long (the whole text is its tooltip). The `sub` slot replaces it, e.g. with an icon in front.
+ * The value stays on one line: in a narrow tile its font gets smaller (container query on the tile's width). Tiles of
+ * one row have the same width, so their values keep the same size.
  */
 import { vBTooltip } from 'bootstrap-vue-next'
 import { useI18n } from 'vue-i18n'
@@ -24,8 +26,8 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <section class="h-100 p-3 rounded border bg-body-secondary">
-    <p class="value fs-3 fw-semibold mb-0">{{ value }}</p>
+  <section class="tile h-100 p-3 rounded border bg-body-secondary">
+    <p class="value fw-semibold mb-0" :title="value">{{ value }}</p>
     <h2 class="h6 small text-body-secondary mb-0">
       {{ label }}
       <i
@@ -44,8 +46,18 @@ const { t } = useI18n()
 </template>
 
 <style scoped>
+.tile {
+  container-type: inline-size;
+}
+
+/* fs-3 (1.75rem) where there is room; in a phone's half-width tile still about 12 characters ("vor 16 Tagen") */
 .value {
   color: var(--app-figure-color);
+  font-size: clamp(1.25rem, 16cqi, 1.75rem);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .info {
