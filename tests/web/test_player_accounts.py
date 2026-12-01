@@ -262,8 +262,6 @@ def test_open_achievements_answer(client: FlaskClient, connection: Connection) -
                 "icon_gray_url": "common_gray.jpg",
                 "global_percent": 80.0,
                 "achievement_set": None,
-                "rank_in_game": 1,
-                "open_in_game": 1,
             }
         ],
         "total": 1,

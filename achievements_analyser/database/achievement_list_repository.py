@@ -20,7 +20,6 @@ from achievements_analyser.achievement_list_dto import (
     MissedAchievementList,
     MissedAchievementQuery,
     MissingAccount,
-    OpenAchievement,
     OpenAchievementPage,
     OpenAchievementQuery,
     SetLabel,
@@ -47,7 +46,7 @@ class AchievementListRepository:
         """The account's not unlocked achievements in its counted games, one page of them.
 
         Does not check is_public; the caller does. With per_game, a game shows only its N most common open
-        achievements; open_in_game tells how many there are without the limit.
+        achievements.
         """
         games = select(OwnedGame.app_id).where(OwnedGame.account_id == account_id, OwnedGame.achievements_fetched_at.is_not(None))
         if query.started_only:
@@ -69,7 +68,6 @@ class AchievementListRepository:
                 func.row_number()
                 .over(partition_by=Achievement.app_id, order_by=(Achievement.global_percent.desc(), Achievement.api_name))
                 .label("rank_in_game"),
-                func.count().over(partition_by=Achievement.app_id).label("open_in_game"),
             )
             .join(counted, counted.c.app_id == Achievement.app_id)
             .where(Achievement.archived.is_(False), ~unlocked)
@@ -87,12 +85,11 @@ class AchievementListRepository:
         )
         rows = self._session.execute(
             self._achievement_columns(page.c.app_id, page.c.api_name, language)
-            .add_columns(page.c.rank_in_game, page.c.open_in_game)
             .join(page, and_(page.c.app_id == Achievement.app_id, page.c.api_name == Achievement.api_name))
             .order_by(page.c.global_percent.desc(), page.c.app_id, page.c.api_name)
         ).all()
         return OpenAchievementPage(
-            items=[OpenAchievement(self._listed(row), row.rank_in_game, row.open_in_game) for row in rows],
+            items=[self._listed(row) for row in rows],
             total=total,
             page=query.page,
             page_size=query.page_size,

@@ -59,7 +59,7 @@ def _open(
 ) -> list[tuple[int, str]]:
     query = _open_query(started_only=started_only, app_id=app_id)
     page = AchievementListRepository(session).open_achievements(account_id, Language.ENGLISH, query)
-    return [(item.achievement.app_id, item.achievement.api_name) for item in page.items]
+    return [(item.app_id, item.api_name) for item in page.items]
 
 
 def _missed_query(
@@ -134,14 +134,10 @@ def test_open_achievements_per_game_and_pages(session: Session):
 
     capped = repository.open_achievements(alice, Language.ENGLISH, _open_query(per_game=2))
 
-    assert [(item.achievement.app_id, item.achievement.api_name, item.rank_in_game, item.open_in_game) for item in capped.items] == [
-        (1, "a0", 1, 3),
-        (2, "a0", 1, 1),
-        (1, "a1", 2, 3),
-    ]
+    assert [(item.app_id, item.api_name) for item in capped.items] == [(1, "a0"), (2, "a0"), (1, "a1")]
     assert capped.total == 3
     second = repository.open_achievements(alice, Language.ENGLISH, _open_query(page=2, page_size=2))
-    assert [(item.achievement.app_id, item.achievement.api_name) for item in second.items] == [(1, "a1"), (1, "a2")]
+    assert [(item.app_id, item.api_name) for item in second.items] == [(1, "a1"), (1, "a2")]
     assert (second.total, second.page, second.page_size) == (4, 2, 2)
     assert _open(session, alice, app_id=2) == [(2, "a0")]
 
@@ -166,7 +162,7 @@ def test_open_achievement_texts_and_sets(session: Session):
 
     page = AchievementListRepository(session).open_achievements(alice, Language.GERMAN, _open_query())
 
-    base, dlc, coop = (item.achievement for item in page.items)
+    base, dlc, coop = page.items
     assert (base.game_name, base.name, base.description, base.achievement_set) == ("Portal 2", "Kollege", "", None)
     assert (base.icon_url, base.icon_gray_url, base.hidden) == ("base.jpg", "base_gray.jpg", False)
     assert dlc.achievement_set == SetLabel(1, "Peer Review", 621)

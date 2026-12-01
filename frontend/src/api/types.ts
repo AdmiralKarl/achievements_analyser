@@ -190,10 +190,10 @@ export interface ListedAchievement {
 
 /**
  * GET /api/accounts/<id>/stats/achievements/open (web/player_accounts.py), paged by the server, most common first.
- * total counts the rows after per_game; open_in_game the game's open achievements without it.
+ * total counts the rows after per_game.
  */
 export interface OpenAchievementPage {
-  items: (ListedAchievement & { rank_in_game: number; open_in_game: number })[]
+  items: ListedAchievement[]
   total: number
   page: number
   page_size: number

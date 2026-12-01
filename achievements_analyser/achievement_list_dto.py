@@ -46,15 +46,8 @@ class OpenAchievementQuery:
 
 
 @dataclass(slots=True, frozen=True)
-class OpenAchievement:
-    achievement: ListedAchievement
-    rank_in_game: int  # 1 for the game's most common open achievement in the list, and so on
-    open_in_game: int  # open achievements of this game in the list without per_game; the rest is "+N more"
-
-
-@dataclass(slots=True, frozen=True)
 class OpenAchievementPage:
-    items: list[OpenAchievement]
+    items: list[ListedAchievement]
     total: int  # rows over all pages, after per_game
     page: int
     page_size: int

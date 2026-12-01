@@ -11,8 +11,8 @@
     GET /api/accounts/<id>/stats/achievements/open?lang=&page=1&page_size=50&games=started&per_game=all&app_id=
         the account's open achievements, most common (by Steam's global percentage) first, paged by the server
         (an account can have over 10,000). games=started (default): only games with at least one unlock, games=all:
-        every counted game. per_game=N (1–1000, or all): only a game's N most common; open_in_game tells how many
-        there are. app_id: only this game (404 if unknown). Answer: {items, total, page, page_size, not_counted_games}.
+        every counted game. per_game=N (1–1000, or all): only a game's N most common. app_id: only this game
+        (404 if unknown). Answer: {items, total, page, page_size, not_counted_games}.
 
 Only games with fetched unlocks count (CONVENTIONS.md §12); `games.not_counted` says how many are left out.
 A private profile has its account data, but every figure is null and its list of games is empty. An unknown id answers 404 not_found.
@@ -127,10 +127,7 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
 
 def _open_page_json(result: OpenAchievementPage) -> Response:
     return jsonify(
-        items=[
-            listed_achievement_json(item.achievement) | {"rank_in_game": item.rank_in_game, "open_in_game": item.open_in_game}
-            for item in result.items
-        ],
+        items=[listed_achievement_json(item) for item in result.items],
         total=result.total,
         page=result.page,
         page_size=result.page_size,
