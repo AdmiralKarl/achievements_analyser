@@ -11,6 +11,7 @@
  * - The game filter searches the account's games (GET /api/accounts/<id>/games, which also gives the counts of the
  *   switch and of all open achievements) and sends the picked app id to the server.
  * - Only games with fetched unlocks count (CONVENTIONS.md §12); a hint names the games left out.
+ * - Each row has the counter "k of n" and opens the panel "who of us has it" (ListedAchievementItem); only one at a time.
  */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
 import { computed, shallowRef, ref, watch } from 'vue'
@@ -19,8 +20,8 @@ import { useI18n } from 'vue-i18n'
 import { getJson } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
 import type { AccountGame, OpenAchievementPage } from '@/api/types'
-import AchievementRow from '@/components/AchievementRow.vue'
 import GamePicker from '@/components/GamePicker.vue'
+import ListedAchievementItem from '@/components/ListedAchievementItem.vue'
 import PaginationBar from '@/components/PaginationBar.vue'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useQueryParams } from '@/composables/useQueryParams'
@@ -125,6 +126,12 @@ async function loadGames(id: number): Promise<void> {
 }
 
 watch(request, (path) => void loadPage(path), { immediate: true })
+
+/** The row whose panel is open, as app_id/api_name; another page or filter closes it */
+const openRow = ref<string | null>(null)
+watch(request, () => (openRow.value = null))
+const toggleRow = (key: string) => (openRow.value = openRow.value === key ? null : key)
+const rowKey = (item: { app_id: number; api_name: string }) => `${item.app_id}/${item.api_name}`
 watch(
   () => accountId,
   (id) => {
@@ -198,7 +205,16 @@ const pickerGames = computed(() => scopeGames.value.map((game) => ({ app_id: gam
       </div>
     </div>
     <div v-else class="d-flex flex-column gap-1" :class="{ 'opacity-50': loading }">
-      <AchievementRow v-for="item in result.items" :key="`${item.app_id}/${item.api_name}`" :achievement="item" :for-account="accountId" />
+      <ListedAchievementItem
+        v-for="item in result.items"
+        :key="rowKey(item)"
+        :achievement="item"
+        :have="item.have"
+        :owners="item.owners"
+        :for-account="accountId"
+        :expanded="openRow === rowKey(item)"
+        @toggle="toggleRow(rowKey(item))"
+      />
     </div>
     <div class="mt-3">
       <PaginationBar v-model="page" :page-count="pageCount" />

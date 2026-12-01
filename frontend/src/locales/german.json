@@ -397,9 +397,7 @@
       "search": "Erfolg suchen …",
       "noMatch": "Keine Erfolge für diesen Filter.",
       "unlockedOn": "{name} hat ihn seit {date}",
-      "unlocked": "{name} hat ihn",
-      "who": "{count} von {of}",
-      "whoTitle": "Wer von uns hat ihn?"
+      "unlocked": "{name} hat ihn"
     },
     "filters": {
       "label": "Filter der Erfolge",
@@ -425,14 +423,6 @@
       "more": "Weitere {count} zeigen",
       "all": "Alle {count} zeigen",
       "shown": "({shown} von {count} gezeigt)"
-    },
-    "owners": {
-      "have": "Haben ihn ({count})",
-      "missing": "Fehlt ({count})",
-      "first": "erster",
-      "unknownDate": "Datum unbekannt",
-      "nobody": "Niemand von uns.",
-      "everyone": "Alle von uns haben ihn."
     }
   },
   "playerGames": {
@@ -516,6 +506,17 @@
     "dlcUnnamed": "ohne Namen",
     "atSteam": "bei Steam",
     "percentLabel": "{percent} aller Steam-Spieler haben ihn"
+  },
+  "whoHasIt": {
+    "counter": "{count} von {of}",
+    "title": "Wer von uns hat ihn?",
+    "have": "Haben ihn ({count})",
+    "missing": "Fehlt ({count})",
+    "first": "erster",
+    "unknownDate": "Datum unbekannt",
+    "nobody": "Niemand von uns.",
+    "everyone": "Alle von uns haben ihn.",
+    "loading": "Lade, wer von uns ihn hat …"
   },
   "gamePicker": {
     "clear": "Spielfilter entfernen",

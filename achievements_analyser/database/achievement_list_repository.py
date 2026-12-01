@@ -4,22 +4,26 @@ The database filters, limits and sorts; Python only shapes the rows. Common rule
 - Only unlocks of games fetched at least once count (CONVENTIONS.md §12); the answers say how many games are left out.
 - Archived achievements count nowhere, neither as open nor as unlock (as in AccountStatsRepository).
 - "Started" means at least one unlock of a not archived achievement in the game.
+- "Who of us has it" (the counter "k of n" and its panel) only looks at public accounts that started the game, as the
+  game page does (T7).
 - Order: global percentage, most common first; ties by app id and api name, so pages do not overlap.
 """
 
 from collections import defaultdict
 from collections.abc import Sequence
-from typing import Any, Final
+from typing import Any, Final, Optional
 
 from sqlalchemy import ColumnElement, Row, Select, and_, case, exists, func, select, true, tuple_
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from achievements_analyser.achievement_list_dto import (
+    AchievementAccount,
     ListedAchievement,
     MissedAchievement,
     MissedAchievementList,
     MissedAchievementQuery,
     MissingAccount,
+    OpenAchievement,
     OpenAchievementPage,
     OpenAchievementQuery,
     SetLabel,
@@ -46,7 +50,7 @@ class AchievementListRepository:
         """The account's not unlocked achievements in its counted games, one page of them.
 
         Does not check is_public; the caller does. With per_game, a game shows only its N most common open
-        achievements.
+        achievements. Each row says how many of our public accounts started the game and how many of them have it.
         """
         games = select(OwnedGame.app_id).where(OwnedGame.account_id == account_id, OwnedGame.achievements_fetched_at.is_not(None))
         if query.started_only:
@@ -88,8 +92,9 @@ class AchievementListRepository:
             .join(page, and_(page.c.app_id == Achievement.app_id, page.c.api_name == Achievement.api_name))
             .order_by(page.c.global_percent.desc(), page.c.app_id, page.c.api_name)
         ).all()
+        counts = self._who_counts([(row.app_id, row.api_name) for row in rows])
         return OpenAchievementPage(
-            items=[self._listed(row) for row in rows],
+            items=[OpenAchievement(self._listed(row), *counts.get((row.app_id, row.api_name), (0, 0))) for row in rows],
             total=total,
             page=query.page,
             page_size=query.page_size,
@@ -194,6 +199,72 @@ class AchievementListRepository:
             has_more=has_more,
             not_counted_games=self._not_counted_games(PlayerAccount.is_public.is_(True)),
         )
+
+    def achievement_accounts(self, app_id: int, api_name: str) -> Optional[list[AchievementAccount]]:
+        """Who of us has one achievement and who lacks it: the public accounts that started its game, by name.
+
+        None if there is no such achievement, or if it is archived (it counts nowhere).
+        """
+        archived = self._session.scalar(select(Achievement.archived).where(Achievement.app_id == app_id, Achievement.api_name == api_name))
+        if archived is None or archived:
+            return None
+        # An alias: the condition "started" looks at the unlocks of the game itself
+        unlock = aliased(UnlockedAchievement)
+        rows = self._session.execute(
+            select(
+                PlayerAccount.id,
+                PlayerAccount.name,
+                PlayerAccount.avatar_url,
+                OwnedGame.playtime_minutes,
+                unlock.account_id.is_not(None),
+                unlock.unlocked_at,
+            )
+            .select_from(OwnedGame)
+            .join(PlayerAccount, PlayerAccount.id == OwnedGame.account_id)
+            .outerjoin(unlock, and_(unlock.account_id == OwnedGame.account_id, unlock.app_id == OwnedGame.app_id, unlock.api_name == api_name))
+            .where(
+                OwnedGame.app_id == app_id,
+                PlayerAccount.is_public.is_(True),
+                OwnedGame.achievements_fetched_at.is_not(None),
+                self._started(OwnedGame.account_id.expression, OwnedGame.app_id.expression),
+            )
+            .order_by(PlayerAccount.name, PlayerAccount.id)
+        ).all()
+        return [AchievementAccount(*row) for row in rows]
+
+    def _who_counts(self, achievements: Sequence[tuple[int, str]]) -> dict[tuple[int, str], tuple[int, int]]:
+        """Per achievement: the public accounts that started its game, and how many of them have it.
+
+        An achievement whose game nobody started is missing from the result.
+        """
+        if not achievements:
+            return {}
+        started = (
+            select(OwnedGame.account_id, OwnedGame.app_id)
+            .join(PlayerAccount, PlayerAccount.id == OwnedGame.account_id)
+            .where(
+                OwnedGame.app_id.in_({app_id for app_id, _ in achievements}),
+                PlayerAccount.is_public.is_(True),
+                OwnedGame.achievements_fetched_at.is_not(None),
+                self._started(OwnedGame.account_id.expression, OwnedGame.app_id.expression),
+            )
+            .subquery("started")
+        )
+        rows = self._session.execute(
+            select(Achievement.app_id, Achievement.api_name, func.count(), func.count(UnlockedAchievement.account_id))
+            .join(started, started.c.app_id == Achievement.app_id)
+            .outerjoin(
+                UnlockedAchievement,
+                and_(
+                    UnlockedAchievement.account_id == started.c.account_id,
+                    UnlockedAchievement.app_id == Achievement.app_id,
+                    UnlockedAchievement.api_name == Achievement.api_name,
+                ),
+            )
+            .where(tuple_(Achievement.app_id, Achievement.api_name).in_(achievements))
+            .group_by(Achievement.app_id, Achievement.api_name)
+        ).all()
+        return {(app_id, api_name): (owners, have) for app_id, api_name, owners, have in rows}
 
     def _missing_accounts(self, achievements: Sequence[tuple[int, str]]) -> dict[tuple[int, str], list[MissingAccount]]:
         """Per achievement: the public accounts that started its game and lack it, most playtime first."""

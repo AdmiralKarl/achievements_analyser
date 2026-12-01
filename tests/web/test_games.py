@@ -18,7 +18,7 @@ from achievements_analyser.game_enums import AchievementsStatus, Language, Platf
 from tests.factories import make_achievement, make_game, make_set
 from tests.web.web_testing import PASSWORD, AddUser, Login
 
-PATHS: Final = ["/api/games/620", "/api/games/620/achievements", "/api/games/620/accounts"]
+PATHS: Final = ["/api/games/620", "/api/games/620/achievements", "/api/games/620/accounts", "/api/games/620/achievements/wake/accounts"]
 RELEASED: Final = datetime(2011, 4, 19, tzinfo=UTC)
 UNLOCKED_AT: Final = datetime(2026, 10, 3, 12, 30, tzinfo=UTC)
 
@@ -159,7 +159,33 @@ def test_accounts_answer(client: FlaskClient, connection: Connection) -> None:
 
 @pytest.mark.db
 @pytest.mark.usefixtures("logged_in")
-@pytest.mark.parametrize("path", ["/api/games/{id}", "/api/games/{id}/achievements", "/api/games/{id}/accounts"])
+def test_achievement_accounts_answer(client: FlaskClient, connection: Connection) -> None:
+    account_id = _add_world(connection)
+
+    have = client.get("/api/games/620/achievements/wake/accounts")
+    lack = client.get("/api/games/620/achievements/dlc/accounts")
+
+    assert have.status_code == 200
+    alice = {"account_id": account_id, "name": "Alice", "avatar_url": "a.jpg", "playtime_minutes": 90}
+    assert have.get_json() == [alice | {"unlocked": True, "unlocked_at": "2026-10-03T12:30:00+00:00"}]
+    assert lack.get_json() == [alice | {"unlocked": False, "unlocked_at": None}]
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+@pytest.mark.parametrize("path", ["/api/games/620/achievements/gone/accounts", "/api/games/620/achievements/nope/accounts", "/api/games/621/achievements/wake/accounts"])
+def test_unknown_or_archived_achievement_is_not_found(client: FlaskClient, connection: Connection, path: str) -> None:
+    _add_world(connection)
+
+    response = client.get(path)
+
+    assert response.status_code == 404
+    assert response.get_json()["response"]["code"] == "not_found"
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+@pytest.mark.parametrize("path", ["/api/games/{id}", "/api/games/{id}/achievements", "/api/games/{id}/accounts", "/api/games/{id}/achievements/wake/accounts"])
 @pytest.mark.parametrize("app_id", ["424242", "99999999999", "x", "-1"])
 def test_unknown_game_is_not_found(client: FlaskClient, path: str, app_id: str) -> None:
     response = client.get(path.format(id=app_id))

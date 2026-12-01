@@ -6,7 +6,7 @@ from typing import Final, Optional
 import pytest
 from sqlalchemy.orm import Session
 
-from achievements_analyser.achievement_list_dto import MissedAchievementQuery, OpenAchievementQuery, SetLabel
+from achievements_analyser.achievement_list_dto import AchievementAccount, MissedAchievementQuery, OpenAchievementQuery, SetLabel
 from achievements_analyser.database.achievement_list_repository import AchievementListRepository
 from achievements_analyser.database.models import OwnedGame, PlayerAccount, UnlockedAchievement
 from achievements_analyser.game_dto import AchievementText
@@ -59,7 +59,7 @@ def _open(
 ) -> list[tuple[int, str]]:
     query = _open_query(started_only=started_only, app_id=app_id)
     page = AchievementListRepository(session).open_achievements(account_id, Language.ENGLISH, query)
-    return [(item.app_id, item.api_name) for item in page.items]
+    return [(item.achievement.app_id, item.achievement.api_name) for item in page.items]
 
 
 def _missed_query(
@@ -134,12 +134,64 @@ def test_open_achievements_per_game_and_pages(session: Session):
 
     capped = repository.open_achievements(alice, Language.ENGLISH, _open_query(per_game=2))
 
-    assert [(item.app_id, item.api_name) for item in capped.items] == [(1, "a0"), (2, "a0"), (1, "a1")]
+    assert [(item.achievement.app_id, item.achievement.api_name) for item in capped.items] == [(1, "a0"), (2, "a0"), (1, "a1")]
     assert capped.total == 3
     second = repository.open_achievements(alice, Language.ENGLISH, _open_query(page=2, page_size=2))
-    assert [(item.app_id, item.api_name) for item in second.items] == [(1, "a1"), (1, "a2")]
+    assert [(item.achievement.app_id, item.achievement.api_name) for item in second.items] == [(1, "a1"), (1, "a2")]
     assert (second.total, second.page, second.page_size) == (4, 2, 2)
     assert _open(session, alice, app_id=2) == [(2, "a0")]
+
+
+def test_open_achievements_count_who_of_us_has_them(session: Session):
+    _add_game(session, 1, 90.0, 80.0, 1.0)
+    _add_game(session, 2, 50.0)
+    alice = _add_account(session, "alice")
+    bob = _add_account(session, "bob")
+    carol = _add_account(session, "carol", is_public=False)
+    dave = _add_account(session, "dave")
+    _own(session, alice, 1, "a2")
+    _own(session, bob, 1, "a0")
+    # Private, or owning without a start: neither counts
+    _own(session, carol, 1, "a0", "a1")
+    _own(session, dave, 1)
+    # Only Alice owns game 2, without a start
+    _own(session, alice, 2)
+
+    page = AchievementListRepository(session).open_achievements(alice, Language.ENGLISH, _open_query(started_only=False))
+
+    assert [(item.achievement.app_id, item.achievement.api_name, item.owners, item.have) for item in page.items] == [
+        (1, "a0", 2, 1),
+        (1, "a1", 2, 0),
+        (2, "a0", 0, 0),
+    ]
+
+
+def test_achievement_accounts(session: Session):
+    _add_game(session, 1, 90.0, 80.0, archived=(5.0,))
+    alice = _add_account(session, "alice")
+    bob = _add_account(session, "bob")
+    carol = _add_account(session, "carol", is_public=False)
+    dave = _add_account(session, "dave")
+    erin = _add_account(session, "erin")
+    _own(session, bob, 1, "a1", playtime=300)
+    _own(session, alice, 1, "a0", "a1", playtime=10)
+    _own(session, carol, 1, "a0", "a1")
+    # Owns the game without a start; Erin's only unlock is archived, which starts nothing
+    _own(session, dave, 1)
+    _own(session, erin, 1, "x0")
+    unlocked_at = datetime(2026, 10, 3, tzinfo=UTC)
+    session.query(UnlockedAchievement).filter_by(account_id=alice, api_name="a0").update({"unlocked_at": unlocked_at})
+    repository = AchievementListRepository(session)
+
+    accounts = repository.achievement_accounts(1, "a0")
+
+    assert accounts == [
+        AchievementAccount(alice, "alice", None, 10, True, unlocked_at),
+        AchievementAccount(bob, "bob", None, 300, False, None),
+    ]
+    assert repository.achievement_accounts(1, "x0") is None
+    assert repository.achievement_accounts(1, "unknown") is None
+    assert repository.achievement_accounts(2, "a0") is None
 
 
 def test_open_achievement_texts_and_sets(session: Session):
@@ -162,7 +214,7 @@ def test_open_achievement_texts_and_sets(session: Session):
 
     page = AchievementListRepository(session).open_achievements(alice, Language.GERMAN, _open_query())
 
-    base, dlc, coop = page.items
+    base, dlc, coop = (item.achievement for item in page.items)
     assert (base.game_name, base.name, base.description, base.achievement_set) == ("Portal 2", "Kollege", "", None)
     assert (base.icon_url, base.icon_gray_url, base.hidden) == ("base.jpg", "base_gray.jpg", False)
     assert dlc.achievement_set == SetLabel(1, "Peer Review", 621)

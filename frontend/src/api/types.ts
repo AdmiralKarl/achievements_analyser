@@ -190,10 +190,11 @@ export interface ListedAchievement {
 
 /**
  * GET /api/accounts/<id>/stats/achievements/open (web/player_accounts.py), paged by the server, most common first.
- * total counts the rows after per_game.
+ * total counts the rows after per_game. owners: our public accounts that started the game; have: how many of them
+ * have it (the counter "k of n").
  */
 export interface OpenAchievementPage {
-  items: ListedAchievement[]
+  items: (ListedAchievement & { owners: number; have: number })[]
   total: number
   page: number
   page_size: number
@@ -288,4 +289,18 @@ export interface GameOwner {
   playtime_minutes: number
   achievements_status: AchievementsStatus
   unlocks: Record<string, string | null> | null
+}
+
+/**
+ * One entry of GET /api/games/<app_id>/achievements/<api_name>/accounts (web/games.py): a public account that started
+ * the game, by name. unlocked_at is null if not unlocked or if Steam gave no time.
+ */
+export interface AchievementAccount {
+  account_id: number
+  name: string
+  avatar_url: string | null
+  playtime_minutes: number
+  unlocked: boolean
+  /** ISO 8601 */
+  unlocked_at: string | null
 }

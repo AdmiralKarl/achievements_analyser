@@ -13,6 +13,8 @@
  *   have (from 3 such players); the row then says "k of n of us have it".
  * - DLC achievements show a badge (AchievementRow) and can be hidden.
  * - Every setting lives in the URL: per_game, per_player, player, app_id, most_of_us=1, hide_dlc=1.
+ * - Each row has the counter "k of n" next to the avatars and opens the panel "who of us has it"
+ *   (ListedAchievementItem); only one at a time. A click on an avatar still filters by that player.
  */
 import { BAlert, BBadge, BSpinner } from 'bootstrap-vue-next'
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
@@ -21,8 +23,8 @@ import { useI18n } from 'vue-i18n'
 import { getJson } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
 import type { AccountListEntry, GamePercentageSummary, MissedAchievement, MissedAchievementList } from '@/api/types'
-import AchievementRow from '@/components/AchievementRow.vue'
 import GamePicker from '@/components/GamePicker.vue'
+import ListedAchievementItem from '@/components/ListedAchievementItem.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useQueryParams } from '@/composables/useQueryParams'
@@ -109,6 +111,12 @@ async function load(path: string): Promise<void> {
   }
 }
 watch(request, (path) => void load(path), { immediate: true })
+
+/** The row whose panel is open, as app_id/api_name; other settings close it, "show more" keeps it */
+const openRow = ref<string | null>(null)
+watch(filterQuery, () => (openRow.value = null))
+const toggleRow = (key: string) => (openRow.value = openRow.value === key ? null : key)
+const rowKey = (item: MissedAchievement) => `${item.app_id}/${item.api_name}`
 
 // --- Players and games for the filters ---
 
@@ -226,7 +234,16 @@ const playerName = computed(() => accounts.value.find((account) => account.id ==
       <div class="card-body text-center text-body-secondary py-4">{{ t('missed.empty') }}</div>
     </div>
     <div v-else class="d-flex flex-column gap-1" :class="{ 'opacity-50': loading }">
-      <AchievementRow v-for="(item, index) in result.items" :key="`${item.app_id}/${item.api_name}`" :achievement="item" :rank="index + 1">
+      <ListedAchievementItem
+        v-for="(item, index) in result.items"
+        :key="rowKey(item)"
+        :achievement="item"
+        :have="item.owners - item.missing.length"
+        :owners="item.owners"
+        :rank="index + 1"
+        :expanded="openRow === rowKey(item)"
+        @toggle="toggleRow(rowKey(item))"
+      >
         <template #sub>
           <div class="small mt-1">
             <template v-if="item.missing.length === 1">
@@ -260,7 +277,7 @@ const playerName = computed(() => accounts.value.find((account) => account.id ==
             </span>
           </span>
         </template>
-      </AchievementRow>
+      </ListedAchievementItem>
     </div>
     <button v-if="result.has_more && limit < MAX_ROWS" type="button" class="btn btn-sm btn-outline-secondary mt-3" @click="limit = MAX_ROWS">
       {{ t('missed.more', { count: formatNumber(MAX_ROWS - STEP) }) }}

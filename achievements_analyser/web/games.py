@@ -8,6 +8,10 @@
     GET /api/games/<app_id>/accounts
         every public account owning the game, with playtime and its unlocks (api_name → time);
         unlocks is null while they were never fetched (CONVENTIONS.md §12)
+    GET /api/games/<app_id>/achievements/<api_name>/accounts
+        who of us has one achievement: the public accounts that started the game, by name, each with playtime,
+        unlocked and unlocked_at. For the panel below a row of the lists of single achievements, which loads it
+        when opened; the game page has all of it from /accounts already. Unknown or archived achievement → 404.
 
 All of a game at once, without pages: the browser searches, filters and sorts, even for 5000 achievements
 (CONVENTIONS.md §12, PLAN.md T7). An unknown app id answers 404 not_found.
@@ -21,6 +25,8 @@ from typing import Optional
 from flask import Blueprint, Response, jsonify
 from sqlalchemy.orm import Session
 
+from achievements_analyser.achievement_list_dto import AchievementAccount
+from achievements_analyser.database.achievement_list_repository import AchievementListRepository
 from achievements_analyser.database.game_stats_repository import GameStatsRepository
 from achievements_analyser.game_stats_dto import GameAchievementFigures, GameAchievementSet, GameHead, GameOwner
 from achievements_analyser.web.errors import ApiError, ErrorCode
@@ -50,6 +56,14 @@ def games_blueprint(session: Callable[[], Session]) -> Blueprint:
     @blueprint.get("/<int:app_id>/accounts")
     def accounts(app_id: int) -> Response:
         return jsonify([_owner_json(owner) for owner in _repository_or_404(session(), app_id).owners(app_id)])
+
+    # path: an api name is the developer's choice and might contain a slash
+    @blueprint.get("/<int:app_id>/achievements/<path:api_name>/accounts")
+    def achievement_accounts(app_id: int, api_name: str) -> Response:
+        accounts = AchievementListRepository(session()).achievement_accounts(app_id, api_name) if app_id <= MAX_ID else None
+        if accounts is None:
+            raise ApiError(404, ErrorCode.NOT_FOUND)
+        return jsonify([_achievement_account_json(account) for account in accounts])
 
     return blueprint
 
@@ -123,6 +137,17 @@ def _owner_json(owner: GameOwner) -> dict[str, object]:
         "playtime_minutes": owner.playtime_minutes,
         "achievements_status": owner.achievements_status.value,
         "unlocks": None if owner.unlocks is None else {api_name: _utc_iso(moment) for api_name, moment in owner.unlocks.items()},
+    }
+
+
+def _achievement_account_json(account: AchievementAccount) -> dict[str, object]:
+    return {
+        "account_id": account.account_id,
+        "name": account.name,
+        "avatar_url": account.avatar_url,
+        "playtime_minutes": account.playtime_minutes,
+        "unlocked": account.unlocked,
+        "unlocked_at": _utc_iso(account.unlocked_at),
     }
 
 

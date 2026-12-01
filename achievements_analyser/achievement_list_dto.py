@@ -1,10 +1,12 @@
 """Data classes for lists of single achievements, from the repository to the web layer (CONVENTIONS.md §4).
 
-Used by the open achievements of an account and by "easily missed" over all accounts (T6). Percentages are 0–100,
-like Steam's global unlock percentages.
+Used by the open achievements of an account and by "easily missed" over all accounts (T6), and by the panel "who of
+us has it" below a row of these lists (Nachbesserungen vor T9). Percentages are 0–100, like Steam's global unlock
+percentages.
 """
 
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Optional
 
 
@@ -46,8 +48,15 @@ class OpenAchievementQuery:
 
 
 @dataclass(slots=True, frozen=True)
+class OpenAchievement:
+    achievement: ListedAchievement
+    owners: int  # public accounts that started the game: the "n" of "k of n"
+    have: int  # of those, how many have the achievement
+
+
+@dataclass(slots=True, frozen=True)
 class OpenAchievementPage:
-    items: list[ListedAchievement]
+    items: list[OpenAchievement]
     total: int  # rows over all pages, after per_game
     page: int
     page_size: int
@@ -87,3 +96,15 @@ class MissedAchievementList:
     items: list[MissedAchievement]
     has_more: bool  # more rows than the limit
     not_counted_games: int  # owned games of public accounts whose unlocks were never fetched (CONVENTIONS.md §12)
+
+
+@dataclass(slots=True, frozen=True)
+class AchievementAccount:
+    """A public account that started the achievement's game, and whether it has the achievement."""
+
+    account_id: int
+    name: str
+    avatar_url: Optional[str]
+    playtime_minutes: int
+    unlocked: bool
+    unlocked_at: Optional[datetime]  # None if not unlocked, or if the platform gave no time

@@ -262,6 +262,9 @@ def test_open_achievements_answer(client: FlaskClient, connection: Connection) -
                 "icon_gray_url": "common_gray.jpg",
                 "global_percent": 80.0,
                 "achievement_set": None,
+                # Alice herself started the game and lacks it
+                "owners": 1,
+                "have": 0,
             }
         ],
         "total": 1,

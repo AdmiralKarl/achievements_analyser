@@ -123,7 +123,7 @@ const ownerProgress = computed<OwnerProgress[]>(() =>
 /** Owners with at least one known unlock: the "n" of "k of n" */
 const started = computed(() => ownerProgress.value.filter((entry) => (entry.unlocked ?? 0) > 0).map((entry) => entry.owner))
 
-/** Per achievement: who of us has it, earliest first (unknown times last) */
+/** Per achievement: who of us has it (AchievementOwners sorts them) */
 const unlockers = computed(() => {
   const result = new Map<string, Unlocker[]>()
   for (const owner of started.value) {
@@ -132,9 +132,6 @@ const unlockers = computed(() => {
       list.push({ owner, at })
       result.set(apiName, list)
     }
-  }
-  for (const list of result.values()) {
-    list.sort((a, b) => (a.at === b.at ? 0 : a.at === null ? 1 : b.at === null ? -1 : a.at < b.at ? -1 : 1))
   }
   return result
 })

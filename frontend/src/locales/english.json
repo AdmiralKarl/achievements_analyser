@@ -397,9 +397,7 @@
       "search": "Search achievements …",
       "noMatch": "No achievements for this filter.",
       "unlockedOn": "{name} has it since {date}",
-      "unlocked": "{name} has it",
-      "who": "{count} of {of}",
-      "whoTitle": "Who of us has it?"
+      "unlocked": "{name} has it"
     },
     "filters": {
       "label": "Filter of the achievements",
@@ -425,14 +423,6 @@
       "more": "Show {count} more",
       "all": "Show all {count}",
       "shown": "({shown} of {count} shown)"
-    },
-    "owners": {
-      "have": "Have it ({count})",
-      "missing": "Missing ({count})",
-      "first": "first",
-      "unknownDate": "date unknown",
-      "nobody": "Nobody of us.",
-      "everyone": "All of us have it."
     }
   },
   "playerGames": {
@@ -516,6 +506,17 @@
     "dlcUnnamed": "unnamed",
     "atSteam": "on Steam",
     "percentLabel": "{percent} of all Steam players have it"
+  },
+  "whoHasIt": {
+    "counter": "{count} of {of}",
+    "title": "Who of us has it?",
+    "have": "Have it ({count})",
+    "missing": "Missing ({count})",
+    "first": "first",
+    "unknownDate": "date unknown",
+    "nobody": "Nobody of us.",
+    "everyone": "All of us have it.",
+    "loading": "Loading who of us has it …"
   },
   "gamePicker": {
     "clear": "Remove game filter",
