@@ -23,6 +23,7 @@ import type { AccountGame, OpenAchievementPage } from '@/api/types'
 import GamePicker from '@/components/GamePicker.vue'
 import ListedAchievementItem from '@/components/ListedAchievementItem.vue'
 import PaginationBar from '@/components/PaginationBar.vue'
+import { useAnswer } from '@/composables/useAnswer'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useQueryParams } from '@/composables/useQueryParams'
 import { languageOf } from '@/i18n'
@@ -85,10 +86,6 @@ const openCount = computed(() =>
 
 // --- The page from the server ---
 
-const result = shallowRef<OpenAchievementPage | null>(null)
-const loading = ref(false)
-const error = ref<string | null>(null)
-
 const request = computed(() => {
   const query = new URLSearchParams({ lang: languageOf(locale.value), page: String(page.value), page_size: String(PAGE_SIZE) })
   if (allGames.value) query.set('games', 'all')
@@ -96,24 +93,12 @@ const request = computed(() => {
   if (appId.value !== null) query.set('app_id', String(appId.value))
   return `/api/accounts/${accountId}/stats/achievements/open?${query}`
 })
-
-async function loadPage(path: string): Promise<void> {
-  loading.value = true
-  error.value = null
-  try {
-    const answer = await getJson<OpenAchievementPage>(path)
-    // An older answer arriving late must not replace the newer one
-    if (path !== request.value) return
-    result.value = answer
-    const last = Math.max(1, Math.ceil(answer.total / answer.page_size))
-    // A link to a page that no longer exists (fewer open achievements by now): show the last one
-    if (answer.page > last) page.value = last
-  } catch (caught) {
-    if (path === request.value) error.value = errorMessage(caught)
-  } finally {
-    if (path === request.value) loading.value = false
-  }
-}
+const { data: result, loading, error } = useAnswer<OpenAchievementPage>(request)
+const pageCount = computed(() => (result.value ? Math.max(1, Math.ceil(result.value.total / result.value.page_size)) : 1))
+// A link to a page that no longer exists (fewer open achievements by now): show the last one
+watch(result, (answer) => {
+  if (answer && answer.page > pageCount.value) page.value = pageCount.value
+})
 
 async function loadGames(id: number): Promise<void> {
   const language = languageOf(locale.value)
@@ -124,8 +109,6 @@ async function loadGames(id: number): Promise<void> {
     error.value = errorMessage(caught)
   }
 }
-
-watch(request, (path) => void loadPage(path), { immediate: true })
 
 /** The row whose panel is open, as app_id/api_name; another page or filter closes it */
 const openRow = ref<string | null>(null)
@@ -142,8 +125,6 @@ watch(
   { immediate: true },
 )
 watch(locale, () => loadGames(accountId))
-
-const pageCount = computed(() => (result.value ? Math.max(1, Math.ceil(result.value.total / result.value.page_size)) : 1))
 
 const summary = computed(() => {
   if (!result.value || games.value === null) return null

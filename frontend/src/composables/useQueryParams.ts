@@ -1,5 +1,11 @@
 import { useRoute, useRouter } from 'vue-router'
 
+/** The allowed values of a setting in the URL and the one that counts without it */
+export interface QueryChoice<T extends string> {
+  choices: readonly T[]
+  fallback: T
+}
+
 /**
  * Settings of a list kept in the URL's query (T6), so a link or the back button shows the same list. Pages read
  * single values with `get` and parse them themselves (an invalid value counts as missing); `set` changes several at
@@ -29,5 +35,11 @@ export function useQueryParams() {
     return value !== undefined && /^[1-9]\d{0,9}$/.test(value) ? Number(value) : undefined
   }
 
-  return { get, set, getPositive }
+  /** One of `choices`, else `fallback` */
+  function getChoice<T extends string>(name: string, { choices, fallback }: QueryChoice<T>): T {
+    const value = get(name)
+    return choices.find((choice) => choice === value) ?? fallback
+  }
+
+  return { get, set, getPositive, getChoice }
 }

@@ -23,9 +23,11 @@ import { useI18n } from 'vue-i18n'
 import { getJson } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
 import type { AccountListEntry, GamePercentageSummary, MissedAchievement, MissedAchievementList } from '@/api/types'
+import AvatarStack from '@/components/AvatarStack.vue'
 import GamePicker from '@/components/GamePicker.vue'
 import ListedAchievementItem from '@/components/ListedAchievementItem.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
+import { useAnswer } from '@/composables/useAnswer'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useQueryParams } from '@/composables/useQueryParams'
 import { languageOf } from '@/i18n'
@@ -36,20 +38,14 @@ const params = useQueryParams()
 
 const STEP = 100
 const MAX_ROWS = 200
-const AVATARS = 5
 const NAMES = 3
 const PER_GAME = { choices: ['1', '3', '5', 'all'], fallback: '3' } as const
 const PER_PLAYER = { choices: ['5', '10', '25', 'all'], fallback: '10' } as const
 
 // --- Settings from the URL ---
 
-function choice<T extends string>(name: string, setting: { choices: readonly T[]; fallback: T }): T {
-  const value = params.get(name)
-  return setting.choices.includes(value as T) ? (value as T) : setting.fallback
-}
-
-const perGame = computed(() => choice('per_game', PER_GAME))
-const perPlayer = computed(() => choice('per_player', PER_PLAYER))
+const perGame = computed(() => params.getChoice('per_game', PER_GAME))
+const perPlayer = computed(() => params.getChoice('per_player', PER_PLAYER))
 const player = computed(() => params.getPositive('player') ?? null)
 const appId = computed(() => params.getPositive('app_id') ?? null)
 const mostOfUs = computed(() => params.get('most_of_us') === '1')
@@ -77,10 +73,6 @@ function setFlag(name: 'most_of_us' | 'hide_dlc', on: boolean): void {
 // --- The list ---
 
 const limit = ref(STEP)
-const result = shallowRef<MissedAchievementList | null>(null)
-const loading = ref(false)
-const error = ref<string | null>(null)
-
 const filterQuery = computed(() => {
   // With a player filter the limit per player does not apply: the user asked for that player's list
   const query = new URLSearchParams({
@@ -97,20 +89,7 @@ const filterQuery = computed(() => {
 // Other settings start again with the first 100
 watch(filterQuery, () => (limit.value = STEP))
 const request = computed(() => `/api/stats/achievements/missed?${filterQuery.value}&limit=${limit.value}`)
-
-async function load(path: string): Promise<void> {
-  loading.value = true
-  error.value = null
-  try {
-    const answer = await getJson<MissedAchievementList>(path)
-    if (path === request.value) result.value = answer
-  } catch (caught) {
-    if (path === request.value) error.value = errorMessage(caught)
-  } finally {
-    if (path === request.value) loading.value = false
-  }
-}
-watch(request, (path) => void load(path), { immediate: true })
+const { data: result, loading, error } = useAnswer<MissedAchievementList>(request)
 
 /** The row whose panel is open, as app_id/api_name; other settings close it, "show more" keeps it */
 const openRow = ref<string | null>(null)
@@ -159,6 +138,9 @@ function whoText(item: MissedAchievement): string {
     names: item.missing.length > NAMES ? `${names.join(', ')} …` : list,
   })
 }
+
+const stackOf = (item: MissedAchievement) =>
+  item.missing.map((account) => ({ ...account, label: t('missed.avatar', { name: account.name, time: hours(account.playtime_minutes) }) }))
 
 const haveText = (item: MissedAchievement) =>
   t('missed.ours', { have: formatNumber(item.owners - item.missing.length), owners: formatNumber(item.owners) })
@@ -257,25 +239,7 @@ const playerName = computed(() => accounts.value.find((account) => account.id ==
           </div>
         </template>
         <template #extra>
-          <span class="avatar-stack d-none d-sm-inline-flex">
-            <button
-              v-for="account in item.missing.slice(0, AVATARS)"
-              :key="account.account_id"
-              type="button"
-              class="stacked"
-              :aria-label="t('missed.avatar', { name: account.name, time: hours(account.playtime_minutes) })"
-              @click="togglePlayer(account.account_id)"
-            >
-              <PlayerAvatar :name="account.name" :url="account.avatar_url" :size="28" />
-            </button>
-            <span
-              v-if="item.missing.length > AVATARS"
-              class="stacked more"
-              :title="item.missing.slice(AVATARS).map((account) => account.name).join(', ')"
-            >
-              +{{ formatNumber(item.missing.length - AVATARS) }}
-            </span>
-          </span>
+          <AvatarStack :accounts="stackOf(item)" @pick="togglePlayer" />
         </template>
       </ListedAchievementItem>
     </div>
@@ -305,40 +269,9 @@ const playerName = computed(() => accounts.value.find((account) => account.id ==
   outline-offset: 1px;
 }
 
-.chip:focus-visible,
-.stacked:focus-visible {
+.chip:focus-visible {
   outline: 2px solid var(--bs-link-color);
   outline-offset: 1px;
-}
-
-.avatar-stack {
-  flex-shrink: 0;
-  align-items: center;
-}
-
-.stacked {
-  all: unset;
-  cursor: pointer;
-  line-height: 0;
-  margin-left: -6px;
-  border: 2px solid var(--bs-secondary-bg);
-  border-radius: var(--bs-border-radius-sm);
-}
-
-.stacked:first-child {
-  margin-left: 0;
-}
-
-.more {
-  cursor: default;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  font-size: 0.65rem;
-  line-height: 1;
-  background-color: var(--bs-tertiary-bg);
 }
 
 .beta {
