@@ -111,7 +111,6 @@
       "title": "Achievements by global unlock rate",
       "description": "How many achievements are unlocked by what percentage of all Steam players? Archived achievements are not counted.",
       "binWidth": "Bar width",
-      "width": "{width}%",
       "yAxis": "y-axis",
       "count": "Count",
       "share": "Share",
@@ -120,7 +119,14 @@
       "achievements": "{count} achievement | {count} achievements",
       "table": "Table",
       "view": "View",
-      "chart": "Chart"
+      "chart": "Chart",
+      "noTable": "At 0.1% the table would have 1000 rows",
+      "zoom": "Zoom",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoomReset": "Reset",
+      "onlyRare": "Only rare (0–{limit}%)",
+      "zoomHint": "Drag to pan, Ctrl + mouse wheel or two fingers to zoom. Steam calls achievements below 10% rare."
     },
     "swarm": {
       "title": "Games by global unlock rate",

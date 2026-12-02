@@ -10,7 +10,6 @@ from sqlalchemy import Connection
 from sqlalchemy.orm import Session
 
 from achievements_analyser.database.models import OwnedGame, PlayerAccount, UnlockedAchievement
-from achievements_analyser.database.stats_repository import StatsRepository
 from achievements_analyser.game_dto import AchievementText
 from achievements_analyser.game_enums import AchievementsStatus, Language, Platform
 from tests.factories import make_achievement, make_game, make_set
@@ -60,7 +59,7 @@ def test_global_percentage_distribution_answer(add_user: AddUser, login: Login, 
     response = client.get("/api/stats/achievements/global-percentage-distribution")
 
     assert response.status_code == 200
-    assert response.get_json() == {"bin_width": StatsRepository.PERCENT_BIN_WIDTH, "counts": [0] * StatsRepository.percent_bins()}
+    assert response.get_json() == {"bin_width": 0.1, "counts": [0] * 1000}
 
 
 @pytest.mark.db

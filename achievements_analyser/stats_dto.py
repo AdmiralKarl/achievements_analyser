@@ -58,10 +58,11 @@ class GamePercentageSummary:
 
 @dataclass(slots=True, frozen=True)
 class PercentageHistogram:
-    """Not archived achievements by global unlock percentage, in bins of bin_width percent.
+    """Not archived achievements by global unlock percentage, in bins of bin_width percent (database/percentage_bins.py).
 
-    counts[i] holds the achievements with i * bin_width <= percent < (i + 1) * bin_width; 100 % is in the last bin.
+    counts[i] holds the achievements with i * bin_width percent, rounded to a bin as Steam rounds its values;
+    100 % is in the last bin.
     """
 
-    bin_width: int
+    bin_width: float
     counts: tuple[int, ...]

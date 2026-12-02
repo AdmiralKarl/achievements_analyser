@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy.orm import Session
 
 from achievements_analyser.database.models import OwnedGame, PlayerAccount
+from achievements_analyser.database.percentage_bins import BIN_COUNT
 from achievements_analyser.database.stats_repository import StatsRepository
 from achievements_analyser.game_dto import AchievementText
 from achievements_analyser.game_enums import AppType, Language, Platform
@@ -34,7 +35,7 @@ def test_empty_database(session: Session):
     assert (overview.games.total, overview.games.with_achievements, overview.games.without_achievements) == (0, 0, 0)
     assert overview.games.by_app_type == dict.fromkeys(AppType, 0)
     assert (overview.achievements, overview.accounts) == (0, 0)
-    assert StatsRepository(session).global_percentage_distribution().counts == (0,) * StatsRepository.percent_bins()
+    assert StatsRepository(session).global_percentage_distribution().counts == (0,) * BIN_COUNT
 
 
 def test_accounts_are_counted_without_any_game(session: Session):
@@ -61,25 +62,28 @@ def test_overview_counts_games_achievements_and_accounts(session: Session):
     assert overview.accounts == 2
 
 
-def test_percentages_lower_bound_is_inclusive_and_100_is_in_the_last_bin(session: Session):
-    _add_game(session, 620, 0.0, 0.3, 9.99, 10.0, 99.5, 100.0)
+def test_each_percentage_of_steam_has_its_own_bin_and_100_is_in_the_last_one(session: Session):
+    # 0.3, 0.6 and 0.7 are no multiples of 0.1 as floats; dividing and rounding down would put them one bin too low
+    _add_game(session, 620, 0.0, 0.3, 0.3, 0.6, 0.7, 9.9, 10.0, 57.9, 99.8, 99.9, 100.0)
     _add_game(session, 1, 50.0, archived=True)
     session.flush()
 
     histogram = StatsRepository(session).global_percentage_distribution()
 
-    def bin_of(percent: float) -> int:
-        return min(int(percent // StatsRepository.PERCENT_BIN_WIDTH), StatsRepository.percent_bins() - 1)
+    assert histogram.bin_width == 0.1
+    assert len(histogram.counts) == 1000
+    assert {index: count for index, count in enumerate(histogram.counts) if count} == {
+        0: 1, 3: 2, 6: 1, 7: 1, 99: 1, 100: 1, 579: 1, 998: 1, 999: 2
+    }
 
-    expected: dict[int, int] = {}
-    for percent in (0.0, 0.3, 9.99, 10.0, 99.5, 100.0):
-        expected[bin_of(percent)] = expected.get(bin_of(percent), 0) + 1
-    assert histogram.bin_width == StatsRepository.PERCENT_BIN_WIDTH
-    assert len(histogram.counts) == StatsRepository.percent_bins()
-    assert {index: count for index, count in enumerate(histogram.counts) if count} == expected
-    # With 1 % bins: 0.0 and 0.3 in bin 0, 9.99 in bin 9, 10.0 in bin 10, 99.5 and 100.0 in the last one
-    if StatsRepository.PERCENT_BIN_WIDTH == 1:
-        assert expected == {0: 2, 9: 1, 10: 1, 99: 2}
+
+def test_every_tenth_of_a_percent_lands_in_its_bin(session: Session):
+    _add_game(session, 620, *(tenths / 10 for tenths in range(1001)))
+    session.flush()
+
+    counts = StatsRepository(session).global_percentage_distribution().counts
+
+    assert counts == (1,) * 999 + (2,)
 
 
 def _filtered_world(session: Session) -> tuple[int, int, int]:

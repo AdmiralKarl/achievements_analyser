@@ -20,7 +20,8 @@ export interface StatsOverview {
 
 /**
  * GET /api/stats/achievements/global-percentage-distribution (web/stats.py)
- * counts[i]: not archived achievements with i * bin_width <= global percent < (i + 1) * bin_width; 100 % is in the last bin.
+ * counts[i]: not archived achievements with a global percentage of i * bin_width; 100 % is in the last bin. bin_width is
+ * 0.1, as fine as Steam's values.
  */
 export interface PercentageDistribution {
   bin_width: number

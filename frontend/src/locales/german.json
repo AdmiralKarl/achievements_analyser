@@ -111,7 +111,6 @@
       "title": "Erfolge nach globaler Freischaltquote",
       "description": "Wie viele Erfolge schalten wie viel Prozent aller Steam-Spieler frei? Archivierte Erfolge zählen nicht mit.",
       "binWidth": "Balkenbreite",
-      "width": "{width} %",
       "yAxis": "y-Achse",
       "count": "Anzahl",
       "share": "Anteil",
@@ -120,7 +119,14 @@
       "achievements": "{count} Erfolg | {count} Erfolge",
       "table": "Tabelle",
       "view": "Ansicht",
-      "chart": "Diagramm"
+      "chart": "Diagramm",
+      "noTable": "Bei 0,1 % hätte die Tabelle 1000 Zeilen",
+      "zoom": "Zoom",
+      "zoomIn": "Hineinzoomen",
+      "zoomOut": "Herauszoomen",
+      "zoomReset": "Zurücksetzen",
+      "onlyRare": "Nur seltene (0–{limit} %)",
+      "zoomHint": "Ziehen verschiebt, Strg + Mausrad oder zwei Finger zoomen. Steam nennt Erfolge unter 10 % selten."
     },
     "swarm": {
       "title": "Spiele nach globaler Freischaltquote",

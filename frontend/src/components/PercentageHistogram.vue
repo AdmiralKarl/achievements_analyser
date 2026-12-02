@@ -2,52 +2,44 @@
 /**
  * Bar chart of the achievements by global unlock rate.
  *
- * The API sends fine bins (bin_width, e.g. 1 %); the chart merges them into the chosen width, so switching
- * needs no new request. d3 only computes the scales and tick values; Vue draws the SVG. Colors come from
+ * The API sends fine bins (bin_width 0.1 %, as fine as Steam's values); the chart merges them into the chosen width, so
+ * switching needs no new request. d3 only computes the scales and tick values; Vue draws the SVG. Colors come from
  * Bootstrap's CSS variables (scoped style below), so the dark mode needs nothing extra.
+ *
+ * Zoom as in GamePercentageSwarm (useAxisZoom), plus "only rare" for 0–10 % (Steam calls achievements below 10 % rare).
+ * The height follows the shown range. At 0.1 % the bars are thinner than a pixel until zoomed in, only the outline
+ * shows, and there is no table: it would have 1000 rows.
+ * The bars are a single path: up to 1000 of them are drawn anew in every frame of a zoom.
  */
 import { scaleLinear } from 'd3'
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import type { PercentageDistribution } from '@/api/types'
+import { useAxisZoom } from '@/composables/useAxisZoom'
 import { useNumberFormat } from '@/composables/useNumberFormat'
+import { useStoredChoice } from '@/composables/useStoredChoice'
 
 const props = defineProps<{ distribution: PercentageDistribution }>()
 
 const { t } = useI18n()
-const { formatNumber, formatShare, formatAxisPercent } = useNumberFormat()
+const { formatNumber, formatShare, formatSteamPercent, formatAxisPercent } = useNumberFormat()
 const id = useId()
 
 // --- Choices, remembered by the browser like language and color mode ---
 
-const WIDTHS = [1, 5, 10] as const
-const DEFAULT_WIDTH = 5
+const WIDTHS = ['0.1', '1', '5', '10'] as const
+type Width = (typeof WIDTHS)[number]
+const FINEST: Width = '0.1'
 const Y_MODES = ['count', 'share'] as const
-type YMode = (typeof Y_MODES)[number]
 const VIEWS = ['chart', 'table'] as const
 type View = (typeof VIEWS)[number]
-const WIDTH_KEY = 'achievement-histogram-width'
-const Y_MODE_KEY = 'achievement-histogram-y'
-const VIEW_KEY = 'achievement-histogram-view'
 
-/** Only widths the API's bins add up to exactly */
-const widths = computed(() => WIDTHS.filter((width) => width % props.distribution.bin_width === 0))
-
-const storedWidth = Number(localStorage.getItem(WIDTH_KEY))
-const width = ref<number>(storedWidth || DEFAULT_WIDTH)
-const storedYMode = localStorage.getItem(Y_MODE_KEY)
-const yMode = ref<YMode>((Y_MODES as readonly (string | null)[]).includes(storedYMode) ? (storedYMode as YMode) : 'count')
-
-// A stored width the current answer cannot show (other bin_width) falls back without overwriting the choice
-const shownWidth = computed(() =>
-  widths.value.includes(width.value as (typeof WIDTHS)[number]) ? width.value : (widths.value[0] ?? props.distribution.bin_width),
-)
-watch(width, (value) => localStorage.setItem(WIDTH_KEY, String(value)))
-watch(yMode, (value) => localStorage.setItem(Y_MODE_KEY, value))
-const storedView = localStorage.getItem(VIEW_KEY)
-const view = ref<View>((VIEWS as readonly (string | null)[]).includes(storedView) ? (storedView as View) : 'chart')
-watch(view, (value) => localStorage.setItem(VIEW_KEY, value))
+const width = useStoredChoice<Width>('achievement-histogram-width', WIDTHS, '5')
+const yMode = useStoredChoice('achievement-histogram-y', Y_MODES, 'count')
+const view = useStoredChoice<View>('achievement-histogram-view', VIEWS, 'chart')
+/** The finest width has no table; the stored choice stays for the other widths */
+const shownView = computed<View>(() => (width.value === FINEST ? 'chart' : view.value))
 
 // --- Data ---
 
@@ -60,13 +52,18 @@ interface Bin {
 
 const total = computed(() => props.distribution.counts.reduce((sum, count) => sum + count, 0))
 
+/** Whole tenths of a percent: 0.1 is no exact float, so 5 % 0.1 is not 0 and 3 * 0.1 is not 0.3 */
+const tenths = (percent: number) => Math.round(percent * 10)
+
 const bins = computed<Bin[]>(() => {
-  const perBin = shownWidth.value / props.distribution.bin_width
+  const { counts, bin_width: fineWidth } = props.distribution
+  const perBin = tenths(Number(width.value)) / tenths(fineWidth)
   const result: Bin[] = []
-  for (let start = 0; start < props.distribution.counts.length; start += perBin) {
-    const count = props.distribution.counts.slice(start, start + perBin).reduce((sum, value) => sum + value, 0)
-    const from = start * props.distribution.bin_width
-    result.push({ from, to: from + shownWidth.value, count, share: total.value ? count / total.value : 0 })
+  for (let start = 0; start < counts.length; start += perBin) {
+    const count = counts.slice(start, start + perBin).reduce((sum, value) => sum + value, 0)
+    const from = (start * tenths(fineWidth)) / 10
+    const to = ((start + perBin) * tenths(fineWidth)) / 10
+    result.push({ from, to, count, share: total.value ? count / total.value : 0 })
   }
   return result
 })
@@ -87,7 +84,6 @@ const value = (bin: Bin) => (yMode.value === 'count' ? bin.count : bin.share)
 
 const HEIGHT = 320
 const MARGIN = { top: 12, right: 12, bottom: 44, left: 64 }
-const GAP = 2 // surface gap between neighboring bars
 const RADIUS = 4 // rounded top of a bar, square at the baseline
 
 const container = ref<HTMLElement | null>(null)
@@ -103,16 +99,36 @@ watch(container, (element, previous) => {
 onBeforeUnmount(() => resizeObserver.disconnect())
 
 const plotBottom = HEIGHT - MARGIN.bottom
-const x = computed(() => scaleLinear().domain([0, 100]).range([MARGIN.left, chartWidth.value - MARGIN.right]))
+
+// --- Zoom ---
+
+const RARE = 10 // below this percentage Steam calls an achievement rare
+const MAX_ZOOM = 50 // shows 2 %, 20 bars of 0.1 %
+const svg = ref<SVGSVGElement | null>(null)
+const { x, domain, zoomed, atMaximum, zooming, zoomBy, zoomTo, resetZoom, panTo } = useAxisZoom({
+  svg,
+  width: chartWidth,
+  height: HEIGHT,
+  left: MARGIN.left,
+  right: MARGIN.right,
+  maxZoom: MAX_ZOOM,
+})
+
+/** The buttons keep the left end if it is shown: the rare achievements there are what most people zoom in for */
+const zoomStep = (factor: number) => zoomBy(factor, domain.value[0] < 0.01 ? 0 : undefined)
+
+const EPSILON = 1e-6 // the zoomed range is not exact, a bar that only touches its end is not in it
+const visibleBins = computed(() => bins.value.filter((bin) => bin.to > domain.value[0] + EPSILON && bin.from < domain.value[1] - EPSILON))
+
 const y = computed(() => {
-  const max = Math.max(...bins.value.map(value))
+  const max = Math.max(...visibleBins.value.map(value))
   return scaleLinear()
     .domain([0, max || 1])
     .nice()
     .range([plotBottom, MARGIN.top])
 })
 
-const xTicks = computed(() => (chartWidth.value < 480 ? [0, 20, 40, 60, 80, 100] : [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]))
+const xTicks = computed(() => x.value.ticks(chartWidth.value < 480 ? 5 : 10))
 const yTicks = computed(() => {
   const ticks = y.value.ticks(5)
   // Counts are whole numbers: no 0.5 achievements on the axis
@@ -120,10 +136,16 @@ const yTicks = computed(() => {
 })
 const formatY = (tick: number) => (yMode.value === 'count' ? formatNumber(tick) : formatAxisPercent(tick))
 
+/** Surface gap between neighboring bars, less for thin ones */
+const gap = computed(() => {
+  const slot = x.value(Number(width.value)) - x.value(0)
+  return slot > 6 ? 2 : slot > 3 ? 1 : 0
+})
+
 /** Path of a bar with a rounded top; empty for a bar of height 0 */
 function barPath(bin: Bin): string {
-  const left = x.value(bin.from) + GAP / 2
-  const barWidth = Math.max(x.value(bin.to) - x.value(bin.from) - GAP, 1)
+  const left = x.value(bin.from) + gap.value / 2
+  const barWidth = Math.max(x.value(bin.to) - x.value(bin.from) - gap.value, 1)
   const top = y.value(value(bin))
   const height = plotBottom - top
   if (height <= 0) return ''
@@ -132,13 +154,28 @@ function barPath(bin: Bin): string {
   return `M${left},${plotBottom}V${top + r}Q${left},${top} ${left + r},${top}H${right - r}Q${right},${top} ${right},${top + r}V${plotBottom}Z`
 }
 
+const barsPath = computed(() => visibleBins.value.map(barPath).join(''))
+
 // --- Tooltip: the whole column is the hit target, the arrow keys move it for the keyboard ---
 
 const active = ref<number | null>(null)
 const activeBin = computed(() => (active.value === null ? null : (bins.value[active.value] ?? null)))
-watch(shownWidth, () => (active.value = null))
+watch(width, () => (active.value = null))
+
+function onPointer(event: PointerEvent): void {
+  // While dragging the chart moves, not the pointer over it
+  if (zooming.value || !svg.value) {
+    active.value = null
+    return
+  }
+  const percent = x.value.invert(event.clientX - svg.value.getBoundingClientRect().left)
+  const index = percent < domain.value[0] || percent > domain.value[1] ? -1 : bins.value.findIndex((bin) => percent >= bin.from && percent < bin.to)
+  active.value = index === -1 ? null : index
+}
 
 function rangeText(bin: Bin): string {
+  // A bar of 0.1 % is one value of Steam; only the last one holds two (99.9 % and 100 %)
+  if (width.value === FINEST && bin.to < 100) return formatSteamPercent(bin.from)
   return t('games.distribution.range', { from: formatNumber(bin.from), to: formatNumber(bin.to) })
 }
 function tooltipText(bin: Bin): string {
@@ -149,7 +186,8 @@ function tooltipText(bin: Bin): string {
 const tooltipStyle = computed(() => {
   const bin = activeBin.value
   if (!bin) return {}
-  const center = (x.value(bin.from) + x.value(bin.to)) / 2
+  // A bar may be cut off by the zoom
+  const center = Math.min(Math.max((x.value(bin.from) + x.value(bin.to)) / 2, MARGIN.left), chartWidth.value - MARGIN.right)
   // Keep it inside the chart: anchored left, centered or right depending on where the bar is
   const shift = center < chartWidth.value * 0.2 ? '0%' : center > chartWidth.value * 0.8 ? '-100%' : '-50%'
   return { left: `${center}px`, top: `${Math.min(y.value(value(bin)), plotBottom - 24)}px`, transform: `translate(${shift}, calc(-100% - 8px))` }
@@ -161,46 +199,81 @@ function onKeydown(event: KeyboardEvent): void {
   const step = moves[event.key]
   if (step === undefined) return
   event.preventDefault()
-  active.value = Math.min(Math.max((active.value ?? (step > 0 ? -1 : last + 1)) + step, 0), last)
+  // The first key starts at the end of the shown range it moves away from
+  const [firstShown, lastShown] = [visibleBins.value[0], visibleBins.value.at(-1)].map((bin) => (bin ? bins.value.indexOf(bin) : 0)) as [number, number]
+  const start = active.value ?? (step > 0 ? firstShown - 1 : lastShown + 1)
+  const index = Math.min(Math.max(start + step, 0), last)
+  active.value = index
+  // Zoomed in, the chart follows the chosen bar
+  const bin = bins.value[index]
+  if (bin && (bin.from < domain.value[0] - EPSILON || bin.to > domain.value[1] + EPSILON)) panTo((bin.from + bin.to) / 2)
 }
 </script>
 
 <template>
   <div>
-    <div class="d-flex flex-wrap gap-3 mb-3">
+    <div class="d-flex flex-wrap gap-3 mb-2">
       <div class="btn-group btn-group-sm" role="group" :aria-label="t('games.distribution.binWidth')">
-        <template v-for="option in widths" :key="option">
+        <template v-for="option in WIDTHS" :key="option">
           <input :id="`${id}-w${option}`" v-model="width" type="radio" class="btn-check" :value="option" :name="`${id}-width`" />
-          <label class="btn btn-outline-secondary" :for="`${id}-w${option}`">{{ t('games.distribution.width', { width: formatNumber(option) }) }}</label>
+          <label class="btn btn-outline-secondary" :for="`${id}-w${option}`">{{ formatSteamPercent(Number(option)) }}</label>
         </template>
       </div>
       <!-- The table shows count and share at once -->
-      <div v-if="view === 'chart'" class="btn-group btn-group-sm" role="group" :aria-label="t('games.distribution.yAxis')">
+      <div v-if="shownView === 'chart'" class="btn-group btn-group-sm" role="group" :aria-label="t('games.distribution.yAxis')">
         <template v-for="option in Y_MODES" :key="option">
           <input :id="`${id}-y${option}`" v-model="yMode" type="radio" class="btn-check" :value="option" :name="`${id}-y`" />
           <label class="btn btn-outline-secondary" :for="`${id}-y${option}`">{{ t(`games.distribution.${option}`) }}</label>
         </template>
       </div>
-      <div class="btn-group btn-group-sm" role="group" :aria-label="t('games.distribution.view')">
+      <div
+        class="btn-group btn-group-sm"
+        role="group"
+        :aria-label="t('games.distribution.view')"
+        :title="width === FINEST ? t('games.distribution.noTable') : undefined"
+      >
         <template v-for="option in VIEWS" :key="option">
-          <input :id="`${id}-v${option}`" v-model="view" type="radio" class="btn-check" :value="option" :name="`${id}-view`" />
+          <input
+            :id="`${id}-v${option}`"
+            type="radio"
+            class="btn-check"
+            :value="option"
+            :name="`${id}-view`"
+            :checked="shownView === option"
+            :disabled="width === FINEST && option === 'table'"
+            @change="view = option"
+          />
           <label class="btn btn-outline-secondary" :for="`${id}-v${option}`">{{ t(`games.distribution.${option}`) }}</label>
         </template>
       </div>
+      <div v-if="shownView === 'chart'" class="btn-group btn-group-sm" role="group" :aria-label="t('games.distribution.zoom')">
+        <button type="button" class="btn btn-outline-secondary" :aria-label="t('games.distribution.zoomIn')" :disabled="atMaximum" @click="zoomStep(2)">+</button>
+        <button type="button" class="btn btn-outline-secondary" :aria-label="t('games.distribution.zoomOut')" :disabled="!zoomed" @click="zoomStep(0.5)">−</button>
+        <button type="button" class="btn btn-outline-secondary" @click="zoomTo(0, RARE)">{{ t('games.distribution.onlyRare', { limit: RARE }) }}</button>
+        <button type="button" class="btn btn-outline-secondary" :disabled="!zoomed" @click="resetZoom">{{ t('games.distribution.zoomReset') }}</button>
+      </div>
     </div>
 
-    <div v-if="view === 'chart'" ref="container" class="position-relative">
+    <div v-if="shownView === 'chart'" ref="container" class="position-relative">
+      <p class="small text-body-secondary mb-1">{{ t('games.distribution.zoomHint') }}</p>
       <svg
+        ref="svg"
         :width="chartWidth"
         :height="HEIGHT"
         role="img"
         :aria-label="t('games.distribution.title')"
         tabindex="0"
         class="histogram d-block"
+        :class="{ zoomed }"
         @keydown="onKeydown"
         @blur="active = null"
+        @pointerdown="onPointer"
+        @pointermove="onPointer"
         @pointerleave="active = null"
       >
+        <clipPath :id="`${id}-plot`">
+          <rect :x="MARGIN.left" y="0" :width="chartWidth - MARGIN.left - MARGIN.right" :height="plotBottom" />
+        </clipPath>
         <g class="grid">
           <line v-for="tick in yTicks" :key="tick" :x1="MARGIN.left" :x2="chartWidth - MARGIN.right" :y1="y(tick)" :y2="y(tick)" />
         </g>
@@ -213,22 +286,18 @@ function onKeydown(event: KeyboardEvent): void {
             {{ t('games.distribution.xLabel') }}
           </text>
         </g>
-        <g>
-          <path v-for="(bin, index) in bins" :key="bin.from" :d="barPath(bin)" class="bar" :class="{ active: index === active }" />
+        <g :clip-path="`url(#${id}-plot)`">
+          <rect
+            v-if="activeBin"
+            class="column"
+            :x="x(activeBin.from)"
+            :y="MARGIN.top"
+            :width="Math.max(x(activeBin.to) - x(activeBin.from), 1)"
+            :height="plotBottom - MARGIN.top"
+          />
+          <path :d="barsPath" class="bar" />
         </g>
         <line class="baseline" :x1="MARGIN.left" :x2="chartWidth - MARGIN.right" :y1="plotBottom" :y2="plotBottom" />
-        <g>
-          <rect
-            v-for="(bin, index) in bins"
-            :key="bin.from"
-            :x="x(bin.from)"
-            :y="MARGIN.top"
-            :width="x(bin.to) - x(bin.from)"
-            :height="plotBottom - MARGIN.top"
-            class="hit"
-            @pointerenter="active = index"
-          />
-        </g>
       </svg>
       <div v-if="activeBin" class="chart-tooltip small bg-body border rounded shadow-sm px-2 py-1" :style="tooltipStyle" role="status">
         {{ tooltipText(activeBin) }}
@@ -261,6 +330,12 @@ function onKeydown(event: KeyboardEvent): void {
   max-width: 100%;
   touch-action: pan-y;
 }
+.histogram.zoomed {
+  cursor: grab;
+}
+.histogram.zoomed:active {
+  cursor: grabbing;
+}
 .histogram:focus-visible {
   outline: 2px solid var(--bs-focus-ring-color);
   outline-offset: 2px;
@@ -268,11 +343,9 @@ function onKeydown(event: KeyboardEvent): void {
 .bar {
   fill: var(--bs-primary);
 }
-.bar.active {
-  opacity: 0.75;
-}
-.hit {
-  fill: transparent;
+.column {
+  fill: var(--bs-emphasis-color);
+  fill-opacity: 0.1;
 }
 .grid line {
   stroke: var(--bs-border-color-translucent);
