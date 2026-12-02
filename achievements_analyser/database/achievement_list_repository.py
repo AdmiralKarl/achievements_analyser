@@ -3,6 +3,7 @@
 The database filters, limits and sorts; Python only shapes the rows. Common rules:
 - Only unlocks of games fetched at least once count (CONVENTIONS.md §12); the answers say how many games are left out.
 - Archived achievements count nowhere, neither as open nor as unlock (as in AccountStatsRepository).
+  Both rules and the columns of a row are in listed_achievements.py.
 - "Started" means at least one unlock of a not archived achievement in the game.
 - "Who of us has it" (the counter "k of n" and its panel) only looks at public accounts that started the game, as the
   game page does (T7).
@@ -15,7 +16,7 @@ from collections import defaultdict
 from collections.abc import Callable, Sequence
 from typing import Any, Final, Optional
 
-from sqlalchemy import ColumnElement, Row, Select, Subquery, and_, case, exists, func, or_, select, tuple_
+from sqlalchemy import ColumnElement, Subquery, and_, case, exists, func, or_, select, tuple_
 from sqlalchemy.orm import Session, aliased
 
 from achievements_analyser.achievement_list_dto import (
@@ -24,7 +25,6 @@ from achievements_analyser.achievement_list_dto import (
     AccountRarestPage,
     AccountRarestQuery,
     AchievementAccount,
-    ListedAchievement,
     MissedAchievement,
     MissedAchievementList,
     MissedAchievementQuery,
@@ -36,11 +36,16 @@ from achievements_analyser.achievement_list_dto import (
     RarestAchievementList,
     RarestAchievementQuery,
     RareUnlocks,
-    SetLabel,
     UnlockingAccount,
 )
+from achievements_analyser.database.listed_achievements import (
+    RARE_BELOW,
+    counted_unlocks,
+    listed_achievement,
+    listed_achievement_columns,
+    not_counted_games,
+)
 from achievements_analyser.database.models import Achievement, AchievementSet, Game, OwnedGame, PlayerAccount, UnlockedAchievement
-from achievements_analyser.database.translated_names import achievement_description, achievement_name, game_name, set_name
 from achievements_analyser.game_enums import Language
 
 
@@ -94,17 +99,17 @@ class AchievementListRepository:
             .subquery("page")
         )
         rows = self._session.execute(
-            self._achievement_columns(page.c.app_id, page.c.api_name, language)
+            listed_achievement_columns(page.c.app_id, page.c.api_name, language)
             .join(page, and_(page.c.app_id == Achievement.app_id, page.c.api_name == Achievement.api_name))
             .order_by(*self._common_order(page))
         ).all()
         counts = self._who_counts([(row.app_id, row.api_name) for row in rows])
         return OpenAchievementPage(
-            items=[OpenAchievement(self._listed(row), *counts.get((row.app_id, row.api_name), (0, 0))) for row in rows],
+            items=[OpenAchievement(listed_achievement(row), *counts.get((row.app_id, row.api_name), (0, 0))) for row in rows],
             total=total,
             page=query.page,
             page_size=query.page_size,
-            not_counted_games=self._not_counted_games(OwnedGame.account_id == account_id),
+            not_counted_games=not_counted_games(self._session, PlayerAccount.id == account_id),
         )
 
     def missed_achievements(self, language: Language, query: MissedAchievementQuery) -> MissedAchievementList:
@@ -175,7 +180,7 @@ class AchievementListRepository:
         # One more than asked for tells whether there are more
         top = select(kept).order_by(*self._common_order(kept)).limit(query.limit + 1).subquery("top")
         rows = self._session.execute(
-            self._achievement_columns(top.c.app_id, top.c.api_name, language)
+            listed_achievement_columns(top.c.app_id, top.c.api_name, language)
             .add_columns(top.c.owners)
             .join(top, and_(top.c.app_id == Achievement.app_id, top.c.api_name == Achievement.api_name))
             .order_by(*self._common_order(top))
@@ -183,9 +188,9 @@ class AchievementListRepository:
         rows, has_more = rows[: query.limit], len(rows) > query.limit
         missing = self._missing_accounts([(row.app_id, row.api_name) for row in rows])
         return MissedAchievementList(
-            items=[MissedAchievement(self._listed(row), missing[row.app_id, row.api_name], row.owners) for row in rows],
+            items=[MissedAchievement(listed_achievement(row), missing[row.app_id, row.api_name], row.owners) for row in rows],
             has_more=has_more,
-            not_counted_games=self._not_counted_games(PlayerAccount.is_public.is_(True)),
+            not_counted_games=not_counted_games(self._session, PlayerAccount.is_public.is_(True)),
         )
 
     def account_rarest_achievements(self, account_id: int, language: Language, query: AccountRarestQuery) -> AccountRarestPage:
@@ -194,24 +199,7 @@ class AchievementListRepository:
         Does not check is_public; the caller does. With per_game, a game shows only its N rarest unlocks. Each row says
         how many of our public accounts started the game and how many of them have the achievement.
         """
-        filtered = (
-            select(
-                Achievement.app_id,
-                Achievement.api_name,
-                Achievement.global_percent,
-                Achievement.display_order,
-                UnlockedAchievement.unlocked_at,
-            )
-            .select_from(UnlockedAchievement)
-            .join(Achievement, and_(Achievement.app_id == UnlockedAchievement.app_id, Achievement.api_name == UnlockedAchievement.api_name))
-            .join(AchievementSet, and_(AchievementSet.app_id == Achievement.app_id, AchievementSet.set_id == Achievement.set_id))
-            .join(OwnedGame, and_(OwnedGame.account_id == UnlockedAchievement.account_id, OwnedGame.app_id == UnlockedAchievement.app_id))
-            .where(
-                UnlockedAchievement.account_id == account_id,
-                OwnedGame.achievements_fetched_at.is_not(None),
-                Achievement.archived.is_(False),
-            )
-        )
+        filtered = counted_unlocks(PlayerAccount.id == account_id)
         if query.app_id is not None:
             filtered = filtered.where(Achievement.app_id == query.app_id)
         if query.hide_dlc:
@@ -228,7 +216,7 @@ class AchievementListRepository:
             .subquery("page")
         )
         rows = self._session.execute(
-            self._achievement_columns(page.c.app_id, page.c.api_name, language)
+            listed_achievement_columns(page.c.app_id, page.c.api_name, language)
             .add_columns(page.c.unlocked_at)
             .join(page, and_(page.c.app_id == Achievement.app_id, page.c.api_name == Achievement.api_name))
             .order_by(*self._rarest_order(page))
@@ -236,13 +224,13 @@ class AchievementListRepository:
         counts = self._who_counts([(row.app_id, row.api_name) for row in rows])
         return AccountRarestPage(
             items=[
-                AccountRarestAchievement(self._listed(row), row.unlocked_at, *counts.get((row.app_id, row.api_name), (0, 0)))
+                AccountRarestAchievement(listed_achievement(row), row.unlocked_at, *counts.get((row.app_id, row.api_name), (0, 0)))
                 for row in rows
             ],
             total=total,
             page=query.page,
             page_size=query.page_size,
-            not_counted_games=self._not_counted_games(OwnedGame.account_id == account_id),
+            not_counted_games=not_counted_games(self._session, PlayerAccount.id == account_id),
         )
 
     def rarest_achievements(self, language: Language, query: RarestAchievementQuery) -> RarestAchievementList:
@@ -275,7 +263,7 @@ class AchievementListRepository:
         # One more than asked for tells whether there are more
         top = select(kept).order_by(*self._rarest_order(kept)).limit(query.limit + 1).subquery("top")
         rows = self._session.execute(
-            self._achievement_columns(top.c.app_id, top.c.api_name, language)
+            listed_achievement_columns(top.c.app_id, top.c.api_name, language)
             .join(top, and_(top.c.app_id == Achievement.app_id, top.c.api_name == Achievement.api_name))
             .order_by(*self._rarest_order(top))
         ).all()
@@ -286,11 +274,11 @@ class AchievementListRepository:
         return RarestAchievementList(
             items=[
                 # Whoever has it started the game, so every row has a count
-                RarestAchievement(self._listed(row), unlocked_by[row.app_id, row.api_name], counts[row.app_id, row.api_name][0])
+                RarestAchievement(listed_achievement(row), unlocked_by[row.app_id, row.api_name], counts[row.app_id, row.api_name][0])
                 for row in rows
             ],
             has_more=has_more,
-            not_counted_games=self._not_counted_games(PlayerAccount.is_public.is_(True)),
+            not_counted_games=not_counted_games(self._session, PlayerAccount.is_public.is_(True)),
         )
 
     def rare_unlocks(self) -> RareUnlocks:
@@ -317,7 +305,7 @@ class AchievementListRepository:
         return RareUnlocks(
             accounts=[AccountRareUnlocks(row.id, row.name, row.avatar_url, row.lowest, self._below_counts(row[4:])) for row in accounts],
             achievements_below=self._below_counts(achievements),
-            not_counted_games=self._not_counted_games(PlayerAccount.is_public.is_(True)),
+            not_counted_games=not_counted_games(self._session, PlayerAccount.is_public.is_(True)),
         )
 
     def achievement_accounts(self, app_id: int, api_name: str) -> Optional[list[AchievementAccount]]:
@@ -364,28 +352,8 @@ class AchievementListRepository:
 
     @staticmethod
     def _public_unlocks() -> Subquery:
-        """Every counted unlock of the public accounts, with what the lists of the rarest ones sort and filter by."""
-        return (
-            select(
-                UnlockedAchievement.account_id,
-                Achievement.app_id,
-                Achievement.api_name,
-                Achievement.global_percent,
-                Achievement.display_order,
-                AchievementSet.dlc_app_id,
-            )
-            .select_from(UnlockedAchievement)
-            .join(Achievement, and_(Achievement.app_id == UnlockedAchievement.app_id, Achievement.api_name == UnlockedAchievement.api_name))
-            .join(AchievementSet, and_(AchievementSet.app_id == Achievement.app_id, AchievementSet.set_id == Achievement.set_id))
-            .join(OwnedGame, and_(OwnedGame.account_id == UnlockedAchievement.account_id, OwnedGame.app_id == UnlockedAchievement.app_id))
-            .join(PlayerAccount, PlayerAccount.id == UnlockedAchievement.account_id)
-            .where(
-                PlayerAccount.is_public.is_(True),
-                OwnedGame.achievements_fetched_at.is_not(None),
-                Achievement.archived.is_(False),
-            )
-            .subquery("unlocks")
-        )
+        """Every counted unlock of the public accounts."""
+        return counted_unlocks(PlayerAccount.is_public.is_(True)).subquery("unlocks")
 
     @staticmethod
     def _common_order(rows: Subquery) -> tuple[ColumnElement[Any], ...]:
@@ -517,19 +485,6 @@ class AchievementListRepository:
             result[app_id, api_name].append(MissingAccount(account_id, name, avatar_url, playtime))
         return result
 
-    def _not_counted_games(self, accounts: ColumnElement[bool]) -> int:
-        """Owned games with achievements whose unlocks were never fetched, of the accounts matching `accounts`."""
-        has_achievements = exists().where(Achievement.app_id == OwnedGame.app_id, Achievement.archived.is_(False))
-        return (
-            self._session.scalar(
-                select(func.count())
-                .select_from(OwnedGame)
-                .join(PlayerAccount, PlayerAccount.id == OwnedGame.account_id)
-                .where(accounts, OwnedGame.achievements_fetched_at.is_(None), has_achievements)
-            )
-            or 0
-        )
-
     @staticmethod
     def _started(account_id: ColumnElement[Any], app_id: ColumnElement[Any]) -> ColumnElement[bool]:
         """The account has at least one unlock of a not archived achievement in the game."""
@@ -540,44 +495,3 @@ class AchievementListRepository:
             Achievement.api_name == UnlockedAchievement.api_name,
             Achievement.archived.is_(False),
         ).correlate_except(UnlockedAchievement, Achievement)
-
-    @staticmethod
-    def _achievement_columns(app_id: ColumnElement[Any], api_name: ColumnElement[Any], language: Language) -> Select[*tuple[Any, ...]]:
-        """Everything ListedAchievement needs, from Achievement joined with its game and set; the caller joins the rows."""
-        return (
-            select(
-                Achievement.app_id,
-                game_name(app_id, language).label("game_name"),
-                Game.header_url,
-                Achievement.api_name,
-                achievement_name(app_id, api_name, language).label("name"),
-                achievement_description(app_id, api_name, language).label("description"),
-                Achievement.hidden,
-                Achievement.icon_url,
-                Achievement.icon_gray_url,
-                Achievement.global_percent,
-                Achievement.set_id,
-                AchievementSet.dlc_app_id,
-                set_name(app_id, Achievement.set_id.expression, language).label("set_name"),
-            )
-            .select_from(Achievement)
-            .join(Game, Game.app_id == Achievement.app_id)
-            .join(AchievementSet, and_(AchievementSet.app_id == Achievement.app_id, AchievementSet.set_id == Achievement.set_id))
-        )
-
-    @staticmethod
-    def _listed(row: Row[Any]) -> ListedAchievement:
-        return ListedAchievement(
-            app_id=row.app_id,
-            game_name=row.game_name,
-            header_url=row.header_url,
-            api_name=row.api_name,
-            name=row.name,
-            description=row.description,
-            hidden=row.hidden,
-            icon_url=row.icon_url,
-            icon_gray_url=row.icon_gray_url,
-            global_percent=row.global_percent,
-            # Set 0 is the default set without a name (see AchievementSet)
-            achievement_set=None if row.set_id == 0 else SetLabel(row.set_id, row.set_name, row.dlc_app_id),
-        )
