@@ -15,7 +15,7 @@ from collections import defaultdict
 from collections.abc import Callable, Sequence
 from typing import Any, Final, Optional
 
-from sqlalchemy import ColumnElement, Row, Select, Subquery, and_, case, exists, func, or_, select, true, tuple_
+from sqlalchemy import ColumnElement, Row, Select, Subquery, and_, case, exists, func, or_, select, tuple_
 from sqlalchemy.orm import Session, aliased
 
 from achievements_analyser.achievement_list_dto import (
@@ -78,24 +78,17 @@ class AchievementListRepository:
             UnlockedAchievement.api_name == Achievement.api_name,
         )
         open_ = (
-            select(
-                Achievement.app_id,
-                Achievement.api_name,
-                Achievement.global_percent,
-                func.row_number()
-                .over(partition_by=Achievement.app_id, order_by=(Achievement.global_percent.desc(), Achievement.api_name))
-                .label("rank_in_game"),
-            )
+            select(Achievement.app_id, Achievement.api_name, Achievement.global_percent)
             .join(counted, counted.c.app_id == Achievement.app_id)
             .where(Achievement.archived.is_(False), ~unlocked)
             .subquery("open")
         )
-        capped = select(open_).where(true() if query.per_game is None else open_.c.rank_in_game <= query.per_game).subquery("capped")
+        capped = self._per_game(open_, self._common_order, query.per_game)
 
         total = self._session.scalar(select(func.count()).select_from(capped)) or 0
         page = (
             select(capped)
-            .order_by(capped.c.global_percent.desc(), capped.c.app_id, capped.c.api_name)
+            .order_by(*self._common_order(capped))
             .limit(query.page_size)
             .offset((query.page - 1) * query.page_size)
             .subquery("page")
@@ -103,7 +96,7 @@ class AchievementListRepository:
         rows = self._session.execute(
             self._achievement_columns(page.c.app_id, page.c.api_name, language)
             .join(page, and_(page.c.app_id == Achievement.app_id, page.c.api_name == Achievement.api_name))
-            .order_by(page.c.global_percent.desc(), page.c.app_id, page.c.api_name)
+            .order_by(*self._common_order(page))
         ).all()
         counts = self._who_counts([(row.app_id, row.api_name) for row in rows])
         return OpenAchievementPage(
@@ -178,32 +171,14 @@ class AchievementListRepository:
             filtered = filtered.where(grouped.c.app_id == query.app_id)
         candidates = filtered.subquery("candidates")
 
-        order = (candidates.c.global_percent.desc(), candidates.c.app_id, candidates.c.api_name)
-        by_game = select(
-            candidates,
-            func.row_number().over(partition_by=candidates.c.app_id, order_by=order).label("game_rank"),
-        ).subquery("by_game")
-        game_capped = select(by_game).where(true() if query.per_game is None else by_game.c.game_rank <= query.per_game).subquery("game_capped")
-        player_order = (game_capped.c.global_percent.desc(), game_capped.c.app_id, game_capped.c.api_name)
-        by_player = select(
-            game_capped,
-            # Rows with several accounts share the partition NULL; their rank is never looked at
-            func.row_number().over(partition_by=game_capped.c.single_account, order_by=player_order).label("player_rank"),
-        ).subquery("by_player")
-        kept = select(by_player.c.app_id, by_player.c.api_name, by_player.c.global_percent, by_player.c.owners)
-        if query.per_player is not None:
-            kept = kept.where((by_player.c.single_account.is_(None)) | (by_player.c.player_rank <= query.per_player))
-        top = (
-            kept.order_by(by_player.c.global_percent.desc(), by_player.c.app_id, by_player.c.api_name)
-            # One more than asked for tells whether there are more
-            .limit(query.limit + 1)
-            .subquery("top")
-        )
+        kept = self._per_player(self._per_game(candidates, self._common_order, query.per_game), self._common_order, query.per_player)
+        # One more than asked for tells whether there are more
+        top = select(kept).order_by(*self._common_order(kept)).limit(query.limit + 1).subquery("top")
         rows = self._session.execute(
             self._achievement_columns(top.c.app_id, top.c.api_name, language)
             .add_columns(top.c.owners)
             .join(top, and_(top.c.app_id == Achievement.app_id, top.c.api_name == Achievement.api_name))
-            .order_by(top.c.global_percent.desc(), top.c.app_id, top.c.api_name)
+            .order_by(*self._common_order(top))
         ).all()
         rows, has_more = rows[: query.limit], len(rows) > query.limit
         missing = self._missing_accounts([(row.app_id, row.api_name) for row in rows])
@@ -411,6 +386,11 @@ class AchievementListRepository:
             )
             .subquery("unlocks")
         )
+
+    @staticmethod
+    def _common_order(rows: Subquery) -> tuple[ColumnElement[Any], ...]:
+        """Most common first; ties by app id and api name, so pages do not overlap."""
+        return rows.c.global_percent.desc(), rows.c.app_id, rows.c.api_name
 
     @staticmethod
     def _rarest_order(rows: Subquery) -> tuple[ColumnElement[Any], ...]:
