@@ -26,7 +26,7 @@ import type { AccountListEntry, GamePercentageSummary, MissedAchievement, Missed
 import AvatarStack from '@/components/AvatarStack.vue'
 import GamePicker from '@/components/GamePicker.vue'
 import ListedAchievementItem from '@/components/ListedAchievementItem.vue'
-import PlayerAvatar from '@/components/PlayerAvatar.vue'
+import PlayerFilter from '@/components/PlayerFilter.vue'
 import { useAnswer } from '@/composables/useAnswer'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useQueryParams } from '@/composables/useQueryParams'
@@ -46,7 +46,10 @@ const PER_PLAYER = { choices: ['5', '10', '25', 'all'], fallback: '10' } as cons
 
 const perGame = computed(() => params.getChoice('per_game', PER_GAME))
 const perPlayer = computed(() => params.getChoice('per_player', PER_PLAYER))
-const player = computed(() => params.getPositive('player') ?? null)
+const player = computed<number | null>({
+  get: () => params.getPositive('player') ?? null,
+  set: (id) => params.set({ player: id === null ? undefined : String(id) }),
+})
 const appId = computed(() => params.getPositive('app_id') ?? null)
 const mostOfUs = computed(() => params.get('most_of_us') === '1')
 const hideDlc = computed(() => params.get('hide_dlc') === '1')
@@ -57,11 +60,8 @@ function setPerGame(value: string): void {
 function setPerPlayer(value: string): void {
   params.set({ per_player: value === PER_PLAYER.fallback ? undefined : value })
 }
-function setPlayer(id: number | null): void {
-  params.set({ player: id === null ? undefined : String(id) })
-}
 function togglePlayer(id: number): void {
-  setPlayer(player.value === id ? null : id)
+  player.value = player.value === id ? null : id
 }
 function setAppId(id: number | null): void {
   params.set({ app_id: id === null ? undefined : String(id) })
@@ -144,8 +144,6 @@ const stackOf = (item: MissedAchievement) =>
 
 const haveText = (item: MissedAchievement) =>
   t('missed.ours', { have: formatNumber(item.owners - item.missing.length), owners: formatNumber(item.owners) })
-
-const playerName = computed(() => accounts.value.find((account) => account.id === player.value)?.name ?? null)
 </script>
 
 <template>
@@ -181,26 +179,7 @@ const playerName = computed(() => accounts.value.find((account) => account.id ==
     </div>
   </div>
 
-  <div class="d-flex flex-wrap align-items-center gap-1 mb-3" role="group" :aria-label="t('missed.onlyFor')">
-    <span class="small text-body-secondary me-1">{{ t('missed.onlyFor') }}</span>
-    <button
-      v-for="account in accounts"
-      :key="account.id"
-      type="button"
-      class="chip"
-      :class="{ on: player === account.id }"
-      :aria-pressed="player === account.id"
-      @click="togglePlayer(account.id)"
-    >
-      <PlayerAvatar :name="account.name" :url="account.avatar_url" :size="24" />
-    </button>
-    <template v-if="player !== null">
-      <span class="small ms-2">{{ playerName }}</span>
-      <button type="button" class="btn btn-sm btn-outline-info ms-2 py-0" @click="setPlayer(null)">
-        <i class="bi bi-x-lg me-1" aria-hidden="true"></i>{{ t('missed.showAll') }}
-      </button>
-    </template>
-  </div>
+  <PlayerFilter v-model="player" :accounts="accounts" :label="t('missed.onlyFor')" class="mb-3" />
 
   <BAlert v-if="result && result.not_counted_games > 0" :model-value="true" variant="secondary" class="py-2 small">
     <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
@@ -251,29 +230,6 @@ const playerName = computed(() => accounts.value.find((account) => account.id ==
 </template>
 
 <style scoped>
-.chip {
-  all: unset;
-  cursor: pointer;
-  opacity: 0.55;
-  border-radius: var(--bs-border-radius-sm);
-  line-height: 0;
-}
-
-.chip.on,
-.chip:hover {
-  opacity: 1;
-}
-
-.chip.on {
-  outline: 2px solid var(--bs-link-color);
-  outline-offset: 1px;
-}
-
-.chip:focus-visible {
-  outline: 2px solid var(--bs-link-color);
-  outline-offset: 1px;
-}
-
 .beta {
   font-size: 0.6rem;
   vertical-align: middle;
