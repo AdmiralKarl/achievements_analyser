@@ -1,10 +1,11 @@
 """Data classes for lists of single achievements, from the repository to the web layer (CONVENTIONS.md §4).
 
-Used by the open achievements of an account and by "easily missed" over all accounts (T6), and by the panel "who of
-us has it" below a row of these lists (Nachbesserungen vor T9). Percentages are 0–100, like Steam's global unlock
-percentages.
+Used by the open achievements of an account and by "easily missed" over all accounts (T6), by the panel "who of us has
+it" below a row of these lists (Nachbesserungen vor T9), and by the rarest unlocks of an account and over all accounts
+(T9). Percentages are 0–100, like Steam's global unlock percentages.
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional
@@ -108,3 +109,83 @@ class AchievementAccount:
     playtime_minutes: int
     unlocked: bool
     unlocked_at: Optional[datetime]  # None if not unlocked, or if the platform gave no time
+
+
+@dataclass(slots=True, frozen=True)
+class AccountRarestQuery:
+    """Which of an account's unlocks to list; see AchievementListRepository.account_rarest_achievements."""
+
+    per_game: Optional[int]  # at most this many per game, the rarest first; None: all
+    app_id: Optional[int]  # only this game
+    hide_dlc: bool
+    page: int  # from 1
+    page_size: int
+
+
+@dataclass(slots=True, frozen=True)
+class AccountRarestAchievement:
+    achievement: ListedAchievement
+    unlocked_at: Optional[datetime]  # None if the platform gave no time
+    owners: int  # public accounts that started the game: the "n" of "k of n"
+    have: int  # of those, how many have the achievement
+
+
+@dataclass(slots=True, frozen=True)
+class AccountRarestPage:
+    items: list[AccountRarestAchievement]
+    total: int  # rows over all pages, after per_game
+    page: int
+    page_size: int
+    not_counted_games: int  # games with achievements whose unlocks were never fetched (CONVENTIONS.md §12)
+
+
+@dataclass(slots=True, frozen=True)
+class RarestAchievementQuery:
+    """What the rarest unlocks over all accounts show; see AchievementListRepository.rarest_achievements."""
+
+    per_game: Optional[int]  # None: no limit
+    per_player: Optional[int]  # counts only rows with a single account; None: no limit
+    player: Optional[int]  # only achievements this account has
+    app_id: Optional[int]
+    hide_dlc: bool
+    limit: int
+
+
+@dataclass(slots=True, frozen=True)
+class UnlockingAccount:
+    account_id: int
+    name: str
+    avatar_url: Optional[str]
+    unlocked_at: Optional[datetime]  # None if the platform gave no time
+
+
+@dataclass(slots=True, frozen=True)
+class RarestAchievement:
+    achievement: ListedAchievement
+    unlocked_by: list[UnlockingAccount]  # earliest first, unknown times last
+    owners: int  # public accounts that started the game
+
+
+@dataclass(slots=True, frozen=True)
+class RarestAchievementList:
+    items: list[RarestAchievement]
+    has_more: bool  # more rows than the limit
+    not_counted_games: int  # owned games of public accounts whose unlocks were never fetched (CONVENTIONS.md §12)
+
+
+@dataclass(slots=True, frozen=True)
+class AccountRareUnlocks:
+    """How many rare achievements a public account has."""
+
+    account_id: int
+    name: str
+    avatar_url: Optional[str]
+    lowest_percent: Optional[float]  # of its rarest unlock; None without any unlock
+    below: Mapping[int, int]  # limit in percent -> unlocks below it, every limit of RARE_LIMITS
+
+
+@dataclass(slots=True, frozen=True)
+class RareUnlocks:
+    accounts: list[AccountRareUnlocks]  # public accounts with known unlocks, by name
+    achievements_below: Mapping[int, int]  # different achievements at least one of the accounts has, like `below`
+    not_counted_games: int  # owned games of public accounts whose unlocks were never fetched (CONVENTIONS.md §12)

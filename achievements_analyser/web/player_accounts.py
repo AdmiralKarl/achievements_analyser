@@ -14,6 +14,9 @@
         every counted game. per_game=N (1–1000, or all): only a game's N most common. app_id: only this game
         (404 if unknown). Each row also has owners (our public accounts that started the game) and have (how many
         of them have it), for the counter "k of n". Answer: {items, total, page, page_size, not_counted_games}.
+    GET /api/accounts/<id>/stats/achievements/rarest?lang=&page=1&page_size=50&per_game=all&app_id=&hide_dlc=0
+        the account's unlocks, rarest first (order: AchievementListRepository._rarest_order), paged like "open".
+        Each row has unlocked_at (null if Steam gave no time), owners and have. hide_dlc=1: without achievements of DLCs.
 
 Only games with fetched unlocks count (CONVENTIONS.md §12); `games.not_counted` says how many are left out.
 A private profile has its account data, but every figure is null and its list of games is empty. An unknown id answers 404 not_found.
@@ -30,17 +33,19 @@ from flask import Blueprint, Response, jsonify
 from sqlalchemy.orm import Session
 
 from achievements_analyser.account_stats_dto import AccountGame, AccountGames, AccountRarity, AccountSummary, UnlockedAchievementName
-from achievements_analyser.achievement_list_dto import OpenAchievementPage, OpenAchievementQuery
+from achievements_analyser.achievement_list_dto import AccountRarestPage, AccountRarestQuery, OpenAchievementPage, OpenAchievementQuery
 from achievements_analyser.database.account_stats_repository import AccountStatsRepository
 from achievements_analyser.database.achievement_list_repository import AchievementListRepository
 from achievements_analyser.game_enums import AchievementsStatus
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.achievement_json import listed_achievement_json
-from achievements_analyser.web.params import MAX_ID, cap_param, choice_param, id_param, language_param, page_params
+from achievements_analyser.web.params import MAX_ID, cap_param, choice_param, flag_param, id_param, language_param, page_params
 from achievements_analyser.web.security import API_PREFIX
+from achievements_analyser.web.timestamps import utc_iso
 
-OPEN_PAGE_SIZE: Final = 50
-OPEN_MAX_PAGE_SIZE: Final = 100
+# Of both lists, "open" and "rarest"
+LIST_PAGE_SIZE: Final = 50
+LIST_MAX_PAGE_SIZE: Final = 100
 # More than any game has achievements; only there to keep the number sane
 MAX_PER_GAME: Final = 1000
 
@@ -110,7 +115,7 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
     @blueprint.get("/<int:account_id>/stats/achievements/open")
     def open_achievements(account_id: int) -> Response:
         language = language_param()
-        page, page_size = page_params(OPEN_PAGE_SIZE, OPEN_MAX_PAGE_SIZE)
+        page, page_size = page_params(LIST_PAGE_SIZE, LIST_MAX_PAGE_SIZE)
         query = OpenAchievementQuery(
             started_only=choice_param("games", ("started", "all"), "started") == "started",
             per_game=cap_param("per_game", None, MAX_PER_GAME),
@@ -126,12 +131,45 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
             return _open_page_json(OpenAchievementPage(items=[], total=0, page=page, page_size=page_size, not_counted_games=0))
         return _open_page_json(lists.open_achievements(account_id, language, query))
 
+    @blueprint.get("/<int:account_id>/stats/achievements/rarest")
+    def rarest_achievements(account_id: int) -> Response:
+        language = language_param()
+        page, page_size = page_params(LIST_PAGE_SIZE, LIST_MAX_PAGE_SIZE)
+        query = AccountRarestQuery(
+            per_game=cap_param("per_game", None, MAX_PER_GAME),
+            app_id=id_param("app_id"),
+            hide_dlc=flag_param("hide_dlc"),
+            page=page,
+            page_size=page_size,
+        )
+        summary = _summary_or_404(AccountStatsRepository(session()), account_id)
+        lists = AchievementListRepository(session())
+        if query.app_id is not None and not lists.game_exists(query.app_id):
+            raise ApiError(404, ErrorCode.NOT_FOUND, {"parameter": "app_id"})
+        if not summary.account.is_public:
+            return _rarest_page_json(AccountRarestPage(items=[], total=0, page=page, page_size=page_size, not_counted_games=0))
+        return _rarest_page_json(lists.account_rarest_achievements(account_id, language, query))
+
     return blueprint
 
 
 def _open_page_json(result: OpenAchievementPage) -> Response:
     return jsonify(
         items=[listed_achievement_json(item.achievement) | {"owners": item.owners, "have": item.have} for item in result.items],
+        total=result.total,
+        page=result.page,
+        page_size=result.page_size,
+        not_counted_games=result.not_counted_games,
+    )
+
+
+def _rarest_page_json(result: AccountRarestPage) -> Response:
+    return jsonify(
+        items=[
+            listed_achievement_json(item.achievement)
+            | {"unlocked_at": utc_iso(item.unlocked_at), "owners": item.owners, "have": item.have}
+            for item in result.items
+        ],
         total=result.total,
         page=result.page,
         page_size=result.page_size,

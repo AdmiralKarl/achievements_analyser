@@ -1,4 +1,4 @@
-"""Read-only lists of single achievements (T6), for the web layer (CONVENTIONS.md §4: reading without logic).
+"""Read-only lists of single achievements (T6, T9), for the web layer (CONVENTIONS.md §4: reading without logic).
 
 The database filters, limits and sorts; Python only shapes the rows. Common rules:
 - Only unlocks of games fetched at least once count (CONVENTIONS.md §12); the answers say how many games are left out.
@@ -6,17 +6,23 @@ The database filters, limits and sorts; Python only shapes the rows. Common rule
 - "Started" means at least one unlock of a not archived achievement in the game.
 - "Who of us has it" (the counter "k of n" and its panel) only looks at public accounts that started the game, as the
   game page does (T7).
-- Order: global percentage, most common first; ties by app id and api name, so pages do not overlap.
+- Order of open and missed achievements: global percentage, most common first; ties by app id and api name, so pages
+  do not overlap.
+- Order of the rarest unlocks: as Steam's showcase "rarest achievements" (PLAN.md T9), see _rarest_order.
 """
 
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any, Final, Optional
 
-from sqlalchemy import ColumnElement, Row, Select, and_, case, exists, func, select, true, tuple_
+from sqlalchemy import ColumnElement, Row, Select, Subquery, and_, case, exists, func, or_, select, true, tuple_
 from sqlalchemy.orm import Session, aliased
 
 from achievements_analyser.achievement_list_dto import (
+    AccountRareUnlocks,
+    AccountRarestAchievement,
+    AccountRarestPage,
+    AccountRarestQuery,
     AchievementAccount,
     ListedAchievement,
     MissedAchievement,
@@ -26,7 +32,12 @@ from achievements_analyser.achievement_list_dto import (
     OpenAchievement,
     OpenAchievementPage,
     OpenAchievementQuery,
+    RarestAchievement,
+    RarestAchievementList,
+    RarestAchievementQuery,
+    RareUnlocks,
     SetLabel,
+    UnlockingAccount,
 )
 from achievements_analyser.database.models import Achievement, AchievementSet, Game, OwnedGame, PlayerAccount, UnlockedAchievement
 from achievements_analyser.database.translated_names import achievement_description, achievement_name, game_name, set_name
@@ -36,6 +47,8 @@ from achievements_analyser.game_enums import Language
 class AchievementListRepository:
     # The beta "most of us": at least this many public accounts must have started the game (PLAN.md T6, fixed for now)
     MOST_OF_US_MIN_OWNERS: Final = 3
+    # rare_unlocks counts the unlocks below each of these percentages (PLAN.md T9; Steam calls below 10 % rare)
+    RARE_LIMITS: Final = (1, 5, 10)
 
     def __init__(self, session: Session) -> None:
         self._session = session
@@ -200,6 +213,138 @@ class AchievementListRepository:
             not_counted_games=self._not_counted_games(PlayerAccount.is_public.is_(True)),
         )
 
+    def account_rarest_achievements(self, account_id: int, language: Language, query: AccountRarestQuery) -> AccountRarestPage:
+        """The account's unlocks in its counted games, the rarest first, one page of them.
+
+        Does not check is_public; the caller does. With per_game, a game shows only its N rarest unlocks. Each row says
+        how many of our public accounts started the game and how many of them have the achievement.
+        """
+        filtered = (
+            select(
+                Achievement.app_id,
+                Achievement.api_name,
+                Achievement.global_percent,
+                Achievement.display_order,
+                UnlockedAchievement.unlocked_at,
+            )
+            .select_from(UnlockedAchievement)
+            .join(Achievement, and_(Achievement.app_id == UnlockedAchievement.app_id, Achievement.api_name == UnlockedAchievement.api_name))
+            .join(AchievementSet, and_(AchievementSet.app_id == Achievement.app_id, AchievementSet.set_id == Achievement.set_id))
+            .join(OwnedGame, and_(OwnedGame.account_id == UnlockedAchievement.account_id, OwnedGame.app_id == UnlockedAchievement.app_id))
+            .where(
+                UnlockedAchievement.account_id == account_id,
+                OwnedGame.achievements_fetched_at.is_not(None),
+                Achievement.archived.is_(False),
+            )
+        )
+        if query.app_id is not None:
+            filtered = filtered.where(Achievement.app_id == query.app_id)
+        if query.hide_dlc:
+            filtered = filtered.where(AchievementSet.dlc_app_id.is_(None))
+        unlocks = filtered.subquery("unlocks")
+        capped = self._per_game(unlocks, self._rarest_order, query.per_game)
+
+        total = self._session.scalar(select(func.count()).select_from(capped)) or 0
+        page = (
+            select(capped)
+            .order_by(*self._rarest_order(capped))
+            .limit(query.page_size)
+            .offset((query.page - 1) * query.page_size)
+            .subquery("page")
+        )
+        rows = self._session.execute(
+            self._achievement_columns(page.c.app_id, page.c.api_name, language)
+            .add_columns(page.c.unlocked_at)
+            .join(page, and_(page.c.app_id == Achievement.app_id, page.c.api_name == Achievement.api_name))
+            .order_by(*self._rarest_order(page))
+        ).all()
+        counts = self._who_counts([(row.app_id, row.api_name) for row in rows])
+        return AccountRarestPage(
+            items=[
+                AccountRarestAchievement(self._listed(row), row.unlocked_at, *counts.get((row.app_id, row.api_name), (0, 0)))
+                for row in rows
+            ],
+            total=total,
+            page=query.page,
+            page_size=query.page_size,
+            not_counted_games=self._not_counted_games(OwnedGame.account_id == account_id),
+        )
+
+    def rarest_achievements(self, language: Language, query: RarestAchievementQuery) -> RarestAchievementList:
+        """The rarest achievements our public accounts have: a top list.
+
+        - One row per achievement with every public account that has it.
+        - player: only achievements this account has; the row still lists all others who have it too.
+        - Limits as in missed_achievements: first per_game, then per_player on what is left, counting only rows in
+          which the account is the only one having the achievement.
+        - limit: the top rows after both limits; has_more says whether there are more.
+        """
+        unlocks = self._public_unlocks()
+        per_achievement = select(
+            unlocks.c.app_id,
+            unlocks.c.api_name,
+            unlocks.c.global_percent,
+            unlocks.c.display_order,
+            # The only account having it, for per_player; NULL for rows with several
+            case((func.count() == 1, func.min(unlocks.c.account_id))).label("single_account"),
+        ).group_by(unlocks.c.app_id, unlocks.c.api_name, unlocks.c.global_percent, unlocks.c.display_order)
+        if query.player is not None:
+            per_achievement = per_achievement.having(func.bool_or(unlocks.c.account_id == query.player))
+        if query.app_id is not None:
+            per_achievement = per_achievement.where(unlocks.c.app_id == query.app_id)
+        if query.hide_dlc:
+            per_achievement = per_achievement.where(unlocks.c.dlc_app_id.is_(None))
+        candidates = per_achievement.subquery("candidates")
+
+        kept = self._per_player(self._per_game(candidates, self._rarest_order, query.per_game), self._rarest_order, query.per_player)
+        # One more than asked for tells whether there are more
+        top = select(kept).order_by(*self._rarest_order(kept)).limit(query.limit + 1).subquery("top")
+        rows = self._session.execute(
+            self._achievement_columns(top.c.app_id, top.c.api_name, language)
+            .join(top, and_(top.c.app_id == Achievement.app_id, top.c.api_name == Achievement.api_name))
+            .order_by(*self._rarest_order(top))
+        ).all()
+        rows, has_more = rows[: query.limit], len(rows) > query.limit
+        keys = [(row.app_id, row.api_name) for row in rows]
+        unlocked_by = self._unlocking_accounts(keys)
+        counts = self._who_counts(keys)
+        return RarestAchievementList(
+            items=[
+                # Whoever has it started the game, so every row has a count
+                RarestAchievement(self._listed(row), unlocked_by[row.app_id, row.api_name], counts[row.app_id, row.api_name][0])
+                for row in rows
+            ],
+            has_more=has_more,
+            not_counted_games=self._not_counted_games(PlayerAccount.is_public.is_(True)),
+        )
+
+    def rare_unlocks(self) -> RareUnlocks:
+        """Per public account with known unlocks, how many of them lie below each of RARE_LIMITS; and over all accounts,
+        how many different achievements do. An account that has unlocked nothing yet is there too, with zeros.
+        """
+        unlocks = self._public_unlocks()
+        fetched = select(OwnedGame.account_id).where(OwnedGame.achievements_fetched_at.is_not(None))
+        accounts = self._session.execute(
+            select(
+                PlayerAccount.id,
+                PlayerAccount.name,
+                PlayerAccount.avatar_url,
+                func.min(unlocks.c.global_percent).label("lowest"),
+                *self._below(unlocks.c.global_percent),
+            )
+            .outerjoin(unlocks, unlocks.c.account_id == PlayerAccount.id)
+            .where(PlayerAccount.is_public.is_(True), PlayerAccount.id.in_(fetched))
+            .group_by(PlayerAccount.id)
+            .order_by(PlayerAccount.name, PlayerAccount.id)
+        ).all()
+        different = select(unlocks.c.app_id, unlocks.c.api_name, unlocks.c.global_percent).distinct().subquery("different")
+        achievements = self._session.execute(select(*self._below(different.c.global_percent))).one()
+        return RareUnlocks(
+            accounts=[AccountRareUnlocks(row.id, row.name, row.avatar_url, row.lowest, self._below_counts(row[4:])) for row in accounts],
+            achievements_below=self._below_counts(achievements),
+            not_counted_games=self._not_counted_games(PlayerAccount.is_public.is_(True)),
+        )
+
     def achievement_accounts(self, app_id: int, api_name: str) -> Optional[list[AchievementAccount]]:
         """Who of us has one achievement and who lacks it: the public accounts that started its game, by name.
 
@@ -231,6 +376,98 @@ class AchievementListRepository:
             .order_by(PlayerAccount.name, PlayerAccount.id)
         ).all()
         return [AchievementAccount(*row) for row in rows]
+
+    @classmethod
+    def _below(cls, global_percent: ColumnElement[Any]) -> list[ColumnElement[int]]:
+        """One count per limit in RARE_LIMITS."""
+        return [func.count().filter(global_percent < float(limit)) for limit in cls.RARE_LIMITS]
+
+    @classmethod
+    def _below_counts(cls, counts: Sequence[int]) -> dict[int, int]:
+        """The counts selected by _below, by limit."""
+        return dict(zip(cls.RARE_LIMITS, counts, strict=True))
+
+    @staticmethod
+    def _public_unlocks() -> Subquery:
+        """Every counted unlock of the public accounts, with what the lists of the rarest ones sort and filter by."""
+        return (
+            select(
+                UnlockedAchievement.account_id,
+                Achievement.app_id,
+                Achievement.api_name,
+                Achievement.global_percent,
+                Achievement.display_order,
+                AchievementSet.dlc_app_id,
+            )
+            .select_from(UnlockedAchievement)
+            .join(Achievement, and_(Achievement.app_id == UnlockedAchievement.app_id, Achievement.api_name == UnlockedAchievement.api_name))
+            .join(AchievementSet, and_(AchievementSet.app_id == Achievement.app_id, AchievementSet.set_id == Achievement.set_id))
+            .join(OwnedGame, and_(OwnedGame.account_id == UnlockedAchievement.account_id, OwnedGame.app_id == UnlockedAchievement.app_id))
+            .join(PlayerAccount, PlayerAccount.id == UnlockedAchievement.account_id)
+            .where(
+                PlayerAccount.is_public.is_(True),
+                OwnedGame.achievements_fetched_at.is_not(None),
+                Achievement.archived.is_(False),
+            )
+            .subquery("unlocks")
+        )
+
+    @staticmethod
+    def _rarest_order(rows: Subquery) -> tuple[ColumnElement[Any], ...]:
+        """Rarest first. Steam rounds to one decimal, so ties are common; then as in Steam's showcase: by app id and the
+        developer's order. display_order is NULL until a game's next import (migration 0010), those come last by api name.
+        """
+        return rows.c.global_percent, rows.c.app_id, rows.c.display_order.nulls_last(), rows.c.api_name
+
+    @staticmethod
+    def _per_game(rows: Subquery, order: Callable[[Subquery], tuple[ColumnElement[Any], ...]], limit: Optional[int]) -> Subquery:
+        """Of every game only the first `limit` rows in `order`; None: all. `rows` needs app_id."""
+        if limit is None:
+            return rows
+        ranked = select(rows, func.row_number().over(partition_by=rows.c.app_id, order_by=order(rows)).label("game_rank")).subquery("by_game")
+        return select(ranked).where(ranked.c.game_rank <= limit).subquery("game_capped")
+
+    @staticmethod
+    def _per_player(rows: Subquery, order: Callable[[Subquery], tuple[ColumnElement[Any], ...]], limit: Optional[int]) -> Subquery:
+        """Of every account only the first `limit` rows in `order` that are about it alone (single_account); None: all.
+
+        Rows with several accounts (single_account NULL) always stay: one row must not use up the allowance of many.
+        """
+        if limit is None:
+            return rows
+        ranked = select(
+            rows,
+            # Rows with several accounts share the partition NULL; their rank is never looked at
+            func.row_number().over(partition_by=rows.c.single_account, order_by=order(rows)).label("player_rank"),
+        ).subquery("by_player")
+        return select(ranked).where(or_(ranked.c.single_account.is_(None), ranked.c.player_rank <= limit)).subquery("player_capped")
+
+    def _unlocking_accounts(self, achievements: Sequence[tuple[int, str]]) -> dict[tuple[int, str], list[UnlockingAccount]]:
+        """Per achievement: the public accounts that have it, earliest first, unknown times last."""
+        result: defaultdict[tuple[int, str], list[UnlockingAccount]] = defaultdict(list)
+        if not achievements:
+            return result
+        rows = self._session.execute(
+            select(
+                UnlockedAchievement.app_id,
+                UnlockedAchievement.api_name,
+                PlayerAccount.id,
+                PlayerAccount.name,
+                PlayerAccount.avatar_url,
+                UnlockedAchievement.unlocked_at,
+            )
+            .join(OwnedGame, and_(OwnedGame.account_id == UnlockedAchievement.account_id, OwnedGame.app_id == UnlockedAchievement.app_id))
+            .join(PlayerAccount, PlayerAccount.id == UnlockedAchievement.account_id)
+            .where(
+                tuple_(UnlockedAchievement.app_id, UnlockedAchievement.api_name).in_(achievements),
+                PlayerAccount.is_public.is_(True),
+                OwnedGame.achievements_fetched_at.is_not(None),
+            )
+            .order_by(UnlockedAchievement.unlocked_at.nulls_last(), PlayerAccount.name, PlayerAccount.id)
+        ).all()
+        for app_id, api_name, account_id, name, avatar_url, unlocked_at in rows:
+            result[app_id, api_name].append(UnlockingAccount(account_id, name, avatar_url, unlocked_at))
+        return result
 
     def _who_counts(self, achievements: Sequence[tuple[int, str]]) -> dict[tuple[int, str], tuple[int, int]]:
         """Per achievement: the public accounts that started its game, and how many of them have it.

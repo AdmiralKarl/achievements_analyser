@@ -3,30 +3,38 @@
     GET /api/stats/overview
         games (total, with/without achievements, by app type), achievements and accounts in total
     GET /api/stats/achievements/global-percentage-distribution
-        not archived achievements per 1 % of global unlock percentage
+        not archived achievements per 0.1 % of global unlock percentage, as fine as Steam's values
     GET /api/stats/games/global-percentage-summary?lang=<Language value>
         per game with achievements: mean global percentage, the rarest and the most common achievement
     GET /api/stats/achievements/missed?lang=&per_game=3&per_player=10&player=&app_id=&most_of_us=0&hide_dlc=0&limit=100
         "easily missed": achievements most players have, but some of ours lack in a game they started. A top list,
-        not pages: at most MISSED_MAX_LIMIT rows. One row per achievement with every account lacking it; the rules
+        not pages: at most TOP_MAX_LIMIT rows. One row per achievement with every account lacking it; the rules
         of the limits are in AchievementListRepository.missed_achievements. per_game and per_player take a number
         or "all". player=<id>: only what this account lacks; app_id: only this game (both 404 if unknown).
         most_of_us=1 (beta): only achievements most of our players with a start in the game have.
         Answer: {items, has_more, not_counted_games}.
+    GET /api/stats/achievements/rarest?lang=&per_game=3&per_player=10&player=&app_id=&hide_dlc=0&limit=100
+        the rarest achievements our public accounts have, as a top list like "missed" and with the same parameters
+        (no most_of_us). One row per achievement with every account that has it (unlocked_by, with the date). Order and
+        limits: AchievementListRepository.rarest_achievements. Answer: {items, has_more, not_counted_games}.
+    GET /api/stats/accounts/rare-unlocks
+        per public account with known unlocks, how many of them are below 1, 5 and 10 % ("below") and the lowest
+        percentage; "achievements": how many different achievements they have together. All limits at once, so
+        switching between them needs no new request. Answer: {accounts, achievements, not_counted_games}.
 
 The first three endpoints take ?account=<id> (repeatable, see web/params.py): then only the games these accounts own
-are counted. The number of accounts in the overview always covers all accounts. "missed" does not: there the
-accounts are what the list is about, and ?player= picks one.
+are counted. The number of accounts in the overview always covers all accounts. The others do not: there the accounts
+are what the answer is about, and ?player= picks one for "missed" and "rarest".
 Plain reading without logic, so the views use the repository directly (CONVENTIONS.md §4).
 """
 
-from collections.abc import Callable
-from typing import Final
+from collections.abc import Callable, Mapping
+from typing import Final, Optional
 
 from flask import Blueprint, Response, jsonify
 from sqlalchemy.orm import Session
 
-from achievements_analyser.achievement_list_dto import MissedAchievementQuery
+from achievements_analyser.achievement_list_dto import MissedAchievementQuery, RarestAchievementQuery
 from achievements_analyser.database.achievement_list_repository import AchievementListRepository
 from achievements_analyser.database.stats_repository import StatsRepository
 from achievements_analyser.stats_dto import AchievementPercent
@@ -34,12 +42,13 @@ from achievements_analyser.web.achievement_json import listed_achievement_json
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.params import cap_param, flag_param, game_filter_param, id_param, language_param, limit_param
 from achievements_analyser.web.security import API_PREFIX
+from achievements_analyser.web.timestamps import utc_iso
 
-# Defaults decided at the prototype (PLAN.md T6)
-MISSED_PER_GAME: Final = 3
-MISSED_PER_PLAYER: Final = 10
-MISSED_LIMIT: Final = 100
-MISSED_MAX_LIMIT: Final = 200
+# Defaults of the top lists "missed" and "rarest", decided at the prototypes (PLAN.md T6, T9)
+TOP_PER_GAME: Final = 3
+TOP_PER_PLAYER: Final = 10
+TOP_LIMIT: Final = 100
+TOP_MAX_LIMIT: Final = 200
 # Only there to keep the numbers sane
 MAX_CAP: Final = 1000
 
@@ -92,19 +101,16 @@ def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
     def missed_achievements() -> Response:
         language = language_param()
         query = MissedAchievementQuery(
-            per_game=cap_param("per_game", MISSED_PER_GAME, MAX_CAP),
-            per_player=cap_param("per_player", MISSED_PER_PLAYER, MAX_CAP),
+            per_game=cap_param("per_game", TOP_PER_GAME, MAX_CAP),
+            per_player=cap_param("per_player", TOP_PER_PLAYER, MAX_CAP),
             player=id_param("player"),
             app_id=id_param("app_id"),
             most_of_us=flag_param("most_of_us"),
             hide_dlc=flag_param("hide_dlc"),
-            limit=limit_param(MISSED_LIMIT, MISSED_MAX_LIMIT),
+            limit=limit_param(TOP_LIMIT, TOP_MAX_LIMIT),
         )
         lists = AchievementListRepository(session())
-        if query.player is not None and not lists.account_exists(query.player):
-            raise ApiError(404, ErrorCode.NOT_FOUND, {"parameter": "player"})
-        if query.app_id is not None and not lists.game_exists(query.app_id):
-            raise ApiError(404, ErrorCode.NOT_FOUND, {"parameter": "app_id"})
+        _check_filters(lists, query.player, query.app_id)
         result = lists.missed_achievements(language, query)
         return jsonify(
             items=[
@@ -127,7 +133,73 @@ def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
             not_counted_games=result.not_counted_games,
         )
 
+    @blueprint.get("/achievements/rarest")
+    def rarest_achievements() -> Response:
+        language = language_param()
+        query = RarestAchievementQuery(
+            per_game=cap_param("per_game", TOP_PER_GAME, MAX_CAP),
+            per_player=cap_param("per_player", TOP_PER_PLAYER, MAX_CAP),
+            player=id_param("player"),
+            app_id=id_param("app_id"),
+            hide_dlc=flag_param("hide_dlc"),
+            limit=limit_param(TOP_LIMIT, TOP_MAX_LIMIT),
+        )
+        lists = AchievementListRepository(session())
+        _check_filters(lists, query.player, query.app_id)
+        result = lists.rarest_achievements(language, query)
+        return jsonify(
+            items=[
+                listed_achievement_json(item.achievement)
+                | {
+                    "unlocked_by": [
+                        {
+                            "account_id": account.account_id,
+                            "name": account.name,
+                            "avatar_url": account.avatar_url,
+                            "unlocked_at": utc_iso(account.unlocked_at),
+                        }
+                        for account in item.unlocked_by
+                    ],
+                    "owners": item.owners,
+                }
+                for item in result.items
+            ],
+            has_more=result.has_more,
+            not_counted_games=result.not_counted_games,
+        )
+
+    @blueprint.get("/accounts/rare-unlocks")
+    def rare_unlocks() -> Response:
+        result = AchievementListRepository(session()).rare_unlocks()
+        return jsonify(
+            accounts=[
+                {
+                    "account_id": account.account_id,
+                    "name": account.name,
+                    "avatar_url": account.avatar_url,
+                    "lowest_percent": account.lowest_percent,
+                    "below": _below_json(account.below),
+                }
+                for account in result.accounts
+            ],
+            achievements={"below": _below_json(result.achievements_below)},
+            not_counted_games=result.not_counted_games,
+        )
+
     return blueprint
+
+
+def _check_filters(lists: AchievementListRepository, player: Optional[int], app_id: Optional[int]) -> None:
+    """404 if the account or the game a list is filtered by does not exist."""
+    if player is not None and not lists.account_exists(player):
+        raise ApiError(404, ErrorCode.NOT_FOUND, {"parameter": "player"})
+    if app_id is not None and not lists.game_exists(app_id):
+        raise ApiError(404, ErrorCode.NOT_FOUND, {"parameter": "app_id"})
+
+
+def _below_json(below: Mapping[int, int]) -> dict[str, int]:
+    """Keys of a JSON object are text: {"1": 12, "5": 40, "10": 81}."""
+    return {str(limit): count for limit, count in below.items()}
 
 
 def _achievement_json(achievement: AchievementPercent) -> dict[str, object]:
