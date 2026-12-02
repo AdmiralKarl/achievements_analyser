@@ -60,7 +60,8 @@
       },
       "activity": {
         "title": "Aktivität",
-        "text": "Zuletzt freigeschaltete Erfolge und ein Kalender aller Freischaltungen"
+        "text": "Erfolg in den letzten {days} Tagen · Stand: {when} | Erfolge in den letzten {days} Tagen · Stand: {when}",
+        "textLoading": "Zuletzt freigeschaltete Erfolge unserer Spieler"
       }
     }
   },
@@ -609,6 +610,77 @@
     "rarest": {
       "title": "Seltenste",
       "subtitle": "Die seltensten Erfolge, die unsere Spieler freigeschaltet haben"
+    },
+    "recent": {
+      "title": "Neu freigeschaltet",
+      "subtitle": "Was unsere Spieler zuletzt freigeschaltet haben"
+    }
+  },
+  "feed": {
+    "count": "{count} Erfolg | {count} Erfolge",
+    "rareOnly": "Nur seltene (unter {limit})",
+    "onlyOf": "Nur von:",
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "undatedMissing": "{count} Erfolg mit unbekanntem Datum fehlt hier | {count} Erfolge mit unbekanntem Datum fehlen hier",
+    "inGame": "{achievements} in {game}",
+    "rarest": "seltenster",
+    "time": "{time} Uhr",
+    "timeRange": "{from}–{to} Uhr",
+    "more": "und {count} weiterer | und {count} weitere",
+    "empty": "Nichts gefunden."
+  },
+  "activity": {
+    "title": "Aktivität",
+    "empty": "Kein Erfolg mit bekanntem Datum.",
+    "year": "Jahr",
+    "allYears": "Alle Jahre",
+    "previousYear": "Voriges Jahr",
+    "nextYear": "Nächstes Jahr",
+    "perYear": "Erfolge je Jahr",
+    "inYear": "Jahr {year}",
+    "labelAll": "Aktivität über alle Jahre. Pfeiltasten bewegen, Eingabetaste wählt ein Feld.",
+    "labelYear": "Aktivität im Jahr {year}. Pfeiltasten bewegen, Eingabetaste wählt einen Tag.",
+    "figures": {
+      "unlocks": "Erfolge",
+      "unlocksInYear": "Erfolge {year}",
+      "undated": "und {count} mit unbekanntem Datum",
+      "activeDays": "Aktive Tage",
+      "perActiveDay": "{average} Erfolge je aktivem Tag",
+      "bestDay": "Stärkster Tag",
+      "streak": "Längste Serie",
+      "streakDays": "{count} Tag | {count} Tage",
+      "streakUntil": "bis {date}"
+    },
+    "field": {
+      "future": "noch nicht",
+      "nothing": "nichts freigeschaltet",
+      "week": "{weekday}, {from} bis {to}",
+      "never": "nie aktiv",
+      "years": "in {active} von {years} Jahr aktiv | in {active} von {years} Jahren aktiv"
+    },
+    "legend": {
+      "perDay": "Erfolge am Tag:",
+      "share": "Aktiv in diesem Anteil der Jahre:",
+      "never": "nie",
+      "upTo": "bis {percent}",
+      "more": "mehr",
+      "from": "ab {count}"
+    },
+    "pickedWeek": "Alle {weekdays}, {from} bis {to}",
+    "clearPick": "Auswahl aufheben",
+    "weekdays": {
+      "1": "Montage",
+      "2": "Dienstage",
+      "3": "Mittwoche",
+      "4": "Donnerstage",
+      "5": "Freitage",
+      "6": "Samstage",
+      "7": "Sonntage"
+    },
+    "undated": {
+      "title": "Datum unbekannt ({count})",
+      "hint": "Steam nennt keinen Zeitpunkt"
     }
   }
 }

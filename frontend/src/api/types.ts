@@ -390,3 +390,65 @@ export interface AchievementAccount {
   /** ISO 8601 */
   unlocked_at: string | null
 }
+
+/** A calendar day ("2026-12-01") in the time zone asked for (?tz=) and how many achievements were unlocked on it */
+export interface DayCount {
+  day: string
+  count: number
+}
+
+/** What one account unlocked in one game on one day (web/unlock_feed_json.py); count and the others cover all of it */
+export interface UnlockGroup {
+  /** Only in the feed over all accounts */
+  account?: { account_id: number; name: string; avatar_url: string | null }
+  app_id: number
+  game_name: string | null
+  header_url: string | null
+  day: string
+  count: number
+  /** 0–100 */
+  rarest_percent: number
+  /** ISO 8601 */
+  first_unlocked_at: string
+  /** ISO 8601 */
+  last_unlocked_at: string
+  /** Latest first, at most 100: a larger group only names its latest ones */
+  achievements: (ListedAchievement & { unlocked_at: string })[]
+}
+
+/**
+ * GET /api/stats/unlocks/recent (web/stats.py) and GET /api/accounts/<id>/stats/unlocks/recent (web/player_accounts.py),
+ * paged by the server, latest first. A page counts groups (total, page_size), not achievements.
+ */
+export interface UnlockFeedPage {
+  items: UnlockGroup[]
+  /** The days of this page with all their unlocks that match the filters, also those on other pages */
+  days: DayCount[]
+  total: number
+  page: number
+  page_size: number
+  /** Unlocks over all pages */
+  unlocks: number
+  /** Unlocks that match the filters, but are not in the list because Steam gave no time; does not depend on the period */
+  undated: number
+  /** Games with achievements whose unlocks were never fetched (CONVENTIONS.md §12) */
+  not_counted_games: number
+}
+
+/** GET /api/accounts/<id>/stats/unlocks/per-day (web/player_accounts.py); every field is null for a private profile */
+export interface UnlocksPerDay {
+  /** Only days with unlocks, earliest first */
+  days: DayCount[] | null
+  /** Unlocks without a time */
+  undated: number | null
+  not_counted_games: number | null
+}
+
+/** GET /api/stats/unlocks/recent-summary (web/stats.py): all public accounts together */
+export interface RecentUnlocksSummary {
+  /** How far back it counts */
+  days: number
+  unlocks: number
+  /** The latest sync of an account (ISO 8601); null without accounts */
+  last_fetched_at: string | null
+}

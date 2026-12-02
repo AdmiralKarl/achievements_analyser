@@ -11,22 +11,26 @@ import type { RouteLocationRaw } from 'vue-router'
 
 import { getJson } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
-import type { RareUnlocks, StatsOverview } from '@/api/types'
+import type { RareUnlocks, RecentUnlocksSummary, StatsOverview } from '@/api/types'
 import TopicCard from '@/components/TopicCard.vue'
+import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 
 const { t } = useI18n()
 const { formatNumber, formatSteamPercent } = useNumberFormat()
+const { formatRelative } = useDateFormat()
 
 const overview = ref<StatsOverview | null>(null)
 const rareUnlocks = ref<RareUnlocks | null>(null)
+const recentUnlocks = ref<RecentUnlocksSummary | null>(null)
 const error = ref<string | null>(null)
 
 onMounted(async () => {
   try {
-    ;[overview.value, rareUnlocks.value] = await Promise.all([
+    ;[overview.value, rareUnlocks.value, recentUnlocks.value] = await Promise.all([
       getJson<StatsOverview>('/api/stats/overview'),
       getJson<RareUnlocks>('/api/stats/accounts/rare-unlocks'),
+      getJson<RecentUnlocksSummary>('/api/stats/unlocks/recent-summary'),
     ])
   } catch (caught) {
     error.value = errorMessage(caught)
@@ -45,6 +49,7 @@ interface Topic {
 const topics = computed<Topic[]>(() => {
   const data = overview.value
   const rare = rareUnlocks.value
+  const recent = recentUnlocks.value
   return [
     {
       key: 'games',
@@ -74,7 +79,16 @@ const topics = computed<Topic[]>(() => {
       to: { name: 'achievements-rarest' },
     },
     { key: 'groups', icon: 'bi-people', figure: null, text: t('home.topics.groups.text'), to: null },
-    { key: 'activity', icon: 'bi-calendar3', figure: null, text: t('home.topics.activity.text'), to: null },
+    {
+      key: 'activity',
+      icon: 'bi-calendar3',
+      // Without a sync there is no state to speak of
+      figure: recent?.last_fetched_at ? formatNumber(recent.unlocks) : null,
+      text: recent?.last_fetched_at
+        ? t('home.topics.activity.text', { days: formatNumber(recent.days), when: formatRelative(recent.last_fetched_at) }, recent.unlocks)
+        : t('home.topics.activity.textLoading'),
+      to: { name: 'achievements-recent' },
+    },
   ]
 })
 </script>

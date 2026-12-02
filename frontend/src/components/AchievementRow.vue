@@ -30,6 +30,7 @@ const {
   forAccount = null,
   unlocked = false,
   showBar = true,
+  iconSize = 48,
   expandable = false,
   expanded = false,
   detailsId = undefined,
@@ -45,6 +46,8 @@ const {
   unlocked?: boolean | null
   /** The progress bar below Steam's percentage; off in the lists of rare achievements, where it is always as good as empty */
   showBar?: boolean
+  /** Edge length in px; smaller for a row inside a panel */
+  iconSize?: number
   expandable?: boolean
   expanded?: boolean
   /** id of the panel, for aria-controls of a button that toggles it */
@@ -94,7 +97,7 @@ const setBadge = computed(() => {
       <RouterLink v-if="showGame" :to="gameLink" class="d-none d-md-block flex-shrink-0" :title="gameName">
         <GameImage :name="gameName" :url="achievement.header_url" :width="120" />
       </RouterLink>
-      <AchievementIcon :name="name" :url="achievement.icon_url" :gray-url="achievement.icon_gray_url" :unlocked="unlocked !== false" :size="48" />
+      <AchievementIcon :name="name" :url="achievement.icon_url" :gray-url="achievement.icon_gray_url" :unlocked="unlocked !== false" :size="iconSize" />
       <div class="flex-grow-1 text">
         <div class="fw-semibold">
           {{ name }}

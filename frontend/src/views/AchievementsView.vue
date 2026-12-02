@@ -19,7 +19,7 @@ const sidebarItems = computed<SidebarItem[]>(() => [
   { key: 'missed', label: t('achievements.nav.missed'), icon: 'bi-emoji-laughing', to: { name: 'achievements-missed' } },
   { key: 'mine', label: t('achievements.nav.mine'), icon: 'bi-person-check', to: { name: 'achievements-mine' } },
   { key: 'rarest', label: t('achievements.nav.rarest'), icon: 'bi-gem', to: { name: 'achievements-rarest' } },
-  { key: 'recent', label: t('achievements.nav.recent'), icon: 'bi-stars', plan: 'T10' },
+  { key: 'recent', label: t('achievements.nav.recent'), icon: 'bi-stars', to: { name: 'achievements-recent' } },
 ])
 
 const title = computed(() => (route.meta.title ? t(route.meta.title) : t('nav.achievements')))

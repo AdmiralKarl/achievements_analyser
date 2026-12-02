@@ -60,7 +60,8 @@
       },
       "activity": {
         "title": "Activity",
-        "text": "Recently unlocked achievements and a calendar of all unlocks"
+        "text": "Achievement in the last {days} days · as of {when} | Achievements in the last {days} days · as of {when}",
+        "textLoading": "What our players unlocked lately"
       }
     }
   },
@@ -609,6 +610,77 @@
     "rarest": {
       "title": "Rarest",
       "subtitle": "The rarest achievements our players have unlocked"
+    },
+    "recent": {
+      "title": "Recently unlocked",
+      "subtitle": "What our players unlocked lately"
+    }
+  },
+  "feed": {
+    "count": "{count} achievement | {count} achievements",
+    "rareOnly": "Only rare ones (below {limit})",
+    "onlyOf": "Only of:",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "undatedMissing": "{count} achievement with an unknown date is missing here | {count} achievements with an unknown date are missing here",
+    "inGame": "{achievements} in {game}",
+    "rarest": "rarest",
+    "time": "{time}",
+    "timeRange": "{from}–{to}",
+    "more": "and {count} more | and {count} more",
+    "empty": "Nothing found."
+  },
+  "activity": {
+    "title": "Activity",
+    "empty": "No achievement with a known date.",
+    "year": "Year",
+    "allYears": "All years",
+    "previousYear": "Previous year",
+    "nextYear": "Next year",
+    "perYear": "Achievements per year",
+    "inYear": "year {year}",
+    "labelAll": "Activity over all years. Arrow keys move, Enter chooses a field.",
+    "labelYear": "Activity in {year}. Arrow keys move, Enter chooses a day.",
+    "figures": {
+      "unlocks": "Achievements",
+      "unlocksInYear": "Achievements {year}",
+      "undated": "and {count} with an unknown date",
+      "activeDays": "Active days",
+      "perActiveDay": "{average} achievements per active day",
+      "bestDay": "Best day",
+      "streak": "Longest streak",
+      "streakDays": "{count} day | {count} days",
+      "streakUntil": "until {date}"
+    },
+    "field": {
+      "future": "not yet",
+      "nothing": "nothing unlocked",
+      "week": "{weekday}, {from} to {to}",
+      "never": "never active",
+      "years": "active in {active} of {years} year | active in {active} of {years} years"
+    },
+    "legend": {
+      "perDay": "Achievements per day:",
+      "share": "Active in this share of the years:",
+      "never": "never",
+      "upTo": "up to {percent}",
+      "more": "more",
+      "from": "from {count}"
+    },
+    "pickedWeek": "All {weekdays}, {from} to {to}",
+    "clearPick": "Clear the choice",
+    "weekdays": {
+      "1": "Mondays",
+      "2": "Tuesdays",
+      "3": "Wednesdays",
+      "4": "Thursdays",
+      "5": "Fridays",
+      "6": "Saturdays",
+      "7": "Sundays"
+    },
+    "undated": {
+      "title": "Date unknown ({count})",
+      "hint": "Steam gives no time"
     }
   }
 }

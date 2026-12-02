@@ -5,6 +5,7 @@ import AchievementsView from '@/views/AchievementsView.vue'
 import MissedAchievementsView from '@/views/achievements/MissedAchievementsView.vue'
 import MyOpenAchievementsView from '@/views/achievements/MyOpenAchievementsView.vue'
 import RarestAchievementsView from '@/views/achievements/RarestAchievementsView.vue'
+import RecentUnlocksView from '@/views/achievements/RecentUnlocksView.vue'
 import ComingSoonView from '@/views/ComingSoonView.vue'
 import GamesView from '@/views/GamesView.vue'
 import GameView from '@/views/GameView.vue'
@@ -112,6 +113,12 @@ const router = createRouter({
           name: 'achievements-rarest',
           component: RarestAchievementsView,
           meta: { title: 'achievements.rarest.title', subtitle: 'achievements.rarest.subtitle' },
+        },
+        {
+          path: 'recent',
+          name: 'achievements-recent',
+          component: RecentUnlocksView,
+          meta: { title: 'achievements.recent.title', subtitle: 'achievements.recent.subtitle' },
         },
       ],
     },

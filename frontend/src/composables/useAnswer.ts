@@ -6,14 +6,19 @@ import { errorMessage } from '@/api/errorMessage'
 /**
  * The answer to a GET request whose path changes with settings (filters, page, language): asked at once and again on
  * every change. The previous answer stays until the new one is there (`loading` meanwhile), and an older answer
- * arriving late never replaces a newer one. `data` is null until the first answer.
+ * arriving late never replaces a newer one. `data` is null until the first answer. While the path is null, nothing is
+ * asked for and the last answer stays.
  */
-export function useAnswer<T>(path: MaybeRefOrGetter<string>): { data: ShallowRef<T | null>; loading: Ref<boolean>; error: Ref<string | null> } {
+export function useAnswer<T>(path: MaybeRefOrGetter<string | null>): { data: ShallowRef<T | null>; loading: Ref<boolean>; error: Ref<string | null> } {
   const data = shallowRef<T | null>(null)
   const loading = ref(false)
   const error = ref<string | null>(null)
 
-  async function load(asked: string): Promise<void> {
+  async function load(asked: string | null): Promise<void> {
+    if (asked === null) {
+      loading.value = false
+      return
+    }
     loading.value = true
     error.value = null
     try {
