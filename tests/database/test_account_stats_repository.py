@@ -40,6 +40,11 @@ def _add_account(session: Session, external_id: str = "1", *, is_public: bool = 
     return account.id
 
 
+def _filled(counts: tuple[int, ...]) -> dict[int, int]:
+    """The bins that are not empty."""
+    return {index: count for index, count in enumerate(counts) if count}
+
+
 def _own(
     session: Session,
     account_id: int,
@@ -289,3 +294,33 @@ def test_games_keep_the_state_of_an_earlier_fetch(session: Session):
 
 def test_games_of_an_account_without_games(session: Session):
     assert AccountStatsRepository(session).games(_add_account(session), Language.ENGLISH) == []
+
+
+def test_distribution_keeps_unlocked_and_open_apart(session: Session):
+    _add_game(session, 620, 0.3, 0.3, 57.9, 100.0, archived=(5.0, 6.0))
+    _add_game(session, 570, 0.3, 20.0)  # fetched, but nothing unlocked
+    _add_game(session, 10, 30.0, archived=(1.0,))  # only an archived unlock: not started
+    _add_game(session, 440, 40.0, 41.0)  # never fetched: its unlocks are unknown
+    _add_game(session, 730, 50.0)  # owned by the other account only
+    account, other = _add_account(session, "1"), _add_account(session, "2")
+    _own(session, account, 620, "a0", "a3", "x0")
+    _own(session, account, 570)
+    _own(session, account, 10, "x0")
+    _own(session, account, 440, "a0", fetched=False)
+    _own(session, other, 730, "a0")
+    _own(session, other, 620, "a1", "a2")  # must not count for the first account
+    repository = AccountStatsRepository(session)
+
+    started = repository.global_percentage_distribution(account, started_only=True)
+    every = repository.global_percentage_distribution(account, started_only=False)
+
+    assert (started.bin_width, len(started.unlocked), len(started.open)) == (0.1, 1000, 1000)
+    assert _filled(started.unlocked) == _filled(every.unlocked) == {3: 1, 999: 1}
+    assert _filled(started.open) == {3: 1, 579: 1}
+    assert _filled(every.open) == {3: 2, 200: 1, 300: 1, 579: 1}
+
+
+def test_distribution_of_an_account_without_games(session: Session):
+    histogram = AccountStatsRepository(session).global_percentage_distribution(_add_account(session), started_only=False)
+
+    assert histogram.unlocked == histogram.open == (0,) * 1000

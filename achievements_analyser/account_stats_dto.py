@@ -98,7 +98,7 @@ class UnlockedAchievementName:
 class RarestUnlock:
     """The lowest global percentage among the account's unlocks and how many unlocks share it.
 
-    Steam rounds to one decimal, so ties are common. Only a single one is named; several are listed elsewhere (T10).
+    Steam rounds to one decimal, so ties are common. Only a single one is named; the sub-page "Rarity" lists them all.
     """
 
     global_percent: float
@@ -129,3 +129,15 @@ class AccountRarity:
     average_percent: float  # mean global percentage over all unlocks: smaller is rarer
     rarest: RarestUnlock
     last_unlock: Optional[LastUnlock]  # None if the platform gave no time for any unlock
+
+
+@dataclass(slots=True, frozen=True)
+class AccountPercentageHistogram:
+    """The account's not archived achievements by global unlock percentage, in two series over the same bins.
+
+    Bins as in PercentageHistogram (stats_dto.py): bin i starts at i * bin_width percent, 100 % is in the last one.
+    """
+
+    bin_width: float
+    unlocked: tuple[int, ...]
+    open: tuple[int, ...]  # not unlocked, in the games the caller asked for

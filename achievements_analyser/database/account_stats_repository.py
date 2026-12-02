@@ -13,12 +13,13 @@ from types import MappingProxyType
 from typing import Final, Optional
 
 from sqlalchemy import ColumnElement, Float, Integer, Subquery, and_, cast, exists, func, select, true
-from sqlalchemy.orm import InstrumentedAttribute, Session
+from sqlalchemy.orm import InstrumentedAttribute, Session, aliased
 
 from achievements_analyser.account_stats_dto import (
     AccountGame,
     AccountGames,
     AccountInfo,
+    AccountPercentageHistogram,
     AccountProgress,
     AccountRarity,
     AccountSummary,
@@ -27,6 +28,7 @@ from achievements_analyser.account_stats_dto import (
     UnlockedAchievementName,
 )
 from achievements_analyser.database.models import Achievement, Game, OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.database.percentage_bins import BIN_WIDTH, bin_counts, percentage_bin
 from achievements_analyser.database.translated_names import achievement_name, game_name
 from achievements_analyser.game_enums import AchievementsStatus, Language
 
@@ -165,6 +167,44 @@ class AccountStatsRepository:
             )
             for app_id, name, name_english, header_url, playtime, status, count, known, unlocked, last in rows
         ]
+
+    def global_percentage_distribution(self, account_id: int, *, started_only: bool) -> AccountPercentageHistogram:
+        """The achievements of the account's counted games by global percentage, unlocked and open ones apart.
+
+        started_only: only games with at least one unlock; this changes the open ones only. Does not check is_public;
+        the caller asks summary() first.
+        """
+        bin_index = percentage_bin(Achievement.global_percent.expression).label("bin")
+        # One row per achievement; the unlock's columns are NULL if it is open
+        query = (
+            select(bin_index, func.count().label("achievements"), func.count(UnlockedAchievement.api_name).label("unlocked"))
+            .select_from(OwnedGame)
+            .join(Achievement, and_(Achievement.app_id == OwnedGame.app_id, Achievement.archived.is_(False)))
+            .outerjoin(
+                UnlockedAchievement,
+                and_(
+                    UnlockedAchievement.account_id == OwnedGame.account_id,
+                    UnlockedAchievement.app_id == Achievement.app_id,
+                    UnlockedAchievement.api_name == Achievement.api_name,
+                ),
+            )
+            .where(OwnedGame.account_id == account_id, OwnedGame.achievements_fetched_at.is_not(None))
+            .group_by(bin_index)
+        )
+        if started_only:
+            unlock, achievement = aliased(UnlockedAchievement), aliased(Achievement)
+            started = (
+                select(unlock.app_id)
+                .join(achievement, and_(achievement.app_id == unlock.app_id, achievement.api_name == unlock.api_name))
+                .where(unlock.account_id == account_id, achievement.archived.is_(False))
+            )
+            query = query.where(OwnedGame.app_id.in_(started))
+        rows = self._session.execute(query).all()
+        return AccountPercentageHistogram(
+            bin_width=BIN_WIDTH,
+            unlocked=bin_counts((row.bin, row.unlocked) for row in rows),
+            open=bin_counts((row.bin, row.achievements - row.unlocked) for row in rows),
+        )
 
     def _summaries(self, account_id: Optional[int]) -> list[AccountSummary]:
         rows = self._session.execute(

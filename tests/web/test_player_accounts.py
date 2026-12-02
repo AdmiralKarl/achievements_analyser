@@ -4,6 +4,7 @@ The figures themselves are tested in tests/database/test_account_stats_repositor
 """
 
 from datetime import UTC, datetime
+from typing import Final
 
 import pytest
 from flask import Flask
@@ -17,7 +18,15 @@ from achievements_analyser.game_enums import AchievementsStatus, Language, Platf
 from tests.factories import make_achievement, make_game, make_set
 from tests.web.web_testing import PASSWORD, AddUser, Login
 
-PATHS = ["/api/accounts", "/api/accounts/1", "/api/accounts/1/stats/overview", "/api/accounts/1/games", "/api/accounts/1/stats/achievements/open"]
+DISTRIBUTION: Final = "/api/accounts/{id}/stats/achievements/global-percentage-distribution"
+PATHS = [
+    "/api/accounts",
+    "/api/accounts/1",
+    "/api/accounts/1/stats/overview",
+    "/api/accounts/1/games",
+    "/api/accounts/1/stats/achievements/open",
+    DISTRIBUTION.format(id=1),
+]
 UNLOCKED_AT = datetime(2026, 10, 3, 12, 30, tzinfo=UTC)
 
 
@@ -306,3 +315,36 @@ def test_open_achievements_reject_invalid_parameters(client: FlaskClient, parame
 
     assert response.status_code == 400
     assert response.get_json()["response"]["details"] == {"parameter": parameter}
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+def test_distribution_answer(client: FlaskClient, connection: Connection) -> None:
+    public, _ = _add_world(connection)
+
+    response = client.get(DISTRIBUTION.format(id=public))
+
+    assert response.status_code == 200
+    answer = response.get_json()
+    assert answer.keys() == {"bin_width", "unlocked", "open"}
+    assert answer["bin_width"] == 0.1
+    assert (len(answer["unlocked"]), sum(answer["unlocked"]), answer["unlocked"][25]) == (1000, 1, 1)
+    assert (len(answer["open"]), sum(answer["open"]), answer["open"][800]) == (1000, 1, 1)
+    assert client.get(DISTRIBUTION.format(id=public), query_string={"games": "all"}).get_json() == answer
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+def test_distribution_of_a_private_account_is_null(client: FlaskClient, connection: Connection) -> None:
+    _, private = _add_world(connection)
+
+    assert client.get(DISTRIBUTION.format(id=private)).get_json() == {"bin_width": 0.1, "unlocked": None, "open": None}
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+def test_distribution_rejects_bad_requests(client: FlaskClient) -> None:
+    assert client.get(DISTRIBUTION.format(id=424242)).status_code == 404
+    response = client.get(DISTRIBUTION.format(id=424242), query_string={"games": "some"})
+    assert response.status_code == 400
+    assert response.get_json()["response"]["details"] == {"parameter": "games"}

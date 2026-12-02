@@ -38,6 +38,7 @@ def test_only_the_expected_endpoints_exist(offline_app: Flask) -> None:
         "/api/accounts/<int:account_id>/games",
         "/api/accounts/<int:account_id>/stats/achievements/open",
         "/api/accounts/<int:account_id>/stats/achievements/rarest",
+        "/api/accounts/<int:account_id>/stats/achievements/global-percentage-distribution",
         "/api/games/<int:app_id>",
         "/api/games/<int:app_id>/achievements",
         "/api/games/<int:app_id>/accounts",
