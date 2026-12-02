@@ -204,6 +204,10 @@ class AchievementListRepository:
             filtered = filtered.where(Achievement.app_id == query.app_id)
         if query.hide_dlc:
             filtered = filtered.where(AchievementSet.dlc_app_id.is_(None))
+        if query.rare_only:
+            filtered = filtered.where(Achievement.global_percent < RARE_BELOW)
+        if query.undated_only:
+            filtered = filtered.where(UnlockedAchievement.unlocked_at.is_(None))
         unlocks = filtered.subquery("unlocks")
         capped = self._per_game(unlocks, self._rarest_order, query.per_game)
 

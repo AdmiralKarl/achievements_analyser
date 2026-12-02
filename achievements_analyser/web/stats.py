@@ -21,10 +21,19 @@
         per public account with known unlocks, how many of them are below 1, 5 and 10 % ("below") and the lowest
         percentage; "achievements": how many different achievements they have together. All limits at once, so
         switching between them needs no new request. Answer: {accounts, achievements, not_counted_games}.
+    GET /api/stats/unlocks/recent?lang=&tz=&page=1&page_size=50&player=&app_id=&rare=0
+        what our public accounts unlocked, latest first, grouped by account, game and day in the time zone tz. A page
+        counts groups. Each group: account, app_id, game_name, header_url, day, count, rarest_percent,
+        first_unlocked_at, last_unlocked_at and its latest achievements (at most UnlockFeedRepository.MAX_PER_GROUP,
+        so count can be higher). rare=1: only achievements below 10 %. Answer: {items, days, total, page, page_size,
+        unlocks, undated, not_counted_games}. days: all unlocks of the days on this page, also those on other pages;
+        unlocks: over all pages; undated: those that match the filters, but have no time and are not in the list.
+    GET /api/stats/unlocks/recent-summary
+        how much our public accounts unlocked lately: {days, unlocks, last_fetched_at} (the latest sync)
 
 The first three endpoints take ?account=<id> (repeatable, see web/params.py): then only the games these accounts own
 are counted. The number of accounts in the overview always covers all accounts. The others do not: there the accounts
-are what the answer is about, and ?player= picks one for "missed" and "rarest".
+are what the answer is about, and ?player= picks one for "missed", "rarest" and "recent".
 Plain reading without logic, so the views use the repository directly (CONVENTIONS.md §4).
 """
 
@@ -37,12 +46,24 @@ from sqlalchemy.orm import Session
 from achievements_analyser.achievement_list_dto import MissedAchievementQuery, RarestAchievementQuery
 from achievements_analyser.database.achievement_list_repository import AchievementListRepository
 from achievements_analyser.database.stats_repository import StatsRepository
+from achievements_analyser.database.unlock_feed_repository import UnlockFeedRepository
 from achievements_analyser.stats_dto import AchievementPercent
+from achievements_analyser.unlock_feed_dto import UnlockFeedQuery
 from achievements_analyser.web.achievement_json import listed_achievement_json
 from achievements_analyser.web.errors import ApiError, ErrorCode
-from achievements_analyser.web.params import cap_param, flag_param, game_filter_param, id_param, language_param, limit_param
+from achievements_analyser.web.params import (
+    cap_param,
+    flag_param,
+    game_filter_param,
+    id_param,
+    language_param,
+    limit_param,
+    page_params,
+    time_zone_param,
+)
 from achievements_analyser.web.security import API_PREFIX
 from achievements_analyser.web.timestamps import utc_iso
+from achievements_analyser.web.unlock_feed_json import unlock_feed_json
 
 # Defaults of the top lists "missed" and "rarest", decided at the prototypes (PLAN.md T6, T9)
 TOP_PER_GAME: Final = 3
@@ -51,6 +72,9 @@ TOP_LIMIT: Final = 100
 TOP_MAX_LIMIT: Final = 200
 # Only there to keep the numbers sane
 MAX_CAP: Final = 1000
+# Groups per page of the feed
+FEED_PAGE_SIZE: Final = 50
+FEED_MAX_PAGE_SIZE: Final = 100
 
 
 def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
@@ -185,6 +209,29 @@ def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
             achievements={"below": _below_json(result.achievements_below)},
             not_counted_games=result.not_counted_games,
         )
+
+    @blueprint.get("/unlocks/recent")
+    def recent_unlocks() -> Response:
+        language = language_param()
+        page, page_size = page_params(FEED_PAGE_SIZE, FEED_MAX_PAGE_SIZE)
+        player, app_id = id_param("player"), id_param("app_id")
+        feed = UnlockFeedRepository(session())
+        query = UnlockFeedQuery(
+            account_id=player,
+            time_zone=time_zone_param(feed.knows_time_zone),
+            period=None,
+            app_id=app_id,
+            rare_only=flag_param("rare"),
+            page=page,
+            page_size=page_size,
+        )
+        _check_filters(AchievementListRepository(session()), player, app_id)
+        return unlock_feed_json(feed.feed(language, query), with_account=True)
+
+    @blueprint.get("/unlocks/recent-summary")
+    def recent_unlocks_summary() -> Response:
+        result = UnlockFeedRepository(session()).recent()
+        return jsonify(days=result.days, unlocks=result.unlocks, last_fetched_at=utc_iso(result.last_fetched_at))
 
     return blueprint
 

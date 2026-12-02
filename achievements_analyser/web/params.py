@@ -3,12 +3,15 @@
     ?lang=<Language value>      language of names and texts; without it english
     ?account=<id>[&account=..]  only the games these accounts own (a filter on the games, not on the unlocks)
     ?page=1&page_size=50        one page of a list the server pages (CONVENTIONS.md §12)
+    ?tz=Europe/Berlin           time zone in which days begin and end (T10); without it UTC
 
 Single values of a list endpoint (filters, limits, switches) are read with the small helpers below.
 """
 
-from collections.abc import Collection
+from collections.abc import Callable, Collection
+from datetime import date
 from typing import Final, Optional
+from zoneinfo import available_timezones
 
 from flask import request
 
@@ -16,10 +19,12 @@ from achievements_analyser.database.stats_repository import StatsRepository
 from achievements_analyser.game_enums import Language
 from achievements_analyser.stats_dto import GameFilter
 from achievements_analyser.web.errors import ApiError, ErrorCode
+from achievements_analyser.web.time_zones import CURRENT_NAMES
 
 # player_account.id is a PostgreSQL integer; a larger number would make the query fail instead of finding nothing
 MAX_ID: Final = 2**31 - 1
 DEFAULT_LANGUAGE: Final = Language.ENGLISH
+DEFAULT_TIME_ZONE: Final = "UTC"
 
 
 def language_param() -> Language:
@@ -47,6 +52,19 @@ def game_filter_param(stats: StatsRepository) -> GameFilter:
     if stats.known_accounts(account_ids) != account_ids:
         raise ApiError(404, ErrorCode.NOT_FOUND, {"parameter": "account"})
     return GameFilter(account_ids=account_ids)
+
+
+def time_zone_param(known_to_database: Callable[[str], bool]) -> str:
+    """An IANA time zone as browsers name it, returned with its current name; 400 for any other text.
+
+    Both lists have to know it (UnlockFeedRepository.knows_time_zone): the database's lacks second names like US/Eastern,
+    Python's keeps out abbreviations and formulas ("CET-1CEST") that the database would take.
+    """
+    value = request.args.get("tz", DEFAULT_TIME_ZONE)
+    value = CURRENT_NAMES.get(value, value)
+    if value not in available_timezones() or not known_to_database(value):
+        raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": "tz"})
+    return value
 
 
 def id_param(name: str) -> Optional[int]:
@@ -98,6 +116,25 @@ def flag_param(name: str) -> bool:
     if value not in ("0", "1", "true", "false"):
         raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": name})
     return value in ("1", "true")
+
+
+def optional_int_param(name: str, minimum: int, maximum: int) -> Optional[int]:
+    """None without it; 400 unless it is a whole number from minimum to maximum."""
+    return _int_param(name, minimum, minimum, maximum) if name in request.args else None
+
+
+def date_param(name: str) -> Optional[date]:
+    """An optional day as 2026-12-01: None without it, 400 for anything else."""
+    value = request.args.get(name)
+    if value is None:
+        return None
+    # fromisoformat() alone would accept other ISO forms too, such as 20261201 or 2026-W49-2
+    if len(value) == 10 and value[4] == value[7] == "-" and value.isascii():
+        try:
+            return date.fromisoformat(value)
+        except ValueError:
+            pass
+    raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": name})
 
 
 def _int_param(name: str, default: int, minimum: int, maximum: int) -> int:

@@ -1,13 +1,25 @@
 """The small parameter helpers of web/params.py, in a request context without a database."""
 
 from collections.abc import Callable
+from datetime import date
 from typing import Optional
 
 import pytest
 from flask import Flask
 
 from achievements_analyser.web.errors import ApiError
-from achievements_analyser.web.params import MAX_ID, cap_param, choice_param, flag_param, id_param, limit_param, page_params
+from achievements_analyser.web.params import (
+    MAX_ID,
+    cap_param,
+    choice_param,
+    date_param,
+    flag_param,
+    id_param,
+    limit_param,
+    optional_int_param,
+    page_params,
+    time_zone_param,
+)
 
 
 def _read[T](app: Flask, query: str, reader: Callable[[], T]) -> T:
@@ -71,3 +83,46 @@ def test_flag_param(offline_app: Flask, query: str, expected: bool) -> None:
 
 def test_flag_param_rejects(offline_app: Flask) -> None:
     assert _rejected(offline_app, "beta=yes", lambda: flag_param("beta")) == "beta"
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        ("", "UTC"),
+        ("tz=Europe/Berlin", "Europe/Berlin"),
+        ("tz=Etc/GMT%2B5", "Etc/GMT+5"),
+        ("tz=Europe/Kiev", "Europe/Kyiv"),
+        ("tz=Asia/Calcutta", "Asia/Kolkata"),
+    ],
+)
+def test_time_zone_param(offline_app: Flask, query: str, expected: str) -> None:
+    assert _read(offline_app, query, lambda: time_zone_param(lambda name: name == expected)) == expected
+
+
+@pytest.mark.parametrize("value", ["", "Europe", "Europe/Nowhere", "europe/berlin", "../../etc/passwd", "right/Europe/Berlin", "CET-1CEST", "%00"])
+def test_time_zone_param_rejects(offline_app: Flask, value: str) -> None:
+    assert _rejected(offline_app, f"tz={value}", lambda: time_zone_param(lambda _name: True)) == "tz"
+
+
+def test_time_zone_param_rejects_what_the_database_does_not_know(offline_app: Flask) -> None:
+    assert _rejected(offline_app, "tz=Europe/Berlin", lambda: time_zone_param(lambda _name: False)) == "tz"
+
+
+def test_optional_int_param(offline_app: Flask) -> None:
+    assert _read(offline_app, "", lambda: optional_int_param("week", 1, 52)) is None
+    assert _read(offline_app, "week=52", lambda: optional_int_param("week", 1, 52)) == 52
+
+
+@pytest.mark.parametrize("value", ["0", "53", "x", ""])
+def test_optional_int_param_rejects(offline_app: Flask, value: str) -> None:
+    assert _rejected(offline_app, f"week={value}", lambda: optional_int_param("week", 1, 52)) == "week"
+
+
+def test_date_param(offline_app: Flask) -> None:
+    assert _read(offline_app, "", lambda: date_param("day")) is None
+    assert _read(offline_app, "day=2024-02-29", lambda: date_param("day")) == date(2024, 2, 29)
+
+
+@pytest.mark.parametrize("value", ["", "2026-02-29", "20260101", "2026-W01-1", "2026-1-1", "2026-01-01T00", "0000-01-01", "٢٠٢٦-01-01"])
+def test_date_param_rejects(offline_app: Flask, value: str) -> None:
+    assert _rejected(offline_app, f"day={value}", lambda: date_param("day")) == "day"

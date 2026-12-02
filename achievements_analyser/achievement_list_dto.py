@@ -118,6 +118,8 @@ class AccountRarestQuery:
     per_game: Optional[int]  # at most this many per game, the rarest first; None: all
     app_id: Optional[int]  # only this game
     hide_dlc: bool
+    rare_only: bool  # only below RARE_BELOW
+    undated_only: bool  # only those the platform gave no time for (T10)
     page: int  # from 1
     page_size: int
 

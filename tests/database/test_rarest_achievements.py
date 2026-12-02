@@ -62,7 +62,9 @@ def _own(session: Session, account_id: int, app_id: int, *unlocked: str, fetched
 def _account_query(
     *, per_game: Optional[int] = None, app_id: Optional[int] = None, hide_dlc: bool = False, page: int = 1, page_size: int = 50
 ) -> AccountRarestQuery:
-    return AccountRarestQuery(per_game=per_game, app_id=app_id, hide_dlc=hide_dlc, page=page, page_size=page_size)
+    return AccountRarestQuery(
+        per_game=per_game, app_id=app_id, hide_dlc=hide_dlc, rare_only=False, undated_only=False, page=page, page_size=page_size
+    )
 
 
 def _of_account(
