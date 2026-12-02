@@ -133,7 +133,7 @@ const sidebarItems = computed<SidebarItem[]>(() => [
   },
   { key: 'open', label: t('player.nav.open'), icon: 'bi-list-check', to: { name: 'player-open', params: { id: accountId.value } } },
   { key: 'rarest', label: t('player.nav.rarest'), icon: 'bi-gem', to: { name: 'player-rarest', params: { id: accountId.value } } },
-  { key: 'activity', label: t('player.nav.activity'), icon: 'bi-calendar3', plan: 'T10' },
+  { key: 'activity', label: t('player.nav.activity'), icon: 'bi-calendar3', to: { name: 'player-activity', params: { id: accountId.value } } },
   { key: 'compare', label: t('player.nav.compare'), icon: 'bi-arrow-left-right', plan: 'T11' },
 ])
 </script>

@@ -15,6 +15,7 @@ export function useNumberFormat() {
   const share = computed(
     () => new Intl.NumberFormat(locale.value, { style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2 }),
   )
+  const average = computed(() => new Intl.NumberFormat(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 1 }))
   const steam = computed(() => new Intl.NumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 1 }))
   const axis = computed(() => new Intl.NumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 2 }))
   const hours = computed(() => new Intl.NumberFormat(locale.value, { style: 'unit', unit: 'hour', maximumFractionDigits: 1 }))
@@ -22,6 +23,8 @@ export function useNumberFormat() {
   return {
     /** 1234 → "1.234" */
     formatNumber: (value: number) => integer.value.format(value),
+    /** A mean number of things, one decimal: 2.4567 → "2,5" */
+    formatAverage: (value: number) => average.value.format(value),
     /** Our own rate, 0 to 1: 0.1103 → "11,03 %", 1 → "100,00 %" */
     formatShare: (value: number) => share.value.format(value),
     /** Steam's rate of an achievement, 0 to 100: 61.5 → "61,5 %", 50 → "50 %" */

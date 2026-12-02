@@ -12,6 +12,7 @@ import GameView from '@/views/GameView.vue'
 import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
+import PlayerActivityView from '@/views/player/PlayerActivityView.vue'
 import PlayerGamesView from '@/views/player/PlayerGamesView.vue'
 import PlayerOpenAchievementsView from '@/views/player/PlayerOpenAchievementsView.vue'
 import PlayerOverviewView from '@/views/player/PlayerOverviewView.vue'
@@ -70,6 +71,7 @@ const router = createRouter({
         { path: 'games', name: 'player-games', component: PlayerGamesView },
         { path: 'achievements/open', name: 'player-open', component: PlayerOpenAchievementsView },
         { path: 'achievements/rarest', name: 'player-rarest', component: PlayerRarestAchievementsView },
+        { path: 'activity', name: 'player-activity', component: PlayerActivityView },
       ],
     },
     {
