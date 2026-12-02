@@ -19,8 +19,6 @@ Percentages are 0–100. Plain reading without logic, so the views use the repos
 """
 
 from collections.abc import Callable
-from datetime import UTC, datetime
-from typing import Optional
 
 from flask import Blueprint, Response, jsonify
 from sqlalchemy.orm import Session
@@ -32,6 +30,7 @@ from achievements_analyser.game_stats_dto import GameAchievementFigures, GameAch
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.params import MAX_ID, language_param
 from achievements_analyser.web.security import API_PREFIX
+from achievements_analyser.web.timestamps import utc_iso
 
 
 def games_blueprint(session: Callable[[], Session]) -> Blueprint:
@@ -82,8 +81,8 @@ def _head_json(head: GameHead) -> dict[str, object]:
         "name": head.name,
         "header_url": head.header_url,
         "app_type": head.app_type.value,
-        "release_date": _utc_iso(head.release_date),
-        "original_release_date": _utc_iso(head.original_release_date),
+        "release_date": utc_iso(head.release_date),
+        "original_release_date": utc_iso(head.original_release_date),
         "is_early_access": head.is_early_access,
         "achievements": _figures_json(head.achievements),
     }
@@ -136,7 +135,7 @@ def _owner_json(owner: GameOwner) -> dict[str, object]:
         "avatar_url": owner.avatar_url,
         "playtime_minutes": owner.playtime_minutes,
         "achievements_status": owner.achievements_status.value,
-        "unlocks": None if owner.unlocks is None else {api_name: _utc_iso(moment) for api_name, moment in owner.unlocks.items()},
+        "unlocks": None if owner.unlocks is None else {api_name: utc_iso(moment) for api_name, moment in owner.unlocks.items()},
     }
 
 
@@ -147,10 +146,5 @@ def _achievement_account_json(account: AchievementAccount) -> dict[str, object]:
         "avatar_url": account.avatar_url,
         "playtime_minutes": account.playtime_minutes,
         "unlocked": account.unlocked,
-        "unlocked_at": _utc_iso(account.unlocked_at),
+        "unlocked_at": utc_iso(account.unlocked_at),
     }
-
-
-def _utc_iso(moment: Optional[datetime]) -> Optional[str]:
-    """ISO 8601 in UTC (CONVENTIONS.md §12); see web/player_accounts.py for why not jsonify's own format."""
-    return None if moment is None else moment.astimezone(UTC).isoformat()

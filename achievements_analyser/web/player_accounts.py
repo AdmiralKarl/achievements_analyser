@@ -29,7 +29,6 @@ Not to be confused with web/account.py: that one is about the logged-in web user
 """
 
 from collections.abc import Callable
-from datetime import UTC, datetime
 from typing import Final, Optional
 
 from flask import Blueprint, Response, jsonify
@@ -76,7 +75,7 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
             display_name=info.display_name,
             avatar_url=info.avatar_url,
             is_public=info.is_public,
-            last_fetched_at=_utc_iso(info.last_fetched_at),
+            last_fetched_at=utc_iso(info.last_fetched_at),
             games=None if games is None else {"total": games.total, "with_achievements": games.with_achievements},
         )
 
@@ -205,7 +204,7 @@ def _game_json(game: AccountGame) -> dict[str, object]:
         "achievements_status": game.achievements_status.value,
         "achievements": game.achievements,
         "unlocked": game.unlocked,
-        "last_unlocked_at": None if game.last_unlocked_at is None else _utc_iso(game.last_unlocked_at),
+        "last_unlocked_at": utc_iso(game.last_unlocked_at),
     }
 
 
@@ -227,7 +226,7 @@ def _list_entry_json(summary: AccountSummary) -> dict[str, object]:
         "display_name": info.display_name,
         "avatar_url": info.avatar_url,
         "is_public": info.is_public,
-        "last_fetched_at": _utc_iso(info.last_fetched_at),
+        "last_fetched_at": utc_iso(info.last_fetched_at),
         "games_with_achievements": None if games is None else games.with_achievements,
         "unlocked_achievements": None if progress is None else progress.unlocked,
         "average_completion": None if progress is None else progress.average_completion,
@@ -254,13 +253,7 @@ def _last_unlock_json(rarity: Optional[AccountRarity]) -> Optional[dict[str, obj
     if rarity is None or rarity.last_unlock is None:
         return None
     last = rarity.last_unlock
-    return {"unlocked_at": _utc_iso(last.unlocked_at), "count": last.count, "achievement": _unlocked_name_json(last.achievement)}
-
-
-def _utc_iso(moment: datetime) -> str:
-    """ISO 8601 in UTC (CONVENTIONS.md §12). The driver returns the time in the session's time zone, not always UTC;
-    Flask's jsonify would send a datetime as an HTTP date instead."""
-    return moment.astimezone(UTC).isoformat()
+    return {"unlocked_at": utc_iso(last.unlocked_at), "count": last.count, "achievement": _unlocked_name_json(last.achievement)}
 
 
 def _rarest_json(rarity: Optional[AccountRarity]) -> Optional[dict[str, object]]:
