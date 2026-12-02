@@ -177,8 +177,10 @@ const setBadge = computed(() => {
   color: var(--bs-secondary-color);
 }
 
+/* There are texts without any space, e.g. one of 48 digits */
 .text {
   min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .covered {
@@ -198,8 +200,11 @@ const setBadge = computed(() => {
   outline-offset: 2px;
 }
 
+/* Names of DLCs can be wider than a phone; a badge would not wrap by itself */
 .set-badge {
   font-weight: normal;
+  white-space: normal;
+  text-align: start;
 }
 
 .percent-column {
