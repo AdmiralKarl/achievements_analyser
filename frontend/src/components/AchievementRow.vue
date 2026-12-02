@@ -29,6 +29,7 @@ const {
   showGame = true,
   forAccount = null,
   unlocked = false,
+  showBar = true,
   expandable = false,
   expanded = false,
   detailsId = undefined,
@@ -42,6 +43,8 @@ const {
   forAccount?: number | null
   /** false: grey icon (open); true: unlocked by the chosen player; null: colored, nobody chosen */
   unlocked?: boolean | null
+  /** The progress bar below Steam's percentage; off in the lists of rare achievements, where it is always as good as empty */
+  showBar?: boolean
   expandable?: boolean
   expanded?: boolean
   /** id of the panel, for aria-controls of a button that toggles it */
@@ -110,12 +113,12 @@ const setBadge = computed(() => {
         <slot name="sub" />
       </div>
       <slot name="extra" />
-      <div class="percent-column">
-        <div class="d-flex justify-content-between small">
+      <div class="percent-column" :class="{ 'without-bar': !showBar }">
+        <div class="d-flex small" :class="showBar ? 'justify-content-between' : 'justify-content-end gap-1'">
           <span class="num fw-semibold">{{ percent }}</span>
           <span class="text-body-secondary d-none d-sm-inline">{{ t('achievementRow.atSteam') }}</span>
         </div>
-        <div class="progress" role="progressbar" :aria-label="t('achievementRow.percentLabel', { percent })">
+        <div v-if="showBar" class="progress" role="progressbar" :aria-label="t('achievementRow.percentLabel', { percent })">
           <div class="progress-bar" :style="{ width: `${achievement.global_percent}%` }"></div>
         </div>
       </div>
@@ -204,6 +207,10 @@ const setBadge = computed(() => {
   flex-shrink: 0;
 }
 
+.percent-column.without-bar {
+  width: 7.5rem;
+}
+
 .progress {
   height: 6px;
 }
@@ -219,6 +226,10 @@ const setBadge = computed(() => {
 @media (max-width: 575.98px) {
   .percent-column {
     width: 5.5rem;
+  }
+
+  .percent-column.without-bar {
+    width: 3.5rem;
   }
 }
 </style>

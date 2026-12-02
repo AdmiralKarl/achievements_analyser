@@ -28,6 +28,8 @@ const {
   owners,
   rank = null,
   forAccount = null,
+  unlocked = false,
+  showBar = true,
   expanded = false,
 } = defineProps<{
   achievement: ListedAchievement
@@ -38,6 +40,9 @@ const {
   rank?: number | null
   /** The game page opens in this player's view (?account=) */
   forAccount?: number | null
+  /** As in AchievementRow: null colors the icon without marking the row */
+  unlocked?: boolean | null
+  showBar?: boolean
   expanded?: boolean
 }>()
 
@@ -87,6 +92,8 @@ function accountLink(accountId: number): RouteLocationRaw {
     :achievement="achievement"
     :rank="rank"
     :for-account="forAccount"
+    :unlocked="unlocked"
+    :show-bar="showBar"
     :expandable="owners > 0"
     :expanded="expanded"
     :details-id="panelId"
