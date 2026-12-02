@@ -4,6 +4,7 @@ import { useAuthStore } from '@/stores/auth'
 import AchievementsView from '@/views/AchievementsView.vue'
 import MissedAchievementsView from '@/views/achievements/MissedAchievementsView.vue'
 import MyOpenAchievementsView from '@/views/achievements/MyOpenAchievementsView.vue'
+import RarestAchievementsView from '@/views/achievements/RarestAchievementsView.vue'
 import ComingSoonView from '@/views/ComingSoonView.vue'
 import GamesView from '@/views/GamesView.vue'
 import GameView from '@/views/GameView.vue'
@@ -13,6 +14,7 @@ import NotFoundView from '@/views/NotFoundView.vue'
 import PlayerGamesView from '@/views/player/PlayerGamesView.vue'
 import PlayerOpenAchievementsView from '@/views/player/PlayerOpenAchievementsView.vue'
 import PlayerOverviewView from '@/views/player/PlayerOverviewView.vue'
+import PlayerRarestAchievementsView from '@/views/player/PlayerRarestAchievementsView.vue'
 import PlayerProfileView from '@/views/PlayerProfileView.vue'
 import PlayersView from '@/views/PlayersView.vue'
 import SettingsAccountView from '@/views/settings/SettingsAccountView.vue'
@@ -66,6 +68,7 @@ const router = createRouter({
         { path: '', name: 'player-overview', component: PlayerOverviewView },
         { path: 'games', name: 'player-games', component: PlayerGamesView },
         { path: 'achievements/open', name: 'player-open', component: PlayerOpenAchievementsView },
+        { path: 'achievements/rarest', name: 'player-rarest', component: PlayerRarestAchievementsView },
       ],
     },
     {
@@ -103,6 +106,12 @@ const router = createRouter({
           name: 'achievements-mine',
           component: MyOpenAchievementsView,
           meta: { title: 'achievements.mine.title', subtitle: 'achievements.mine.subtitle' },
+        },
+        {
+          path: 'rarest',
+          name: 'achievements-rarest',
+          component: RarestAchievementsView,
+          meta: { title: 'achievements.rarest.title', subtitle: 'achievements.rarest.subtitle' },
         },
       ],
     },

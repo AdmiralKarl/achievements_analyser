@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Bar chart of the achievements by global unlock rate.
+ * Bar chart of the achievements by global unlock rate, on /games and in a profile (AccountPercentageHistogram).
  *
  * The API sends fine bins (bin_width 0.1 %, as fine as Steam's values); the chart merges them into the chosen width, so
  * switching needs no new request. d3 only computes the scales and tick values; Vue draws the SVG. Colors come from
@@ -10,6 +10,10 @@
  * The height follows the shown range. At 0.1 % the bars are thinner than a pixel until zoomed in, only the outline
  * shows, and there is no table: it would have 1000 rows.
  * The bars are a single path: up to 1000 of them are drawn anew in every frame of a zoom.
+ *
+ * In a profile there are two kinds of achievements, unlocked and open ones. `open` stacks the open ones on top of
+ * `distribution` (then the unlocked ones); tooltip and table say "k of n unlocked". Alone, either kind is simply the
+ * `distribution`, the open ones with `gray` in their color. The slot `controls` comes before the buttons.
  */
 import { scaleLinear } from 'd3'
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
@@ -20,7 +24,24 @@ import { useAxisZoom } from '@/composables/useAxisZoom'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useStoredChoice } from '@/composables/useStoredChoice'
 
-const props = defineProps<{ distribution: PercentageDistribution }>()
+const {
+  distribution,
+  open = null,
+  gray = false,
+  summary = null,
+  storageKey = 'achievement-histogram',
+  defaultWidth = '5',
+} = defineProps<{
+  distribution: PercentageDistribution
+  /** The open achievements per bin, stacked on those of `distribution` */
+  open?: number[] | null
+  gray?: boolean
+  /** Line above the chart or table */
+  summary?: string | null
+  /** What the choices are stored under in the browser; fixed while the chart is shown */
+  storageKey?: string
+  defaultWidth?: '0.1' | '1' | '5' | '10'
+}>()
 
 const { t } = useI18n()
 const { formatNumber, formatShare, formatSteamPercent, formatAxisPercent } = useNumberFormat()
@@ -35,9 +56,9 @@ const Y_MODES = ['count', 'share'] as const
 const VIEWS = ['chart', 'table'] as const
 type View = (typeof VIEWS)[number]
 
-const width = useStoredChoice<Width>('achievement-histogram-width', WIDTHS, '5')
-const yMode = useStoredChoice('achievement-histogram-y', Y_MODES, 'count')
-const view = useStoredChoice<View>('achievement-histogram-view', VIEWS, 'chart')
+const width = useStoredChoice<Width>(`${storageKey}-width`, WIDTHS, defaultWidth)
+const yMode = useStoredChoice(`${storageKey}-y`, Y_MODES, 'count')
+const view = useStoredChoice<View>(`${storageKey}-view`, VIEWS, 'chart')
 /** The finest width has no table; the stored choice stays for the other widths */
 const shownView = computed<View>(() => (width.value === FINEST ? 'chart' : view.value))
 
@@ -46,24 +67,30 @@ const shownView = computed<View>(() => (width.value === FINEST ? 'chart' : view.
 interface Bin {
   from: number
   to: number
+  /** With `open`: both kinds together */
   count: number
+  /** Of all achievements in the chart */
   share: number
+  /** Only differs from count with `open` */
+  unlocked: number
 }
 
-const total = computed(() => props.distribution.counts.reduce((sum, count) => sum + count, 0))
+const sumOf = (counts: readonly number[]) => counts.reduce((sum, count) => sum + count, 0)
+const total = computed(() => sumOf(distribution.counts) + sumOf(open ?? []))
 
 /** Whole tenths of a percent: 0.1 is no exact float, so 5 % 0.1 is not 0 and 3 * 0.1 is not 0.3 */
 const tenths = (percent: number) => Math.round(percent * 10)
 
 const bins = computed<Bin[]>(() => {
-  const { counts, bin_width: fineWidth } = props.distribution
+  const { counts, bin_width: fineWidth } = distribution
   const perBin = tenths(Number(width.value)) / tenths(fineWidth)
   const result: Bin[] = []
   for (let start = 0; start < counts.length; start += perBin) {
-    const count = counts.slice(start, start + perBin).reduce((sum, value) => sum + value, 0)
+    const unlocked = sumOf(counts.slice(start, start + perBin))
+    const count = unlocked + sumOf(open?.slice(start, start + perBin) ?? [])
     const from = (start * tenths(fineWidth)) / 10
     const to = ((start + perBin) * tenths(fineWidth)) / 10
-    result.push({ from, to, count, share: total.value ? count / total.value : 0 })
+    result.push({ from, to, count, share: total.value ? count / total.value : 0, unlocked })
   }
   return result
 })
@@ -79,6 +106,10 @@ const tableColumns = computed(() => {
 })
 
 const value = (bin: Bin) => (yMode.value === 'count' ? bin.count : bin.share)
+/** Height of the lower part of a stacked bar */
+const unlockedValue = (bin: Bin) => (bin.unlocked === bin.count ? value(bin) : (value(bin) * bin.unlocked) / bin.count)
+/** "60,00 %" of the achievements in the bin are unlocked */
+const unlockedShare = (bin: Bin) => (bin.count ? formatShare(bin.unlocked / bin.count) : '–')
 
 // --- Layout ---
 
@@ -142,19 +173,22 @@ const gap = computed(() => {
   return slot > 6 ? 2 : slot > 3 ? 1 : 0
 })
 
-/** Path of a bar with a rounded top; empty for a bar of height 0 */
-function barPath(bin: Bin): string {
+/** Path of a bar from one height to another, with a rounded top where the bar ends; empty for a height of 0 */
+function barPath(bin: Bin, from: number, to: number): string {
   const left = x.value(bin.from) + gap.value / 2
   const barWidth = Math.max(x.value(bin.to) - x.value(bin.from) - gap.value, 1)
-  const top = y.value(value(bin))
-  const height = plotBottom - top
+  const bottom = y.value(from)
+  const top = y.value(to)
+  const height = bottom - top
   if (height <= 0) return ''
-  const r = Math.min(RADIUS, barWidth / 2, height)
+  const r = to < value(bin) ? 0 : Math.min(RADIUS, barWidth / 2, height)
   const right = left + barWidth
-  return `M${left},${plotBottom}V${top + r}Q${left},${top} ${left + r},${top}H${right - r}Q${right},${top} ${right},${top + r}V${plotBottom}Z`
+  return `M${left},${bottom}V${top + r}Q${left},${top} ${left + r},${top}H${right - r}Q${right},${top} ${right},${top + r}V${bottom}Z`
 }
 
-const barsPath = computed(() => visibleBins.value.map(barPath).join(''))
+/** Without `open` the unlocked part is the whole bar */
+const barsPath = computed(() => visibleBins.value.map((bin) => barPath(bin, 0, unlockedValue(bin))).join(''))
+const openPath = computed(() => (open ? visibleBins.value.map((bin) => barPath(bin, unlockedValue(bin), value(bin))).join('') : ''))
 
 // --- Tooltip: the whole column is the hit target, the arrow keys move it for the keyboard ---
 
@@ -179,6 +213,10 @@ function rangeText(bin: Bin): string {
   return t('games.distribution.range', { from: formatNumber(bin.from), to: formatNumber(bin.to) })
 }
 function tooltipText(bin: Bin): string {
+  if (open) {
+    const counts = t('games.distribution.unlockedOf', { unlocked: formatNumber(bin.unlocked), count: formatNumber(bin.count) })
+    return `${rangeText(bin)}: ${counts}${bin.count ? ` (${unlockedShare(bin)})` : ''}`
+  }
   const achievements = t('games.distribution.achievements', { count: formatNumber(bin.count) }, bin.count)
   return `${rangeText(bin)}: ${achievements} (${formatShare(bin.share)})`
 }
@@ -213,6 +251,7 @@ function onKeydown(event: KeyboardEvent): void {
 <template>
   <div>
     <div class="d-flex flex-wrap gap-3 mb-2">
+      <slot name="controls" />
       <div class="btn-group btn-group-sm" role="group" :aria-label="t('games.distribution.binWidth')">
         <template v-for="option in WIDTHS" :key="option">
           <input :id="`${id}-w${option}`" v-model="width" type="radio" class="btn-check" :value="option" :name="`${id}-width`" />
@@ -253,6 +292,15 @@ function onKeydown(event: KeyboardEvent): void {
         <button type="button" class="btn btn-outline-secondary" :disabled="!zoomed" @click="resetZoom">{{ t('games.distribution.zoomReset') }}</button>
       </div>
     </div>
+
+    <p v-if="summary || open" class="small text-body-secondary mb-1">
+      {{ summary }}
+      <span v-if="open && shownView === 'chart'" class="legend">
+        <i class="swatch-unlocked" aria-hidden="true"></i>{{ t('games.distribution.unlocked') }}
+        <i class="swatch-open" aria-hidden="true"></i>{{ t('games.distribution.open') }}
+      </span>
+      <template v-else-if="open">· {{ t('games.distribution.tableHint') }}</template>
+    </p>
 
     <div v-if="shownView === 'chart'" ref="container" class="position-relative">
       <p class="small text-body-secondary mb-1">{{ t('games.distribution.zoomHint') }}</p>
@@ -295,7 +343,8 @@ function onKeydown(event: KeyboardEvent): void {
             :width="Math.max(x(activeBin.to) - x(activeBin.from), 1)"
             :height="plotBottom - MARGIN.top"
           />
-          <path :d="barsPath" class="bar" />
+          <path :d="barsPath" class="bar" :class="{ gray }" />
+          <path v-if="open" :d="openPath" class="bar gray" />
         </g>
         <line class="baseline" :x1="MARGIN.left" :x2="chartWidth - MARGIN.right" :y1="plotBottom" :y2="plotBottom" />
       </svg>
@@ -316,8 +365,8 @@ function onKeydown(event: KeyboardEvent): void {
         <tbody>
           <tr v-for="bin in column" :key="bin.from">
             <td>{{ rangeText(bin) }}</td>
-            <td class="text-end">{{ formatNumber(bin.count) }}</td>
-            <td class="text-end">{{ formatShare(bin.share) }}</td>
+            <td class="text-end">{{ open ? `${formatNumber(bin.unlocked)} / ${formatNumber(bin.count)}` : formatNumber(bin.count) }}</td>
+            <td class="text-end">{{ open ? unlockedShare(bin) : formatShare(bin.share) }}</td>
           </tr>
         </tbody>
       </table>
@@ -342,6 +391,23 @@ function onKeydown(event: KeyboardEvent): void {
 }
 .bar {
   fill: var(--bs-primary);
+}
+.bar.gray {
+  fill: var(--app-open-color);
+}
+.legend i {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin: 0 0.3rem 0 0.6rem;
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+.swatch-unlocked {
+  background-color: var(--bs-primary);
+}
+.swatch-open {
+  background-color: var(--app-open-color);
 }
 .column {
   fill: var(--bs-emphasis-color);

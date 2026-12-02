@@ -1,5 +1,6 @@
 import { computed, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import type { RouteLocationRaw } from 'vue-router'
 
 import type { AccountDetail, AccountOverview, UnlockedAchievementName } from '@/api/types'
 import { useDateFormat } from '@/composables/useDateFormat'
@@ -13,6 +14,8 @@ export interface ProfileTile {
   sub: string | null
   /** The achievement the sub line names: icon in front, link to its game in this player's view */
   linked: UnlockedAchievementName | null
+  /** Where the value leads, and the sub line too if it names no achievement */
+  to?: RouteLocationRaw
 }
 
 const DASH = '–'
@@ -124,6 +127,7 @@ export function useProfileTiles(account: Ref<AccountDetail | null>, overview: Re
         info: t('player.tiles.rarest.info'),
         sub: !rarest ? null : rarest.achievement ? unlockedText(rarest.achievement) : t('player.tiles.rarest.ties', { count: formatNumber(rarest.count) }),
         linked: rarest?.achievement ?? null,
+        to: rarest && account.value ? { name: 'player-rarest', params: { id: account.value.id } } : undefined,
       },
       {
         key: 'averageRarity',

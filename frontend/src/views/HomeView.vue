@@ -11,19 +11,23 @@ import type { RouteLocationRaw } from 'vue-router'
 
 import { getJson } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
-import type { StatsOverview } from '@/api/types'
+import type { RareUnlocks, StatsOverview } from '@/api/types'
 import TopicCard from '@/components/TopicCard.vue'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 
 const { t } = useI18n()
-const { formatNumber } = useNumberFormat()
+const { formatNumber, formatSteamPercent } = useNumberFormat()
 
 const overview = ref<StatsOverview | null>(null)
+const rareUnlocks = ref<RareUnlocks | null>(null)
 const error = ref<string | null>(null)
 
 onMounted(async () => {
   try {
-    overview.value = await getJson<StatsOverview>('/api/stats/overview')
+    ;[overview.value, rareUnlocks.value] = await Promise.all([
+      getJson<StatsOverview>('/api/stats/overview'),
+      getJson<RareUnlocks>('/api/stats/accounts/rare-unlocks'),
+    ])
   } catch (caught) {
     error.value = errorMessage(caught)
   }
@@ -37,9 +41,10 @@ interface Topic {
   to: RouteLocationRaw | null
 }
 
-/** The figures appear once the overview has loaded; the cards are there from the start */
+/** The figures appear once they have loaded; the cards are there from the start */
 const topics = computed<Topic[]>(() => {
   const data = overview.value
+  const rare = rareUnlocks.value
   return [
     {
       key: 'games',
@@ -61,7 +66,13 @@ const topics = computed<Topic[]>(() => {
       to: { name: 'players' },
     },
     { key: 'open', icon: 'bi-list-check', figure: null, text: t('home.topics.open.text'), to: { name: 'achievements-missed' } },
-    { key: 'rarity', icon: 'bi-gem', figure: null, text: t('home.topics.rarity.text'), to: null },
+    {
+      key: 'rarity',
+      icon: 'bi-gem',
+      figure: rare ? formatNumber(rare.achievements.below['1']) : null,
+      text: rare ? t('home.topics.rarity.text', { limit: formatSteamPercent(1) }) : t('home.topics.rarity.textLoading'),
+      to: { name: 'achievements-rarest' },
+    },
     { key: 'groups', icon: 'bi-people', figure: null, text: t('home.topics.groups.text'), to: null },
     { key: 'activity', icon: 'bi-calendar3', figure: null, text: t('home.topics.activity.text'), to: null },
   ]

@@ -4,22 +4,26 @@
  * `info` explains how the figure is computed (tooltip on an info icon); `sub` is a short line below, cut off with
  * an ellipsis if too long (the whole text is its tooltip). The `sub` slot replaces it, e.g. with an icon in front.
  * The value stays on one line: in a narrow tile its font gets smaller (container query on the tile's width). Tiles of
- * one row have the same width, so their values keep the same size.
+ * one row have the same width, so their values keep the same size. With `to` the value is a link.
  */
 import { vBTooltip } from 'bootstrap-vue-next'
 import { useI18n } from 'vue-i18n'
+import type { RouteLocationRaw } from 'vue-router'
 
 const {
   label,
   value,
   info = null,
   sub = null,
+  to = undefined,
 } = defineProps<{
   label: string
   /** Already formatted, e.g. "1.234" or "72,4 %" */
   value: string
   info?: string | null
   sub?: string | null
+  /** The page that shows more about the value */
+  to?: RouteLocationRaw
 }>()
 
 const { t } = useI18n()
@@ -27,7 +31,10 @@ const { t } = useI18n()
 
 <template>
   <section class="tile h-100 p-3 rounded border bg-body-secondary">
-    <p class="value fw-semibold mb-0" :title="value">{{ value }}</p>
+    <p class="value fw-semibold mb-0" :title="value">
+      <RouterLink v-if="to" :to="to" :aria-label="`${label}: ${value}`" class="value-link">{{ value }}</RouterLink>
+      <template v-else>{{ value }}</template>
+    </p>
     <h2 class="h6 small text-body-secondary mb-0">
       {{ label }}
       <i
@@ -58,6 +65,16 @@ const { t } = useI18n()
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.value-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.value-link:hover,
+.value-link:focus-visible {
+  text-decoration: underline;
 }
 
 .info {

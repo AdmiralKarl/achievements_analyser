@@ -28,6 +28,17 @@ export interface PercentageDistribution {
   counts: number[]
 }
 
+/**
+ * GET /api/accounts/<id>/stats/achievements/global-percentage-distribution?games=started|all (web/player_accounts.py)
+ * Bins as in PercentageDistribution, unlocked and open achievements apart; `games` only changes the open ones. The
+ * lists are null for a private profile.
+ */
+export interface AccountPercentageDistribution {
+  bin_width: number
+  unlocked: number[] | null
+  open: number[] | null
+}
+
 /** One achievement in GET /api/stats/games/global-percentage-summary; name in the requested language, else English */
 export interface AchievementPercent {
   api_name: string
@@ -216,6 +227,64 @@ export interface OpenAchievementPage {
   page: number
   page_size: number
   /** Games with achievements whose unlocks were never fetched (CONVENTIONS.md §12) */
+  not_counted_games: number
+}
+
+/**
+ * GET /api/accounts/<id>/stats/achievements/rarest (web/player_accounts.py), paged by the server, rarest first.
+ * total counts the rows after the filters; owners and have as in OpenAchievementPage.
+ */
+export interface AccountRarestPage {
+  /** unlocked_at: ISO 8601, null if Steam gave no time */
+  items: (ListedAchievement & { unlocked_at: string | null; owners: number; have: number })[]
+  total: number
+  page: number
+  page_size: number
+  /** Games with achievements whose unlocks were never fetched (CONVENTIONS.md §12) */
+  not_counted_games: number
+}
+
+/** An account that has an achievement */
+export interface UnlockingAccount {
+  account_id: number
+  name: string
+  avatar_url: string | null
+  /** ISO 8601, null if Steam gave no time */
+  unlocked_at: string | null
+}
+
+export interface RarestAchievement extends ListedAchievement {
+  /** Public accounts that have it, earliest first */
+  unlocked_by: UnlockingAccount[]
+  /** Public accounts that started the game */
+  owners: number
+}
+
+/** GET /api/stats/achievements/rarest (web/stats.py): a top list of at most 200 rows */
+export interface RarestAchievementList {
+  items: RarestAchievement[]
+  has_more: boolean
+  /** Owned games of public accounts whose unlocks were never fetched (CONVENTIONS.md §12) */
+  not_counted_games: number
+}
+
+/** The global percentages (AchievementListRepository.RARE_LIMITS) below which unlocks are counted */
+export type RareLimit = '1' | '5' | '10'
+
+export interface AccountRareUnlocks {
+  account_id: number
+  name: string
+  avatar_url: string | null
+  /** Global percentage of the account's rarest unlock; null without any unlock */
+  lowest_percent: number | null
+  below: Record<RareLimit, number>
+}
+
+/** GET /api/stats/accounts/rare-unlocks (web/stats.py): every public account with known unlocks, by name */
+export interface RareUnlocks {
+  accounts: AccountRareUnlocks[]
+  /** Different achievements over all accounts */
+  achievements: { below: Record<RareLimit, number> }
   not_counted_games: number
 }
 

@@ -51,7 +51,8 @@
       },
       "rarity": {
         "title": "Seltenheit",
-        "text": "Die seltensten Erfolge, die unsere Spieler freigeschaltet haben"
+        "text": "Erfolge unter {limit}, die unsere Spieler freigeschaltet haben",
+        "textLoading": "Die seltensten Erfolge, die unsere Spieler freigeschaltet haben"
       },
       "groups": {
         "title": "Gruppen",
@@ -126,7 +127,11 @@
       "zoomOut": "Herauszoomen",
       "zoomReset": "Zurücksetzen",
       "onlyRare": "Nur seltene (0–{limit} %)",
-      "zoomHint": "Ziehen verschiebt, Strg + Mausrad oder zwei Finger zoomen. Steam nennt Erfolge unter 10 % selten."
+      "zoomHint": "Ziehen verschiebt, Strg + Mausrad oder zwei Finger zoomen. Steam nennt Erfolge unter 10 % selten.",
+      "unlocked": "erreicht",
+      "open": "offen",
+      "unlockedOf": "{unlocked} von {count} erreicht",
+      "tableHint": "Anzahl: erreicht / alle, Anteil: davon erreicht"
     },
     "swarm": {
       "title": "Spiele nach globaler Freischaltquote",
@@ -254,7 +259,7 @@
       "overview": "Übersicht",
       "games": "Spiele",
       "open": "Offene Erfolge",
-      "rarest": "Seltenste",
+      "rarest": "Seltenheit",
       "activity": "Aktivität",
       "compare": "Vergleiche"
     },
@@ -556,6 +561,35 @@
     "more": "Weitere {count} zeigen",
     "end": "Ende der Top {count}."
   },
+  "rarest": {
+    "private": "Das Profil ist privat. Seine Erfolge sind nicht sichtbar.",
+    "count": "{count} freigeschalteter Erfolg | {count} freigeschaltete Erfolge",
+    "perGame": " (je Spiel höchstens {perGame})",
+    "order": "seltenste zuerst",
+    "several": "{count} von uns: {names}",
+    "avatar": "{name}: nur diesen Spieler zeigen",
+    "strip": {
+      "title": "Seltene Erfolge je Spieler, unter",
+      "lowest": "ab {percent}",
+      "onlyOf": "Nur von {name}",
+      "showAll": "Alle zeigen",
+      "empty": "Niemand von uns hat einen Erfolg unter {limit}."
+    },
+    "distribution": {
+      "title": "Erfolge nach Steam-Quote",
+      "kind": "Welche Erfolge",
+      "unlocked": "Erreicht",
+      "open": "Offen",
+      "both": "Beides",
+      "summary": {
+        "unlocked": "{count} erreichter Erfolg | {count} erreichte Erfolge",
+        "openStarted": "{count} offener Erfolg in angefangenen Spielen | {count} offene Erfolge in angefangenen Spielen",
+        "openAll": "{count} offener Erfolg in allen Spielen | {count} offene Erfolge in allen Spielen",
+        "bothStarted": "{count} Erfolg in angefangenen Spielen | {count} Erfolge in angefangenen Spielen",
+        "bothAll": "{count} Erfolg in allen Spielen | {count} Erfolge in allen Spielen"
+      }
+    }
+  },
   "achievements": {
     "nav": {
       "label": "Analysen der Erfolge",
@@ -571,6 +605,10 @@
     "mine": {
       "title": "Was fehlt mir?",
       "subtitle": "Offene Erfolge deines Accounts, die leichtesten zuerst"
+    },
+    "rarest": {
+      "title": "Seltenste",
+      "subtitle": "Die seltensten Erfolge, die unsere Spieler freigeschaltet haben"
     }
   }
 }

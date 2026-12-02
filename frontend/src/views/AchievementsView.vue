@@ -18,7 +18,7 @@ const route = useRoute()
 const sidebarItems = computed<SidebarItem[]>(() => [
   { key: 'missed', label: t('achievements.nav.missed'), icon: 'bi-emoji-laughing', to: { name: 'achievements-missed' } },
   { key: 'mine', label: t('achievements.nav.mine'), icon: 'bi-person-check', to: { name: 'achievements-mine' } },
-  { key: 'rarest', label: t('achievements.nav.rarest'), icon: 'bi-gem', plan: 'T9' },
+  { key: 'rarest', label: t('achievements.nav.rarest'), icon: 'bi-gem', to: { name: 'achievements-rarest' } },
   { key: 'recent', label: t('achievements.nav.recent'), icon: 'bi-stars', plan: 'T10' },
 ])
 

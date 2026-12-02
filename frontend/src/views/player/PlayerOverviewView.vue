@@ -56,7 +56,7 @@ const withAchievements = computed(() => overview.value?.games?.with_achievements
   <template v-else>
     <div class="row g-2 mb-3">
       <div v-for="tile in tiles" :key="tile.key" class="col-6 col-lg-3">
-        <StatCard :label="t(`player.tiles.${tile.key}.label`)" :value="tile.value" :info="tile.info" :sub="tile.sub">
+        <StatCard :label="t(`player.tiles.${tile.key}.label`)" :value="tile.value" :info="tile.info" :sub="tile.sub" :to="tile.to">
           <template v-if="tile.linked && account" #sub>
             <RouterLink
               :to="{ name: 'game', params: { appId: tile.linked.app_id }, query: { account: String(account.id) } }"
@@ -71,6 +71,9 @@ const withAchievements = computed(() => overview.value?.games?.with_achievements
                 class="me-1 align-text-bottom"
               />{{ tile.sub }}
             </RouterLink>
+          </template>
+          <template v-else-if="tile.to" #sub>
+            <RouterLink :to="tile.to" class="text-reset">{{ tile.sub }}</RouterLink>
           </template>
         </StatCard>
       </div>

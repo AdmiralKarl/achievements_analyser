@@ -51,7 +51,8 @@
       },
       "rarity": {
         "title": "Rarity",
-        "text": "The rarest achievements our players have unlocked"
+        "text": "Achievements below {limit} our players have unlocked",
+        "textLoading": "The rarest achievements our players have unlocked"
       },
       "groups": {
         "title": "Groups",
@@ -126,7 +127,11 @@
       "zoomOut": "Zoom out",
       "zoomReset": "Reset",
       "onlyRare": "Only rare (0–{limit}%)",
-      "zoomHint": "Drag to pan, Ctrl + mouse wheel or two fingers to zoom. Steam calls achievements below 10% rare."
+      "zoomHint": "Drag to pan, Ctrl + mouse wheel or two fingers to zoom. Steam calls achievements below 10% rare.",
+      "unlocked": "unlocked",
+      "open": "open",
+      "unlockedOf": "{unlocked} of {count} unlocked",
+      "tableHint": "Count: unlocked / all, share: unlocked of them"
     },
     "swarm": {
       "title": "Games by global unlock rate",
@@ -254,7 +259,7 @@
       "overview": "Overview",
       "games": "Games",
       "open": "Open achievements",
-      "rarest": "Rarest",
+      "rarest": "Rarity",
       "activity": "Activity",
       "compare": "Comparisons"
     },
@@ -556,6 +561,35 @@
     "more": "Show {count} more",
     "end": "End of the top {count}."
   },
+  "rarest": {
+    "private": "The profile is private. Its achievements are not visible.",
+    "count": "{count} unlocked achievement | {count} unlocked achievements",
+    "perGame": " (at most {perGame} per game)",
+    "order": "rarest first",
+    "several": "{count} of us: {names}",
+    "avatar": "{name}: show only this player",
+    "strip": {
+      "title": "Rare achievements per player, below",
+      "lowest": "from {percent}",
+      "onlyOf": "Only of {name}",
+      "showAll": "Show all",
+      "empty": "None of us has an achievement below {limit}."
+    },
+    "distribution": {
+      "title": "Achievements by Steam percentage",
+      "kind": "Which achievements",
+      "unlocked": "Unlocked",
+      "open": "Open",
+      "both": "Both",
+      "summary": {
+        "unlocked": "{count} unlocked achievement | {count} unlocked achievements",
+        "openStarted": "{count} open achievement in started games | {count} open achievements in started games",
+        "openAll": "{count} open achievement in all games | {count} open achievements in all games",
+        "bothStarted": "{count} achievement in started games | {count} achievements in started games",
+        "bothAll": "{count} achievement in all games | {count} achievements in all games"
+      }
+    }
+  },
   "achievements": {
     "nav": {
       "label": "Achievement analyses",
@@ -571,6 +605,10 @@
     "mine": {
       "title": "What am I missing?",
       "subtitle": "Open achievements of your account, easiest first"
+    },
+    "rarest": {
+      "title": "Rarest",
+      "subtitle": "The rarest achievements our players have unlocked"
     }
   }
 }
