@@ -45,7 +45,7 @@ def test_overview_answer(add_user: AddUser, login: Login, client: FlaskClient) -
             "without_achievements": 0,
             "by_app_type": {"beta": 0, "demo": 0, "game": 0, "mod": 0, "software": 0},
         },
-        "achievements": {"total": 0},
+        "achievements": {"total": 0, "rare": 0},
         "accounts": {"total": 0},
         "groups": {"total": 0},
     }

@@ -127,7 +127,7 @@ Every logged-in user may create, change and delete every group. `compare` stands
 
 | Endpoint | Method | Access | Arguments | Effect on the server | Purpose |
 |---|---|---|---|---|---|
-| `/api/stats/overview` | GET | USER | Query: `account` | READ | Number of games, achievements, accounts and groups |
+| `/api/stats/overview` | GET | USER | Query: `account` | READ | Number of games, achievements (also the rare ones), accounts and groups |
 | `/api/stats/achievements/global-percentage-distribution` | GET | USER | Query: `account` | READ | All achievements by global percentage, for the histogram |
 | `/api/stats/games/summary` | GET | USER | Query: `lang`, `account` | READ | All games with their number of achievements and of public owners, and their average, rarest and most common achievement |
 | `/api/stats/achievements/missed` | GET | USER | Query: `lang`, `per_game` (default `3`), `per_player` (default `10`), `player`, `app_id`, `most_of_us`, `hide_dlc`, `limit`, `group` or `members` | READ | Common achievements some of our players lack |

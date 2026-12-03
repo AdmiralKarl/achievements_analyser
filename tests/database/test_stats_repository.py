@@ -11,7 +11,13 @@ from achievements_analyser.database.stats_repository import StatsRepository
 from achievements_analyser.database.user_models import WebUser
 from achievements_analyser.game_dto import AchievementText
 from achievements_analyser.game_enums import AchievementsStatus, AppType, Language, Platform
-from achievements_analyser.stats_dto import AchievementPercent, GameFilter, GamePercentages, GameSummary
+from achievements_analyser.stats_dto import (
+    AchievementCounts,
+    AchievementPercent,
+    GameFilter,
+    GamePercentages,
+    GameSummary,
+)
 from tests.factories import make_achievement, make_game, make_set
 
 pytestmark = pytest.mark.db
@@ -44,7 +50,7 @@ def test_empty_database(session: Session):
 
     assert (overview.games.total, overview.games.with_achievements, overview.games.without_achievements) == (0, 0, 0)
     assert overview.games.by_app_type == dict.fromkeys(AppType, 0)
-    assert (overview.achievements, overview.accounts, overview.groups) == (0, 0, 0)
+    assert (overview.achievements, overview.accounts, overview.groups) == (AchievementCounts(total=0, rare=0), 0, 0)
     assert StatsRepository(session).global_percentage_distribution().counts == (0,) * BIN_COUNT
 
 
@@ -72,8 +78,16 @@ def test_overview_counts_games_achievements_accounts_and_groups(session: Session
 
     assert (overview.games.total, overview.games.with_achievements, overview.games.without_achievements) == (4, 2, 2)
     assert overview.games.by_app_type == dict.fromkeys(AppType, 0) | {AppType.GAME: 3, AppType.SOFTWARE: 1}
-    assert overview.achievements == 3  # the archived one is left out
+    assert overview.achievements.total == 3  # the archived one is left out
     assert (overview.accounts, overview.groups) == (2, 1)
+
+
+def test_overview_counts_rare_achievements_below_ten_percent(session: Session):
+    _add_game(session, 620, 0.0, 9.9, 10.0, 80.0)
+    _add_game(session, 1, 5.0, archived=True)
+    session.flush()
+
+    assert StatsRepository(session).overview().achievements == AchievementCounts(total=4, rare=2)
 
 
 def test_each_percentage_of_steam_has_its_own_bin_and_100_is_in_the_last_one(session: Session):
@@ -114,11 +128,11 @@ def test_overview_counts_only_games_the_accounts_own_but_every_account(session: 
     repository = StatsRepository(session)
 
     one = repository.overview(GameFilter(frozenset({first})))
-    assert (one.games.total, one.games.by_app_type[AppType.GAME], one.achievements, one.accounts) == (2, 2, 3, 3)
+    assert (one.games.total, one.games.by_app_type[AppType.GAME], one.achievements.total, one.accounts) == (2, 2, 3, 3)
 
     # Several accounts: the union of their games, a game owned by both counts once
     both = repository.overview(GameFilter(frozenset({first, second})))
-    assert (both.games.total, both.games.by_app_type[AppType.SOFTWARE], both.achievements) == (3, 1, 4)
+    assert (both.games.total, both.games.by_app_type[AppType.SOFTWARE], both.achievements) == (3, 1, AchievementCounts(total=4, rare=1))
 
 
 def test_overview_of_an_account_without_games(session: Session):
@@ -126,7 +140,7 @@ def test_overview_of_an_account_without_games(session: Session):
 
     overview = StatsRepository(session).overview(GameFilter(frozenset({empty})))
 
-    assert (overview.games.total, overview.achievements, overview.accounts) == (0, 0, 3)
+    assert (overview.games.total, overview.achievements, overview.accounts) == (0, AchievementCounts(total=0, rare=0), 3)
 
 
 def test_distribution_counts_only_achievements_of_owned_games(session: Session):

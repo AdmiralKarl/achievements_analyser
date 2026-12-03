@@ -28,9 +28,17 @@ class GameCounts:
 
 
 @dataclass(slots=True, frozen=True)
+class AchievementCounts:
+    """Not archived achievements."""
+
+    total: int
+    rare: int  # below RARE_BELOW (database/listed_achievements.py)
+
+
+@dataclass(slots=True, frozen=True)
 class StatsOverview:
     games: GameCounts
-    achievements: int  # not archived
+    achievements: AchievementCounts
     accounts: int  # always all accounts, also when the games are filtered
     groups: int  # stored groups of accounts, always all as well
 

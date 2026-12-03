@@ -13,11 +13,13 @@ from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from achievements_analyser.database.account_visibility import public_accounts
 from achievements_analyser.database.group_models import AccountGroup
+from achievements_analyser.database.listed_achievements import RARE_BELOW
 from achievements_analyser.database.models import Achievement, Game, OwnedGame, PlayerAccount
 from achievements_analyser.database.percentage_bins import BIN_WIDTH, bin_counts, percentage_bin
 from achievements_analyser.database.translated_names import achievement_name, game_name
 from achievements_analyser.game_enums import AppType, Language
 from achievements_analyser.stats_dto import (
+    AchievementCounts,
     AchievementPercent,
     GameCounts,
     GameFilter,
@@ -46,6 +48,7 @@ class StatsRepository:
             .select_from(Achievement)
             .where(Achievement.archived.is_(False), self._game_condition(games, Achievement.app_id))
         )
+        rare = achievements.where(Achievement.global_percent < RARE_BELOW)
         accounts = select(func.count()).select_from(PlayerAccount)
         groups = select(func.count()).select_from(AccountGroup)
         # One row per app type in the database; the totals of achievements, accounts and groups ride along in each row
@@ -55,6 +58,7 @@ class StatsRepository:
                 func.count(),
                 func.count().filter(has_achievement),
                 achievements.scalar_subquery(),
+                rare.scalar_subquery(),
                 accounts.scalar_subquery(),
                 groups.scalar_subquery(),
             )
@@ -66,10 +70,10 @@ class StatsRepository:
         total = sum(by_app_type.values())
         with_achievements = sum(with_ach for _, _, with_ach, *_ in rows)
         if rows:
-            _, _, _, achievement_count, account_count, group_count = rows[0]
+            _, _, _, achievement_count, rare_count, account_count, group_count = rows[0]
         else:
             # No (filtered) games at all; the subqueries had no row to ride along with
-            achievement_count = 0
+            achievement_count = rare_count = 0
             account_count = self._session.scalar(accounts) or 0
             group_count = self._session.scalar(groups) or 0
         return StatsOverview(
@@ -79,7 +83,7 @@ class StatsRepository:
                 without_achievements=total - with_achievements,
                 by_app_type=by_app_type,
             ),
-            achievements=achievement_count,
+            achievements=AchievementCounts(total=achievement_count, rare=rare_count),
             accounts=account_count,
             groups=group_count,
         )

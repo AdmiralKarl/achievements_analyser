@@ -14,7 +14,8 @@ export interface StatsOverview {
     without_achievements: number
     by_app_type: Record<AppType, number>
   }
-  achievements: { total: number }
+  /** rare: below 10 % (RARE_BELOW in database/listed_achievements.py) */
+  achievements: { total: number; rare: number }
   accounts: { total: number }
   /** Stored groups of players */
   groups: { total: number }
