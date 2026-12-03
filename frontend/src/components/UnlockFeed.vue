@@ -14,8 +14,8 @@ import { BAlert, BSpinner } from 'bootstrap-vue-next'
 import { computed, ref } from 'vue'
 
 import { browserTimeZone, today } from '@/activityCalendar'
-import type { UnlockFeedPage, UnlockGroup } from '@/api/types'
-import GamePicker, { type PickableGame } from '@/components/GamePicker.vue'
+import type { GameNames, UnlockFeedPage, UnlockGroup } from '@/api/types'
+import GamePicker from '@/components/GamePicker.vue'
 import PaginationBar from '@/components/PaginationBar.vue'
 import UnlockGroupItem from '@/components/UnlockGroupItem.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
@@ -38,7 +38,7 @@ const {
   /** More query parameters, e.g. the player or the year */
   scope?: Record<string, string>
   /** For the filter by game */
-  games: readonly PickableGame[]
+  games: readonly GameNames[]
   /** The feed of this account alone; null: of all players, then each row names its player */
   forAccount?: number | null
   undatedShown?: boolean

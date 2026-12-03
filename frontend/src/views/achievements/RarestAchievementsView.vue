@@ -15,7 +15,7 @@
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
 import { computed, ref, watch } from 'vue'
 
-import type { GamePercentageSummary, RareLimit, RarestAchievement, RarestAchievementList, RareUnlocks } from '@/api/types'
+import type { GameNames, RareLimit, RarestAchievement, RarestAchievementList, RareUnlocks } from '@/api/types'
 import AvatarStack from '@/components/AvatarStack.vue'
 import GamePicker from '@/components/GamePicker.vue'
 import ListedAchievementItem from '@/components/ListedAchievementItem.vue'
@@ -92,9 +92,7 @@ const { data: result, loading, error } = useAnswer<RarestAchievementList>(
   () => `/api/stats/achievements/rarest?${filterQuery.value}&limit=${limit.value}`,
 )
 const { data: rareUnlocks, error: stripError } = useAnswer<RareUnlocks>('/api/stats/accounts/rare-unlocks')
-const { data: games, error: gamesError } = useAnswer<GamePercentageSummary[]>(
-  () => `/api/stats/games/global-percentage-summary?lang=${encodeURIComponent(languageOf(locale.value))}`,
-)
+const { data: games, error: gamesError } = useAnswer<GameNames[]>(() => `/api/games?lang=${encodeURIComponent(languageOf(locale.value))}`)
 const shownError = computed(() => error.value ?? stripError.value ?? gamesError.value)
 
 // --- Rows ---

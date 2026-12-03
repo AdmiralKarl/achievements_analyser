@@ -18,7 +18,13 @@ from achievements_analyser.game_enums import AchievementsStatus, Language, Platf
 from tests.factories import make_achievement, make_game, make_set
 from tests.web.web_testing import PASSWORD, AddUser, Login
 
-PATHS: Final = ["/api/games/620", "/api/games/620/achievements", "/api/games/620/accounts", "/api/games/620/achievements/wake/accounts"]
+PATHS: Final = [
+    "/api/games",
+    "/api/games/620",
+    "/api/games/620/achievements",
+    "/api/games/620/accounts",
+    "/api/games/620/achievements/wake/accounts",
+]
 RELEASED: Final = datetime(2011, 4, 19, tzinfo=UTC)
 UNLOCKED_AT: Final = datetime(2026, 10, 3, 12, 30, tzinfo=UTC)
 
@@ -65,6 +71,18 @@ def _add_world(connection: Connection) -> int:
         session.add(UnlockedAchievement(account_id=account.id, app_id=620, api_name="wake", unlocked_at=UNLOCKED_AT))
         session.commit()
         return account.id
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+def test_names_answer(client: FlaskClient, connection: Connection) -> None:
+    _add_world(connection)
+
+    response = client.get("/api/games", query_string={"lang": "german"})
+
+    assert response.status_code == 200
+    assert response.get_json() == [{"app_id": 620, "name": "Portal 2", "name_english": "Portal 2"}]
+    assert client.get("/api/games", query_string={"lang": "klingon"}).status_code == 400
 
 
 @pytest.mark.db

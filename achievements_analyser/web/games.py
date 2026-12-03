@@ -1,5 +1,8 @@
-"""One game and how our players stand in it: the game page (T7, CONVENTIONS.md §12). Every logged-in user sees it.
+"""The games: their names, and one game with how our players stand in it, for the game page (T7, CONVENTIONS.md §12).
+Every logged-in user sees them.
 
+    GET /api/games?lang=<Language value>
+        [{app_id, name, name_english}] of every game with achievements, for choosing a game in a filter
     GET /api/games/<app_id>?lang=<Language value>
         head of the game page: name, header, store data and the figures of its achievements
         (number, archived ones, sets, mean global percentage, rarest)
@@ -36,6 +39,14 @@ from achievements_analyser.web.timestamps import utc_iso
 def games_blueprint(session: Callable[[], Session]) -> Blueprint:
     """`session` returns the database session of the current request (the app's scoped_session)."""
     blueprint = Blueprint("games", __name__, url_prefix=f"{API_PREFIX}/games")
+
+    @blueprint.get("")
+    def games() -> Response:
+        # The whole list: the browser searches it, and a name is little data (CONVENTIONS.md §12)
+        return jsonify([
+            {"app_id": game.app_id, "name": game.name, "name_english": game.name_english}
+            for game in GameStatsRepository(session()).names(language_param())
+        ])
 
     @blueprint.get("/<int:app_id>")
     def game(app_id: int) -> Response:

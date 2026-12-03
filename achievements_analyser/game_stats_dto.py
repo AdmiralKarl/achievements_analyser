@@ -13,6 +13,13 @@ from achievements_analyser.game_enums import AchievementsStatus, AppType
 
 
 @dataclass(slots=True, frozen=True)
+class GameNames:
+    app_id: int
+    name: Optional[str]  # in the requested language, else English; None only if the database has neither
+    name_english: Optional[str]
+
+
+@dataclass(slots=True, frozen=True)
 class NamedAchievement:
     api_name: str
     name: Optional[str]

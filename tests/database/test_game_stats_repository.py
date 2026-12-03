@@ -7,10 +7,10 @@ import pytest
 from sqlalchemy.orm import Session
 
 from achievements_analyser.database.game_stats_repository import GameStatsRepository
-from achievements_analyser.database.models import OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.database.models import Achievement, OwnedGame, PlayerAccount, UnlockedAchievement
 from achievements_analyser.game_dto import AchievementText
 from achievements_analyser.game_enums import AchievementsStatus, Language, Platform
-from achievements_analyser.game_stats_dto import NamedAchievement, RarestAchievement
+from achievements_analyser.game_stats_dto import GameNames, NamedAchievement, RarestAchievement
 from tests.factories import make_achievement, make_game, make_set
 
 pytestmark = pytest.mark.db
@@ -70,6 +70,22 @@ def test_unknown_game(session: Session):
 
     assert repository.head(APP_ID, Language.ENGLISH) is None
     assert repository.game_exists(APP_ID) is False
+
+
+def test_names_of_the_games_with_achievements(session: Session):
+    def add(app_id: int, names: dict[Language, str], *achievements: Achievement) -> None:
+        session.add(make_game(app_id, names=names, sets=[make_set(achievements=list(achievements))]))
+
+    add(30, {Language.ENGLISH: "The Witcher", Language.GERMAN: "Der Hexer"}, make_achievement("a"))
+    add(20, {Language.ENGLISH: "Portal"}, make_achievement("a"), make_achievement("b"))
+    add(10, {}, make_achievement("a"))
+    add(40, {Language.ENGLISH: "Archived"}, make_achievement("a", archived=True))
+    add(50, {Language.ENGLISH: "Without"})
+    session.flush()
+
+    names = GameStatsRepository(session).names(Language.GERMAN)
+
+    assert names == [GameNames(10, None, None), GameNames(20, "Portal", "Portal"), GameNames(30, "Der Hexer", "The Witcher")]
 
 
 def test_head_figures_leave_archived_achievements_out(session: Session):

@@ -1,4 +1,5 @@
-"""Read-only data of one game for its page (T7), for the web layer (CONVENTIONS.md §4: reading without logic).
+"""Read-only data of the games for the web layer (CONVENTIONS.md §4: reading without logic): their names, and one game
+for its page (T7).
 
 Everything of a game comes at once, without pages: even a game with 5000 achievements stays small enough, and the
 browser filters and sorts (CONVENTIONS.md §12, decided in PLAN.md T7).
@@ -34,6 +35,7 @@ from achievements_analyser.game_stats_dto import (
     GameAchievementFigures,
     GameAchievementSet,
     GameHead,
+    GameNames,
     GameOwner,
     NamedAchievement,
     RarestAchievement,
@@ -46,6 +48,15 @@ class GameStatsRepository:
 
     def game_exists(self, app_id: int) -> bool:
         return self._session.scalar(select(exists().where(Game.app_id == app_id))) or False
+
+    def names(self, language: Language) -> list[GameNames]:
+        """Every game with at least one not archived achievement, by app id."""
+        rows = self._session.execute(
+            select(Game.app_id, game_name(Game.app_id.expression, language), game_name(Game.app_id.expression, Language.ENGLISH))
+            .where(exists().where(Achievement.app_id == Game.app_id, Achievement.archived.is_(False)))
+            .order_by(Game.app_id)
+        ).all()
+        return [GameNames(*row) for row in rows]
 
     def head(self, app_id: int, language: Language) -> Optional[GameHead]:
         """None if there is no such game."""

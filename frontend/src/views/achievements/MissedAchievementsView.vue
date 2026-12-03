@@ -17,12 +17,10 @@
  *   (ListedAchievementItem); only one at a time. A click on an avatar still filters by that player.
  */
 import { BAlert, BBadge, BSpinner } from 'bootstrap-vue-next'
-import { computed, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { showsAchievements } from '@/accountVisibility'
-import { getJson } from '@/api/client'
-import { errorMessage } from '@/api/errorMessage'
-import type { Account, GamePercentageSummary, MissedAchievement, MissedAchievementList } from '@/api/types'
+import type { Account, GameNames, MissedAchievement, MissedAchievementList } from '@/api/types'
 import AvatarStack from '@/components/AvatarStack.vue'
 import GamePicker from '@/components/GamePicker.vue'
 import ListedAchievementItem from '@/components/ListedAchievementItem.vue'
@@ -98,27 +96,10 @@ const { isOpen, toggleRow } = useOpenRow(filterQuery)
 
 // --- Players and games for the filters ---
 
-const accounts = shallowRef<Account[]>([])
-const games = shallowRef<GamePercentageSummary[]>([])
-
-onMounted(async () => {
-  try {
-    accounts.value = (await getJson<Account[]>('/api/accounts')).filter(showsAchievements)
-  } catch (caught) {
-    error.value = errorMessage(caught)
-  }
-})
-
-async function loadGames(): Promise<void> {
-  const language = languageOf(locale.value)
-  try {
-    const answer = await getJson<GamePercentageSummary[]>(`/api/stats/games/global-percentage-summary?lang=${encodeURIComponent(language)}`)
-    if (languageOf(locale.value) === language) games.value = answer
-  } catch (caught) {
-    error.value = errorMessage(caught)
-  }
-}
-watch(locale, loadGames, { immediate: true })
+const { data: accounts, error: accountsError } = useAnswer<Account[]>('/api/accounts')
+const { data: games, error: gamesError } = useAnswer<GameNames[]>(() => `/api/games?lang=${encodeURIComponent(languageOf(locale.value))}`)
+const shownAccounts = computed(() => (accounts.value ?? []).filter(showsAchievements))
+const shownError = computed(() => error.value ?? accountsError.value ?? gamesError.value)
 
 // --- Rows ---
 
@@ -144,7 +125,7 @@ const haveText = (item: MissedAchievement) =>
 
 <template>
   <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
-    <GamePicker :model-value="appId" :games="games" :placeholder="t('openList.gameFilter')" @update:model-value="setAppId" />
+    <GamePicker :model-value="appId" :games="games ?? []" :placeholder="t('openList.gameFilter')" @update:model-value="setAppId" />
     <label class="small d-flex align-items-center gap-1 mb-0" :class="{ 'text-body-secondary': appId !== null }">
       {{ t('openList.perGame') }}
       <select
@@ -181,13 +162,13 @@ const haveText = (item: MissedAchievement) =>
     </div>
   </div>
 
-  <PlayerFilter v-model="player" :accounts="accounts" :label="t('missed.onlyFor')" class="mb-3" />
+  <PlayerFilter v-model="player" :accounts="shownAccounts" :label="t('missed.onlyFor')" class="mb-3" />
 
   <BAlert v-if="result && result.not_counted_games > 0" :model-value="true" variant="secondary" class="py-2 small">
     <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
     {{ t('missed.notCounted', { count: formatNumber(result.not_counted_games) }, result.not_counted_games) }}
   </BAlert>
-  <BAlert :model-value="error !== null" variant="danger">{{ error }}</BAlert>
+  <BAlert :model-value="shownError !== null" variant="danger">{{ shownError }}</BAlert>
 
   <div v-if="result === null && error === null" class="text-center py-4">
     <BSpinner :label="t('common.loading')" />

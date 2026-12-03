@@ -304,6 +304,16 @@ export interface MissedAchievementList {
 }
 
 /**
+ * One entry of GET /api/games?lang=<Language> (web/games.py): a game with achievements. name is in the requested
+ * language, else English; both are null if the database has neither.
+ */
+export interface GameNames {
+  app_id: number
+  name: string | null
+  name_english: string | null
+}
+
+/**
  * GET /api/games/<app_id>?lang=<Language> (web/games.py): the head of the game page. Release dates as ISO 8601: during
  * early access release_date is its start; after it, release_date is the full release and original_release_date the
  * start of early access (if Steam knows it). Archived achievements count nowhere, only their number is given.

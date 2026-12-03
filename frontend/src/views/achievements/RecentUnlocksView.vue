@@ -9,7 +9,7 @@ import { max } from 'd3'
 import { computed } from 'vue'
 
 import { showsAchievements } from '@/accountVisibility'
-import type { Account, GamePercentageSummary } from '@/api/types'
+import type { Account, GameNames } from '@/api/types'
 import PlayerFilter from '@/components/PlayerFilter.vue'
 import UnlockFeed from '@/components/UnlockFeed.vue'
 import { useAnswer } from '@/composables/useAnswer'
@@ -28,9 +28,7 @@ const player = computed<number | null>({
 const scope = computed((): Record<string, string> => (player.value === null ? {} : { player: String(player.value) }))
 
 const { data: accounts, error: accountsError } = useAnswer<Account[]>('/api/accounts')
-const { data: games, error: gamesError } = useAnswer<GamePercentageSummary[]>(
-  () => `/api/stats/games/global-percentage-summary?lang=${encodeURIComponent(languageOf(locale.value))}`,
-)
+const { data: games, error: gamesError } = useAnswer<GameNames[]>(() => `/api/games?lang=${encodeURIComponent(languageOf(locale.value))}`)
 const shownError = computed(() => accountsError.value ?? gamesError.value)
 
 const shownAccounts = computed(() => (accounts.value ?? []).filter(showsAchievements))

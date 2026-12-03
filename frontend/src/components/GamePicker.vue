@@ -6,18 +6,13 @@
  */
 import { computed, useTemplateRef, useId, watch } from 'vue'
 
+import type { GameNames } from '@/api/types'
 import HighlightedText from '@/components/HighlightedText.vue'
 import SearchPicker from '@/components/SearchPicker.vue'
 import { useI18n } from '@/i18n'
 
-export interface PickableGame {
-  app_id: number
-  name: string | null
-  name_english?: string | null
-}
-
 const { games, placeholder } = defineProps<{
-  games: readonly PickableGame[]
+  games: readonly GameNames[]
   placeholder: string
 }>()
 
@@ -26,7 +21,7 @@ const { t } = useI18n()
 const id = useId()
 
 const unnamed = (wanted: number) => t('player.unnamedGame', { appId: wanted })
-const nameOf = (game: PickableGame) => game.name ?? game.name_english ?? unnamed(game.app_id)
+const nameOf = (game: GameNames) => game.name ?? game.name_english ?? unnamed(game.app_id)
 const pickedName = computed(() => {
   if (appId.value === null) return null
   const game = games.find((candidate) => candidate.app_id === appId.value)
