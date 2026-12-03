@@ -90,3 +90,19 @@ test('asks for nothing while the path is null and keeps the last answer', async 
   await nextTick()
   expect([asked(), data.value, loading.value]).toEqual([['/api/a'], 'A', false])
 })
+
+test('says whether the error is a 404, and forgets it once nothing is asked for', async () => {
+  const path = ref<string | null>('/api/a')
+  const { error, notFound } = useAnswer<string>(path)
+  await request(0).answer({}, 404)
+  expect([error.value, notFound.value]).toEqual([i18n.global.t('errors.not_found'), true])
+
+  path.value = '/api/b'
+  await nextTick()
+  await request(1).answer({}, 500)
+  expect([error.value, notFound.value]).toEqual([i18n.global.t('errors.internal_error'), false])
+
+  path.value = null
+  await nextTick()
+  expect([error.value, notFound.value]).toEqual([null, false])
+})
