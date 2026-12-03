@@ -32,6 +32,7 @@ class StatsOverview:
     games: GameCounts
     achievements: int  # not archived
     accounts: int  # always all accounts, also when the games are filtered
+    groups: int  # stored groups of accounts, always all as well
 
 
 @dataclass(slots=True, frozen=True)

@@ -11,6 +11,7 @@ from sqlalchemy import ColumnElement, Subquery, exists, func, select, true
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
+from achievements_analyser.database.group_models import AccountGroup
 from achievements_analyser.database.models import Achievement, Game, OwnedGame, PlayerAccount
 from achievements_analyser.database.percentage_bins import BIN_WIDTH, bin_counts, percentage_bin
 from achievements_analyser.database.translated_names import achievement_name, game_name
@@ -44,7 +45,8 @@ class StatsRepository:
             .where(Achievement.archived.is_(False), self._game_condition(games, Achievement.app_id))
         )
         accounts = select(func.count()).select_from(PlayerAccount)
-        # One row per app type in the database; the totals of achievements and accounts ride along in each row
+        groups = select(func.count()).select_from(AccountGroup)
+        # One row per app type in the database; the totals of achievements, accounts and groups ride along in each row
         rows = self._session.execute(
             select(
                 Game.app_type,
@@ -52,20 +54,22 @@ class StatsRepository:
                 func.count().filter(has_achievement),
                 achievements.scalar_subquery(),
                 accounts.scalar_subquery(),
+                groups.scalar_subquery(),
             )
             .where(self._game_condition(games, Game.app_id))
             .group_by(Game.app_type)
         ).all()
 
-        by_app_type = dict.fromkeys(AppType, 0) | {app_type: count for app_type, count, _, _, _ in rows}
+        by_app_type = dict.fromkeys(AppType, 0) | {app_type: count for app_type, count, *_ in rows}
         total = sum(by_app_type.values())
-        with_achievements = sum(with_ach for _, _, with_ach, _, _ in rows)
+        with_achievements = sum(with_ach for _, _, with_ach, *_ in rows)
         if rows:
-            achievement_count, account_count = rows[0][3], rows[0][4]
+            _, _, _, achievement_count, account_count, group_count = rows[0]
         else:
             # No (filtered) games at all; the subqueries had no row to ride along with
             achievement_count = 0
             account_count = self._session.scalar(accounts) or 0
+            group_count = self._session.scalar(groups) or 0
         return StatsOverview(
             games=GameCounts(
                 total=total,
@@ -75,6 +79,7 @@ class StatsRepository:
             ),
             achievements=achievement_count,
             accounts=account_count,
+            groups=group_count,
         )
 
     def global_percentage_distribution(self, games: GameFilter = ALL_GAMES) -> PercentageHistogram:

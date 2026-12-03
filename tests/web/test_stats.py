@@ -47,6 +47,7 @@ def test_overview_answer(add_user: AddUser, login: Login, client: FlaskClient) -
         },
         "achievements": {"total": 0},
         "accounts": {"total": 0},
+        "groups": {"total": 0},
     }
 
 

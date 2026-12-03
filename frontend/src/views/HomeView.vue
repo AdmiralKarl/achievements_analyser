@@ -40,7 +40,7 @@ interface Topic {
   icon: string
   figure: string | null
   text: string
-  to: RouteLocationRaw | null
+  to: RouteLocationRaw
 }
 
 /** The figures appear once they have loaded; the cards are there from the start */
@@ -75,7 +75,13 @@ const topics = computed<Topic[]>(() => {
       text: unlocks ? t('home.topics.rarity.text', { limit: formatSteamPercent(unlocks.rare.below) }) : t('home.topics.rarity.textLoading'),
       to: { name: 'achievements-rarest' },
     },
-    { key: 'groups', icon: 'bi-people', figure: null, text: t('home.topics.groups.text'), to: null },
+    {
+      key: 'groups',
+      icon: 'bi-people',
+      figure: data?.groups.total ? formatNumber(data.groups.total) : null,
+      text: t(data?.groups.total === 0 ? 'home.topics.groups.textNone' : 'home.topics.groups.text'),
+      to: { name: 'groups' },
+    },
     {
       key: 'activity',
       icon: 'bi-calendar3',

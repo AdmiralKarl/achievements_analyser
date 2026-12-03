@@ -3,9 +3,11 @@
 import pytest
 from sqlalchemy.orm import Session
 
+from achievements_analyser.database.group_models import AccountGroup
 from achievements_analyser.database.models import OwnedGame, PlayerAccount
 from achievements_analyser.database.percentage_bins import BIN_COUNT
 from achievements_analyser.database.stats_repository import StatsRepository
+from achievements_analyser.database.user_models import WebUser
 from achievements_analyser.game_dto import AchievementText
 from achievements_analyser.game_enums import AppType, Language, Platform
 from achievements_analyser.stats_dto import AchievementPercent, GameFilter
@@ -24,6 +26,13 @@ def _add_account(session: Session, external_id: str, *owned_app_ids: int) -> int
     return account.id
 
 
+def _add_groups(session: Session, *names: str) -> None:
+    user = WebUser(username="alice", password="hash", active=True, fs_uniquifier="alice")
+    session.add(user)
+    session.flush()
+    session.add_all(AccountGroup(name=name, created_by=user.id) for name in names)
+
+
 def _add_game(session: Session, app_id: int, *percentages: float, app_type: AppType = AppType.GAME, archived: bool = False) -> None:
     achievements = [make_achievement(f"a{index}", global_percent=percent, archived=archived) for index, percent in enumerate(percentages)]
     session.add(make_game(app_id, app_type=app_type, sets=[make_set(achievements=achievements)]))
@@ -34,24 +43,28 @@ def test_empty_database(session: Session):
 
     assert (overview.games.total, overview.games.with_achievements, overview.games.without_achievements) == (0, 0, 0)
     assert overview.games.by_app_type == dict.fromkeys(AppType, 0)
-    assert (overview.achievements, overview.accounts) == (0, 0)
+    assert (overview.achievements, overview.accounts, overview.groups) == (0, 0, 0)
     assert StatsRepository(session).global_percentage_distribution().counts == (0,) * BIN_COUNT
 
 
-def test_accounts_are_counted_without_any_game(session: Session):
+def test_accounts_and_groups_are_counted_without_any_game(session: Session):
     _add_account(session, "1")
+    _add_groups(session, "Friends", "Family")
     session.flush()
 
-    assert StatsRepository(session).overview().accounts == 1
+    overview = StatsRepository(session).overview()
+
+    assert (overview.accounts, overview.groups) == (1, 2)
 
 
-def test_overview_counts_games_achievements_and_accounts(session: Session):
+def test_overview_counts_games_achievements_accounts_and_groups(session: Session):
     _add_game(session, 620, 50.0, 10.0)  # two achievements
     _add_game(session, 570)  # Dota 2: no achievements
     _add_game(session, 1, 30.0, archived=True)  # only archived achievements: counts as without
     _add_game(session, 431960, 5.0, app_type=AppType.SOFTWARE)
     _add_account(session, "1")
     _add_account(session, "2")
+    _add_groups(session, "Friends")
     session.flush()
 
     overview = StatsRepository(session).overview()
@@ -59,7 +72,7 @@ def test_overview_counts_games_achievements_and_accounts(session: Session):
     assert (overview.games.total, overview.games.with_achievements, overview.games.without_achievements) == (4, 2, 2)
     assert overview.games.by_app_type == dict.fromkeys(AppType, 0) | {AppType.GAME: 3, AppType.SOFTWARE: 1}
     assert overview.achievements == 3  # the archived one is left out
-    assert overview.accounts == 2
+    assert (overview.accounts, overview.groups) == (2, 1)
 
 
 def test_each_percentage_of_steam_has_its_own_bin_and_100_is_in_the_last_one(session: Session):

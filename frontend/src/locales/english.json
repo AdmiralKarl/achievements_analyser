@@ -21,7 +21,6 @@
     "source": "Data from Steam. Not affiliated with Valve."
   },
   "comingSoon": {
-    "badge": "soon",
     "text": "This page is coming soon."
   },
   "notFound": {
@@ -56,7 +55,8 @@
       },
       "groups": {
         "title": "Groups",
-        "text": "Progress of a group together, and who is ahead of whom"
+        "text": "Progress of a group together, and who is ahead of whom",
+        "textNone": "Create the first group"
       },
       "activity": {
         "title": "Activity",

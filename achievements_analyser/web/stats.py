@@ -1,7 +1,7 @@
 """Statistics over the database (CONVENTIONS.md §12). Every logged-in user sees them.
 
     GET /api/stats/overview
-        games (total, with/without achievements, by app type), achievements and accounts in total
+        games (total, with/without achievements, by app type), achievements, accounts and stored groups in total
     GET /api/stats/achievements/global-percentage-distribution
         not archived achievements per 0.1 % of global unlock percentage, as fine as Steam's values
     GET /api/stats/games/global-percentage-summary?lang=<Language value>
@@ -38,7 +38,7 @@
         achievements below `below` percent; last_fetched_at: the latest sync, null without an account.
 
 The first three endpoints take ?account=<id> (repeatable, see web/params.py): then only the games these accounts own
-are counted. The number of accounts in the overview always covers all accounts. The others do not: there the accounts
+are counted. The numbers of accounts and groups in the overview always cover all of them. The others do not: there the accounts
 are what the answer is about, and ?player= picks one for "missed", "rarest" and "recent". With ?group=<id> or
 ?members=7,8 (web/group_param.py) "our accounts" are only the members of this group or comparison, in every respect.
 Plain reading without logic, so the views use the repository directly (CONVENTIONS.md §4).
@@ -103,6 +103,7 @@ def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
             },
             achievements={"total": stats.achievements},
             accounts={"total": stats.accounts},
+            groups={"total": stats.groups},
         )
 
     @blueprint.get("/achievements/global-percentage-distribution")

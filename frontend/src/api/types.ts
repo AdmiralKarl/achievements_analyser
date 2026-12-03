@@ -16,6 +16,8 @@ export interface StatsOverview {
   }
   achievements: { total: number }
   accounts: { total: number }
+  /** Stored groups of players */
+  groups: { total: number }
 }
 
 /**
