@@ -173,9 +173,6 @@
   "statCard": {
     "info": "How it is computed"
   },
-  "sidebar": {
-    "comingWith": "Comes with {plan}"
-  },
   "players": {
     "title": "Players",
     "subtitle": "{count} Steam account, {private} of them private | {count} Steam accounts, {private} of them private",
@@ -203,6 +200,7 @@
     "steamName": "“{name}” on Steam",
     "steamProfile": "Steam profile",
     "compare": "Compare with …",
+    "compareUnavailable": "{name} shows no achievements and therefore cannot be compared.",
     "private": "Profile private",
     "lastFetched": "last updated {when}",
     "games": "{total} game, {withAchievements} with achievements | {total} games, {withAchievements} with achievements",
@@ -265,7 +263,7 @@
       "open": "Open achievements",
       "rarest": "Rarity",
       "activity": "Activity",
-      "compare": "Comparisons"
+      "groups": "Groups"
     },
     "overview": {
       "private": "There is no overview for private profiles.",
@@ -278,6 +276,11 @@
       "bar": "Fetch status of the {total} games with achievements",
       "counted": "{counted} of {total} game with achievements counts towards the figures | {counted} of {total} games with achievements count towards the figures",
       "gamesFetched": "list of games updated {when}"
+    },
+    "groups": {
+      "title": "Groups with {name}",
+      "none": "In no group.",
+      "unavailable": "{name} shows no achievements and therefore cannot be added to a new group."
     }
   },
   "userMenu": {

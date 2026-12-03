@@ -5,13 +5,16 @@
  * with the sub-pages (nested routes below /players/:id).
  * Only games with fetched unlocks count (CONVENTIONS.md §12); a hint names the games left out or possibly outdated.
  * A private profile shows its head, but no figures.
+ * "Compare with …" asks for the other players and opens the comparison, the page of a group that is not stored (T12).
  */
-import { BAlert, BBadge, BButton, BSpinner } from 'bootstrap-vue-next'
-import { computed, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { BAlert, BButton, BSpinner } from 'bootstrap-vue-next'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
+import { showsAchievements } from '@/accountVisibility'
 import type { Account, AccountOverview } from '@/api/types'
 import AccountVisibilityBadge from '@/components/AccountVisibilityBadge.vue'
+import GroupDialog from '@/components/GroupDialog.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import SidebarLayout, { type SidebarItem } from '@/components/SidebarLayout.vue'
@@ -21,12 +24,14 @@ import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { providePlayerProfile } from '@/composables/usePlayerProfile'
 import { useProfileTiles } from '@/composables/useProfileTiles'
+import { choiceOfMembers, groupRoute } from '@/groupChoice'
 import { languageOf, useI18n } from '@/i18n'
 
 const { t, locale } = useI18n()
 const { formatNumber } = useNumberFormat()
 const { formatRelative } = useDateFormat()
 const route = useRoute()
+const router = useRouter()
 
 const STEAM_PROFILE_URL = 'https://steamcommunity.com/profiles/'
 
@@ -87,6 +92,11 @@ const dataHint = computed(() => {
 
 const isPrivate = computed(() => account.value !== null && !account.value.is_public)
 
+const compareOpen = ref(false)
+function showComparison(accountIds: number[]): void {
+  void router.push(groupRoute(choiceOfMembers(accountIds)))
+}
+
 const { head: headTiles } = useProfileTiles(account, overview)
 
 const sidebarItems = computed<SidebarItem[]>(() => [
@@ -101,7 +111,7 @@ const sidebarItems = computed<SidebarItem[]>(() => [
   { key: 'open', label: t('player.nav.open'), icon: 'bi-list-check', to: { name: 'player-open', params: { id: accountId.value } } },
   { key: 'rarest', label: t('player.nav.rarest'), icon: 'bi-gem', to: { name: 'player-rarest', params: { id: accountId.value } } },
   { key: 'activity', label: t('player.nav.activity'), icon: 'bi-calendar3', to: { name: 'player-activity', params: { id: accountId.value } } },
-  { key: 'compare', label: t('player.nav.compare'), icon: 'bi-arrow-left-right', plan: 'T11' },
+  { key: 'groups', label: t('player.nav.groups'), icon: 'bi-people', to: { name: 'player-groups', params: { id: accountId.value } } },
 ])
 </script>
 
@@ -141,11 +151,10 @@ const sidebarItems = computed<SidebarItem[]>(() => [
         >
           <i class="bi bi-steam me-1" aria-hidden="true"></i>{{ t('player.steamProfile') }}
         </BButton>
-        <!-- Comes with T11; a disabled button gets no tooltip, so the wrapper carries the title -->
-        <span :title="t('sidebar.comingWith', { plan: 'T11' })">
-          <BButton size="sm" variant="outline-secondary" disabled>
+        <!-- A disabled button gets no tooltip, so the wrapper carries the title -->
+        <span :title="showsAchievements(account) ? undefined : t('player.compareUnavailable', { name: account.name })">
+          <BButton size="sm" variant="outline-info" :disabled="!showsAchievements(account)" @click="compareOpen = true">
             <i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>{{ t('player.compare') }}
-            <BBadge variant="secondary" class="ms-1">{{ t('comingSoon.badge') }}</BBadge>
           </BButton>
         </span>
       </template>
@@ -167,5 +176,7 @@ const sidebarItems = computed<SidebarItem[]>(() => [
     <SidebarLayout :items="sidebarItems" :label="t('player.nav.label')">
       <RouterView />
     </SidebarLayout>
+
+    <GroupDialog v-model="compareOpen" mode="compare" :members="[account.account_id]" @compared="showComparison" />
   </template>
 </template>

@@ -173,9 +173,6 @@
   "statCard": {
     "info": "Berechnung"
   },
-  "sidebar": {
-    "comingWith": "Kommt mit {plan}"
-  },
   "players": {
     "title": "Spieler",
     "subtitle": "{count} Steam-Account, davon {private} privat | {count} Steam-Accounts, davon {private} privat",
@@ -203,6 +200,7 @@
     "steamName": "„{name}“ auf Steam",
     "steamProfile": "Steam-Profil",
     "compare": "Vergleichen mit …",
+    "compareUnavailable": "{name} zeigt keine Erfolge und lässt sich deshalb nicht vergleichen.",
     "private": "Profil privat",
     "lastFetched": "zuletzt abgerufen {when}",
     "games": "{total} Spiel, davon {withAchievements} mit Erfolgen | {total} Spiele, davon {withAchievements} mit Erfolgen",
@@ -265,7 +263,7 @@
       "open": "Offene Erfolge",
       "rarest": "Seltenheit",
       "activity": "Aktivität",
-      "compare": "Vergleiche"
+      "groups": "Gruppen"
     },
     "overview": {
       "private": "Für private Profile gibt es keine Übersicht.",
@@ -278,6 +276,11 @@
       "bar": "Abrufstand der {total} Spiele mit Erfolgen",
       "counted": "{counted} von {total} Spiel mit Erfolgen zählt in den Kennzahlen | {counted} von {total} Spielen mit Erfolgen zählen in den Kennzahlen",
       "gamesFetched": "Spieleliste {when} abgerufen"
+    },
+    "groups": {
+      "title": "Gruppen mit {name}",
+      "none": "In keiner Gruppe.",
+      "unavailable": "{name} zeigt keine Erfolge und kann deshalb in keine neue Gruppe."
     }
   },
   "userMenu": {

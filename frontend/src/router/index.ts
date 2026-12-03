@@ -62,7 +62,7 @@ const router = createRouter({
       component: () => import('@/views/PlayersView.vue'),
     },
     {
-      // Only numeric ids; anything else is the 404 page. The sub-pages are the profile's sidebar (T5, T6, T9, T10, T11).
+      // Only numeric ids; anything else is the 404 page. The sub-pages are the profile's sidebar (T5, T6, T9, T10, T12).
       path: '/players/:id(\\d+)',
       component: () => import('@/views/PlayerProfileView.vue'),
       children: [
@@ -71,6 +71,7 @@ const router = createRouter({
         { path: 'achievements/open', name: 'player-open', component: () => import('@/views/player/PlayerOpenAchievementsView.vue') },
         { path: 'achievements/rarest', name: 'player-rarest', component: () => import('@/views/player/PlayerRarestAchievementsView.vue') },
         { path: 'activity', name: 'player-activity', component: () => import('@/views/player/PlayerActivityView.vue') },
+        { path: 'groups', name: 'player-groups', component: () => import('@/views/player/PlayerGroupsView.vue') },
       ],
     },
     {
