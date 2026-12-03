@@ -40,7 +40,7 @@ This file is maintained by hand. **If it disagrees with the code, the code is ri
 | `player` | only this account | all |
 | `app_id` | only this game | all |
 | `per_game`, `per_player` | at most this many rows per game or player, or `all` | see the table |
-| `hide_dlc`, `rare`, `most_of_us` | switches, `1` is on | `0` |
+| `hide_dlc`, `rare`, `most_of_us`, `descriptions` | switches, `1` is on | `0` |
 
 **Effect on the server**
 
@@ -122,6 +122,12 @@ Every logged-in user may create, change and delete every group. `compare` stands
 | `/api/groups/compare` | GET | USER | Query: `members` (required) | READ | The compared accounts |
 | `/api/groups/compare/games` | GET | USER | Query: `members` (required), `lang` | READ | As for a group |
 | `/api/groups/compare/stats/overview` | GET | USER | Query: `members` (required) | READ | As for a group |
+
+## Achievements of all games (`web/achievements.py`)
+
+| Endpoint | Method | Access | Arguments | Effect on the server | Purpose |
+|---|---|---|---|---|---|
+| `/api/achievements/search` | GET | USER | Query: `q` (required, 3 to 100 characters), `descriptions`, `app_id`, `lang`, `page`, `page_size`, `group` or `members` | READ | Achievements whose name (in `lang` or English) matches `q`, best hits first; with `descriptions` also those whose description contains it. Forgives typing errors in names. `group` and `members` do not change the hits, only who is counted as having them. |
 
 ## Statistics over all accounts (`web/stats.py`)
 

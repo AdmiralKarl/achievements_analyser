@@ -97,6 +97,15 @@ def body_value[T: (int, bool, str, list[Any])](name: str, kind: type[T]) -> T:
     return cast(T, value)
 
 
+def search_param(name: str, minimum: int, maximum: int) -> str:
+    """A required search text of minimum to maximum characters, without spaces around it and with single ones inside."""
+    text = " ".join(request.args.get(name, "").split())
+    # PostgreSQL text cannot hold NUL; the query would fail
+    if not minimum <= len(text) <= maximum or "\0" in text:
+        raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": name})
+    return text
+
+
 def page_params(default_size: int, max_size: int) -> tuple[int, int]:
     """(page, page_size): page from 1, page_size from 1 to max_size. 400 for anything else."""
     page = _int_param("page", 1, 1, MAX_ID)

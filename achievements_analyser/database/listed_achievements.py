@@ -1,8 +1,8 @@
 """What the read-only lists of achievements share: which unlocks count, who started a game, and the columns
 of a row.
 
-Used by AchievementListRepository (T6, T9) and UnlockFeedRepository (T10), so that both follow the same rules
-(CONVENTIONS.md §12): only unlocks of games fetched at least once, no archived achievements.
+Used by AchievementListRepository (T6, T9), UnlockFeedRepository (T10) and AchievementSearchRepository (T13), so that
+all follow the same rules (CONVENTIONS.md §12): only unlocks of games fetched at least once, no archived achievements.
 """
 
 from collections.abc import Sequence

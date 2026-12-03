@@ -1,4 +1,5 @@
-"""The JSON of one achievement in a list (T6), shared by the endpoints in web/player_accounts.py and web/stats.py."""
+"""The JSON of one achievement in a list (T6), shared by the endpoints in web/player_accounts.py,
+web/stats.py and web/achievements.py."""
 
 from achievements_analyser.achievement_list_dto import ListedAchievement
 
