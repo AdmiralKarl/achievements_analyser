@@ -1,5 +1,5 @@
 import { scaleLinear, select, zoom, zoomIdentity, type D3ZoomEvent, type ZoomTransform } from 'd3'
-import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, watch, type Ref } from 'vue'
 
 /**
  * Zoom (d3-zoom) of a chart along its percentage axis from 0 to 100: dragging pans, Ctrl + mouse wheel or pinch
@@ -19,7 +19,7 @@ export function useAxisZoom(options: {
   const { svg, width, height, left, right, maxZoom } = options
 
   const baseX = computed(() => scaleLinear().domain([0, 100]).range([left, width.value - right]))
-  const transform = ref<ZoomTransform>(zoomIdentity) as Ref<ZoomTransform>
+  const transform = shallowRef<ZoomTransform>(zoomIdentity)
   const x = computed(() => transform.value.rescaleX(baseX.value))
   /** The shown range in percent */
   const domain = computed(() => x.value.domain() as [number, number])
