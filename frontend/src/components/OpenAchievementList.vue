@@ -127,11 +127,10 @@ watch(locale, () => loadGames(accountId))
 
 const summary = computed(() => {
   if (!result.value || games.value === null) return null
-  const parts = [t('openList.count', { count: formatNumber(openCount.value) }, openCount.value)]
-  if (activePerGame.value !== null && result.value.total < openCount.value) {
-    parts[0] += t('openList.shown', { count: formatNumber(result.value.total), perGame: activePerGame.value })
-  }
-  parts.push(t('openList.order'))
+  const count = t('openList.count', { count: formatNumber(openCount.value) }, openCount.value)
+  const limited = activePerGame.value !== null && result.value.total < openCount.value
+  const shown = limited ? t('openList.shown', { count: formatNumber(result.value.total), perGame: activePerGame.value }) : ''
+  const parts = [count + shown, t('openList.order')]
   if (pageCount.value > 1) parts.push(t('openList.page', { page: formatNumber(page.value), pages: formatNumber(pageCount.value) }))
   return parts.join(' · ')
 })

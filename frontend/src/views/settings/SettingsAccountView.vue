@@ -30,11 +30,7 @@ const length = (text: string) => Array.from(text).length
 /** Text of a Flask-Security field error by field, or the general message of the error */
 function fieldMessages(error: unknown, texts: Record<string, string>): { fields: Record<string, string>; general: string | null } {
   if (error instanceof ApiError && error.status === 400) {
-    const fields = Object.fromEntries(
-      Object.keys(error.fieldErrors)
-        .filter((field) => field in texts)
-        .map((field) => [field, texts[field]!]),
-    )
+    const fields = Object.fromEntries(Object.entries(texts).filter(([field]) => Object.hasOwn(error.fieldErrors, field)))
     if (Object.keys(fields).length > 0) return { fields, general: null }
   }
   return { fields: {}, general: errorMessage(error) }
@@ -139,8 +135,7 @@ async function savePassword(): Promise<void> {
 }
 
 function onPasswordInput(field: string): void {
-  const { [field]: _removed, ...rest } = passwordServerErrors.value
-  passwordServerErrors.value = rest
+  passwordServerErrors.value = Object.fromEntries(Object.entries(passwordServerErrors.value).filter(([name]) => name !== field))
   passwordSaved.value = false
 }
 

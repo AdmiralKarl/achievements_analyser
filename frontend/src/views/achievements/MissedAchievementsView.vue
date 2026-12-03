@@ -206,10 +206,10 @@ const haveText = (item: MissedAchievement) =>
       >
         <template #sub>
           <div class="small mt-1">
-            <template v-if="item.missing.length === 1">
+            <template v-if="item.missing.length === 1 && item.missing[0]">
               <i18n-t :keypath="'missed.single' satisfies MessageKey" scope="global">
-                <template #name><strong>{{ item.missing[0]!.name }}</strong></template>
-                <template #time>{{ hours(item.missing[0]!.playtime_minutes) }}</template>
+                <template #name><strong>{{ item.missing[0].name }}</strong></template>
+                <template #time>{{ hours(item.missing[0].playtime_minutes) }}</template>
               </i18n-t>
             </template>
             <template v-else>{{ whoText(item) }}</template>

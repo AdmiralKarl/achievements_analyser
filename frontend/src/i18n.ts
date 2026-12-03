@@ -1,7 +1,7 @@
 import type { WritableComputedRef } from 'vue'
 import { createI18n } from 'vue-i18n'
 
-import type english from '@/locales/english.json'
+import english from '@/locales/english.json'
 
 /**
  * The languages of the interface: one file per value of the backend's Language enum (game_enums.py),
@@ -23,7 +23,7 @@ const STORAGE_KEY = 'language'
 const FALLBACK: Language = 'english'
 
 export function localeOf(language: Language): string {
-  return MESSAGES[language]?.language.code ?? MESSAGES[FALLBACK]!.language.code
+  return (MESSAGES[language] ?? english).language.code
 }
 
 /** The language's name in itself, e.g. "Deutsch" */
@@ -37,10 +37,11 @@ export function languageOf(locale: string): Language {
 }
 
 export const i18n = createI18n<[MessageSchema], string, false>({
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- needed until vue-i18n 12, which only has this mode
   legacy: false,
   locale: localeOf(FALLBACK),
   fallbackLocale: localeOf(FALLBACK),
-  messages: Object.fromEntries(LANGUAGES.map((language) => [localeOf(language), MESSAGES[language]!])),
+  messages: Object.fromEntries(Object.values(MESSAGES).map((messages) => [messages.language.code, messages])),
 })
 
 /** Dotted paths of all texts, e.g. 'home.welcome.title' */
@@ -48,10 +49,7 @@ type TextPaths<T> = { [K in keyof T & string]: T[K] extends string ? K : `${K}.$
 export type MessageKey = TextPaths<MessageSchema>
 
 /** vue-i18n's t() takes any string as key, whatever types it is given; this one only takes keys that exist. */
-interface Translate {
-  (key: MessageKey, named?: Record<string, unknown>): string
-  (key: MessageKey, named: Record<string, unknown>, plural: number): string
-}
+type Translate = (key: MessageKey, named?: Record<string, unknown>, plural?: number) => string
 
 /**
  * Texts and language for components and composables; use it instead of vue-i18n's function of the same name. A wrong

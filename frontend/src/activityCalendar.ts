@@ -71,7 +71,7 @@ export const DAY_LEVEL_STARTS = [1, 2, 5, 10, 25]
 /** Share of the years: up to 10, 25, 40 and 60 %, more */
 export const SHARE_LEVEL_ENDS = [0.1, 0.25, 0.4, 0.6]
 
-export const dayLevel = scaleThreshold<number, number>().domain(DAY_LEVEL_STARTS).range([0, 1, 2, 3, 4, 5])
+export const dayLevel = scaleThreshold().domain(DAY_LEVEL_STARTS).range([0, 1, 2, 3, 4, 5])
 export const shareLevel = (share: number): number => bisectLeft([0, ...SHARE_LEVEL_ENDS], share)
 
 // --- The fields ---
@@ -124,31 +124,32 @@ export function yearFields(days: readonly DayCount[], year: number, now: Day): D
  * neither the years before nor the rest of the current one make it look less active.
  */
 export function allYearsFields(days: readonly DayCount[], now: Day): WeekdayField[] {
-  const grid = Array.from({ length: WEEKS }, (_, index) => index + 1).flatMap((week) =>
-    WEEKDAYS.map((weekday) => ({ week, weekday, years: new Set<number>(), activeYears: new Set<number>(), count: 0 })),
-  )
   const counts = new Map(days.map(({ day, count }) => [day, count]))
   const first = days[0]?.day
   // The last unlock can be after "now" if the browser's clock is wrong
-  const last = [now, days.at(-1)?.day ?? now].sort().at(-1)!
-  for (const date of first === undefined ? [] : utcDay.range(dateOf(first), utcDay.offset(dateOf(last), 1))) {
-    const field = grid[(fixedWeekOf(date) - 1) * 7 + weekdayOf(date) - 1]!
-    const count = counts.get(dayOf(date)) ?? 0
-    field.years.add(date.getUTCFullYear())
-    if (count) field.activeYears.add(date.getUTCFullYear())
-    field.count += count
-  }
-  return grid.map(({ week, weekday, years, activeYears, count }) => ({
-    column: week - 1,
-    row: weekday - 1,
-    level: shareLevel(years.size ? activeYears.size / years.size : 0),
-    count,
-    pick: { week, weekday },
-    week,
-    weekday,
-    activeYears: activeYears.size,
-    years: years.size,
-  }))
+  const lastUnlock = days.at(-1)?.day ?? now
+  const last = lastUnlock > now ? lastUnlock : now
+  const counted = first === undefined ? [] : utcDay.range(dateOf(first), utcDay.offset(dateOf(last), 1))
+  const datesOf = group(counted, fixedWeekOf, weekdayOf)
+  return Array.from({ length: WEEKS }, (_, index) => index + 1).flatMap((week) =>
+    WEEKDAYS.map((weekday) => {
+      const dates = datesOf.get(week)?.get(weekday) ?? []
+      const countOf = (date: Date) => counts.get(dayOf(date)) ?? 0
+      const yearsOf = (some: Date[]) => new Set(some.map((date) => date.getUTCFullYear())).size
+      const [years, activeYears] = [yearsOf(dates), yearsOf(dates.filter((date) => countOf(date) > 0))]
+      return {
+        column: week - 1,
+        row: weekday - 1,
+        level: shareLevel(years ? activeYears / years : 0),
+        count: sum(dates, countOf),
+        pick: { week, weekday },
+        week,
+        weekday,
+        activeYears,
+        years,
+      }
+    }),
+  )
 }
 
 /** Where the names of the months go: the first column that begins in the month (`month`: any day of it) */
@@ -166,10 +167,10 @@ export function monthColumns(year: number | null): { month: Day; column: number 
 
 /** Every year from the first unlock until now with its unlocks; a year without any is there too */
 export function unlocksPerYear(days: readonly DayCount[], now: Day): { year: number; count: number }[] {
-  const first = days[0]
-  if (first === undefined) return []
+  const [first, last] = [days[0], days.at(-1)]
+  if (first === undefined || last === undefined) return []
   const byYear = group(days, ({ day }) => yearOf(day))
-  const [from, to] = [yearOf(first.day), Math.max(yearOf(now), yearOf(days.at(-1)!.day))]
+  const [from, to] = [yearOf(first.day), Math.max(yearOf(now), yearOf(last.day))]
   return Array.from({ length: to - from + 1 }, (_, index) => {
     const year = from + index
     return { year, count: sum(byYear.get(year) ?? [], ({ count }) => count) }

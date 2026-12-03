@@ -179,8 +179,8 @@ const stackOf = (item: RarestAchievement) =>
       >
         <template #sub>
           <div class="small mt-1">
-            <template v-if="item.unlocked_by.length === 1">
-              <strong>{{ item.unlocked_by[0]!.name }}</strong> · {{ dateText(item.unlocked_by[0]!.unlocked_at) }}
+            <template v-if="item.unlocked_by.length === 1 && item.unlocked_by[0]">
+              <strong>{{ item.unlocked_by[0].name }}</strong> · {{ dateText(item.unlocked_by[0].unlocked_at) }}
             </template>
             <template v-else>{{ whoText(item) }}</template>
           </div>

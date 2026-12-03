@@ -68,11 +68,11 @@ watch(locale, () => load(accountId.value))
 // --- Status filter ---
 
 const hasAchievements = (game: AccountGame) => game.achievements > 0
-const known = (game: AccountGame) => hasAchievements(game) && game.unlocked !== null
+const known = (game: AccountGame): game is AccountGame & { unlocked: number } => hasAchievements(game) && game.unlocked !== null
 
 const FILTERS = {
   withAchievements: hasAchievements,
-  started: (game: AccountGame) => known(game) && game.unlocked! > 0 && game.unlocked! < game.achievements,
+  started: (game: AccountGame) => known(game) && game.unlocked > 0 && game.unlocked < game.achievements,
   notStarted: (game: AccountGame) => known(game) && game.unlocked === 0,
   perfect: (game: AccountGame) => known(game) && game.unlocked === game.achievements,
   // Unknown or possibly outdated (CONVENTIONS.md §12); the outdated ones also count in the filters above
@@ -113,7 +113,7 @@ function sortValue(game: AccountGame, key: SortKey): SortValue {
     case 'name':
       return displayName(game)
     case 'progress':
-      return known(game) ? game.unlocked! / game.achievements : null
+      return known(game) ? game.unlocked / game.achievements : null
     case 'unlocked':
       return known(game) ? game.unlocked : null
     case 'playtime':

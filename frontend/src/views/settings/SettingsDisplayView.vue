@@ -23,7 +23,7 @@ const language = computed({
     <label :for="languageId" class="form-label small">{{ t('language.label') }}</label>
     <BFormSelect :id="languageId" v-model="language" :options="languageOptions" size="sm" class="w-auto mb-3" />
 
-    <div class="form-label small" :id="`${modeName}-label`">{{ t('colorMode.label') }}</div>
+    <div :id="`${modeName}-label`" class="form-label small">{{ t('colorMode.label') }}</div>
     <div class="btn-group btn-group-sm" role="radiogroup" :aria-labelledby="`${modeName}-label`">
       <template v-for="mode in COLOR_MODES" :key="mode">
         <input

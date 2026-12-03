@@ -355,7 +355,7 @@ function onKeydown(event: KeyboardEvent): void {
   const current = sorted.findIndex((entry) => entry.appId === active.value)
   const start = current === -1 ? (step > 0 ? -1 : sorted.length) : current
   const index = Math.min(Math.max(start + step, 0), sorted.length - 1)
-  active.value = sorted[index]!.appId
+  active.value = sorted[index]?.appId ?? null
 }
 
 // --- Table: sorted by a column head, lowest value first by default ---

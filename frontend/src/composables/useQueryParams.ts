@@ -21,12 +21,8 @@ export function useQueryParams() {
   }
 
   function set(changes: Record<string, string | undefined>): void {
-    const query = { ...route.query }
-    for (const [name, value] of Object.entries(changes)) {
-      if (value === undefined) delete query[name]
-      else query[name] = value
-    }
-    void router.push({ query })
+    // The router leaves out whatever is undefined
+    void router.push({ query: { ...route.query, ...changes } })
   }
 
   /** A whole number ≥ 1, else undefined */

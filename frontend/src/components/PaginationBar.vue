@@ -19,7 +19,10 @@ const entries = computed(() => {
   const shown = Array.from({ length: pageCount }, (_, index) => index + 1).filter(
     (number) => number === 1 || number === pageCount || Math.abs(number - page.value) <= 2,
   )
-  return shown.flatMap((number, index) => (index > 0 && number - shown[index - 1]! > 1 ? [null, number] : [number]))
+  return shown.flatMap((number, index) => {
+    const previous = shown[index - 1]
+    return previous !== undefined && number - previous > 1 ? [null, number] : [number]
+  })
 })
 
 function go(number: number): void {
