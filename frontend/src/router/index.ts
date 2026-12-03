@@ -1,29 +1,11 @@
-import { createRouter, createWebHistory, type RouteLocationRaw } from 'vue-router'
+import { createRouter, createWebHistory, START_LOCATION, type RouteLocationRaw } from 'vue-router'
 
 import type { MessageKey } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
-import AchievementsView from '@/views/AchievementsView.vue'
-import MissedAchievementsView from '@/views/achievements/MissedAchievementsView.vue'
-import MyOpenAchievementsView from '@/views/achievements/MyOpenAchievementsView.vue'
-import RarestAchievementsView from '@/views/achievements/RarestAchievementsView.vue'
-import RecentUnlocksView from '@/views/achievements/RecentUnlocksView.vue'
 import ComingSoonView from '@/views/ComingSoonView.vue'
-import GamesView from '@/views/GamesView.vue'
-import GameView from '@/views/GameView.vue'
 import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
-import PlayerActivityView from '@/views/player/PlayerActivityView.vue'
-import PlayerGamesView from '@/views/player/PlayerGamesView.vue'
-import PlayerOpenAchievementsView from '@/views/player/PlayerOpenAchievementsView.vue'
-import PlayerOverviewView from '@/views/player/PlayerOverviewView.vue'
-import PlayerRarestAchievementsView from '@/views/player/PlayerRarestAchievementsView.vue'
-import PlayerProfileView from '@/views/PlayerProfileView.vue'
-import PlayersView from '@/views/PlayersView.vue'
-import SettingsAccountView from '@/views/settings/SettingsAccountView.vue'
-import SettingsDisplayView from '@/views/settings/SettingsDisplayView.vue'
-import SettingsLinkedAccountsView from '@/views/settings/SettingsLinkedAccountsView.vue'
-import SettingsView from '@/views/SettingsView.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -38,7 +20,8 @@ declare module 'vue-router' {
   }
 }
 
-// HTML5 history: Flask answers every app path with index.html, the router picks the view
+// HTML5 history: Flask answers every app path with index.html, the router picks the view.
+// Every page is a file of its own, loaded when first opened; only those that are tiny or often the first are not.
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
@@ -50,40 +33,40 @@ const router = createRouter({
     {
       path: '/games',
       name: 'games',
-      component: GamesView,
+      component: () => import('@/views/GamesView.vue'),
     },
     {
       // Page of one game (T7); ?account=<id> for one player's point of view, ?filter= and ?sort= for the list
       path: '/games/:appId(\\d+)',
       name: 'game',
-      component: GameView,
+      component: () => import('@/views/GameView.vue'),
     },
     {
       path: '/players',
       name: 'players',
-      component: PlayersView,
+      component: () => import('@/views/PlayersView.vue'),
     },
     {
       // Only numeric ids; anything else is the 404 page. The sub-pages are the profile's sidebar (T5, T6, T9, T10, T11).
       path: '/players/:id(\\d+)',
-      component: PlayerProfileView,
+      component: () => import('@/views/PlayerProfileView.vue'),
       children: [
-        { path: '', name: 'player-overview', component: PlayerOverviewView },
-        { path: 'games', name: 'player-games', component: PlayerGamesView },
-        { path: 'achievements/open', name: 'player-open', component: PlayerOpenAchievementsView },
-        { path: 'achievements/rarest', name: 'player-rarest', component: PlayerRarestAchievementsView },
-        { path: 'activity', name: 'player-activity', component: PlayerActivityView },
+        { path: '', name: 'player-overview', component: () => import('@/views/player/PlayerOverviewView.vue') },
+        { path: 'games', name: 'player-games', component: () => import('@/views/player/PlayerGamesView.vue') },
+        { path: 'achievements/open', name: 'player-open', component: () => import('@/views/player/PlayerOpenAchievementsView.vue') },
+        { path: 'achievements/rarest', name: 'player-rarest', component: () => import('@/views/player/PlayerRarestAchievementsView.vue') },
+        { path: 'activity', name: 'player-activity', component: () => import('@/views/player/PlayerActivityView.vue') },
       ],
     },
     {
       // Settings of the logged-in user (T4); /settings itself shows the first sub-page
       path: '/settings',
-      component: SettingsView,
+      component: () => import('@/views/SettingsView.vue'),
       children: [
         { path: '', name: 'settings', redirect: { name: 'settings-account' } },
-        { path: 'account', name: 'settings-account', component: SettingsAccountView },
-        { path: 'linked-accounts', name: 'settings-linked-accounts', component: SettingsLinkedAccountsView },
-        { path: 'display', name: 'settings-display', component: SettingsDisplayView },
+        { path: 'account', name: 'settings-account', component: () => import('@/views/settings/SettingsAccountView.vue') },
+        { path: 'linked-accounts', name: 'settings-linked-accounts', component: () => import('@/views/settings/SettingsLinkedAccountsView.vue') },
+        { path: 'display', name: 'settings-display', component: () => import('@/views/settings/SettingsDisplayView.vue') },
       ],
     },
     // Areas of the navbar that come with later sub-plans (PLAN_frontend/PLAN.md)
@@ -96,31 +79,31 @@ const router = createRouter({
     {
       // Analyses over all players with a sidebar (T6, T9, T10); /achievements itself shows the first one
       path: '/achievements',
-      component: AchievementsView,
+      component: () => import('@/views/AchievementsView.vue'),
       children: [
         { path: '', name: 'achievements', redirect: { name: 'achievements-missed' } },
         {
           path: 'missed',
           name: 'achievements-missed',
-          component: MissedAchievementsView,
+          component: () => import('@/views/achievements/MissedAchievementsView.vue'),
           meta: { title: 'achievements.missed.title', subtitle: 'achievements.missed.subtitle' },
         },
         {
           path: 'open/mine',
           name: 'achievements-mine',
-          component: MyOpenAchievementsView,
+          component: () => import('@/views/achievements/MyOpenAchievementsView.vue'),
           meta: { title: 'achievements.mine.title', subtitle: 'achievements.mine.subtitle' },
         },
         {
           path: 'rarest',
           name: 'achievements-rarest',
-          component: RarestAchievementsView,
+          component: () => import('@/views/achievements/RarestAchievementsView.vue'),
           meta: { title: 'achievements.rarest.title', subtitle: 'achievements.rarest.subtitle' },
         },
         {
           path: 'recent',
           name: 'achievements-recent',
-          component: RecentUnlocksView,
+          component: () => import('@/views/achievements/RecentUnlocksView.vue'),
           meta: { title: 'achievements.recent.title', subtitle: 'achievements.recent.subtitle' },
         },
       ],
@@ -158,6 +141,16 @@ router.beforeEach(async (to): Promise<RouteLocationRaw | true> => {
     return { name: 'home' }
   }
   return true
+})
+
+// After an update the files a still open tab asks for are gone, their names change with their content. Loading the page
+// anew gets the current ones. Not if that is what just happened: it would go on forever.
+let fileMissing = false
+window.addEventListener('vite:preloadError', () => {
+  fileMissing = true
+})
+router.onError((_error, to, from) => {
+  if (fileMissing && from !== START_LOCATION) window.location.assign(router.resolve(to).href)
 })
 
 export default router
