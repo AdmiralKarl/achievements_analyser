@@ -6,12 +6,13 @@ import pytest
 from flask import Flask
 from flask.testing import FlaskClient
 from flask_security import SQLAlchemySessionUserDatastore
+from sqlalchemy import Connection
 from sqlalchemy.orm import sessionmaker
 from werkzeug.test import TestResponse
 
 from achievements_analyser.web.app import create_app
 from achievements_analyser.web.errors import ApiError, ErrorCode, code_for_status
-from tests.web.web_testing import PASSWORD, TEST_SETTINGS, AddUser, Login
+from tests.web.web_testing import LOGIN_URL, PASSWORD, TEST_SETTINGS, AddUser, Login
 
 
 def _assert_error(response: TestResponse, status: int, name: str, code: ErrorCode) -> None:
@@ -40,7 +41,7 @@ def test_security_headers_are_on_every_response(offline_app: Flask) -> None:
     for response in (client.get("/api/auth/login"), client.get("/api/me")):
         assert response.headers["Content-Security-Policy"] == "default-src 'none'; frame-ancestors 'none'"
         assert response.headers["X-Content-Type-Options"] == "nosniff"
-        assert response.headers["Referrer-Policy"] == "no-referrer"
+        assert response.headers["Referrer-Policy"] == "same-origin"
         assert response.headers["Cache-Control"] == "no-store"
         # Plain HTTP in the test settings: no HSTS
         assert "Strict-Transport-Security" not in response.headers
@@ -51,6 +52,35 @@ def test_hsts_only_with_secure_cookies() -> None:
     response = create_app(settings, sessionmaker()).test_client().get("/api/auth/login")
 
     assert response.headers["Strict-Transport-Security"] == "max-age=31536000; includeSubDomains"
+
+
+@pytest.mark.db
+def test_login_over_https(connection: Connection, add_user: AddUser) -> None:
+    """Over HTTPS the CSRF check also wants a referrer, and our own header decides whether the browser sends one."""
+    add_user()
+    https_app = create_app(
+        replace(TEST_SETTINGS, secure_cookies=True), sessionmaker(bind=connection, join_transaction_mode="create_savepoint")
+    )
+    client, site = https_app.test_client(), "https://localhost"
+    login_page = client.get(LOGIN_URL, base_url=site)
+    headers = {"X-XSRF-Token": login_page.get_json()["response"]["csrf_token"]}
+    if login_page.headers["Referrer-Policy"] != "no-referrer":
+        headers["Referer"] = f"{site}/login"
+
+    response = client.post(LOGIN_URL, json={"username": "alice", "password": PASSWORD}, headers=headers, base_url=site)
+
+    assert response.status_code == 200
+    assert client.get("/api/me", base_url=site).status_code == 200
+
+
+def test_over_https_requests_from_other_sites_are_rejected(offline_app: Flask) -> None:
+    client, site = offline_app.test_client(), "https://localhost"
+    token = client.get(LOGIN_URL, base_url=site).get_json()["response"]["csrf_token"]
+
+    response = client.post(LOGIN_URL, json={}, headers={"X-XSRF-Token": token, "Referer": "https://evil.example/"}, base_url=site)
+
+    assert response.status_code == 400
+    assert "referrer" in response.get_json()["response"]["errors"][0]
 
 
 @pytest.mark.db

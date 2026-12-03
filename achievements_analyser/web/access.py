@@ -26,7 +26,9 @@ PUBLIC_API_ENDPOINTS: Final = frozenset({"security.login"})
 # On every response
 SECURITY_HEADERS: Final = {
     "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
+    # Other sites learn nothing, but our own requests must carry it: over HTTPS, Flask-WTF's CSRF check wants to see
+    # a referrer of this host besides the token (WTF_CSRF_SSL_STRICT)
+    "Referrer-Policy": "same-origin",
 }
 # Everywhere except on the frontend's own files, which set their own (web/frontend.py): the API only sends
 # JSON, nothing may be loaded, run or framed from it, and nothing may be cached
