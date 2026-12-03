@@ -1,8 +1,10 @@
 """/api/groups. Tests marked db run against the PostgreSQL test container.
 
-The rules are tested in tests/test_groups.py, the queries in tests/database/test_group_repository.py; here the answers.
+The rules are tested in tests/test_groups.py, the queries in tests/database/test_group_repository.py and
+test_group_stats_repository.py; here the answers.
 """
 
+from datetime import UTC, datetime
 from typing import Final, Optional
 
 import pytest
@@ -12,8 +14,9 @@ from sqlalchemy import Connection
 from sqlalchemy.orm import Session
 from werkzeug.test import TestResponse
 
-from achievements_analyser.database.models import PlayerAccount
+from achievements_analyser.database.models import OwnedGame, PlayerAccount, UnlockedAchievement
 from achievements_analyser.game_enums import Platform
+from tests.factories import make_achievement, make_game, make_set
 from tests.web.web_testing import PASSWORD, AddUser, Login, csrf_token
 
 GROUPS: Final = "/api/groups"
@@ -22,7 +25,8 @@ COMPARE: Final = "/api/groups/compare"
 
 @pytest.mark.parametrize(
     ("method", "path"),
-    [("get", GROUPS), ("post", GROUPS), ("get", f"{GROUPS}/1"), ("put", f"{GROUPS}/1"), ("delete", f"{GROUPS}/1"), ("get", COMPARE)],
+    [("get", GROUPS), ("post", GROUPS), ("get", f"{GROUPS}/1"), ("put", f"{GROUPS}/1"), ("delete", f"{GROUPS}/1"), ("get", COMPARE)]
+    + [("get", f"{group}/{part}") for group in (f"{GROUPS}/1", COMPARE) for part in ("stats/overview", "games")],
 )
 def test_groups_need_a_login(offline_app: Flask, method: str, path: str) -> None:
     assert offline_app.test_client().open(path, method=method).status_code == 401
@@ -84,6 +88,10 @@ def test_create_change_and_delete(client: FlaskClient, accounts: list[int]) -> N
                 {"account_id": ada, "name": "Ada", "avatar_url": "Ada.jpg"},
                 {"account_id": ben, "name": "Ben", "avatar_url": "Ben.jpg"},
             ],
+            "games": {"total": 0, "owned_by_all": 0, "complemented": 0},
+            "achievements": {"unlocked": 0, "total": 0},
+            "perfect_games": {"total": 0, "only_together": 0},
+            "not_counted_games": 0,
         }
     ]
     assert _without_times(group) == {
@@ -159,6 +167,58 @@ def test_refused_addresses(client: FlaskClient, accounts: list[int]) -> None:
     assert _error(client.get(COMPARE)) == (400, "invalid_parameter", {"parameter": "members"})
     assert _error(client.get(COMPARE, query_string={"members": str(ada)})) == (400, "invalid_parameter", {"parameter": "members"})
     assert _error(client.get(COMPARE, query_string={"members": f"{ada},424242"})) == (404, "not_found", {"parameter": "members"})
+    for part in ("stats/overview", "games"):
+        assert _error(client.get(f"{GROUPS}/424242/{part}")) == (404, "not_found", {})
+        assert _error(client.get(f"{COMPARE}/{part}")) == (400, "invalid_parameter", {"parameter": "members"})
+    assert _error(client.get(f"{GROUPS}/424242/games", query_string={"lang": "xx"})) == (400, "invalid_parameter", {"parameter": "lang"})
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+def test_shared_progress(client: FlaskClient, accounts: list[int], connection: Connection) -> None:
+    ada, ben, cleo = accounts
+    with Session(bind=connection, join_transaction_mode="create_savepoint") as session:
+        session.add(make_game(620, sets=[make_set(achievements=[make_achievement("a"), make_achievement("b")])]))
+        session.flush()
+        for account_id, unlocked in ((ada, "a"), (ben, None), (cleo, "b")):
+            fetched_at = None if unlocked is None else datetime(2026, 11, 1, tzinfo=UTC)
+            session.add(OwnedGame(account_id=account_id, app_id=620, playtime_minutes=1, achievements_fetched_at=fetched_at))
+            session.flush()
+            if unlocked is not None:
+                session.add(UnlockedAchievement(account_id=account_id, app_id=620, api_name=unlocked))
+        session.commit()
+    group_id = _send(client, "post", GROUPS, {"name": "Koop", "members": [ada, ben]}).get_json()["group_id"]
+    figures = {
+        "games": {"total": 1, "owned_by_all": 1, "complemented": 0},
+        "achievements": {"unlocked": 1, "total": 2},
+        "perfect_games": {"total": 0, "only_together": 0},
+        "not_counted_games": 0,
+    }
+
+    # Cleo is private: in the comparison she counts as little as outside of it
+    for path, query in ((f"{GROUPS}/{group_id}", {}), (COMPARE, {"members": f"{ada},{ben},{cleo}"})):
+        assert client.get(f"{path}/stats/overview", query_string=query).get_json() == figures
+        [game] = client.get(f"{path}/games", query_string=query | {"lang": "german"}).get_json()
+        assert (game["app_id"], game["achievements"], game["unlocked"]) == (620, 2, 1)
+        assert game["members"] == [{"account_id": ada, "unlocked": 1}, {"account_id": ben, "unlocked": None}]
+        assert {"name", "name_english", "header_url"} < game.keys()
+    [entry] = client.get(GROUPS).get_json()
+    assert {key: entry[key] for key in figures} == figures
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+def test_no_figures_if_fewer_than_two_members_count(client: FlaskClient, accounts: list[int]) -> None:
+    ada, _, cleo = accounts
+    query = {"members": f"{ada},{cleo}"}
+
+    assert client.get(f"{COMPARE}/stats/overview", query_string=query).get_json() == {
+        "games": None,
+        "achievements": None,
+        "perfect_games": None,
+        "not_counted_games": None,
+    }
+    assert client.get(f"{COMPARE}/games", query_string=query).get_json() == []
 
 
 @pytest.mark.db
