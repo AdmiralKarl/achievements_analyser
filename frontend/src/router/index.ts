@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, START_LOCATION, type RouteLocationRaw } from 'vue-router'
 
+import { GROUP_PAGES, type GroupPage } from '@/groupChoice'
 import type { MessageKey } from '@/i18n'
 import { createScrollBehavior } from '@/router/scrollBehavior'
 import { useAuthStore } from '@/stores/auth'
@@ -20,6 +21,15 @@ declare module 'vue-router' {
     subtitle?: MessageKey
   }
 }
+
+const GROUP_PAGE_VIEWS: Record<GroupPage, () => Promise<unknown>> = {
+  overview: () => import('@/views/group/GroupOverviewView.vue'),
+  players: () => import('@/views/group/GroupPlayersView.vue'),
+  games: () => import('@/views/group/GroupGamesView.vue'),
+}
+/** The sub-pages of a group and of a comparison are the same; groupRoute() leads to them by these names */
+const groupPages = (kind: 'group' | 'comparison') =>
+  GROUP_PAGES.map((page) => ({ path: page === 'overview' ? '' : page, name: `${kind}-${page}`, component: GROUP_PAGE_VIEWS[page] }))
 
 // HTML5 history: Flask answers every app path with index.html, the router picks the view.
 // Every page is a file of its own, loaded when first opened; only those that are tiny or often the first are not.
@@ -80,15 +90,15 @@ const router = createRouter({
     {
       // A group (T12); a comparison is one that is not stored, its members are only in the address
       path: '/groups/:id(\\d+)',
-      name: 'group',
       component: () => import('@/views/GroupView.vue'),
       props: (route) => ({ groupId: route.params.id }),
+      children: groupPages('group'),
     },
     {
       path: '/groups/compare',
-      name: 'comparison',
       component: () => import('@/views/GroupView.vue'),
       props: (route) => ({ members: typeof route.query.members === 'string' ? route.query.members : '' }),
+      children: groupPages('comparison'),
     },
     {
       // Analyses over all players with a sidebar (T6, T9, T10); /achievements itself shows the first one

@@ -747,6 +747,50 @@
       "button": "Löschen",
       "title": "Gruppe löschen?",
       "text": "„{name}“ wird für alle gelöscht. Die Spieler und ihre Erfolge bleiben."
+    },
+    "nav": {
+      "label": "Seiten der Gruppe",
+      "overview": "Übersicht",
+      "players": "Spieler",
+      "games": "Spiele"
+    },
+    "topics": {
+      "players": {
+        "title": "Spieler",
+        "text": "{name} führt mit Ø {share} Abschlussquote",
+        "textLoading": "Kennzahlen der Mitglieder"
+      },
+      "games": {
+        "title": "Spiele",
+        "text": "Spiel besitzen alle | Spiele besitzen alle",
+        "textPair": "Spiel, in dem sich beide ergänzen | Spiele, in denen sich beide ergänzen"
+      }
+    },
+    "playersHint": "Die Zahlen gelten für alle Spiele eines Spielers, nicht nur für die gemeinsamen. Ein Klick auf eine Zeile öffnet das Profil.",
+    "games": {
+      "empty": "Kein Spiel mit Erfolgen gehört mindestens zwei Mitgliedern.",
+      "emptyPair": "Kein Spiel mit Erfolgen gehört beiden.",
+      "ownedByAll": "Nur Spiele, die alle besitzen",
+      "game": "Spiel",
+      "together": "Zusammen",
+      "unknown": "unbekannt",
+      "sort": {
+        "joint": "Gemeinsamer Fortschritt",
+        "gain": "Gewinn durch die Gruppe",
+        "owners": "Anzahl Besitzer",
+        "name": "Name"
+      },
+      "cell": {
+        "progress": "{name}: {unlocked} von {count} Erfolg ({share}) | {name}: {unlocked} von {count} Erfolgen ({share})",
+        "unknown": "{name}: Stand unbekannt, die Erfolge sind nicht abgerufen",
+        "notOwned": "{name} besitzt das Spiel nicht"
+      },
+      "hint": "Je kräftiger das Blau, desto weiter ist der Spieler. „?“ heißt, dass seine Erfolge nicht abgerufen sind, ein leeres Feld, dass er das Spiel nicht besitzt."
+    },
+    "joint": {
+      "title": "Bestes Mitglied allein {best}, zusammen {joint}",
+      "best": "bestes Mitglied allein",
+      "others": "bringen die anderen dazu"
     }
   },
   "groupDialog": {

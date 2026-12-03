@@ -3,11 +3,11 @@
  * Page of a group (/groups/3) or of a comparison (/groups/compare?members=7,8): a comparison is a group that is not
  * stored (T12, PLAN_frontend/prototyp_T12.html). The head names the members and what they reached together.
  * Members whose achievements are not visible count nowhere; a hint names them. If fewer than two are left, there is
- * nothing to show together.
+ * nothing to show together, and no sub-pages (useGroupPage).
  */
 import { BAlert, BButton, BModal, BSpinner } from 'bootstrap-vue-next'
 import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import { deleteJson } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
@@ -15,11 +15,13 @@ import type { Group, GroupFigures, LeftOut } from '@/api/types'
 import GroupAvatars from '@/components/GroupAvatars.vue'
 import GroupDialog, { type GroupDialogMode } from '@/components/GroupDialog.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import SidebarLayout, { type SidebarItem } from '@/components/SidebarLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import { useAnswer } from '@/composables/useAnswer'
+import { provideGroupPage } from '@/composables/useGroupPage'
 import { useGroupTitle } from '@/composables/useGroupTitle'
 import { useNumberFormat } from '@/composables/useNumberFormat'
-import { choiceOfGroup, choiceOfMembers, groupApiPath, groupRoute, type GroupChoice } from '@/groupChoice'
+import { choiceOfGroup, choiceOfMembers, GROUP_PAGES, groupApiPath, groupRoute, type GroupChoice, type GroupPage } from '@/groupChoice'
 import { useI18n } from '@/i18n'
 
 const { groupId = null, members = '' } = defineProps<{
@@ -32,6 +34,7 @@ const { groupId = null, members = '' } = defineProps<{
 const { t, locale } = useI18n()
 const { formatNumber, formatShare } = useNumberFormat()
 const { groupTitle } = useGroupTitle()
+const route = useRoute()
 const router = useRouter()
 
 const choice = computed<GroupChoice>(() => (groupId === null ? { members } : { group: groupId }))
@@ -63,7 +66,16 @@ const leftOutHints = computed(() => {
     return names.length ? [t(`group.leftOut.${reason}`, { names: list.format(names) }, names.length)] : []
   })
 })
-const isPair = computed(() => group.value?.members.filter((member) => member.left_out === null).length === 2)
+const { isPair } = provideGroupPage({ choice, group, figures })
+
+const PAGE_ICONS: Record<GroupPage, string> = { overview: 'bi-grid', players: 'bi-person-badge', games: 'bi-controller' }
+const sidebarItems = computed<SidebarItem[]>(() =>
+  GROUP_PAGES.map((page) => ({ key: page, label: t(`group.nav.${page}`), icon: PAGE_ICONS[page], to: groupRoute(choice.value, page) })),
+)
+/** A comparison with other players, or stored as a group, opens on the same sub-page */
+const comparisonPage = computed(() => GROUP_PAGES.find((page) => route.name === `comparison-${page}`))
+/** Counts the changes of the group: its sub-pages then start anew, as they do for another group */
+const revision = ref(0)
 
 interface Tile {
   key: 'games' | 'sharedGames' | 'unlocked' | 'share' | 'perfect'
@@ -113,13 +125,14 @@ function onSaved(saved: Group): void {
   if (saved.group_id === null) return
   if (dialogMode.value === 'edit') {
     group.value = saved
+    revision.value += 1
     reloadFigures()
   } else {
-    void router.push(groupRoute(choiceOfGroup(saved.group_id)))
+    void router.push(groupRoute(choiceOfGroup(saved.group_id), comparisonPage.value))
   }
 }
 function showComparison(accountIds: number[]): void {
-  void router.push(groupRoute(choiceOfMembers(accountIds)))
+  void router.push(groupRoute(choiceOfMembers(accountIds), comparisonPage.value))
 }
 
 const deleteOpen = ref(false)
@@ -207,6 +220,10 @@ async function remove(): Promise<void> {
       <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
       {{ t('group.notCounted', { count: formatNumber(figures.not_counted_games) }, figures.not_counted_games) }}
     </p>
+
+    <SidebarLayout v-if="tiles" :items="sidebarItems" :label="t('group.nav.label')">
+      <RouterView :key="`${groupApiPath(choice)} ${revision}`" />
+    </SidebarLayout>
 
     <GroupDialog v-model="dialogOpen" :mode="dialogMode" :group="group" :members="memberIds" @saved="onSaved" @compared="showComparison" />
     <BModal

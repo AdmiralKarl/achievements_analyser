@@ -17,7 +17,14 @@ export function groupApiPath(choice: GroupChoice, analysis = '', params: Record<
   return `${base}${analysis && `/${analysis}`}${query && `?${query}`}`
 }
 
-/** The page of the group or comparison */
-export function groupRoute(choice: GroupChoice): RouteLocationRaw {
-  return 'group' in choice ? { name: 'group', params: { id: choice.group } } : { name: 'comparison', query: { members: choice.members } }
+/** An analysis over all players, only for the players of `choice` (CONVENTIONS.md §12): /api/stats/accounts/progress?group=3 */
+export const filteredApiPath = (path: string, choice: GroupChoice): string => `${path}?${new URLSearchParams(choice).toString()}`
+
+/** Sub-pages of a group and of a comparison */
+export const GROUP_PAGES = ['overview', 'players', 'games'] as const
+export type GroupPage = (typeof GROUP_PAGES)[number]
+
+/** A page of the group or comparison */
+export function groupRoute(choice: GroupChoice, page: GroupPage = 'overview'): RouteLocationRaw {
+  return 'group' in choice ? { name: `group-${page}`, params: { id: choice.group } } : { name: `comparison-${page}`, query: { members: choice.members } }
 }

@@ -17,6 +17,9 @@ const {
   width?: number | null
 }>()
 
+/** In a smaller image the name does not fit below the icon */
+const MIN_NAMED_WIDTH = 90
+
 const { src, onError } = useImageFallback(() => url)
 </script>
 
@@ -40,8 +43,11 @@ const { src, onError } = useImageFallback(() => url)
     class="game-image game-image-fallback rounded border bg-body-tertiary text-body-secondary"
     :style="{ width: width === null ? '100%' : `${width}px` }"
   >
-    <i class="bi bi-controller fs-2" aria-hidden="true"></i>
-    <span class="small text-truncate mw-100 px-2">{{ name }}</span>
+    <i v-if="width !== null && width < MIN_NAMED_WIDTH" class="bi bi-controller" aria-hidden="true"></i>
+    <template v-else>
+      <i class="bi bi-controller fs-2" aria-hidden="true"></i>
+      <span class="small text-truncate mw-100 px-2">{{ name }}</span>
+    </template>
   </span>
 </template>
 

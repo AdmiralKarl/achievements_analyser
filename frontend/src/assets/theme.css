@@ -10,6 +10,7 @@
   /* Accents with a fixed meaning on every page */
   --app-figure-color: var(--bs-success-text-emphasis); /* key figures */
   --app-progress-color: #1a9fff; /* progress bars, as in Steam's comparison */
+  --app-group-color: #b457c9; /* what the others of a group add to the progress of its best member */
   --app-open-color: #8b99a8; /* open achievements next to unlocked ones */
   --app-watch-color: #e0a800; /* "on the watchlist" */
   --app-sidebar-active-bg: var(--bs-primary-bg-subtle); /* current page in a sidebar (SidebarLayout) */

@@ -747,6 +747,50 @@
       "button": "Delete",
       "title": "Delete group?",
       "text": "“{name}” will be deleted for everyone. The players and their achievements stay."
+    },
+    "nav": {
+      "label": "Pages of the group",
+      "overview": "Overview",
+      "players": "Players",
+      "games": "Games"
+    },
+    "topics": {
+      "players": {
+        "title": "Players",
+        "text": "{name} leads with an average completion of {share}",
+        "textLoading": "Key figures of the members"
+      },
+      "games": {
+        "title": "Games",
+        "text": "game is owned by everyone | games are owned by everyone",
+        "textPair": "game in which the two complement each other | games in which the two complement each other"
+      }
+    },
+    "playersHint": "The figures are about all games of a player, not only the shared ones. A click on a row opens the profile.",
+    "games": {
+      "empty": "No game with achievements is owned by at least two members.",
+      "emptyPair": "No game with achievements is owned by both.",
+      "ownedByAll": "Only games everyone owns",
+      "game": "Game",
+      "together": "Together",
+      "unknown": "unknown",
+      "sort": {
+        "joint": "Shared progress",
+        "gain": "Gain by the group",
+        "owners": "Number of owners",
+        "name": "Name"
+      },
+      "cell": {
+        "progress": "{name}: {unlocked} of {count} achievement ({share}) | {name}: {unlocked} of {count} achievements ({share})",
+        "unknown": "{name}: unknown, the achievements were not fetched",
+        "notOwned": "{name} does not own the game"
+      },
+      "hint": "The stronger the blue, the further the player is. “?” means that their achievements were not fetched, an empty field that they do not own the game."
+    },
+    "joint": {
+      "title": "Best member alone {best}, together {joint}",
+      "best": "best member alone",
+      "others": "added by the others"
     }
   },
   "groupDialog": {

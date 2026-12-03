@@ -470,6 +470,25 @@ export interface Group {
   }[]
 }
 
+export type GroupMember = Group['members'][number]
+
+/**
+ * One entry of GET /api/groups/<id>/games?lang=<Language> and /api/groups/compare/games (web/groups.py): a game with
+ * achievements that at least two counted members own
+ */
+export interface GroupGame {
+  app_id: number
+  /** In the requested language, else English */
+  name: string | null
+  name_english: string | null
+  header_url: string | null
+  achievements: number
+  /** Reached together; null if nobody's unlocks are known */
+  unlocked: number | null
+  /** The counted members who own the game; unlocked is null if it was never fetched */
+  members: { account_id: number; unlocked: number | null }[]
+}
+
 /**
  * GET /api/groups/<id>/stats/overview and /api/groups/compare/stats/overview (web/groups.py): what the members reached
  * together in the games with achievements that at least two of them own. An achievement is reached as soon as one has it.
