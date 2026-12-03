@@ -11,6 +11,7 @@ import { useRouter, type RouteLocationRaw } from 'vue-router'
 
 import type { GroupGame, GroupMember } from '@/api/types'
 import FuzzySearchInput from '@/components/FuzzySearchInput.vue'
+import GameCountLine from '@/components/GameCountLine.vue'
 import GameImage from '@/components/GameImage.vue'
 import GameName from '@/components/GameName.vue'
 import JointProgressBar from '@/components/JointProgressBar.vue'
@@ -19,6 +20,7 @@ import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import SortSelect from '@/components/SortSelect.vue'
 import { useAnswer } from '@/composables/useAnswer'
 import { useFuzzySearch } from '@/composables/useFuzzySearch'
+import { useGameName } from '@/composables/useGameName'
 import { useGroupPage } from '@/composables/useGroupPage'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useQueryParams } from '@/composables/useQueryParams'
@@ -62,7 +64,7 @@ const sorting = useUrlSorting<SortKey>({
 })
 const sortOptions = computed(() => SORT_KEYS.map((key) => ({ key, label: t(`group.games.sort.${key}`) })))
 
-const displayName = (game: GroupGame) => game.name ?? game.name_english ?? t('player.unnamedGame', { appId: game.app_id })
+const displayName = useGameName()
 
 /** null: unknown, always sorted to the end */
 function sortValue(game: GroupGame, key: SortKey): SortValue {
@@ -111,13 +113,6 @@ const rows = computed(() =>
   shown.value.map((game) => ({ game, progress: jointProgress(game), cells: countedMembers.value.map((member) => cellOf(member, game)) })),
 )
 
-const countLine = computed(() => {
-  const count = shown.value.length
-  return query.value.trim()
-    ? t('playerGames.hits', { count: formatNumber(count), query: query.value.trim() }, count)
-    : t('playerGames.count', { count: formatNumber(count) }, count)
-})
-
 const gameLink = (game: GroupGame): RouteLocationRaw => ({ name: 'game', params: { appId: game.app_id }, query: { ...choice.value } })
 
 function openGame(game: GroupGame, event: MouseEvent): void {
@@ -147,14 +142,7 @@ function openGame(game: GroupGame, event: MouseEvent): void {
       <SortSelect :sorting="sorting" :options="sortOptions" class="ms-sm-auto" />
     </div>
     <div class="d-flex flex-wrap justify-content-between column-gap-3 mb-2">
-      <span class="small text-body-secondary" aria-live="polite">
-        {{ countLine }}
-        <template v-if="hitsElsewhere > 0">
-          ·
-          <a href="#" @click.prevent="onlyOwnedByAll = false">{{ t('playerGames.elsewhere', { count: formatNumber(hitsElsewhere) }, hitsElsewhere) }}</a>
-        </template>
-        <template v-if="query.trim() && rows.length > 1"> · {{ t('playerGames.bestFirst') }}</template>
-      </span>
+      <GameCountLine :count="rows.length" :query="query" :hidden="hitsElsewhere" @show-all="onlyOwnedByAll = false" />
       <JointProgressLegend />
     </div>
 

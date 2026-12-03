@@ -8,16 +8,16 @@ import { computed } from 'vue'
 import type { AccountGame } from '@/api/types'
 import HighlightedText from '@/components/HighlightedText.vue'
 import type { FuzzyHit } from '@/composables/useFuzzySearch'
-import { useI18n } from '@/i18n'
+import { useGameName } from '@/composables/useGameName'
 
 const { game, hit = undefined } = defineProps<{
   game: Pick<AccountGame, 'app_id' | 'name' | 'name_english'>
   hit?: FuzzyHit<unknown>
 }>()
 
-const { t } = useI18n()
+const displayName = useGameName()
 
-const name = computed(() => game.name ?? game.name_english ?? t('player.unnamedGame', { appId: game.app_id }))
+const name = computed(() => displayName(game))
 const english = computed(() =>
   game.name_english && game.name_english !== game.name && hit?.matches.name_english ? game.name_english : null,
 )

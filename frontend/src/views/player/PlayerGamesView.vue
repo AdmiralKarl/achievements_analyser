@@ -4,7 +4,7 @@
  * The whole list comes in one answer; search (Fuse.js), status filter and sorting happen here (CONVENTIONS.md §12).
  *
  * - Three views, chosen with icon buttons above the list and remembered in the browser: table, rows like Steam with a
- *   large header image (default), tiles. Every view sorts with a select next to them, so it does not vanish in one;
+ *   large header image (default), tiles (GameList). Every view sorts with a select next to them, so it does not vanish in one;
  *   the table also by its column heads (both set the same sorting).
  * - While searching, the best hits come first; a link shows hits hidden by the status filter.
  * - Games without achievements only show in their own filter (and "All").
@@ -14,19 +14,22 @@
  */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
 import { computed, shallowRef, ref, watch } from 'vue'
-import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
+import { useRoute, type RouteLocationRaw } from 'vue-router'
 
 import { getJson } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
 import type { AccountGame } from '@/api/types'
+import FilterPills from '@/components/FilterPills.vue'
 import FuzzySearchInput from '@/components/FuzzySearchInput.vue'
-import GameImage from '@/components/GameImage.vue'
-import GameName from '@/components/GameName.vue'
+import GameCountLine from '@/components/GameCountLine.vue'
+import GameList from '@/components/GameList.vue'
 import GameProgress from '@/components/GameProgress.vue'
+import GameViewSwitch from '@/components/GameViewSwitch.vue'
 import SortableHeader from '@/components/SortableHeader.vue'
 import SortSelect from '@/components/SortSelect.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useFuzzySearch } from '@/composables/useFuzzySearch'
+import { useGameName } from '@/composables/useGameName'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { usePlayerProfile } from '@/composables/usePlayerProfile'
 import { useQueryParams } from '@/composables/useQueryParams'
@@ -34,13 +37,13 @@ import type { SortValue } from '@/composables/useSorting'
 import { useStoredChoice } from '@/composables/useStoredChoice'
 import { useUrlSearch } from '@/composables/useUrlSearch'
 import { useUrlSorting } from '@/composables/useUrlSorting'
+import { GAME_LIST_VIEWS } from '@/gameList'
 import { languageOf, useI18n } from '@/i18n'
 
 const { t, locale } = useI18n()
-const { formatNumber, formatPlaytime } = useNumberFormat()
+const { formatPlaytime } = useNumberFormat()
 const { formatDate, formatDateTime } = useDateFormat()
 const route = useRoute()
-const router = useRouter()
 const params = useQueryParams()
 const { account } = usePlayerProfile()
 
@@ -94,8 +97,8 @@ const filter = computed({
   get: () => params.getChoice('filter', { choices: FILTER_KEYS, fallback: DEFAULT_FILTER }),
   set: (value) => { params.set({ filter: value === DEFAULT_FILTER ? undefined : value }) },
 })
-const filterCounts = computed(() =>
-  Object.fromEntries(FILTER_KEYS.map((key) => [key, (games.value ?? []).filter(FILTERS[key]).length])) as Record<FilterKey, number>,
+const filterOptions = computed(() =>
+  FILTER_KEYS.map((key) => ({ key, label: t(`playerGames.filters.${key}`), count: (games.value ?? []).filter(FILTERS[key]).length })),
 )
 
 // --- Search ---
@@ -116,7 +119,7 @@ const sorting = useUrlSorting<SortKey>({
 })
 const sortOptions = computed(() => SORT_KEYS.map((key) => ({ key, label: t(`playerGames.sort.${key}`) })))
 
-const displayName = (game: AccountGame) => game.name ?? game.name_english ?? t('player.unnamedGame', { appId: game.app_id })
+const displayName = useGameName()
 
 /** null: unknown or not applicable, always sorted to the end */
 function sortValue(game: AccountGame, key: SortKey): SortValue {
@@ -147,26 +150,11 @@ const rows = computed(() => {
 /** Hits the status filter hides */
 const hitsElsewhere = computed(() => (hits.value ? hits.value.length - rows.value.length : 0))
 
-const VIEWS = ['table', 'rows', 'tiles'] as const
-const VIEW_ICONS: Record<(typeof VIEWS)[number], string> = { table: 'bi-table', rows: 'bi-view-list', tiles: 'bi-grid-3x2-gap-fill' }
-const view = useStoredChoice('player-games-view', VIEWS, 'rows')
+const view = useStoredChoice('player-games-view', GAME_LIST_VIEWS, 'rows')
 
 function gameLink(game: AccountGame): RouteLocationRaw {
   return { name: 'game', params: { appId: game.app_id }, query: { account: accountId.value } }
 }
-
-function openGame(game: AccountGame, event: MouseEvent): void {
-  // The name is a link itself; a click on it must not navigate twice
-  if ((event.target as HTMLElement).closest('a')) return
-  void router.push(gameLink(game))
-}
-
-const hitLine = computed(() => {
-  const count = rows.value.length
-  return query.value.trim()
-    ? t('playerGames.hits', { count: formatNumber(count), query: query.value.trim() }, count)
-    : t('playerGames.count', { count: formatNumber(count) }, count)
-})
 
 const lastUnlockedText = (game: AccountGame) =>
   game.last_unlocked_at ? t('playerGames.lastUnlockedOn', { date: formatDate(game.last_unlocked_at) }) : null
@@ -189,122 +177,45 @@ const lastUnlockedText = (game: AccountGame) =>
           </div>
           <div class="d-flex align-items-center gap-2 ms-auto">
             <SortSelect :sorting="sorting" :options="sortOptions" />
-            <div class="btn-group btn-group-sm view-switch" role="group" :aria-label="t('playerGames.view.label')">
-              <button
-                v-for="choice in VIEWS"
-                :key="choice"
-                type="button"
-                class="btn"
-                :class="view === choice ? 'btn-primary' : 'btn-outline-secondary'"
-                :title="t(`playerGames.view.${choice}`)"
-                :aria-label="t(`playerGames.view.${choice}`)"
-                :aria-pressed="view === choice"
-                @click="view = choice"
-              >
-                <i class="bi" :class="VIEW_ICONS[choice]" aria-hidden="true"></i>
-              </button>
-            </div>
+            <GameViewSwitch v-model="view" />
           </div>
         </div>
 
-        <div class="d-flex flex-wrap gap-1 mb-2" role="group" :aria-label="t('playerGames.filters.label')">
-          <button
-            v-for="key in FILTER_KEYS"
-            :key="key"
-            type="button"
-            class="btn btn-sm rounded-pill filter"
-            :class="filter === key ? 'btn-primary' : 'btn-outline-secondary'"
-            :aria-pressed="filter === key"
-            @click="filter = key"
-          >
-            {{ t(`playerGames.filters.${key}`) }}
-            <span class="badge text-bg-secondary ms-1">{{ formatNumber(filterCounts[key]) }}</span>
-          </button>
-        </div>
+        <FilterPills v-model="filter" :options="filterOptions" :label="t('playerGames.filters.label')" class="mb-2" />
 
-        <p class="small text-body-secondary mb-2" aria-live="polite">
-          {{ hitLine }}
-          <template v-if="hitsElsewhere > 0">
-            ·
-            <a href="#" @click.prevent="filter = 'all'">
-              {{ t('playerGames.elsewhere', { count: formatNumber(hitsElsewhere) }, hitsElsewhere) }}
-            </a>
+        <GameCountLine :count="rows.length" :query="query" :hidden="hitsElsewhere" class="d-block mb-2" @show-all="filter = 'all'" />
+
+        <GameList :games="rows" :view="view" :link-to="gameLink" :hit-of="hitOf">
+          <template #head>
+            <SortableHeader
+              v-for="key in ['name', 'progress', 'playtime', 'lastUnlocked'] as const"
+              :key="key"
+              :sorting="sorting"
+              :column="key"
+              :label="t(`playerGames.sort.${key}`)"
+              :class="{ 'text-end': key === 'playtime' || key === 'lastUnlocked', [`${key}-column`]: key === 'name' || key === 'progress' }"
+            />
           </template>
-          <template v-if="query.trim() && rows.length > 1"> · {{ t('playerGames.bestFirst') }}</template>
-        </p>
-
-        <div v-if="rows.length === 0" class="card">
-          <div class="card-body text-center text-body-secondary py-4">
-            <i class="bi bi-search fs-3" aria-hidden="true"></i>
-            <div>{{ t('playerGames.noMatch') }}</div>
-          </div>
-        </div>
-
-        <!-- A: table, sorted by its column heads (as PlayersView) -->
-        <div v-else-if="view === 'table'" class="table-responsive">
-          <table class="table table-hover align-middle mb-0 games-table">
-            <thead>
-              <tr>
-                <th scope="col"><span class="visually-hidden">{{ t('playerGames.columns.image') }}</span></th>
-                <SortableHeader
-                  v-for="key in ['name', 'progress', 'playtime', 'lastUnlocked'] as const"
-                  :key="key"
-                  :sorting="sorting"
-                  :column="key"
-                  :label="t(`playerGames.sort.${key}`)"
-                  :class="{ 'text-end': key === 'playtime' || key === 'lastUnlocked', [`${key}-column`]: key === 'name' || key === 'progress' }"
-                />
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="game in rows" :key="game.app_id" class="game-row" @click="openGame(game, $event)">
-                <td class="image-cell"><GameImage :name="displayName(game)" :url="game.header_url" :width="92" /></td>
-                <td>
-                  <RouterLink :to="gameLink(game)" class="text-decoration-none text-reset">
-                    <GameName :game="game" :hit="hitOf.get(game)" />
-                  </RouterLink>
-                </td>
-                <td><GameProgress :game="game" /></td>
-                <td class="text-end small num">{{ formatPlaytime(game.playtime_minutes) }}</td>
-                <td class="text-end small num">
-                  <span v-if="game.last_unlocked_at" :title="formatDateTime(game.last_unlocked_at)">{{ formatDate(game.last_unlocked_at) }}</span>
-                  <span v-else class="text-body-secondary">–</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- B: rows like Steam with a large header image (default) -->
-        <ul v-else-if="view === 'rows'" class="list-unstyled d-flex flex-column gap-2 mb-0">
-          <li v-for="game in rows" :key="game.app_id">
-            <RouterLink :to="gameLink(game)" class="game-card steam-row d-flex flex-wrap align-items-center gap-3 p-2">
-              <GameImage :name="displayName(game)" :url="game.header_url" :width="184" />
-              <div class="flex-grow-1 row-body">
-                <GameName :game="game" :hit="hitOf.get(game)" />
-                <div class="small text-body-secondary mb-1">
-                  {{ t('playerGames.played', { time: formatPlaytime(game.playtime_minutes) }) }}
-                  <template v-if="lastUnlockedText(game)"> · {{ lastUnlockedText(game) }}</template>
-                </div>
-                <GameProgress :game="game" />
-              </div>
-            </RouterLink>
-          </li>
-        </ul>
-
-        <!-- C: tiles -->
-        <ul v-else class="row g-3 list-unstyled mb-0">
-          <li v-for="game in rows" :key="game.app_id" class="col-sm-6 col-md-4 col-xl-3">
-            <RouterLink :to="gameLink(game)" class="game-card card h-100">
-              <GameImage :name="displayName(game)" :url="game.header_url" class="card-img-top" />
-              <div class="card-body p-2">
-                <GameName :game="game" :hit="hitOf.get(game)" />
-                <div class="small text-body-secondary mb-1">{{ formatPlaytime(game.playtime_minutes) }}</div>
-                <GameProgress :game="game" compact />
-              </div>
-            </RouterLink>
-          </li>
-        </ul>
+          <template #cells="{ game }">
+            <td><GameProgress :game="game" /></td>
+            <td class="text-end small num">{{ formatPlaytime(game.playtime_minutes) }}</td>
+            <td class="text-end small num">
+              <span v-if="game.last_unlocked_at" :title="formatDateTime(game.last_unlocked_at)">{{ formatDate(game.last_unlocked_at) }}</span>
+              <span v-else class="text-body-secondary">–</span>
+            </td>
+          </template>
+          <template #row="{ game }">
+            <div class="small text-body-secondary mb-1">
+              {{ t('playerGames.played', { time: formatPlaytime(game.playtime_minutes) }) }}
+              <template v-if="lastUnlockedText(game)"> · {{ lastUnlockedText(game) }}</template>
+            </div>
+            <GameProgress :game="game" />
+          </template>
+          <template #tile="{ game }">
+            <div class="small text-body-secondary mb-1">{{ formatPlaytime(game.playtime_minutes) }}</div>
+            <GameProgress :game="game" compact />
+          </template>
+        </GameList>
       </template>
     </template>
   </template>
@@ -314,22 +225,6 @@ const lastUnlockedText = (game: AccountGame) =>
 .search {
   flex: 1 1 16rem;
   max-width: 24rem;
-}
-
-.filter .badge {
-  font-weight: normal;
-}
-
-.view-switch .btn {
-  min-width: 2.25rem;
-}
-
-.games-table .game-row {
-  cursor: pointer;
-}
-
-.image-cell {
-  width: 108px;
 }
 
 .name-column {
@@ -343,25 +238,5 @@ const lastUnlockedText = (game: AccountGame) =>
 .num {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.game-card {
-  color: inherit;
-  text-decoration: none;
-  border: 1px solid var(--bs-border-color);
-}
-
-.game-card:hover,
-.game-card:focus-visible {
-  border-color: var(--bs-link-color);
-}
-
-.steam-row {
-  background-color: var(--bs-secondary-bg);
-  border-radius: var(--bs-border-radius);
-}
-
-.row-body {
-  min-width: 14rem;
 }
 </style>
