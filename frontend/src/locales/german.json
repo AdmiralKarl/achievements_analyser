@@ -89,6 +89,7 @@
     "not_found": "Nicht gefunden.",
     "internal_error": "Auf dem Server ist ein Fehler aufgetreten. Bitte später erneut versuchen.",
     "invalid_parameter": "Ungültiger Wert: {parameter}",
+    "name_taken": "Eine Gruppe mit diesem Namen gibt es schon.",
     "unreachable": "Der Server ist nicht erreichbar. Bitte später erneut versuchen."
   },
   "common": {

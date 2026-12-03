@@ -15,6 +15,7 @@ from achievements_analyser.web.params import (
     date_param,
     flag_param,
     id_param,
+    ids_param,
     limit_param,
     optional_int_param,
     page_params,
@@ -42,6 +43,15 @@ def test_id_param(offline_app: Flask, query: str, expected: Optional[int]) -> No
 @pytest.mark.parametrize("value", ["x", "-1", "1.5", "", "²", f"{MAX_ID + 1}", "1" * 40])
 def test_id_param_rejects(offline_app: Flask, value: str) -> None:
     assert _rejected(offline_app, f"app_id={value}", lambda: id_param("app_id")) == "app_id"
+
+
+def test_ids_param(offline_app: Flask) -> None:
+    assert _read(offline_app, f"members=7,8,{MAX_ID}", lambda: ids_param("members")) == [7, 8, MAX_ID]
+
+
+@pytest.mark.parametrize("query", ["", "members=", "members=7,", "members=7, 8", "members=7,x", f"members=7,{MAX_ID + 1}"])
+def test_ids_param_rejects(offline_app: Flask, query: str) -> None:
+    assert _rejected(offline_app, query, lambda: ids_param("members")) == "members"
 
 
 def test_page_params(offline_app: Flask) -> None:

@@ -27,6 +27,7 @@ from achievements_analyser.account_stats_dto import (
     RarestUnlock,
     UnlockedAchievementName,
 )
+from achievements_analyser.database.account_visibility import hides_achievements
 from achievements_analyser.database.models import Achievement, Game, OwnedGame, PlayerAccount, UnlockedAchievement
 from achievements_analyser.database.percentage_bins import BIN_WIDTH, bin_counts, percentage_bin
 from achievements_analyser.database.translated_names import achievement_name, game_name
@@ -225,27 +226,13 @@ class AccountStatsRepository:
                 PlayerAccount.display_name,
                 PlayerAccount.avatar_url,
                 PlayerAccount.is_public,
-                self._hides_achievements(),
+                hides_achievements(),
                 PlayerAccount.last_fetched_at,
             )
             .where(self._account_condition(PlayerAccount.id, account_id))
             .order_by(PlayerAccount.id)
         ).all()
         return [AccountInfo(*row) for row in rows]
-
-    @staticmethod
-    def _hides_achievements() -> ColumnElement[bool]:
-        """AccountInfo.hides_achievements. is_public only covers the profile page (Steam's communityvisibilitystate)."""
-        games = (
-            select(OwnedGame.app_id)
-            .where(
-                OwnedGame.account_id == PlayerAccount.id,
-                exists().where(Achievement.app_id == OwnedGame.app_id, Achievement.archived.is_(False)),
-            )
-            .correlate(PlayerAccount)
-        )
-        shown = games.where(OwnedGame.achievements_status != AchievementsStatus.HIDDEN)
-        return and_(PlayerAccount.is_public.is_(True), games.exists(), ~shown.exists())
 
     def _summaries(self, account_id: Optional[int]) -> list[AccountSummary]:
         accounts = self._accounts(account_id)

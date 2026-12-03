@@ -19,6 +19,7 @@ class ErrorCode(StrEnum):
     INTERNAL_ERROR = "internal_error"
     # Specific errors
     INVALID_PARAMETER = "invalid_parameter"
+    NAME_TAKEN = "name_taken"
 
 
 # For errors raised by Flask itself (e.g. the routing 404). Other 4xx count as bad_request, other 5xx as internal_error.

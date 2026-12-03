@@ -17,9 +17,8 @@ Not to be confused with web/player_accounts.py: that one is about the tracked pl
 """
 
 from collections.abc import Callable
-from typing import Optional, cast
 
-from flask import Blueprint, Response, jsonify, request
+from flask import Blueprint, Response, jsonify
 from flask_security import auth_required, current_user
 from sqlalchemy.orm import Session
 
@@ -27,7 +26,7 @@ from achievements_analyser.database.linked_account_repository import LinkedAccou
 from achievements_analyser.linked_account_dto import LinkedAccount
 from achievements_analyser.linked_accounts import AccountNotLinkedError, LinkedAccountService, UnknownAccountError
 from achievements_analyser.web.errors import ApiError, ErrorCode
-from achievements_analyser.web.params import MAX_ID
+from achievements_analyser.web.params import MAX_ID, body_value
 from achievements_analyser.web.security import API_PREFIX
 
 
@@ -54,7 +53,7 @@ def account_blueprint(session: Callable[[], Session]) -> Blueprint:
     @blueprint.post("/me/accounts")
     @auth_required("session")
     def link() -> tuple[Response, int]:
-        account_id = _body_value("account_id", int)
+        account_id = body_value("account_id", int)
         if not 0 < account_id <= MAX_ID:
             raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": "account_id"})
         try:
@@ -67,7 +66,7 @@ def account_blueprint(session: Callable[[], Session]) -> Blueprint:
     @blueprint.patch("/me/accounts/<int:account_id>")
     @auth_required("session")
     def update(account_id: int) -> Response:
-        is_main = _body_value("is_main", bool)
+        is_main = body_value("is_main", bool)
         try:
             service().set_main(_web_user_id(), _linked_id(account_id), is_main)
         except AccountNotLinkedError:
@@ -97,16 +96,6 @@ def _linked_id(account_id: int) -> int:
     if account_id > MAX_ID:
         raise ApiError(404, ErrorCode.NOT_FOUND)
     return account_id
-
-
-def _body_value[T: (int, bool)](name: str, kind: type[T]) -> T:
-    """A value of the JSON body. 400 invalid_parameter if the body or the value is missing or of another type."""
-    body: Optional[object] = request.get_json(silent=True)
-    value = body.get(name) if isinstance(body, dict) else None
-    # bool is a subclass of int in Python, but true is no account id
-    if type(value) is not kind:
-        raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": name})
-    return cast(T, value)
 
 
 def _linked_json(account: LinkedAccount) -> dict[str, object]:

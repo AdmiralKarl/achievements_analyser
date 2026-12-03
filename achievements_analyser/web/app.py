@@ -24,6 +24,7 @@ from achievements_analyser.web.account import account_blueprint
 from achievements_analyser.web.commands import register_commands
 from achievements_analyser.web.frontend import init_frontend
 from achievements_analyser.web.games import games_blueprint
+from achievements_analyser.web.groups import groups_blueprint
 from achievements_analyser.web.login_lockout import LoginLockout
 from achievements_analyser.web.player_accounts import player_accounts_blueprint
 from achievements_analyser.web.security import init_security, security_config
@@ -62,6 +63,7 @@ def create_app(settings: Optional[WebSettings] = None, session_factory: Optional
     app.register_blueprint(stats_blueprint(db_session))
     app.register_blueprint(player_accounts_blueprint(db_session))
     app.register_blueprint(games_blueprint(db_session))
+    app.register_blueprint(groups_blueprint(db_session))
     init_frontend(app, settings.frontend_dir)
     register_commands(app, security)
     return app

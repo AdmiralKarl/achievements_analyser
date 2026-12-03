@@ -1,4 +1,5 @@
-"""Query parameters shared by the API endpoints (CONVENTIONS.md §12). Invalid values raise ApiError.
+"""Parameters shared by the API endpoints, from the query and the JSON body (CONVENTIONS.md §12). Invalid values raise
+ApiError.
 
     ?lang=<Language value>      language of names and texts; without it english
     ?account=<id>[&account=..]  only the games these accounts own (a filter on the games, not on the unlocks)
@@ -10,7 +11,7 @@ Single values of a list endpoint (filters, limits, switches) are read with the s
 
 from collections.abc import Callable, Collection
 from datetime import date
-from typing import Final, Optional
+from typing import Any, Final, Optional, cast
 from zoneinfo import available_timezones
 
 from flask import request
@@ -76,6 +77,24 @@ def id_param(name: str) -> Optional[int]:
     if number is None or number > MAX_ID:
         raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": name})
     return number
+
+
+def ids_param(name: str) -> list[int]:
+    """Ids in one parameter, as in ?members=7,8; 400 if it is missing or one of them is no id."""
+    ids = [_whole_number(value) for value in request.args.get(name, "").split(",")]
+    if not all(number is not None and number <= MAX_ID for number in ids):
+        raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": name})
+    return [number for number in ids if number is not None]
+
+
+def body_value[T: (int, bool, str, list[Any])](name: str, kind: type[T]) -> T:
+    """A value of the JSON body. 400 invalid_parameter if the body or the value is missing or of another type."""
+    body: Optional[object] = request.get_json(silent=True)
+    value = body.get(name) if isinstance(body, dict) else None
+    # bool is a subclass of int in Python, but true is no account id
+    if type(value) is not kind:
+        raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": name})
+    return cast(T, value)
 
 
 def page_params(default_size: int, max_size: int) -> tuple[int, int]:
