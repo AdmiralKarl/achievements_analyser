@@ -85,8 +85,8 @@ def test_update_keeps_name_and_changes_display_name(session: Session, statements
 def test_same_external_id_on_one_platform_is_unique(session: Session):
     AccountRepository(session).save_account(Platform.STEAM, PROFILE, "Dave")
 
+    session.add(PlayerAccount(platform=Platform.STEAM, external_id=STEAM_ID, name="x", display_name="x", is_public=True))
     with pytest.raises(IntegrityError):
-        session.add(PlayerAccount(platform=Platform.STEAM, external_id=STEAM_ID, name="x", display_name="x", is_public=True))
         session.flush()
 
 

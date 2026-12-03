@@ -12,7 +12,17 @@ from datetime import datetime
 from types import MappingProxyType
 from typing import Final, Optional
 
-from sqlalchemy import BigInteger, CheckConstraint, DateTime, Enum, ForeignKey, ForeignKeyConstraint, func, MetaData, UniqueConstraint
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    Enum,
+    ForeignKey,
+    ForeignKeyConstraint,
+    MetaData,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from achievements_analyser.game_enums import AchievementsStatus, AppType, Language, Platform, SkipReason

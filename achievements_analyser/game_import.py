@@ -5,7 +5,11 @@ from collections.abc import Sequence
 from dataclasses import replace
 from enum import StrEnum
 
-from achievements_analyser.crawler.steam_game_client import GameDataApi, StoreItemUnavailableError, UnsupportedAppTypeError
+from achievements_analyser.crawler.steam_game_client import (
+    GameDataApi,
+    StoreItemUnavailableError,
+    UnsupportedAppTypeError,
+)
 from achievements_analyser.database.game_repository import GameStore
 from achievements_analyser.game_dto import AchievementText, GameSchema, GameText, SchemaState, SkippedApp, StoreItem
 from achievements_analyser.game_enums import Language, SkipReason

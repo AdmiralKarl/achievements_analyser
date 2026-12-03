@@ -6,11 +6,21 @@ from typing import Optional
 
 import pytest
 
-from achievements_analyser.crawler.steam_game_client import SteamApiError, StoreItemUnavailableError, UnsupportedAppTypeError
+from achievements_analyser.crawler.steam_game_client import (
+    SteamApiError,
+    StoreItemUnavailableError,
+    UnsupportedAppTypeError,
+)
 from achievements_analyser.game_dto import AchievementText, GameSchema, GameText, SchemaState, SkippedApp, StoreItem
 from achievements_analyser.game_enums import AppType, Language, SkipReason
 from achievements_analyser.game_import import GameImportService, ImportResult
-from tests.factories import make_achievement_schema, make_game_schema, make_game_without_schema, make_set_schema, make_store_item
+from tests.factories import (
+    make_achievement_schema,
+    make_game_schema,
+    make_game_without_schema,
+    make_set_schema,
+    make_store_item,
+)
 
 NAMES = {
     Language.ENGLISH: ("Northern Lords", "Far from Home", "Have your capital on an island"),
@@ -195,5 +205,5 @@ def test_other_steam_errors_are_raised_and_not_noted():
 
 
 def test_import_needs_a_language():
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="At least one language"):
         GameImportService(FakeSteam(), FakeStore(), languages=())

@@ -15,7 +15,6 @@ from werkzeug.exceptions import HTTPException, InternalServerError
 from werkzeug.http import HTTP_STATUS_CODES
 
 from achievements_analyser.web.errors import ApiError, ErrorCode, code_for_status
-
 from achievements_analyser.web.frontend import FRONTEND_ENDPOINTS
 from achievements_analyser.web.security import API_PREFIX
 

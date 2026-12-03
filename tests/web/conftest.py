@@ -13,6 +13,7 @@ from werkzeug.test import TestResponse
 from achievements_analyser.web.app import create_app
 from tests.web.web_testing import LOGIN_URL, PASSWORD, TEST_SETTINGS, AddUser, Login, csrf_token
 
+
 @pytest.fixture
 def offline_app() -> Flask:
     """An app without a database, for everything that never touches it."""

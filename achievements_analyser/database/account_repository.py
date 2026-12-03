@@ -8,7 +8,14 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameState
-from achievements_analyser.database.models import Achievement, Game, OwnedGame, PlayerAccount, SkippedApp, UnlockedAchievement
+from achievements_analyser.database.models import (
+    Achievement,
+    Game,
+    OwnedGame,
+    PlayerAccount,
+    SkippedApp,
+    UnlockedAchievement,
+)
 from achievements_analyser.game_enums import AchievementsStatus, Platform
 
 

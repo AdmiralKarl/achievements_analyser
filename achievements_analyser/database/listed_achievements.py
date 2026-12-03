@@ -10,8 +10,20 @@ from sqlalchemy import ColumnElement, Row, Select, and_, exists, func, select
 from sqlalchemy.orm import Session
 
 from achievements_analyser.achievement_list_dto import ListedAchievement, SetLabel
-from achievements_analyser.database.models import Achievement, AchievementSet, Game, OwnedGame, PlayerAccount, UnlockedAchievement
-from achievements_analyser.database.translated_names import achievement_description, achievement_name, game_name, set_name
+from achievements_analyser.database.models import (
+    Achievement,
+    AchievementSet,
+    Game,
+    OwnedGame,
+    PlayerAccount,
+    UnlockedAchievement,
+)
+from achievements_analyser.database.translated_names import (
+    achievement_description,
+    achievement_name,
+    game_name,
+    set_name,
+)
 from achievements_analyser.game_enums import Language
 
 # Steam calls achievements below this global percentage rare; what "only rare ones" means in the lists (T10)

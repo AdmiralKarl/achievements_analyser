@@ -2,7 +2,13 @@ from pathlib import Path
 
 import pytest
 
-from achievements_analyser.settings import DEFAULT_FRONTEND_DIR, ConfigError, DatabaseSettings, SteamSettings, WebSettings
+from achievements_analyser.settings import (
+    DEFAULT_FRONTEND_DIR,
+    ConfigError,
+    DatabaseSettings,
+    SteamSettings,
+    WebSettings,
+)
 
 DB_ENV = {"DB_HOST": "db", "DB_PORT": "6543", "DB_USER": "steam", "DB_PASSWORD": "p@ss/word", "DB_NAME": "achievements"}
 

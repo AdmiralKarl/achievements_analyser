@@ -14,6 +14,8 @@ from achievements_analyser.database.models import (
     AchievementTranslation,
     Game,
     GameTranslation,
+)
+from achievements_analyser.database.models import (
     SkippedApp as SkippedAppRow,
 )
 from achievements_analyser.game_dto import (

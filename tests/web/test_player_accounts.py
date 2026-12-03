@@ -110,7 +110,8 @@ def test_list_answer(client: FlaskClient, connection: Connection) -> None:
         "not_counted_games": 0,
         "hidden_games": 0,
     }
-    assert second["id"] == private and second["is_public"] is False
+    assert second["id"] == private
+    assert second["is_public"] is False
     assert [second[key] for key in ("games_with_achievements", "unlocked_achievements", "average_completion", "perfect_games")] == [None] * 4
 
 

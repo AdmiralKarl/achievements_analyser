@@ -5,8 +5,8 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import URL, Connection, make_url
 
-from achievements_analyser.database.connection import create_db_engine
 from achievements_analyser.database.all_models import ALL_METADATA
+from achievements_analyser.database.connection import create_db_engine
 from achievements_analyser.settings import DatabaseSettings, load_env_file
 
 # DB_* settings from the .env next to compose.yaml; variables already set in the shell win

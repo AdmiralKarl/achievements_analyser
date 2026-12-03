@@ -15,7 +15,6 @@ from achievements_analyser.game_enums import AchievementsStatus, Language, Platf
 from tests.factories import make_achievement, make_game, make_set
 from tests.web.web_testing import PASSWORD, AddUser, Login
 
-
 SUMMARY = "/api/stats/games/global-percentage-summary"
 MISSED = "/api/stats/achievements/missed"
 FETCHED_AT: Final = datetime(2026, 11, 1, tzinfo=UTC)

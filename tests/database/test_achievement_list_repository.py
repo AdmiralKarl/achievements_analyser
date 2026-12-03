@@ -6,7 +6,12 @@ from typing import Final, Optional
 import pytest
 from sqlalchemy.orm import Session
 
-from achievements_analyser.achievement_list_dto import AchievementAccount, MissedAchievementQuery, OpenAchievementQuery, SetLabel
+from achievements_analyser.achievement_list_dto import (
+    AchievementAccount,
+    MissedAchievementQuery,
+    OpenAchievementQuery,
+    SetLabel,
+)
 from achievements_analyser.database.achievement_list_repository import AchievementListRepository
 from achievements_analyser.database.models import OwnedGame, PlayerAccount, UnlockedAchievement
 from achievements_analyser.game_dto import AchievementText

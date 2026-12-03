@@ -61,4 +61,5 @@ def test_no_message_is_empty():
                 if isinstance(value, dict):
                     stack.append(value)
                 else:
-                    assert isinstance(value, str) and value.strip(), f"{language}.json has an empty message"
+                    assert isinstance(value, str), f"{language}.json has a message that is not a text"
+                    assert value.strip(), f"{language}.json has an empty message"

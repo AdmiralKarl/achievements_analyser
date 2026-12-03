@@ -101,7 +101,8 @@ def test_games_by_status_count_only_games_with_achievements(session: Session):
     _own(session, account_id, 70)
 
     games = AccountStatsRepository(session).summary(account_id)
-    assert games is not None and games.games is not None
+    assert games is not None
+    assert games.games is not None
 
     assert (games.games.total, games.games.with_achievements, games.games.without_achievements) == (7, 5, 2)
     assert games.games.by_status == {
@@ -125,7 +126,8 @@ def test_progress_counts_only_fetched_games_and_not_archived_achievements(sessio
     _own(session, account_id, 40, "a0", status=AchievementsStatus.PENDING, fetched=False)  # unknown: left out of everything
 
     summary = AccountStatsRepository(session).summary(account_id)
-    assert summary is not None and summary.progress is not None
+    assert summary is not None
+    assert summary.progress is not None
     progress = summary.progress
 
     assert progress.average_completion == pytest.approx(62.5)
@@ -139,7 +141,8 @@ def test_progress_without_any_unlock_has_no_average(session: Session):
     _own(session, account_id, 10)
 
     summary = AccountStatsRepository(session).summary(account_id)
-    assert summary is not None and summary.progress is not None
+    assert summary is not None
+    assert summary.progress is not None
 
     assert summary.progress.average_completion is None
     assert summary.progress.average_completion_all == 0.0
@@ -156,7 +159,9 @@ def test_private_account_has_no_figures(session: Session):
     first, second = AccountStatsRepository(session).summaries()
 
     assert (first.account.id, first.account.is_public, first.games, first.progress) == (private, False, None, None)
-    assert second.account.id == public and second.progress is not None and second.progress.unlocked == 1
+    assert second.account.id == public
+    assert second.progress is not None
+    assert second.progress.unlocked == 1
 
 
 def test_summaries_keep_accounts_apart(session: Session):

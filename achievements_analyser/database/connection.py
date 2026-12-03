@@ -1,7 +1,7 @@
 """Database connection. The URL comes from DatabaseSettings (settings.py), built at the entry point."""
 
 from sqlalchemy import URL, Engine, create_engine
-from sqlalchemy.orm import sessionmaker, Session
+from sqlalchemy.orm import Session, sessionmaker
 
 
 def create_db_engine(url: URL | str) -> Engine:

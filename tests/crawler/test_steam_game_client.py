@@ -6,8 +6,8 @@ import pytest
 import requests
 
 from achievements_analyser.crawler.steam_game_client import (
-    SteamGameClient,
     SteamApiError,
+    SteamGameClient,
     StoreItemUnavailableError,
     UnsupportedAppTypeError,
 )

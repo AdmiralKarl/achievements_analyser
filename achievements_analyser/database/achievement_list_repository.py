@@ -20,10 +20,10 @@ from sqlalchemy import ColumnElement, Subquery, and_, case, exists, func, or_, s
 from sqlalchemy.orm import Session, aliased
 
 from achievements_analyser.achievement_list_dto import (
-    AccountRareUnlocks,
     AccountRarestAchievement,
     AccountRarestPage,
     AccountRarestQuery,
+    AccountRareUnlocks,
     AchievementAccount,
     MissedAchievement,
     MissedAchievementList,
@@ -45,7 +45,14 @@ from achievements_analyser.database.listed_achievements import (
     listed_achievement_columns,
     not_counted_games,
 )
-from achievements_analyser.database.models import Achievement, AchievementSet, Game, OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.database.models import (
+    Achievement,
+    AchievementSet,
+    Game,
+    OwnedGame,
+    PlayerAccount,
+    UnlockedAchievement,
+)
 from achievements_analyser.game_enums import Language
 
 
