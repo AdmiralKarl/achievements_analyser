@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, START_LOCATION, type RouteLocationRaw } from 'vue-router'
 
 import type { MessageKey } from '@/i18n'
+import { createScrollBehavior } from '@/router/scrollBehavior'
 import { useAuthStore } from '@/stores/auth'
 import ComingSoonView from '@/views/ComingSoonView.vue'
 import HomeView from '@/views/HomeView.vue'
@@ -24,6 +25,8 @@ declare module 'vue-router' {
 // Every page is a file of its own, loaded when first opened; only those that are tiny or often the first are not.
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- its successor (ScrollRestoration) is still experimental
+  scrollBehavior: createScrollBehavior(),
   routes: [
     {
       path: '/',

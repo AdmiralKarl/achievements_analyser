@@ -39,6 +39,11 @@ export function setUnauthorizedHandler(handler: () => void): void {
   onUnauthorized = handler
 }
 
+let running = 0
+
+/** Whether an answer is still to come */
+export const isWaiting = (): boolean => running > 0
+
 /** `expectUnauthorized`: a 401 is a normal answer here (GET /api/me before login), no handler call. */
 export function getJson<T>(path: string, { expectUnauthorized = false } = {}): Promise<T> {
   return request<T>('GET', path, undefined, undefined, expectUnauthorized)
@@ -84,13 +89,12 @@ async function request<T>(
   if (csrfToken !== undefined) {
     headers[CSRF_HEADER] = csrfToken
   }
-  const response = await fetch(path, {
+  const { response, data } = await send(path, {
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
     credentials: 'same-origin',
   })
-  const data: unknown = await response.json().catch(() => null)
   if (!response.ok) {
     if (response.status === 401 && !expectUnauthorized && onUnauthorized !== null) {
       onUnauthorized()
@@ -102,4 +106,15 @@ async function request<T>(
     throw new ApiError(response.status, code, details as Record<string, string>, fieldErrors as Record<string, string[]>)
   }
   return data as T
+}
+
+async function send(path: string, options: RequestInit): Promise<{ response: Response; data: unknown }> {
+  running += 1
+  try {
+    const response = await fetch(path, options)
+    const data: unknown = await response.json().catch(() => null)
+    return { response, data }
+  } finally {
+    running -= 1
+  }
 }
