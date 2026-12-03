@@ -2,7 +2,6 @@
 /** Built after Bootstrap's sign-in example (https://getbootstrap.com/docs/5.3/examples/sign-in/). */
 import { BAlert, BNav } from 'bootstrap-vue-next'
 import { ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
 import { ApiError } from '@/api/client'
@@ -10,6 +9,7 @@ import { errorMessage } from '@/api/errorMessage'
 import logo from '@/assets/favicon.svg'
 import ColorModeSwitcher from '@/components/ColorModeSwitcher.vue'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
+import { useI18n } from '@/i18n'
 import { safeNextPath } from '@/router/nextPath'
 import { useAuthStore } from '@/stores/auth'
 

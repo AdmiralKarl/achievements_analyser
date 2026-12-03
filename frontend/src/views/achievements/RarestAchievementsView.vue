@@ -13,7 +13,6 @@
  */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
 import { computed, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import type { GamePercentageSummary, RareLimit, RarestAchievement, RarestAchievementList, RareUnlocks } from '@/api/types'
 import AvatarStack from '@/components/AvatarStack.vue'
@@ -24,7 +23,7 @@ import { useAnswer } from '@/composables/useAnswer'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useQueryParams, type QueryChoice } from '@/composables/useQueryParams'
-import { languageOf } from '@/i18n'
+import { languageOf, useI18n } from '@/i18n'
 
 const { t, locale } = useI18n()
 const { formatNumber } = useNumberFormat()

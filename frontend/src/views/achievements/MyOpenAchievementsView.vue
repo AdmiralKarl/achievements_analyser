@@ -5,12 +5,12 @@
  */
 import { BSpinner } from 'bootstrap-vue-next'
 import { ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import { getJson } from '@/api/client'
 import type { AccountDetail } from '@/api/types'
 import LinkAccountHint from '@/components/LinkAccountHint.vue'
 import OpenAchievementList from '@/components/OpenAchievementList.vue'
+import { useI18n } from '@/i18n'
 import { useActiveAccountStore } from '@/stores/activeAccount'
 
 const { t } = useI18n()

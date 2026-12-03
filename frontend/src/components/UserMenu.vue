@@ -6,10 +6,10 @@
  * "My watchlist" joins with the watchlist, postponed to version 2.0 (PLAN_frontend/PLAN.md, T8).
  */
 import { BDropdownDivider, BDropdownItem, BDropdownItemButton, BNavItemDropdown } from 'bootstrap-vue-next'
-import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
+import { useI18n } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 
 const { t } = useI18n()

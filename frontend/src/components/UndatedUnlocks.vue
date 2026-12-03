@@ -6,7 +6,6 @@
  */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
 import { computed, ref, useId, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import type { AccountRarestPage } from '@/api/types'
 import AchievementRow from '@/components/AchievementRow.vue'
@@ -14,7 +13,7 @@ import PaginationBar from '@/components/PaginationBar.vue'
 import { useAnswer } from '@/composables/useAnswer'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useQueryParams } from '@/composables/useQueryParams'
-import { languageOf } from '@/i18n'
+import { languageOf, useI18n } from '@/i18n'
 
 const { accountId, count } = defineProps<{
   accountId: number

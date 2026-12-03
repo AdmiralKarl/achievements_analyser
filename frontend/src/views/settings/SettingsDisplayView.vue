@@ -2,10 +2,9 @@
 /** Language and color mode. Stored in this browser as before, not with the user (PLAN_frontend/PLAN.md, T4). */
 import { BCard, BFormSelect } from 'bootstrap-vue-next'
 import { computed, useId } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import { COLOR_MODE_ICONS, COLOR_MODES, colorMode, setColorMode } from '@/colorMode'
-import { languageOf, LANGUAGES, nameOf, setLanguage } from '@/i18n'
+import { languageOf, LANGUAGES, nameOf, setLanguage, useI18n } from '@/i18n'
 
 const { t, locale } = useI18n()
 const languageId = useId()

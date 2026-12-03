@@ -7,8 +7,9 @@
  * one row have the same width, so their values keep the same size. With `to` the value is a link.
  */
 import { vBTooltip } from 'bootstrap-vue-next'
-import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
+
+import { useI18n } from '@/i18n'
 
 const {
   label,

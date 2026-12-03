@@ -17,6 +17,8 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000
 const LEAP_YEAR = 2024
 export const WEEKS = 52
 export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const
+/** 1 (Monday) to 7 (Sunday) */
+export type Weekday = (typeof WEEKDAYS)[number]
 
 /** The name the API needs to form the same days as this browser */
 export const browserTimeZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -58,7 +60,7 @@ export function fixedWeekBounds(week: number): { first: Day; last: Day } {
 
 // --- What is chosen ---
 
-export type CalendarPick = { day: Day } | { week: number; weekday: number }
+export type CalendarPick = { day: Day } | { week: number; weekday: Weekday }
 
 export const samePick = (a: CalendarPick | null, b: CalendarPick | null): boolean => JSON.stringify(a) === JSON.stringify(b)
 
@@ -92,7 +94,7 @@ export interface DayField extends Field {
 /** One weekday in a fixed week of all years */
 export interface WeekdayField extends Field {
   week: number
-  weekday: number
+  weekday: Weekday
   /** In how many years there was an unlock then, of those that had such a day */
   activeYears: number
   years: number
@@ -122,7 +124,9 @@ export function yearFields(days: readonly DayCount[], year: number, now: Day): D
  * neither the years before nor the rest of the current one make it look less active.
  */
 export function allYearsFields(days: readonly DayCount[], now: Day): WeekdayField[] {
-  const grid = Array.from({ length: WEEKS * 7 }, () => ({ years: new Set<number>(), activeYears: new Set<number>(), count: 0 }))
+  const grid = Array.from({ length: WEEKS }, (_, index) => index + 1).flatMap((week) =>
+    WEEKDAYS.map((weekday) => ({ week, weekday, years: new Set<number>(), activeYears: new Set<number>(), count: 0 })),
+  )
   const counts = new Map(days.map(({ day, count }) => [day, count]))
   const first = days[0]?.day
   // The last unlock can be after "now" if the browser's clock is wrong
@@ -134,20 +138,17 @@ export function allYearsFields(days: readonly DayCount[], now: Day): WeekdayFiel
     if (count) field.activeYears.add(date.getUTCFullYear())
     field.count += count
   }
-  return grid.map(({ years, activeYears, count }, index) => {
-    const [week, weekday] = [Math.floor(index / 7) + 1, (index % 7) + 1]
-    return {
-      column: week - 1,
-      row: weekday - 1,
-      level: shareLevel(years.size ? activeYears.size / years.size : 0),
-      count,
-      pick: { week, weekday },
-      week,
-      weekday,
-      activeYears: activeYears.size,
-      years: years.size,
-    }
-  })
+  return grid.map(({ week, weekday, years, activeYears, count }) => ({
+    column: week - 1,
+    row: weekday - 1,
+    level: shareLevel(years.size ? activeYears.size / years.size : 0),
+    count,
+    pick: { week, weekday },
+    week,
+    weekday,
+    activeYears: activeYears.size,
+    years: years.size,
+  }))
 }
 
 /** Where the names of the months go: the first column that begins in the month (`month`: any day of it) */

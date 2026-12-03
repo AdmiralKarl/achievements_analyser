@@ -1,14 +1,18 @@
 import { computed, type Ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
 
 import type { AccountDetail, AccountOverview, UnlockedAchievementName } from '@/api/types'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
+import { useI18n } from '@/i18n'
+
+const HEAD = ['averageCompletion', 'averageAll', 'achievements', 'share'] as const
+const MORE = ['lastUnlock', 'perfectGames', 'rarest', 'averageRarity'] as const
+type TileKey = (typeof HEAD | typeof MORE)[number]
 
 /** One key figure of a profile, for StatCard; texts under player.tiles.<key> */
 export interface ProfileTile {
-  key: string
+  key: TileKey
   value: string
   info: string
   sub: string | null
@@ -46,7 +50,7 @@ export function useProfileTiles(account: Ref<AccountDetail | null>, overview: Re
     return { ...data, games: data.games, completion: data.completion, achievements: data.achievements }
   })
 
-  function dashes(keys: readonly string[]): ProfileTile[] {
+  function dashes(keys: readonly TileKey[]): ProfileTile[] {
     return keys.map((key) => ({
       key,
       value: DASH,
@@ -62,7 +66,6 @@ export function useProfileTiles(account: Ref<AccountDetail | null>, overview: Re
     return `${achievement.name ?? achievement.api_name} · ${game}`
   }
 
-  const HEAD = ['averageCompletion', 'averageAll', 'achievements', 'share'] as const
   const head = computed<ProfileTile[]>(() => {
     const data = known.value
     if (!data) return dashes(HEAD)
@@ -99,7 +102,6 @@ export function useProfileTiles(account: Ref<AccountDetail | null>, overview: Re
     ]
   })
 
-  const MORE = ['lastUnlock', 'perfectGames', 'rarest', 'averageRarity'] as const
   const more = computed<ProfileTile[]>(() => {
     const data = known.value
     if (!data) return dashes(MORE)

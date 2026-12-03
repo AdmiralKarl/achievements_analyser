@@ -4,10 +4,10 @@
  * v-model is the account id, null for all. The chosen player is named next to a button that removes the choice.
  */
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import type { AccountListEntry } from '@/api/types'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
+import { useI18n } from '@/i18n'
 
 const { accounts, label } = defineProps<{
   accounts: readonly AccountListEntry[]

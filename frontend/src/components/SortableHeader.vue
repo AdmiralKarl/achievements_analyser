@@ -3,9 +3,8 @@
  * A column head that sorts its table: a click sorts by this column or turns the direction round. The arrow shows the
  * direction, aria-sort tells screen readers. The state lives in useSorting; classes (e.g. text-end) go to the <th>.
  */
-import { useI18n } from 'vue-i18n'
-
 import type { Sorting } from '@/composables/useSorting'
+import { useI18n } from '@/i18n'
 
 defineProps<{
   sorting: Sorting<K>

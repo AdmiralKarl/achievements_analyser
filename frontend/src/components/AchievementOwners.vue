@@ -8,12 +8,12 @@
  * view (?account=).
  */
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
 
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
+import { useI18n } from '@/i18n'
 
 /** What the panel shows of an account; GameOwner and AchievementAccount (api/types.ts) both fit */
 export interface OwnerEntry {

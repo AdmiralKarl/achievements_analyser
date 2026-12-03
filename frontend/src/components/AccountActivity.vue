@@ -12,9 +12,8 @@
  */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 
-import { browserTimeZone, fixedWeekBounds, isDay, today, unlocksPerYear, WEEKS, yearOf, type CalendarPick } from '@/activityCalendar'
+import { browserTimeZone, fixedWeekBounds, isDay, today, unlocksPerYear, WEEKDAYS, WEEKS, yearOf, type CalendarPick } from '@/activityCalendar'
 import type { AccountGame, UnlocksPerDay } from '@/api/types'
 import ActivityCalendar from '@/components/ActivityCalendar.vue'
 import UndatedUnlocks from '@/components/UndatedUnlocks.vue'
@@ -23,7 +22,7 @@ import { useAnswer } from '@/composables/useAnswer'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useQueryParams } from '@/composables/useQueryParams'
-import { languageOf } from '@/i18n'
+import { languageOf, useI18n } from '@/i18n'
 
 const { accountId } = defineProps<{ accountId: number }>()
 
@@ -53,8 +52,9 @@ const pick = computed<CalendarPick | null>({
   get: () => {
     const day = params.get('day')
     if (day !== undefined && isDay(day) && years.value.some(({ year }) => year === yearOf(day))) return { day }
-    const [week, weekday] = [params.getPositive('week'), params.getPositive('weekday')]
-    if (severalYears.value && week !== undefined && week <= WEEKS && weekday !== undefined && weekday <= 7) return { week, weekday }
+    const week = params.getPositive('week')
+    const weekday = WEEKDAYS.find((value) => value === params.getPositive('weekday'))
+    if (severalYears.value && week !== undefined && week <= WEEKS && weekday !== undefined) return { week, weekday }
     return null
   },
   set: (chosen) =>

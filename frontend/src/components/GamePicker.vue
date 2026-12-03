@@ -6,10 +6,10 @@
  * Keyboard: arrow keys move through the hits, Enter picks, Escape empties the field.
  */
 import { computed, ref, useId, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import HighlightedText from '@/components/HighlightedText.vue'
 import { useFuzzySearch } from '@/composables/useFuzzySearch'
+import { useI18n } from '@/i18n'
 
 export interface PickableGame {
   app_id: number

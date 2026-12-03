@@ -10,10 +10,10 @@
  */
 import { BAlert, BButton, BCard, BFormGroup, BFormInput } from 'bootstrap-vue-next'
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import { ApiError } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
+import { useI18n } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 
 const USERNAME_MIN = 4

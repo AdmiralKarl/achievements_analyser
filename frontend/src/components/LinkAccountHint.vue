@@ -4,7 +4,8 @@
  * hint instead of an error, with the way to the settings and to the other players. Linking is optional.
  */
 import { BButton, BCard } from 'bootstrap-vue-next'
-import { useI18n } from 'vue-i18n'
+
+import { useI18n } from '@/i18n'
 
 const { t } = useI18n()
 </script>

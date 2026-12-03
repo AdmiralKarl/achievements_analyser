@@ -10,7 +10,6 @@
  * On a phone the counter is left out to give the text room; a tap on the row opens the panel with the numbers.
  */
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
 
 import type { GameOwner, ListedAchievement } from '@/api/types'
@@ -18,6 +17,7 @@ import AchievementOwners, { type Unlocker } from '@/components/AchievementOwners
 import AchievementRow from '@/components/AchievementRow.vue'
 import WhoCounter from '@/components/WhoCounter.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
+import { useI18n } from '@/i18n'
 
 const {
   achievement,

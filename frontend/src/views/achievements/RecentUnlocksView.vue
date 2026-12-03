@@ -7,7 +7,6 @@
 import { BAlert } from 'bootstrap-vue-next'
 import { max } from 'd3'
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import type { AccountListEntry, GamePercentageSummary } from '@/api/types'
 import PlayerFilter from '@/components/PlayerFilter.vue'
@@ -15,7 +14,7 @@ import UnlockFeed from '@/components/UnlockFeed.vue'
 import { useAnswer } from '@/composables/useAnswer'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useQueryParams } from '@/composables/useQueryParams'
-import { languageOf } from '@/i18n'
+import { languageOf, useI18n } from '@/i18n'
 
 const { t, locale } = useI18n()
 const { formatRelative } = useDateFormat()

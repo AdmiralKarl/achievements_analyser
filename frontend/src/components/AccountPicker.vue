@@ -6,8 +6,8 @@
  */
 import { BFormSelect } from 'bootstrap-vue-next'
 import { computed, useId } from 'vue'
-import { useI18n } from 'vue-i18n'
 
+import { useI18n } from '@/i18n'
 import { useActiveAccountStore } from '@/stores/activeAccount'
 import { useAuthStore } from '@/stores/auth'
 

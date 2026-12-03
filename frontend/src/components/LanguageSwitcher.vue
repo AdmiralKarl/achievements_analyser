@@ -2,9 +2,8 @@
 /** Language menu of the login page. After the login the language is chosen in the settings (SettingsDisplayView). */
 import { BDropdownItem, BNavItemDropdown } from 'bootstrap-vue-next'
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 
-import { languageOf, LANGUAGES, localeOf, nameOf, setLanguage } from '@/i18n'
+import { languageOf, LANGUAGES, localeOf, nameOf, setLanguage, useI18n } from '@/i18n'
 
 /** Where the menu opens: below the navbar, above the corner on the login page */
 const { placement = 'bottom-end' } = defineProps<{ placement?: 'bottom-end' | 'top-end' }>()

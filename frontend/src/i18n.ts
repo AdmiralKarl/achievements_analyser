@@ -1,3 +1,4 @@
+import type { WritableComputedRef } from 'vue'
 import { createI18n } from 'vue-i18n'
 
 import type english from '@/locales/english.json'
@@ -41,6 +42,30 @@ export const i18n = createI18n<[MessageSchema], string, false>({
   fallbackLocale: localeOf(FALLBACK),
   messages: Object.fromEntries(LANGUAGES.map((language) => [localeOf(language), MESSAGES[language]!])),
 })
+
+/** Dotted paths of all texts, e.g. 'home.welcome.title' */
+type TextPaths<T> = { [K in keyof T & string]: T[K] extends string ? K : `${K}.${TextPaths<T[K]>}` }[keyof T & string]
+export type MessageKey = TextPaths<MessageSchema>
+
+/** vue-i18n's t() takes any string as key, whatever types it is given; this one only takes keys that exist. */
+interface Translate {
+  (key: MessageKey, named?: Record<string, unknown>): string
+  (key: MessageKey, named: Record<string, unknown>, plural: number): string
+}
+
+/**
+ * Texts and language for components and composables; use it instead of vue-i18n's function of the same name. A wrong
+ * key is a type error, also in keys put together from parts, as long as the parts have literal types. All texts are
+ * global (no component has its own), so this needs no component around it either.
+ */
+export function useI18n(): { t: Translate; locale: WritableComputedRef<string> } {
+  return { t: i18n.global.t, locale: i18n.global.locale }
+}
+
+/** For keys that are only known at runtime, e.g. from an answer of the API */
+export function isMessageKey(key: string): key is MessageKey {
+  return i18n.global.te(key)
+}
 
 /** The language chosen before (stored in the browser), else the first browser language we support. */
 function initialLanguage(): Language {

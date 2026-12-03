@@ -5,9 +5,9 @@
  * `missing` greys it out: in the row of an achievement, the players who still lack it.
  */
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import { useImageFallback } from '@/composables/useImageFallback'
+import { useI18n } from '@/i18n'
 
 const {
   name,

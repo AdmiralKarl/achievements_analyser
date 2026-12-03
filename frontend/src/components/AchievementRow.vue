@@ -16,12 +16,12 @@
  */
 import { BBadge } from 'bootstrap-vue-next'
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import type { ListedAchievement } from '@/api/types'
 import AchievementIcon from '@/components/AchievementIcon.vue'
 import GameImage from '@/components/GameImage.vue'
 import { useNumberFormat } from '@/composables/useNumberFormat'
+import { useI18n } from '@/i18n'
 
 const {
   achievement,

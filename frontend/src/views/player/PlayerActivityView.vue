@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /** Sub-page "Activity" of a profile (T10): AccountActivity, which starts anew for another account (key) */
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
 import AccountActivity from '@/components/AccountActivity.vue'
 import { usePlayerProfile } from '@/composables/usePlayerProfile'
+import { useI18n } from '@/i18n'
 
 const { t } = useI18n()
 const route = useRoute()

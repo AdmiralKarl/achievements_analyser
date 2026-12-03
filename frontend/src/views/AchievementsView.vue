@@ -5,12 +5,12 @@
  * "me" part, the AccountPicker.
  */
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
 import AccountPicker from '@/components/AccountPicker.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import SidebarLayout, { type SidebarItem } from '@/components/SidebarLayout.vue'
+import { useI18n } from '@/i18n'
 
 const { t } = useI18n()
 const route = useRoute()

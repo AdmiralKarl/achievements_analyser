@@ -4,8 +4,9 @@
  * Without a link the topic is not built yet and shows a "soon" badge.
  */
 import { BBadge } from 'bootstrap-vue-next'
-import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
+
+import { useI18n } from '@/i18n'
 
 const {
   icon,

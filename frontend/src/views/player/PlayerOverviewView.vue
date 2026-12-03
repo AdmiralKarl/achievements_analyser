@@ -7,7 +7,6 @@
  */
 import { BSpinner } from 'bootstrap-vue-next'
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import AchievementIcon from '@/components/AchievementIcon.vue'
 import StatCard from '@/components/StatCard.vue'
@@ -15,6 +14,7 @@ import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { usePlayerProfile } from '@/composables/usePlayerProfile'
 import { useProfileTiles } from '@/composables/useProfileTiles'
+import { useI18n } from '@/i18n'
 
 const { t } = useI18n()
 const { formatNumber } = useNumberFormat()
@@ -23,7 +23,7 @@ const { account, overview, failed } = usePlayerProfile()
 const { more: tiles } = useProfileTiles(account, overview)
 
 interface Part {
-  key: string
+  key: 'fetched' | 'pending' | 'hidden' | 'outdated' | 'withoutAchievements'
   icon: string
   count: number
   /** Bootstrap background of its piece of the bar; null: not part of the bar */

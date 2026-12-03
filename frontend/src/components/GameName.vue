@@ -4,11 +4,11 @@
  * The English name shows below only if the search found the game by it, e.g. "farming" → Landwirtschafts-Simulator.
  */
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import type { AccountGame } from '@/api/types'
 import HighlightedText from '@/components/HighlightedText.vue'
 import type { FuzzyHit } from '@/composables/useFuzzySearch'
+import { useI18n } from '@/i18n'
 
 const { game, hit = undefined } = defineProps<{
   game: Pick<AccountGame, 'app_id' | 'name' | 'name_english'>

@@ -5,7 +5,6 @@
  */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import { getJson } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
@@ -14,7 +13,7 @@ import GamePercentageSwarm from '@/components/GamePercentageSwarm.vue'
 import PercentageHistogram from '@/components/PercentageHistogram.vue'
 import StatCard from '@/components/StatCard.vue'
 import { useNumberFormat } from '@/composables/useNumberFormat'
-import { languageOf } from '@/i18n'
+import { languageOf, useI18n } from '@/i18n'
 
 const { t, locale } = useI18n()
 const { formatNumber, formatShare } = useNumberFormat()

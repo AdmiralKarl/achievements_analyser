@@ -4,10 +4,10 @@
  * Sub-pages in a sidebar: account (username, password), linked accounts, display (language, color mode).
  */
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import PageHeader from '@/components/PageHeader.vue'
 import SidebarLayout, { type SidebarItem } from '@/components/SidebarLayout.vue'
+import { useI18n, type MessageKey } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 
 const { t } = useI18n()
@@ -29,7 +29,7 @@ const sidebarItems = computed<SidebarItem[]>(() => [
 <template>
   <PageHeader :title="t('settings.title')">
     <template #subtitle>
-      <i18n-t keypath="settings.loggedInAs" scope="global">
+      <i18n-t :keypath="'settings.loggedInAs' satisfies MessageKey" scope="global">
         <template #name>
           <strong>{{ auth.user?.username }}</strong>
         </template>

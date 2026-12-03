@@ -6,7 +6,6 @@
  */
 import { BAlert } from 'bootstrap-vue-next'
 import { computed, onMounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
 
 import { getJson } from '@/api/client'
@@ -15,6 +14,7 @@ import type { RareUnlocks, RecentUnlocksSummary, StatsOverview } from '@/api/typ
 import TopicCard from '@/components/TopicCard.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
+import { useI18n } from '@/i18n'
 
 const { t } = useI18n()
 const { formatNumber, formatSteamPercent } = useNumberFormat()
@@ -38,7 +38,7 @@ onMounted(async () => {
 })
 
 interface Topic {
-  key: string
+  key: 'games' | 'players' | 'open' | 'rarity' | 'groups' | 'activity'
   icon: string
   figure: string | null
   text: string

@@ -12,7 +12,6 @@
  */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
 import { computed, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import { browserTimeZone, today } from '@/activityCalendar'
 import type { UnlockFeedPage, UnlockGroup } from '@/api/types'
@@ -23,7 +22,7 @@ import { useAnswer } from '@/composables/useAnswer'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useQueryParams } from '@/composables/useQueryParams'
-import { languageOf } from '@/i18n'
+import { languageOf, useI18n } from '@/i18n'
 
 const {
   endpoint,

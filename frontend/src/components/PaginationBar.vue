@@ -4,7 +4,8 @@
  * current one, forward. v-model is the page (from 1). Nothing is shown for a single page.
  */
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+
+import { useI18n } from '@/i18n'
 
 const { pageCount } = defineProps<{
   pageCount: number

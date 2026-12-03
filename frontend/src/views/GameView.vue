@@ -15,7 +15,6 @@
  */
 import { BAlert, BBadge, BSpinner } from 'bootstrap-vue-next'
 import { computed, ref, shallowRef, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useRoute, type RouteLocationRaw } from 'vue-router'
 
 import { ApiError, getJson } from '@/api/client'
@@ -35,7 +34,7 @@ import { useFuzzySearch } from '@/composables/useFuzzySearch'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useQueryParams } from '@/composables/useQueryParams'
 import { useSorting, type SortValue } from '@/composables/useSorting'
-import { languageOf } from '@/i18n'
+import { languageOf, useI18n, type MessageKey } from '@/i18n'
 
 /** Rows drawn per set at first and per "more" (PLAN.md T7) */
 const STEP = 100
@@ -182,7 +181,13 @@ watch(selectedId, () => {
 
 // --- Key figures ---
 
-const figures = computed(() => {
+interface Figure {
+  key: 'achievements' | 'average' | 'rarest' | 'owners' | 'ourAverage' | 'everyone'
+  value: string
+  sub: string | null
+}
+
+const figures = computed<Figure[]>(() => {
   const game = head.value
   if (!game) return []
   const { achievements } = game
@@ -421,7 +426,7 @@ function toggle(apiName: string): void {
       <template v-if="selectedOwner">
         <PlayerAvatar :name="selectedOwner.name" :url="selectedOwner.avatar_url" :size="32" />
         <div class="me-auto">
-          <i18n-t keypath="gamePage.view.for" tag="span" scope="global">
+          <i18n-t :keypath="'gamePage.view.for' satisfies MessageKey" tag="span" scope="global">
             <template #name>
               <RouterLink :to="{ name: 'player-overview', params: { id: selectedOwner.account_id } }" class="fw-semibold">{{ selectedOwner.name }}</RouterLink>
             </template>
@@ -440,7 +445,7 @@ function toggle(apiName: string): void {
       </template>
       <div v-else-if="otherAccount" class="me-auto">
         <PlayerAvatar :name="otherAccount.name" :url="otherAccount.avatar_url" :size="32" class="me-2" />
-        <i18n-t :keypath="otherAccount.is_public ? 'gamePage.view.notOwned' : 'gamePage.view.private'" tag="span" scope="global">
+        <i18n-t :keypath="(otherAccount.is_public ? 'gamePage.view.notOwned' : 'gamePage.view.private') satisfies MessageKey" tag="span" scope="global">
           <template #name>
             <RouterLink :to="{ name: 'player-overview', params: { id: otherAccount.id } }" class="fw-semibold">{{ otherAccount.name }}</RouterLink>
           </template>

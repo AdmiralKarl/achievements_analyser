@@ -1,5 +1,6 @@
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+
+import { useI18n } from '@/i18n'
 
 /** Steps of the relative time: up to the limit (in seconds) the unit of the step is used */
 const STEPS: [limit: number, unit: Intl.RelativeTimeFormatUnit, seconds: number][] = [

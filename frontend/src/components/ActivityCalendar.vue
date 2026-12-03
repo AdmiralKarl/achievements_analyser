@@ -14,7 +14,6 @@
  */
 import { max } from 'd3'
 import { computed, onMounted, ref, useId, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import {
   activityFigures,
@@ -36,6 +35,7 @@ import type { DayCount } from '@/api/types'
 import StatCard from '@/components/StatCard.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
+import { useI18n } from '@/i18n'
 
 const { days, undated, years } = defineProps<{
   /** Days with unlocks, earliest first; at least one */

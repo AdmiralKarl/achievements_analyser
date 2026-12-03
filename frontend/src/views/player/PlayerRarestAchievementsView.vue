@@ -5,12 +5,12 @@
  * Where no game counts yet (e.g. all achievements hidden), there is no chart: "0 achievements" would claim more than we know.
  */
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
 import AccountPercentageHistogram from '@/components/AccountPercentageHistogram.vue'
 import AccountRarestList from '@/components/AccountRarestList.vue'
 import { usePlayerProfile } from '@/composables/usePlayerProfile'
+import { useI18n } from '@/i18n'
 
 const { t } = useI18n()
 const route = useRoute()

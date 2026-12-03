@@ -17,12 +17,12 @@
  */
 import { scaleLinear } from 'd3'
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import type { PercentageDistribution } from '@/api/types'
 import { useAxisZoom } from '@/composables/useAxisZoom'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useStoredChoice } from '@/composables/useStoredChoice'
+import { useI18n } from '@/i18n'
 
 const {
   distribution,

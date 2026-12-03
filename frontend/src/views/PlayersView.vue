@@ -7,7 +7,6 @@
  */
 import { BAlert, BBadge, BSpinner, vBTooltip } from 'bootstrap-vue-next'
 import { computed, onMounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
 import { getJson } from '@/api/client'
@@ -22,6 +21,7 @@ import { useDateFormat } from '@/composables/useDateFormat'
 import { useFuzzySearch } from '@/composables/useFuzzySearch'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useSorting, type SortValue } from '@/composables/useSorting'
+import { useI18n } from '@/i18n'
 
 const { t } = useI18n()
 const { formatNumber, formatShare } = useNumberFormat()

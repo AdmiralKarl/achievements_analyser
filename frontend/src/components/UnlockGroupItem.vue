@@ -6,7 +6,6 @@
  * The server sends at most 100 of a group, the panel says how many more there are.
  */
 import { computed, useId } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import type { UnlockGroup } from '@/api/types'
 import AchievementIcon from '@/components/AchievementIcon.vue'
@@ -15,6 +14,7 @@ import GameImage from '@/components/GameImage.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
+import { useI18n, type MessageKey } from '@/i18n'
 
 const {
   group,
@@ -77,7 +77,7 @@ function onRowClick(event: MouseEvent): void {
       </RouterLink>
       <div class="flex-grow-1 text">
         <button type="button" class="headline" :aria-expanded="expanded" :aria-controls="expanded ? panelId : undefined" @click="emit('toggle')">
-          <i18n-t keypath="feed.inGame" scope="global">
+          <i18n-t :keypath="'feed.inGame' satisfies MessageKey" scope="global">
             <template #achievements>
               <span class="fw-semibold">{{ t('feed.count', { count: formatNumber(group.count) }, group.count) }}</span>
             </template>

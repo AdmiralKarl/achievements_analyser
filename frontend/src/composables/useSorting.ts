@@ -1,5 +1,6 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+
+import { useI18n } from '@/i18n'
 
 /** 1 ascending, -1 descending */
 export type SortDirection = 1 | -1

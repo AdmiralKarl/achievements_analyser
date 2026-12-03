@@ -12,7 +12,6 @@
  */
 import { BSpinner } from 'bootstrap-vue-next'
 import { computed, ref, shallowRef, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
 
 import { getJson } from '@/api/client'
@@ -21,6 +20,7 @@ import type { AchievementAccount, ListedAchievement } from '@/api/types'
 import AchievementOwners, { type Unlocker } from '@/components/AchievementOwners.vue'
 import AchievementRow from '@/components/AchievementRow.vue'
 import WhoCounter from '@/components/WhoCounter.vue'
+import { useI18n } from '@/i18n'
 
 const {
   achievement,

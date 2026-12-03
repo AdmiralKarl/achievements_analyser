@@ -4,11 +4,11 @@
  * The list itself is OpenAchievementList, shared with "What am I missing?".
  */
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
 import OpenAchievementList from '@/components/OpenAchievementList.vue'
 import { usePlayerProfile } from '@/composables/usePlayerProfile'
+import { useI18n } from '@/i18n'
 
 const { t } = useI18n()
 const route = useRoute()

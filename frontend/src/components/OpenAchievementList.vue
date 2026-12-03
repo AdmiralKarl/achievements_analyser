@@ -15,7 +15,6 @@
  */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
 import { computed, shallowRef, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import { getJson } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
@@ -26,7 +25,7 @@ import PaginationBar from '@/components/PaginationBar.vue'
 import { useAnswer } from '@/composables/useAnswer'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useQueryParams } from '@/composables/useQueryParams'
-import { languageOf } from '@/i18n'
+import { languageOf, useI18n } from '@/i18n'
 
 const { accountId } = defineProps<{
   accountId: number

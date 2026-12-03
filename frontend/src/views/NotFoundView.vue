@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Every app path the router does not know. Flask answers them all with index.html (web/frontend.py). */
-import { useI18n } from 'vue-i18n'
+import { useI18n } from '@/i18n'
 
 const { t } = useI18n()
 </script>

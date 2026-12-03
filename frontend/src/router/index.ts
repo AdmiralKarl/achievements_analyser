@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, type RouteLocationRaw } from 'vue-router'
 
+import type { MessageKey } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 import AchievementsView from '@/views/AchievementsView.vue'
 import MissedAchievementsView from '@/views/achievements/MissedAchievementsView.vue'
@@ -31,9 +32,9 @@ declare module 'vue-router' {
     /** Only for admins; others are sent to the start page. The API checks the role itself. */
     admin?: boolean
     /** Message key of the page title, for pages that share a view (ComingSoonView, AchievementsView) */
-    title?: string
+    title?: MessageKey
     /** Message key of the subtitle below it (AchievementsView) */
-    subtitle?: string
+    subtitle?: MessageKey
   }
 }
 

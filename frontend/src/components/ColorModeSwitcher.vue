@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /** Color mode menu of the login page. After the login the mode is chosen in the settings (SettingsDisplayView). */
 import { BDropdownItem, BNavItemDropdown } from 'bootstrap-vue-next'
-import { useI18n } from 'vue-i18n'
 
 import { COLOR_MODE_ICONS, COLOR_MODES, colorMode, setColorMode } from '@/colorMode'
+import { useI18n } from '@/i18n'
 
 /** Where the menu opens: below the navbar, above the corner on the login page */
 const { placement = 'bottom-end' } = defineProps<{ placement?: 'bottom-end' | 'top-end' }>()

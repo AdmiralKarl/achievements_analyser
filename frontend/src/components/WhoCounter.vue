@@ -4,9 +4,8 @@
  * that opens the panel below the row (AchievementOwners). Used on the game page and in the lists of single
  * achievements. Left out on a phone to give the text room; a tap on the row opens the panel there.
  */
-import { useI18n } from 'vue-i18n'
-
 import { useNumberFormat } from '@/composables/useNumberFormat'
+import { useI18n } from '@/i18n'
 
 const {
   have,

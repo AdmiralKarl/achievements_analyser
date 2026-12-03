@@ -6,7 +6,6 @@
  * player's view (?account=); the chosen player's row is highlighted.
  */
 import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useRouter, type RouteLocationRaw } from 'vue-router'
 
 import type { GameOwner } from '@/api/types'
@@ -16,6 +15,7 @@ import SortableHeader from '@/components/SortableHeader.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useSorting, type SortValue } from '@/composables/useSorting'
+import { useI18n } from '@/i18n'
 
 export interface OwnerProgress {
   owner: GameOwner

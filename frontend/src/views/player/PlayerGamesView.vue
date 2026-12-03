@@ -13,7 +13,6 @@
  */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
 import { computed, shallowRef, ref, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 
 import { getJson } from '@/api/client'
@@ -30,7 +29,7 @@ import { useNumberFormat } from '@/composables/useNumberFormat'
 import { usePlayerProfile } from '@/composables/usePlayerProfile'
 import { useSorting, type SortValue } from '@/composables/useSorting'
 import { useStoredChoice } from '@/composables/useStoredChoice'
-import { languageOf } from '@/i18n'
+import { languageOf, useI18n } from '@/i18n'
 
 const { t, locale } = useI18n()
 const { formatNumber, formatPlaytime } = useNumberFormat()

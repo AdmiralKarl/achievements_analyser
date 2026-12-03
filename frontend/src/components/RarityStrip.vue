@@ -7,11 +7,11 @@
  * - Players without an unlock below the limit are left out, except the chosen one: they could not be unchosen otherwise.
  */
 import { computed, useId } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import type { AccountRareUnlocks, RareLimit } from '@/api/types'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import { useNumberFormat } from '@/composables/useNumberFormat'
+import { useI18n } from '@/i18n'
 
 const { accounts, limits } = defineProps<{
   accounts: readonly AccountRareUnlocks[]

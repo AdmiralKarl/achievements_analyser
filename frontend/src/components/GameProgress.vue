@@ -6,10 +6,10 @@
  */
 import { BBadge } from 'bootstrap-vue-next'
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import type { AccountGame } from '@/api/types'
 import { useNumberFormat } from '@/composables/useNumberFormat'
+import { useI18n } from '@/i18n'
 
 const { game, compact = false } = defineProps<{
   /** A game of an account (T5), or an owner on the game page (T7) */

@@ -15,10 +15,10 @@ import {
   BNavForm,
   BNavItem,
 } from 'bootstrap-vue-next'
-import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
 import UserMenu from '@/components/UserMenu.vue'
+import { useI18n } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 
 const { t } = useI18n()

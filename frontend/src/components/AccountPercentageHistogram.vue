@@ -6,13 +6,13 @@
  */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
 import { computed, useId } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import type { AccountPercentageDistribution, PercentageDistribution } from '@/api/types'
 import PercentageHistogram from '@/components/PercentageHistogram.vue'
 import { useAnswer } from '@/composables/useAnswer'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useStoredChoice } from '@/composables/useStoredChoice'
+import { useI18n } from '@/i18n'
 
 const { accountId } = defineProps<{ accountId: number }>()
 
@@ -38,7 +38,7 @@ const stacked = computed(() => (kind.value === 'both' ? (data.value?.open ?? nul
 
 const summary = computed(() => {
   const total = [...(distribution.value?.counts ?? []), ...(stacked.value ?? [])].reduce((sum, count) => sum + count, 0)
-  const key = kind.value === 'unlocked' ? 'unlocked' : `${kind.value}${scope.value === 'started' ? 'Started' : 'All'}`
+  const key = kind.value === 'unlocked' ? 'unlocked' : (`${kind.value}${scope.value === 'started' ? 'Started' : 'All'}` as const)
   return t(`rarest.distribution.summary.${key}`, { count: formatNumber(total) }, total)
 })
 </script>

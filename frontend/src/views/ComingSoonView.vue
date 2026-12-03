@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /** Placeholder for an area of the navbar whose sub-plan is not built yet; the route names its title. */
-import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
+
+import { useI18n } from '@/i18n'
 
 const { t } = useI18n()
 const route = useRoute()

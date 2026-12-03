@@ -8,8 +8,9 @@
  * Only the exact route counts as current: the overview of a profile (/players/1) is a prefix of its other sub-pages.
  */
 import { BBadge } from 'bootstrap-vue-next'
-import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
+
+import { useI18n } from '@/i18n'
 
 export interface SidebarItem {
   key: string

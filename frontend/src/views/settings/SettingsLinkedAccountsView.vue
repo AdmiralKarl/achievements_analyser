@@ -8,12 +8,12 @@
  */
 import { BAlert, BButton, BCard, BFormInput, BSpinner } from 'bootstrap-vue-next'
 import { computed, onMounted, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import { getJson } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
 import type { AccountListEntry, LinkedAccount } from '@/api/types'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
+import { useI18n } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 
 const { t, locale } = useI18n()

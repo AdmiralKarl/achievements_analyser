@@ -8,10 +8,10 @@
  */
 import { BBadge } from 'bootstrap-vue-next'
 import { computed, useId } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import type { GameAchievementSet } from '@/api/types'
 import { useNumberFormat } from '@/composables/useNumberFormat'
+import { useI18n } from '@/i18n'
 
 const {
   achievementSet,

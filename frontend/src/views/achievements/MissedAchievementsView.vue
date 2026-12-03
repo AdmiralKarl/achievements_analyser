@@ -18,7 +18,6 @@
  */
 import { BAlert, BBadge, BSpinner } from 'bootstrap-vue-next'
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
-import { useI18n } from 'vue-i18n'
 
 import { getJson } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
@@ -30,7 +29,7 @@ import PlayerFilter from '@/components/PlayerFilter.vue'
 import { useAnswer } from '@/composables/useAnswer'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useQueryParams } from '@/composables/useQueryParams'
-import { languageOf } from '@/i18n'
+import { languageOf, useI18n, type MessageKey } from '@/i18n'
 
 const { t, locale } = useI18n()
 const { formatNumber, formatPlaytime } = useNumberFormat()
@@ -208,7 +207,7 @@ const haveText = (item: MissedAchievement) =>
         <template #sub>
           <div class="small mt-1">
             <template v-if="item.missing.length === 1">
-              <i18n-t keypath="missed.single" scope="global">
+              <i18n-t :keypath="'missed.single' satisfies MessageKey" scope="global">
                 <template #name><strong>{{ item.missing[0]!.name }}</strong></template>
                 <template #time>{{ hours(item.missing[0]!.playtime_minutes) }}</template>
               </i18n-t>

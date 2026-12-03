@@ -1,5 +1,6 @@
 import { computed } from 'vue'
-import { useI18n } from 'vue-i18n'
+
+import { useI18n } from '@/i18n'
 
 /**
  * Numbers in the format of the chosen language, e.g. 1.234 (German) or 1,234 (English).
