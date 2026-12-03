@@ -5,6 +5,10 @@
   "compilerOptions": {
     // Extra safety for array and object lookups (like Pyright's strictness on Optional)
     "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
 
     "paths": {
       "@/*": ["./src/*"]
