@@ -6,6 +6,7 @@ import { useSorting, type Sorting, type SortingOptions } from '@/composables/use
 /**
  * useSorting with its state in the URL as ?sort=, so a link or the back button shows the same order. The URL leads:
  * only `sortBy` and `toggleDirection` write to it. The initial sorting is left out, and counts for an invalid value.
+ * Another sorting begins with the first page (useUrlPage).
  */
 export function useUrlSorting<K extends string>(options: SortingOptions<K>): Sorting<K> {
   const params = useQueryParams()
@@ -21,7 +22,7 @@ export function useUrlSorting<K extends string>(options: SortingOptions<K>): Sor
   )
 
   function write(): void {
-    params.set({ sort: sorting.param.value === initial ? undefined : sorting.param.value })
+    params.set({ sort: sorting.param.value === initial ? undefined : sorting.param.value, page: undefined })
   }
 
   return {

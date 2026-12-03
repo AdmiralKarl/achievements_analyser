@@ -1,11 +1,9 @@
 import { computed, watch, type Ref } from 'vue'
 
 import { useAnswer } from '@/composables/useAnswer'
-import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useQueryParams, type QueryChanges } from '@/composables/useQueryParams'
+import { PAGE_SIZE, pageParam, usePageText, useUrlPage } from '@/composables/useUrlPage'
 import { languageOf, useI18n } from '@/i18n'
-
-const PAGE_SIZE = 50
 
 /** What every answer with one page of a list has (CONVENTIONS.md §12) */
 interface PagedAnswer {
@@ -26,19 +24,10 @@ export function usePagedList<T extends PagedAnswer>(
   /** Where to scroll to for another page; without it to the top of the window */
   top?: Readonly<Ref<HTMLElement | null>>,
 ) {
-  const { t, locale } = useI18n()
-  const { formatNumber } = useNumberFormat()
+  const { locale } = useI18n()
   const params = useQueryParams()
 
-  const toParam = (value: number) => (value === 1 ? undefined : String(value))
-  const page = computed<number>({
-    get: () => params.getPositive('page') ?? 1,
-    set: (value) => {
-      params.set({ page: toParam(value) })
-      if (top === undefined) window.scrollTo({ top: 0 })
-      else top.value?.scrollIntoView()
-    },
-  })
+  const page = useUrlPage(top)
 
   const url = computed(() => {
     const { path, query } = request()
@@ -50,13 +39,10 @@ export function usePagedList<T extends PagedAnswer>(
 
   // A link to a page that does not exist (any more): show the last one
   watch(result, (answer) => {
-    if (answer && answer.page > pageCount.value) params.set({ page: toParam(pageCount.value) }, { replace: true })
+    if (answer && answer.page > pageCount.value) params.set({ page: pageParam(pageCount.value) }, { replace: true })
   })
 
-  /** For the line above the list, "page 2 of 7"; null if there is only one */
-  const pageText = computed(() =>
-    pageCount.value === 1 ? null : t('openList.page', { page: formatNumber(page.value), pages: formatNumber(pageCount.value) }),
-  )
+  const pageText = usePageText(page, pageCount)
 
   /** Changes settings of the list in the URL; another list begins with its first page */
   function setFilters(changes: QueryChanges): void {
