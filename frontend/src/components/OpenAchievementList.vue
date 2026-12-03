@@ -14,7 +14,7 @@
  * - Each row has the counter "k of n" and opens the panel "who of us has it" (ListedAchievementItem); only one at a time.
  */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
-import { computed, shallowRef, ref, watch } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 
 import { getJson } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
@@ -22,8 +22,9 @@ import type { AccountGame, OpenAchievementPage } from '@/api/types'
 import GamePicker from '@/components/GamePicker.vue'
 import ListedAchievementItem from '@/components/ListedAchievementItem.vue'
 import PaginationBar from '@/components/PaginationBar.vue'
-import { useAnswer } from '@/composables/useAnswer'
 import { useNumberFormat } from '@/composables/useNumberFormat'
+import { achievementKey, useOpenRow } from '@/composables/useOpenRow'
+import { usePagedList } from '@/composables/usePagedList'
 import { useQueryParams } from '@/composables/useQueryParams'
 import { languageOf, useI18n } from '@/i18n'
 
@@ -35,7 +36,6 @@ const { t, locale } = useI18n()
 const { formatNumber } = useNumberFormat()
 const params = useQueryParams()
 
-const PAGE_SIZE = 50
 const PER_GAME_CHOICES = ['1', '3', '5', 'all'] as const
 
 // --- Settings from the URL ---
@@ -48,24 +48,17 @@ const perGame = computed(() => {
 })
 /** The limit the server applies: none while a game is filtered */
 const activePerGame = computed(() => (appId.value === null ? perGame.value : null))
-const page = computed({
-  get: () => params.getPositive('page') ?? 1,
-  set: (value: number) => {
-    params.set({ page: value === 1 ? undefined : String(value) })
-    window.scrollTo({ top: 0 })
-  },
-})
 
 function setGames(all: boolean): void {
-  params.set({ games: all ? 'all' : undefined, page: undefined })
+  setFilters({ games: all ? 'all' : undefined })
 }
 
 function setPerGame(value: string): void {
-  params.set({ per_game: value === 'all' ? undefined : value, page: undefined })
+  setFilters({ per_game: value === 'all' ? undefined : value })
 }
 
 function setAppId(value: number | null): void {
-  params.set({ app_id: value === null ? undefined : String(value), page: undefined })
+  setFilters({ app_id: value === null ? undefined : String(value) })
 }
 
 // --- The account's games: game filter and counts ---
@@ -85,18 +78,12 @@ const openCount = computed(() =>
 
 // --- The page from the server ---
 
-const request = computed(() => {
-  const query = new URLSearchParams({ lang: languageOf(locale.value), page: String(page.value), page_size: String(PAGE_SIZE) })
-  if (allGames.value) query.set('games', 'all')
-  if (activePerGame.value !== null) query.set('per_game', String(activePerGame.value))
-  if (appId.value !== null) query.set('app_id', String(appId.value))
-  return `/api/accounts/${accountId}/stats/achievements/open?${query}`
-})
-const { data: result, loading, error } = useAnswer<OpenAchievementPage>(request)
-const pageCount = computed(() => (result.value ? Math.max(1, Math.ceil(result.value.total / result.value.page_size)) : 1))
-// A link to a page that no longer exists (fewer open achievements by now): show the last one
-watch(result, (answer) => {
-  if (answer && answer.page > pageCount.value) page.value = pageCount.value
+const { result, loading, error, url, page, pageCount, pageText, setFilters } = usePagedList<OpenAchievementPage>(() => {
+  const query: Record<string, string> = {}
+  if (allGames.value) query.games = 'all'
+  if (perGame.value !== null) query.per_game = String(perGame.value)
+  if (appId.value !== null) query.app_id = String(appId.value)
+  return { path: `/api/accounts/${accountId}/stats/achievements/open`, query }
 })
 
 async function loadGames(id: number): Promise<void> {
@@ -109,11 +96,7 @@ async function loadGames(id: number): Promise<void> {
   }
 }
 
-/** The row whose panel is open, as app_id/api_name; another page or filter closes it */
-const openRow = ref<string | null>(null)
-watch(request, () => (openRow.value = null))
-const toggleRow = (key: string) => (openRow.value = openRow.value === key ? null : key)
-const rowKey = (item: { app_id: number; api_name: string }) => `${item.app_id}/${item.api_name}`
+const { isOpen, toggleRow } = useOpenRow(url)
 watch(
   () => accountId,
   (id) => {
@@ -131,7 +114,7 @@ const summary = computed(() => {
   const limited = activePerGame.value !== null && result.value.total < openCount.value
   const shown = limited ? t('openList.shown', { count: formatNumber(result.value.total), perGame: activePerGame.value }) : ''
   const parts = [count + shown, t('openList.order')]
-  if (pageCount.value > 1) parts.push(t('openList.page', { page: formatNumber(page.value), pages: formatNumber(pageCount.value) }))
+  if (pageText.value !== null) parts.push(pageText.value)
   return parts.join(' · ')
 })
 
@@ -186,13 +169,13 @@ const pickerGames = computed(() => scopeGames.value.map((game) => ({ app_id: gam
     <div v-else class="d-flex flex-column gap-1" :class="{ 'opacity-50': loading }">
       <ListedAchievementItem
         v-for="item in result.items"
-        :key="rowKey(item)"
+        :key="achievementKey(item)"
         :achievement="item"
         :have="item.have"
         :owners="item.owners"
         :for-account="accountId"
-        :expanded="openRow === rowKey(item)"
-        @toggle="toggleRow(rowKey(item))"
+        :expanded="isOpen(achievementKey(item))"
+        @toggle="toggleRow(achievementKey(item))"
       />
     </div>
     <div class="mt-3">

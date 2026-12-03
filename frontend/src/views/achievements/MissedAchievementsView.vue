@@ -28,6 +28,7 @@ import ListedAchievementItem from '@/components/ListedAchievementItem.vue'
 import PlayerFilter from '@/components/PlayerFilter.vue'
 import { useAnswer } from '@/composables/useAnswer'
 import { useNumberFormat } from '@/composables/useNumberFormat'
+import { achievementKey, useOpenRow } from '@/composables/useOpenRow'
 import { useQueryParams } from '@/composables/useQueryParams'
 import { languageOf, useI18n, type MessageKey } from '@/i18n'
 
@@ -91,11 +92,8 @@ watch(filterQuery, () => (limit.value = STEP))
 const request = computed(() => `/api/stats/achievements/missed?${filterQuery.value}&limit=${limit.value}`)
 const { data: result, loading, error } = useAnswer<MissedAchievementList>(request)
 
-/** The row whose panel is open, as app_id/api_name; other settings close it, "show more" keeps it */
-const openRow = ref<string | null>(null)
-watch(filterQuery, () => (openRow.value = null))
-const toggleRow = (key: string) => (openRow.value = openRow.value === key ? null : key)
-const rowKey = (item: MissedAchievement) => `${item.app_id}/${item.api_name}`
+/** Other settings close the open panel, "show more" keeps it */
+const { isOpen, toggleRow } = useOpenRow(filterQuery)
 
 // --- Players and games for the filters ---
 
@@ -203,13 +201,13 @@ const haveText = (item: MissedAchievement) =>
     <div v-else class="d-flex flex-column gap-1" :class="{ 'opacity-50': loading }">
       <ListedAchievementItem
         v-for="(item, index) in result.items"
-        :key="rowKey(item)"
+        :key="achievementKey(item)"
         :achievement="item"
         :have="item.owners - item.missing.length"
         :owners="item.owners"
         :rank="index + 1"
-        :expanded="openRow === rowKey(item)"
-        @toggle="toggleRow(rowKey(item))"
+        :expanded="isOpen(achievementKey(item))"
+        @toggle="toggleRow(achievementKey(item))"
       >
         <template #sub>
           <div class="small mt-1">

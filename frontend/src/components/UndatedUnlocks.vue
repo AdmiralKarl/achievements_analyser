@@ -12,6 +12,8 @@ import AchievementRow from '@/components/AchievementRow.vue'
 import PaginationBar from '@/components/PaginationBar.vue'
 import { useAnswer } from '@/composables/useAnswer'
 import { useNumberFormat } from '@/composables/useNumberFormat'
+import { achievementKey } from '@/composables/useOpenRow'
+import { pageCountOf } from '@/composables/usePagedList'
 import { useQueryParams } from '@/composables/useQueryParams'
 import { languageOf, useI18n } from '@/i18n'
 
@@ -45,7 +47,7 @@ const request = computed(() => {
   return `/api/accounts/${accountId}/stats/unlocks/undated?${query}`
 })
 const { data: result, loading, error } = useAnswer<AccountRarestPage>(request)
-const pageCount = computed(() => (result.value ? Math.max(1, Math.ceil(result.value.total / result.value.page_size)) : 1))
+const pageCount = computed(() => pageCountOf(result.value))
 </script>
 
 <template>
@@ -65,7 +67,7 @@ const pageCount = computed(() => (result.value ? Math.max(1, Math.ceil(result.va
         <div class="d-flex flex-column gap-1 mb-3" :class="{ 'opacity-50': loading }">
           <AchievementRow
             v-for="item in result.items"
-            :key="`${item.app_id}/${item.api_name}`"
+            :key="achievementKey(item)"
             :achievement="item"
             :for-account="accountId"
             :unlocked="null"

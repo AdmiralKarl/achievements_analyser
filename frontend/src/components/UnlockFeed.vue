@@ -11,18 +11,19 @@
  *   otherwise the line above the list says how many are missing.
  */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 
 import { browserTimeZone, today } from '@/activityCalendar'
 import type { UnlockFeedPage, UnlockGroup } from '@/api/types'
 import GamePicker, { type PickableGame } from '@/components/GamePicker.vue'
 import PaginationBar from '@/components/PaginationBar.vue'
 import UnlockGroupItem from '@/components/UnlockGroupItem.vue'
-import { useAnswer } from '@/composables/useAnswer'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
+import { useOpenRow } from '@/composables/useOpenRow'
+import { usePagedList } from '@/composables/usePagedList'
 import { useQueryParams } from '@/composables/useQueryParams'
-import { languageOf, useI18n } from '@/i18n'
+import { useI18n } from '@/i18n'
 
 const {
   endpoint,
@@ -45,63 +46,40 @@ const {
   info?: string | null
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const { formatNumber, formatSteamPercent } = useNumberFormat()
 const { formatLongDay } = useDateFormat()
 const params = useQueryParams()
 
-const PAGE_SIZE = 50
 /** RARE_BELOW in database/listed_achievements.py */
 const RARE = 10
 
 const top = ref<HTMLElement | null>(null)
 
-// --- Settings from the URL; every other setting goes back to page 1 ---
+// --- Settings from the URL ---
 
 const rare = computed(() => params.get('rare') === '1')
 const appId = computed<number | null>({
   get: () => params.getPositive('app_id') ?? null,
-  set: (id) => params.set({ app_id: id === null ? undefined : String(id), page: undefined }),
-})
-const page = computed<number>({
-  get: () => params.getPositive('page') ?? 1,
-  set: (value) => {
-    params.set({ page: value === 1 ? undefined : String(value) })
-    top.value?.scrollIntoView()
-  },
+  set: (id) => setFilters({ app_id: id === null ? undefined : String(id) }),
 })
 function setRare(on: boolean): void {
-  params.set({ rare: on ? '1' : undefined, page: undefined })
+  setFilters({ rare: on ? '1' : undefined })
 }
 
 // --- Answer of the server ---
 
-const request = computed(() => {
-  const query = new URLSearchParams({
-    lang: languageOf(locale.value),
-    tz: browserTimeZone(),
-    page: String(page.value),
-    page_size: String(PAGE_SIZE),
-    ...scope,
-  })
-  if (appId.value !== null) query.set('app_id', String(appId.value))
-  if (rare.value) query.set('rare', '1')
-  return `${endpoint}?${query}`
-})
-const { data: result, loading, error } = useAnswer<UnlockFeedPage>(request)
-const pageCount = computed(() => (result.value ? Math.max(1, Math.ceil(result.value.total / result.value.page_size)) : 1))
-// A link to a page that does not exist (any more): show the last one
-watch(result, (answer) => {
-  if (answer && answer.page > pageCount.value) page.value = pageCount.value
-})
+const { result, loading, error, url, page, pageCount, pageText, setFilters } = usePagedList<UnlockFeedPage>(() => {
+  const query: Record<string, string> = { tz: browserTimeZone(), ...scope }
+  if (appId.value !== null) query.app_id = String(appId.value)
+  if (rare.value) query.rare = '1'
+  return { path: endpoint, query }
+}, top)
 
 // --- Rows ---
 
-/** The row whose panel is open; another page or filter closes it */
-const openRow = ref<string | null>(null)
-watch(request, () => (openRow.value = null))
+const { isOpen, toggleRow } = useOpenRow(url)
 const rowKey = (group: UnlockGroup) => `${group.account?.account_id ?? ''}/${group.app_id}/${group.day}`
-const toggleRow = (key: string) => (openRow.value = openRow.value === key ? null : key)
 
 /** The rows of the page by day; the server sends them in this order */
 const days = computed(() =>
@@ -119,7 +97,7 @@ const summary = computed(() => {
   if (!answer) return null
   const parts = [t('feed.count', { count: formatNumber(answer.unlocks) }, answer.unlocks)]
   if (info !== null) parts.push(info)
-  if (pageCount.value > 1) parts.push(t('openList.page', { page: formatNumber(page.value), pages: formatNumber(pageCount.value) }))
+  if (pageText.value !== null) parts.push(pageText.value)
   if (answer.undated > 0 && !undatedShown) parts.push(t('feed.undatedMissing', { count: formatNumber(answer.undated) }, answer.undated))
   return parts.join(' · ')
 })
@@ -168,7 +146,7 @@ const notCountedText = computed(() => {
               :key="rowKey(group)"
               :group="group"
               :for-account="forAccount"
-              :expanded="openRow === rowKey(group)"
+              :expanded="isOpen(rowKey(group))"
               @toggle="toggleRow(rowKey(group))"
             />
           </div>
