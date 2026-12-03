@@ -9,9 +9,9 @@ from typing import Final
 
 from sqlalchemy import MetaData
 
-from achievements_analyser.database import models, user_models
+from achievements_analyser.database import group_models, models, user_models
 
 ALL_METADATA: Final[MetaData] = models.Base.metadata
 
 # Imported for their side effect of registering tables; listed so the imports count as used
-_MODEL_MODULES: Final = (models, user_models)
+_MODEL_MODULES: Final = (group_models, models, user_models)
