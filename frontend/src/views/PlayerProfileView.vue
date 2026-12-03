@@ -7,16 +7,15 @@
  * A private profile shows its head, but no figures.
  */
 import { BAlert, BBadge, BButton, BSpinner } from 'bootstrap-vue-next'
-import { computed, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
-import { ApiError, getJson } from '@/api/client'
-import { errorMessage } from '@/api/errorMessage'
 import type { AccountDetail, AccountOverview } from '@/api/types'
 import PageHeader from '@/components/PageHeader.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import SidebarLayout, { type SidebarItem } from '@/components/SidebarLayout.vue'
 import StatCard from '@/components/StatCard.vue'
+import { useAnswer } from '@/composables/useAnswer'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { providePlayerProfile } from '@/composables/usePlayerProfile'
@@ -31,63 +30,36 @@ const route = useRoute()
 const STEAM_PROFILE_URL = 'https://steamcommunity.com/profiles/'
 
 const accountId = computed(() => String(route.params.id))
-const account = ref<AccountDetail | null>(null)
-const overview = ref<AccountOverview | null>(null)
-const error = ref<string | null>(null)
-const notFound = ref(false)
-
-const failed = computed(() => error.value !== null)
-providePlayerProfile({ account, overview, failed })
-
-async function loadAccount(id: string): Promise<void> {
-  account.value = null
-  error.value = null
-  notFound.value = false
-  try {
-    const answer = await getJson<AccountDetail>(`/api/accounts/${encodeURIComponent(id)}`)
-    if (id === accountId.value) account.value = answer
-  } catch (caught) {
-    notFound.value = caught instanceof ApiError && caught.status === 404
-    error.value = errorMessage(caught)
-  }
-}
-
-/** Names of the rarest achievement come in the chosen language, so a language switch loads the overview again */
-async function loadOverview(id: string): Promise<void> {
-  const language = languageOf(locale.value)
-  try {
-    const answer = await getJson<AccountOverview>(`/api/accounts/${encodeURIComponent(id)}/stats/overview?lang=${encodeURIComponent(language)}`)
-    // An older answer (other account, other language) arriving late must not replace the newer one
-    if (id === accountId.value && languageOf(locale.value) === language) overview.value = answer
-  } catch (caught) {
-    // A 404 is shown once, by loadAccount
-    if (!(caught instanceof ApiError && caught.status === 404)) error.value = errorMessage(caught)
-  }
-}
+const path = computed(() => `/api/accounts/${encodeURIComponent(accountId.value)}`)
+const { data: account, error: accountError, notFound } = useAnswer<AccountDetail>(path)
+// The achievements it names come in the chosen language
+const {
+  data: overview,
+  error: overviewError,
+  notFound: overviewNotFound,
+} = useAnswer<AccountOverview>(() => `${path.value}/stats/overview?lang=${encodeURIComponent(languageOf(locale.value))}`)
 
 // The same view is reused when going from one profile to another
-watch(
-  accountId,
-  (id) => {
-    overview.value = null
-    void loadAccount(id)
-    void loadOverview(id)
-  },
-  { immediate: true },
-)
-watch(locale, () => loadOverview(accountId.value))
+watch(accountId, () => {
+  account.value = null
+  overview.value = null
+})
+
+// An unknown account makes both fail, but one message is enough
+const error = computed(() => accountError.value ?? (overviewNotFound.value ? null : overviewError.value))
+const failed = computed(() => error.value !== null)
+providePlayerProfile({ account, overview, failed })
 
 const meta = computed(() => {
   const data = account.value
   if (!data) return null
   const fetched = t('player.lastFetched', { when: formatRelative(data.last_fetched_at) })
-  if (!data.games) return `${t('player.private')} · ${fetched}`
-  const games = t(
-    'player.games',
-    { total: formatNumber(data.games.total), withAchievements: formatNumber(data.games.with_achievements) },
-    data.games.total,
-  )
-  return `${games} · ${fetched}`
+  if (!data.is_public) return `${t('player.private')} · ${fetched}`
+  const games = overview.value?.games
+  // Still loading
+  if (!games) return fetched
+  const { total, with_achievements: withAchievements } = games
+  return `${t('player.games', { total: formatNumber(total), withAchievements: formatNumber(withAchievements) }, total)} · ${fetched}`
 })
 
 /** The §12 hint: games with achievements whose unlocks are unknown or may be outdated */
@@ -128,7 +100,7 @@ const sidebarItems = computed<SidebarItem[]>(() => [
     label: t('player.nav.games'),
     icon: 'bi-controller',
     to: { name: 'player-games', params: { id: accountId.value } },
-    count: account.value?.games?.total ?? null,
+    count: overview.value?.games?.total ?? null,
   },
   { key: 'open', label: t('player.nav.open'), icon: 'bi-list-check', to: { name: 'player-open', params: { id: accountId.value } } },
   { key: 'rarest', label: t('player.nav.rarest'), icon: 'bi-gem', to: { name: 'player-rarest', params: { id: accountId.value } } },
