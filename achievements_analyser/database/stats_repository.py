@@ -11,6 +11,7 @@ from sqlalchemy import ColumnElement, Subquery, exists, func, select, true
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
+from achievements_analyser.database.account_visibility import public_accounts
 from achievements_analyser.database.group_models import AccountGroup
 from achievements_analyser.database.models import Achievement, Game, OwnedGame, PlayerAccount
 from achievements_analyser.database.percentage_bins import BIN_WIDTH, bin_counts, percentage_bin
@@ -20,7 +21,8 @@ from achievements_analyser.stats_dto import (
     AchievementPercent,
     GameCounts,
     GameFilter,
-    GamePercentageSummary,
+    GamePercentages,
+    GameSummary,
     PercentageHistogram,
     StatsOverview,
 )
@@ -91,10 +93,11 @@ class StatsRepository:
         ).all()
         return PercentageHistogram(bin_width=BIN_WIDTH, counts=bin_counts(rows))
 
-    def game_percentage_summary(self, language: Language, games: GameFilter = ALL_GAMES) -> list[GamePercentageSummary]:
-        """One entry per game with at least one not archived achievement, sorted by app_id.
+    def game_summaries(self, language: Language, games: GameFilter = ALL_GAMES) -> list[GameSummary]:
+        """Every game, also those without achievements, sorted by app_id.
 
-        Names are in `language`; a missing translation falls back to English (decided in TODO.md, Analysen).
+        Names are in `language`; a missing translation falls back to English (decided in TODO.md, Analysen). Owners are
+        public accounts only, as on the game page, and all of them, also when the games are filtered.
         """
         active = (Achievement.archived.is_(False), self._game_condition(games, Achievement.app_id))
         per_game = (
@@ -103,43 +106,60 @@ class StatsRepository:
             .group_by(Achievement.app_id)
             .subquery("per_game")
         )
+        owners = (
+            select(OwnedGame.app_id, func.count().label("count"))
+            .join(PlayerAccount, PlayerAccount.id == OwnedGame.account_id)
+            .where(public_accounts())
+            .group_by(OwnedGame.app_id)
+            .subquery("owners")
+        )
         rarest = self._extreme_achievement(active, Achievement.global_percent.asc(), "rarest")
         most_common = self._extreme_achievement(active, Achievement.global_percent.desc(), "most_common")
-        name_column = game_name(per_game.c.app_id, language)
-        rarest_name = achievement_name(rarest.c.app_id, rarest.c.api_name, language)
-        most_common_name = achievement_name(most_common.c.app_id, most_common.c.api_name, language)
+        app_id = Game.app_id.expression
 
         rows = self._session.execute(
             select(
-                per_game.c.app_id,
-                name_column,
-                per_game.c.count,
+                Game.app_id,
+                game_name(app_id, language).label("name"),
+                game_name(app_id, Language.ENGLISH).label("name_english"),
+                Game.header_url,
+                Game.app_type,
+                func.coalesce(per_game.c.count, 0).label("achievements"),
+                func.coalesce(owners.c.count, 0).label("owners"),
                 per_game.c.average,
-                rarest.c.api_name,
-                rarest_name,
-                rarest.c.global_percent,
-                most_common.c.api_name,
-                most_common_name,
-                most_common.c.global_percent,
+                rarest.c.api_name.label("rarest_api_name"),
+                achievement_name(rarest.c.app_id, rarest.c.api_name, language).label("rarest_name"),
+                rarest.c.global_percent.label("rarest_percent"),
+                most_common.c.api_name.label("common_api_name"),
+                achievement_name(most_common.c.app_id, most_common.c.api_name, language).label("common_name"),
+                most_common.c.global_percent.label("common_percent"),
             )
-            .join(rarest, rarest.c.app_id == per_game.c.app_id)
-            .join(most_common, most_common.c.app_id == per_game.c.app_id)
-            .order_by(per_game.c.app_id)
+            # Outer joins: the first three have no row for a game without achievements, owners none for a game no public account owns
+            .outerjoin(per_game, per_game.c.app_id == Game.app_id)
+            .outerjoin(rarest, rarest.c.app_id == Game.app_id)
+            .outerjoin(most_common, most_common.c.app_id == Game.app_id)
+            .outerjoin(owners, owners.c.app_id == Game.app_id)
+            .where(self._game_condition(games, Game.app_id))
+            .order_by(Game.app_id)
         ).all()
         return [
-            GamePercentageSummary(
-                app_id=app_id,
-                name=name,
-                achievement_count=count,
-                average=average,
-                rarest=AchievementPercent(rarest_api_name, rarest_display_name, rarest_percent),
-                most_common=AchievementPercent(common_api_name, common_display_name, common_percent),
+            GameSummary(
+                app_id=row.app_id,
+                name=row.name,
+                name_english=row.name_english,
+                header_url=row.header_url,
+                app_type=row.app_type,
+                achievements=row.achievements,
+                owners=row.owners,
+                percentages=None
+                if row.average is None
+                else GamePercentages(
+                    average=row.average,
+                    rarest=AchievementPercent(row.rarest_api_name, row.rarest_name, row.rarest_percent),
+                    most_common=AchievementPercent(row.common_api_name, row.common_name, row.common_percent),
+                ),
             )
-            for (
-                app_id, name, count, average,
-                rarest_api_name, rarest_display_name, rarest_percent,
-                common_api_name, common_display_name, common_percent,
-            ) in rows
+            for row in rows
         ]
 
     @staticmethod

@@ -129,7 +129,7 @@ Every logged-in user may create, change and delete every group. `compare` stands
 |---|---|---|---|---|---|
 | `/api/stats/overview` | GET | USER | Query: `account` | READ | Number of games, achievements, accounts and groups |
 | `/api/stats/achievements/global-percentage-distribution` | GET | USER | Query: `account` | READ | All achievements by global percentage, for the histogram |
-| `/api/stats/games/global-percentage-summary` | GET | USER | Query: `lang`, `account` | READ | Average, rarest and most common achievement of each game |
+| `/api/stats/games/summary` | GET | USER | Query: `lang`, `account` | READ | All games with their number of achievements and of public owners, and their average, rarest and most common achievement |
 | `/api/stats/achievements/missed` | GET | USER | Query: `lang`, `per_game` (default `3`), `per_player` (default `10`), `player`, `app_id`, `most_of_us`, `hide_dlc`, `limit`, `group` or `members` | READ | Common achievements some of our players lack |
 | `/api/stats/achievements/rarest` | GET | USER | Query: `lang`, `per_game` (default `3`), `per_player` (default `10`), `player`, `app_id`, `hide_dlc`, `limit`, `group` or `members` | READ | The rarest achievements our players have |
 | `/api/stats/accounts/progress` | GET | USER | Query: `group` or `members` | READ | Figures of the list of players |

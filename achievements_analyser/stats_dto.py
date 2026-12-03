@@ -43,18 +43,29 @@ class AchievementPercent:
 
 
 @dataclass(slots=True, frozen=True)
-class GamePercentageSummary:
+class GamePercentages:
     """Global unlock percentages of one game's not archived achievements: their mean, the rarest and the most common.
 
     Ties (Steam rounds to one decimal) are broken by api_name, so the same achievement is picked every time.
     """
 
-    app_id: int
-    name: Optional[str]  # in the requested language, else English; None only if the database has neither
-    achievement_count: int
     average: float
     rarest: AchievementPercent
     most_common: AchievementPercent
+
+
+@dataclass(slots=True, frozen=True)
+class GameSummary:
+    """A game in the list of all games."""
+
+    app_id: int
+    name: Optional[str]  # in the requested language, else English; None only if the database has neither
+    name_english: Optional[str]
+    header_url: Optional[str]
+    app_type: AppType
+    achievements: int  # not archived
+    owners: int  # public accounts that own the game
+    percentages: Optional[GamePercentages]  # None without achievements
 
 
 @dataclass(slots=True, frozen=True)

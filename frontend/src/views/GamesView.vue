@@ -8,7 +8,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 
 import { getJson } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
-import type { AppType, GamePercentageSummary, PercentageDistribution, StatsOverview } from '@/api/types'
+import type { AppType, GameSummary, PercentageDistribution, StatsOverview } from '@/api/types'
 import GamePercentageSwarm from '@/components/GamePercentageSwarm.vue'
 import PercentageHistogram from '@/components/PercentageHistogram.vue'
 import StatCard from '@/components/StatCard.vue'
@@ -23,14 +23,14 @@ const distribution = ref<PercentageDistribution | null>(null)
 const error = ref<string | null>(null)
 
 // Game and achievement names come in the chosen language, so a language switch loads them again
-const summary = ref<GamePercentageSummary[] | null>(null)
+const summary = ref<GameSummary[] | null>(null)
 const summaryError = ref<string | null>(null)
 
 async function loadSummary(): Promise<void> {
   const language = languageOf(locale.value)
   summaryError.value = null
   try {
-    const answer = await getJson<GamePercentageSummary[]>(`/api/stats/games/global-percentage-summary?lang=${encodeURIComponent(language)}`)
+    const answer = await getJson<GameSummary[]>(`/api/stats/games/summary?lang=${encodeURIComponent(language)}`)
     // An older answer arriving after a quick second switch must not replace the newer one
     if (languageOf(locale.value) === language) summary.value = answer
   } catch (caught) {

@@ -172,6 +172,7 @@ def make_game(
     is_early_access: bool = False,
     schema_version: int = 1,
     schema_hash: int = 1,
+    header_url: Optional[str] = None,
     names: Optional[Mapping[Language, str]] = None,
     sets: Optional[Iterable[AchievementSet]] = None,
 ) -> Game:
@@ -184,6 +185,7 @@ def make_game(
         is_early_access=is_early_access,
         schema_version=schema_version,
         schema_hash=schema_hash,
+        header_url=header_url,
         translations=[GameTranslation(language=language, name=name, short_description=None) for language, name in (names or {}).items()],
         sets=[make_set()] if sets is None else list(sets),
     )

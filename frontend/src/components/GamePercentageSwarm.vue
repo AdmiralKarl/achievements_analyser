@@ -20,11 +20,12 @@ import { scaleLinear, select, zoom, zoomIdentity, type D3ZoomEvent, type ZoomTra
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
-import type { GamePercentageSummary } from '@/api/types'
+import type { GameSummary } from '@/api/types'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useI18n } from '@/i18n'
 
-const props = defineProps<{ games: GamePercentageSummary[] }>()
+/** Games without achievements have no place in the chart and are left out */
+const props = defineProps<{ games: GameSummary[] }>()
 
 const { t } = useI18n()
 const router = useRouter()
@@ -61,12 +62,13 @@ interface Entry {
 }
 
 const entries = computed<Entry[]>(() =>
-  props.games.map((game) => {
-    const achievement = mode.value === 'rarest' ? game.rarest : mode.value === 'mostCommon' ? game.most_common : null
+  props.games.flatMap(({ app_id: appId, name, percentages }) => {
+    if (percentages === null) return []
+    const achievement = mode.value === 'rarest' ? percentages.rarest : mode.value === 'mostCommon' ? percentages.most_common : null
     return {
-      appId: game.app_id,
-      name: game.name ?? t('games.swarm.unnamed', { appId: game.app_id }),
-      value: achievement ? achievement.global_percent : game.average,
+      appId,
+      name: name ?? t('games.swarm.unnamed', { appId }),
+      value: achievement ? achievement.global_percent : percentages.average,
       achievement: achievement ? (achievement.name ?? achievement.api_name) : null,
     }
   }),
@@ -405,7 +407,7 @@ const sortArrow = (key: SortKey) => (sortKey.value === key ? (ascending.value ? 
       </div>
     </div>
 
-    <p v-if="games.length === 0" class="text-body-secondary">{{ t('games.swarm.empty') }}</p>
+    <p v-if="entries.length === 0" class="text-body-secondary">{{ t('games.swarm.empty') }}</p>
 
     <div v-else-if="view === 'chart'" ref="container" class="position-relative">
       <p class="small text-body-secondary mb-1">{{ t('games.swarm.zoomHint') }}</p>

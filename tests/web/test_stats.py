@@ -11,11 +11,11 @@ from sqlalchemy.orm import Session
 
 from achievements_analyser.database.models import OwnedGame, PlayerAccount, UnlockedAchievement
 from achievements_analyser.game_dto import AchievementText
-from achievements_analyser.game_enums import AchievementsStatus, Language, Platform
+from achievements_analyser.game_enums import AchievementsStatus, AppType, Language, Platform
 from tests.factories import make_achievement, make_game, make_set
 from tests.web.web_testing import PASSWORD, AddUser, Login
 
-SUMMARY = "/api/stats/games/global-percentage-summary"
+SUMMARY = "/api/stats/games/summary"
 MISSED = "/api/stats/achievements/missed"
 FETCHED_AT: Final = datetime(2026, 11, 1, tzinfo=UTC)
 PATHS = ["/api/stats/overview", "/api/stats/achievements/global-percentage-distribution", SUMMARY]
@@ -111,7 +111,7 @@ def test_account_filter_reaches_the_statistics(add_user: AddUser, login: Login, 
 
 
 @pytest.mark.db
-def test_global_percentage_summary_answer(add_user: AddUser, login: Login, client: FlaskClient, connection: Connection) -> None:
+def test_game_summary_answer(add_user: AddUser, login: Login, client: FlaskClient, connection: Connection) -> None:
     texts = {Language.ENGLISH: AchievementText("Wake Up Call", "…"), Language.GERMAN: AchievementText("Weckruf", "…")}
     english_only = {Language.ENGLISH: AchievementText("Tea Time", "…")}
     achievements = [
@@ -119,7 +119,12 @@ def test_global_percentage_summary_answer(add_user: AddUser, login: Login, clien
         make_achievement("common", global_percent=80.0, texts=english_only),
     ]
     with Session(bind=connection, join_transaction_mode="create_savepoint") as session:
-        session.add(make_game(620, names={Language.ENGLISH: "Portal 2"}, sets=[make_set(achievements=achievements)]))
+        session.add(make_game(620, header_url="620.jpg", names={Language.ENGLISH: "Portal 2"}, sets=[make_set(achievements=achievements)]))
+        session.add(make_game(431960, app_type=AppType.SOFTWARE))
+        account = PlayerAccount(platform=Platform.STEAM, external_id="1", name="x", display_name="x", is_public=True)
+        session.add(account)
+        session.flush()
+        session.add(OwnedGame(account_id=account.id, app_id=620, playtime_minutes=1))
         session.commit()
     add_user()
     login("alice", PASSWORD)
@@ -132,16 +137,32 @@ def test_global_percentage_summary_answer(add_user: AddUser, login: Login, clien
         {
             "app_id": 620,
             "name": "Portal 2",
-            "achievement_count": 2,
-            "average": 41.25,
-            "rarest": {"api_name": "rare", "name": "Weckruf", "global_percent": 2.5},
-            "most_common": {"api_name": "common", "name": "Tea Time", "global_percent": 80.0},
-        }
+            "name_english": "Portal 2",
+            "header_url": "620.jpg",
+            "app_type": "game",
+            "achievements": 2,
+            "owners": 1,
+            "percentages": {
+                "average": 41.25,
+                "rarest": {"api_name": "rare", "name": "Weckruf", "global_percent": 2.5},
+                "most_common": {"api_name": "common", "name": "Tea Time", "global_percent": 80.0},
+            },
+        },
+        {
+            "app_id": 431960,
+            "name": None,
+            "name_english": None,
+            "header_url": None,
+            "app_type": "software",
+            "achievements": 0,
+            "owners": 0,
+            "percentages": None,
+        },
     ]
 
 
 @pytest.mark.db
-def test_global_percentage_summary_rejects_unknown_language(add_user: AddUser, login: Login, client: FlaskClient) -> None:
+def test_game_summary_rejects_unknown_language(add_user: AddUser, login: Login, client: FlaskClient) -> None:
     add_user()
     login("alice", PASSWORD)
 

@@ -41,7 +41,7 @@ export interface AccountPercentageDistribution {
   open: number[]
 }
 
-/** One achievement in GET /api/stats/games/global-percentage-summary; name in the requested language, else English */
+/** One achievement in GET /api/stats/games/summary; name in the requested language, else English */
 export interface AchievementPercent {
   api_name: string
   name: string | null
@@ -49,16 +49,21 @@ export interface AchievementPercent {
 }
 
 /**
- * GET /api/stats/games/global-percentage-summary?lang=<Language> (web/stats.py)
- * One entry per game with at least one not archived achievement, sorted by app_id. Percentages are 0–100.
+ * One entry of GET /api/stats/games/summary?lang=<Language> (web/stats.py): every game, sorted by app_id. name is in the
+ * requested language, else English.
  */
-export interface GamePercentageSummary {
+export interface GameSummary {
   app_id: number
   name: string | null
-  achievement_count: number
-  average: number
-  rarest: AchievementPercent
-  most_common: AchievementPercent
+  name_english: string | null
+  header_url: string | null
+  app_type: AppType
+  /** Without archived ones */
+  achievements: number
+  /** Our public accounts that own it */
+  owners: number
+  /** Global percentages of its achievements, 0–100; null without achievements */
+  percentages: { average: number; rarest: AchievementPercent; most_common: AchievementPercent } | null
 }
 
 /** AchievementsStatus in game_enums.py: outcome of the last attempt to fetch the unlocks of an owned game */

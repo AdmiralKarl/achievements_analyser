@@ -4,8 +4,10 @@
         games (total, with/without achievements, by app type), achievements, accounts and stored groups in total
     GET /api/stats/achievements/global-percentage-distribution
         not archived achievements per 0.1 % of global unlock percentage, as fine as Steam's values
-    GET /api/stats/games/global-percentage-summary?lang=<Language value>
-        per game with achievements: mean global percentage, the rarest and the most common achievement
+    GET /api/stats/games/summary?lang=<Language value>
+        every game, for the list of all games: [{app_id, name, name_english, header_url, app_type, achievements, owners,
+        percentages}]. owners: our public accounts that own it. percentages: {average, rarest, most_common}, the mean
+        global percentage and the rarest and most common achievement; null without achievements
     GET /api/stats/achievements/missed?lang=&per_game=3&per_player=10&player=&app_id=&most_of_us=0&hide_dlc=0&limit=100
         "easily missed": achievements most players have, but some of ours lack in a game they started. A top list,
         not pages: at most TOP_MAX_LIMIT rows. One row per achievement with every account lacking it; the rules
@@ -112,21 +114,29 @@ def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
         histogram = repository.global_percentage_distribution(game_filter_param(repository))
         return jsonify(bin_width=histogram.bin_width, counts=list(histogram.counts))
 
-    @blueprint.get("/games/global-percentage-summary")
-    def global_percentage_summary() -> Response:
+    @blueprint.get("/games/summary")
+    def game_summaries() -> Response:
         repository = StatsRepository(session())
         # Parameters first: an invalid lang answers 400 before the account ids are looked up
         language = language_param()
-        summaries = repository.game_percentage_summary(language, game_filter_param(repository))
+        summaries = repository.game_summaries(language, game_filter_param(repository))
         # The whole list without paging: it stays small for now (CONVENTIONS.md §12, exception for the list of games)
         return jsonify([
             {
                 "app_id": summary.app_id,
                 "name": summary.name,
-                "achievement_count": summary.achievement_count,
-                "average": summary.average,
-                "rarest": _achievement_json(summary.rarest),
-                "most_common": _achievement_json(summary.most_common),
+                "name_english": summary.name_english,
+                "header_url": summary.header_url,
+                "app_type": summary.app_type.value,
+                "achievements": summary.achievements,
+                "owners": summary.owners,
+                "percentages": None
+                if summary.percentages is None
+                else {
+                    "average": summary.percentages.average,
+                    "rarest": _achievement_json(summary.percentages.rarest),
+                    "most_common": _achievement_json(summary.percentages.most_common),
+                },
             }
             for summary in summaries
         ])
