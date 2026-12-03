@@ -7,6 +7,8 @@ The frontend (web/frontend.py) is open too: its login page must load before anyo
 
 import logging
 from collections.abc import Mapping
+from dataclasses import dataclass
+from enum import StrEnum
 from typing import Final, Optional
 
 from flask import Flask, Response, jsonify, request
@@ -38,6 +40,40 @@ API_HEADERS: Final = {
 }
 # Only sent over HTTPS (secure cookies): the browser then refuses plain HTTP to this host for a year
 HSTS_HEADER: Final = ("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+
+
+class Access(StrEnum):
+    """Who may call an endpoint."""
+
+    PUBLIC = "PUBLIC"  # no login
+    USER = "USER"  # logged in, no role needed
+
+
+@dataclass(frozen=True)
+class RouteAccess:
+    rule: str  # as Flask writes it, e.g. /api/games/<int:app_id>
+    method: str
+    access: Access
+
+
+def endpoint_access(endpoint: Optional[str]) -> Access:
+    """Who may call an endpoint. The login gate asks here too, so a list made with it shows what really applies.
+
+    None (no route matches) needs a login like everything that is not explicitly public.
+    """
+    if endpoint in PUBLIC_API_ENDPOINTS or endpoint in FRONTEND_ENDPOINTS:
+        return Access.PUBLIC
+    return Access.USER
+
+
+def route_access(app: Flask) -> list[RouteAccess]:
+    """Every route of the app, one entry per method, sorted by path. Without HEAD and OPTIONS, which Flask adds itself."""
+    routes = [
+        RouteAccess(rule.rule, method, endpoint_access(rule.endpoint))
+        for rule in app.url_map.iter_rules()
+        for method in (rule.methods or set()) - {"HEAD", "OPTIONS"}
+    ]
+    return sorted(routes, key=lambda route: (route.rule, route.method))
 
 
 def init_access(app: Flask, secure_cookies: bool) -> None:
@@ -95,11 +131,11 @@ def error_response(status: int, code: Optional[ErrorCode] = None, details: Optio
 
 
 def _is_public() -> bool:
-    if request.endpoint in PUBLIC_API_ENDPOINTS:
-        return True
     # The frontend's catch-all route also matches unknown API paths; those must stay behind the login
     in_api = request.path == API_PREFIX or request.path.startswith(f"{API_PREFIX}/")
-    return request.endpoint in FRONTEND_ENDPOINTS and not in_api
+    if in_api and request.endpoint in FRONTEND_ENDPOINTS:
+        return False
+    return endpoint_access(request.endpoint) is Access.PUBLIC
 
 
 def _logged_in_by_session() -> bool:

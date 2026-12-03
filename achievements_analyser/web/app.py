@@ -1,7 +1,7 @@
 """Web app entry point and composition root (CONVENTIONS.md §2).
 
     flask --app achievements_analyser.web.app run --debug
-    flask --app achievements_analyser.web.app routes -s rule    # list all routes (Flask's built-in command)
+    flask --app achievements_analyser.web.app access    # list all routes and who may call them
     flask --app achievements_analyser.web.app create-user <name> [--admin]    # more in web/commands.py
 
 Without a login only the frontend (web/frontend.py) and the login itself answer; everything under /api needs one.

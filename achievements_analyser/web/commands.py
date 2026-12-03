@@ -1,8 +1,9 @@
 """Admin commands on the web app's CLI.
 
+    flask --app achievements_analyser.web.app access    # all routes and who may call them
     flask --app achievements_analyser.web.app create-user <name> [--admin]
 
-The password is asked for twice and hidden, so it never ends up in the shell history.
+For create-user, the password is asked for twice and hidden, so it never ends up in the shell history.
 Flask-Security's own `users create` cannot be used: it insists on an email address, and our users have none.
 Everything else comes from Flask-Security's commands, with the username as identity, e.g.
 
@@ -18,6 +19,7 @@ from flask import Flask
 from flask_security import Security, hash_password
 
 from achievements_analyser.database.user_models import RoleName
+from achievements_analyser.web.access import route_access
 
 
 class UserCreationError(Exception):
@@ -49,6 +51,18 @@ def create_web_user(security: Security, username: str, password: str, admin: boo
 
 
 def register_commands(app: Flask, security: Security) -> None:
+    @app.cli.command("access")
+    def access_command() -> None:
+        """List all routes and who may call them.
+
+        PUBLIC needs no login, USER needs one but no role. Unknown paths under /api need a login too.
+        """
+        rows = [("Endpoint", "Method", "Access")]
+        rows += [(route.rule, route.method, route.access) for route in route_access(app)]
+        rule_width, method_width = (max(len(row[column]) for row in rows) for column in (0, 1))
+        for rule, method, access in rows:
+            click.echo(f"{rule:<{rule_width}}  {method:<{method_width}}  {access}")
+
     @app.cli.command("create-user")
     @click.argument("username")
     @click.password_option(help="Asked for twice and hidden if not given.")

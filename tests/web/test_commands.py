@@ -1,4 +1,4 @@
-"""The create-user command. Tests marked db run against the PostgreSQL test container."""
+"""The commands access and create-user. Tests marked db run against the PostgreSQL test container."""
 
 import pytest
 from click.testing import Result
@@ -12,6 +12,19 @@ from tests.web.web_testing import PASSWORD, Login
 def _create_user(app: Flask, *args: str, password: str = PASSWORD) -> Result:
     """Run the command like an admin does: the password typed twice at the hidden prompt."""
     return app.test_cli_runner().invoke(args=["create-user", *args], input=f"{password}\n{password}\n")
+
+
+def test_access_lists_every_method_with_who_may_call_it(offline_app: Flask) -> None:
+    result = offline_app.test_cli_runner().invoke(args=["access"])
+
+    assert result.exit_code == 0, result.output
+    header, *rows = [line.split() for line in result.output.splitlines()]
+    assert header == ["Endpoint", "Method", "Access"]
+    assert ["/api/auth/login", "POST", "PUBLIC"] in rows
+    assert ["/", "GET", "PUBLIC"] in rows
+    assert ["/api/me/accounts/<int:account_id>", "DELETE", "USER"] in rows
+    assert ["/api/me/accounts/<int:account_id>", "PATCH", "USER"] in rows
+    assert not {method for _, method, _ in rows} & {"HEAD", "OPTIONS"}
 
 
 def test_too_short_username_is_rejected(offline_app: Flask) -> None:
