@@ -13,55 +13,6 @@ def _set_cookies(response: TestResponse) -> dict[str, str]:
     return {header.split("=", 1)[0]: header for header in response.headers.getlist("Set-Cookie")}
 
 
-def test_only_the_expected_endpoints_exist(offline_app: Flask) -> None:
-    """No static routes of Flask's own, no registration, no password reset."""
-    rules = {rule.rule for rule in offline_app.url_map.iter_rules()}
-
-    api = {
-        "/api/auth/login",
-        "/api/auth/logout",
-        "/api/auth/change",
-        "/api/auth/change-username",
-        "/api/auth/verify",
-        "/api/me",
-        "/api/me/accounts",
-        "/api/me/accounts/<int:account_id>",
-        "/api/stats/overview",
-        "/api/stats/achievements/global-percentage-distribution",
-        "/api/stats/games/global-percentage-summary",
-        "/api/stats/achievements/missed",
-        "/api/stats/achievements/rarest",
-        "/api/stats/accounts/progress",
-        "/api/stats/accounts/rare-unlocks",
-        "/api/stats/unlocks/recent",
-        "/api/stats/unlocks/summary",
-        "/api/accounts",
-        "/api/accounts/<int:account_id>",
-        "/api/accounts/<int:account_id>/stats/overview",
-        "/api/accounts/<int:account_id>/games",
-        "/api/accounts/<int:account_id>/stats/achievements/open",
-        "/api/accounts/<int:account_id>/stats/achievements/rarest",
-        "/api/accounts/<int:account_id>/stats/achievements/global-percentage-distribution",
-        "/api/accounts/<int:account_id>/stats/unlocks/recent",
-        "/api/accounts/<int:account_id>/stats/unlocks/per-day",
-        "/api/accounts/<int:account_id>/stats/unlocks/undated",
-        "/api/games",
-        "/api/games/<int:app_id>",
-        "/api/games/<int:app_id>/achievements",
-        "/api/games/<int:app_id>/accounts",
-        "/api/games/<int:app_id>/achievements/<path:api_name>/accounts",
-        "/api/groups",
-        "/api/groups/<int:group_id>",
-        "/api/groups/<int:group_id>/stats/overview",
-        "/api/groups/<int:group_id>/games",
-        "/api/groups/compare",
-        "/api/groups/compare/stats/overview",
-        "/api/groups/compare/games",
-    }
-    frontend = {"/", "/<path:path>", "/assets/<path:filename>"}
-    assert rules == api | frontend
-
-
 def test_login_page_answers_with_json_and_a_csrf_token(offline_app: Flask) -> None:
     response = offline_app.test_client().get(LOGIN_URL, headers={"Accept": "text/html"})
 

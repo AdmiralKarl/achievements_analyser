@@ -1,0 +1,146 @@
+# Server API
+
+Every endpoint of the web server: who may call it, what it takes and what it does on the server.
+
+This file is maintained by hand. **If it disagrees with the code, the code is right.**
+
+- **Checked by a test** (`tests/web/test_api_docs.py`): the columns Endpoint, Method and Access, and that without a login only the `PUBLIC` endpoints answer.
+- **Not checked:** everything else, in particular Arguments, Effect on the server and additions such as `fresh login`. Read the code before you rely on them.
+
+`flask --app achievements_analyser.web.app access` lists the endpoints with their access straight from the code. The answers and the details of each parameter are described in the docstrings of the modules named below.
+
+## How to read the tables
+
+**Access**
+
+| Value | Meaning |
+|---|---|
+| `PUBLIC` | no login |
+| `USER` | logged in, no role needed |
+| `ADMIN` | logged in with the role `admin`. No endpoint needs it yet. |
+
+- The login is a session cookie. Without it every path under `/api` answers `401`, also paths that do not exist. Only `/api/auth/login` is open.
+- `fresh login` means that the password was entered within the last 24 hours, otherwise the answer is `401`.
+- Every `POST`, `PUT`, `PATCH` and `DELETE` also needs the CSRF token in the header `X-XSRF-Token`. `GET /api/auth/login` hands it out.
+
+**Arguments**
+
+- *Path* arguments are in the endpoint itself. *Query* arguments follow the `?`. *Body* arguments are sent as a JSON object of at most 64 KB.
+- Query arguments are optional unless they are marked as required. Body arguments are all required.
+- These query arguments mean the same everywhere:
+
+| Argument | Meaning | Default |
+|---|---|---|
+| `lang` | language of names and texts, e.g. `german` | `english` |
+| `tz` | time zone in which days begin and end, e.g. `Europe/Berlin` | `UTC` |
+| `page`, `page_size` | one page of a long list | `1`, `50` (at most 100) |
+| `limit` | length of a top list | `100` (at most 200) |
+| `account` | only games these accounts own, can be repeated | all games |
+| `group` **or** `members` | only the members of a stored group (`group=3`) or of a comparison of 2 to 10 accounts (`members=7,8`) | all public accounts |
+| `player` | only this account | all |
+| `app_id` | only this game | all |
+| `per_game`, `per_player` | at most this many rows per game or player, or `all` | see the table |
+| `hide_dlc`, `rare`, `most_of_us` | switches, `1` is on | `0` |
+
+**Effect on the server**
+
+| Value | Meaning |
+|---|---|
+| `READ` | only reads the database |
+| `CREATE`, `UPDATE`, `DELETE` | writes to the named table |
+| `SESSION` | changes the login session or its cookies |
+| `FILE` | reads a file of the built frontend |
+| `TASK` | puts a task into the task queue. Not in use yet. |
+| `STEAM` | makes a request to Steam. Not in use yet, only the command line does that today. |
+
+- `READ` is left out where an endpoint also writes.
+- Every request with a session also reads `web_user` and its roles to check the login.
+
+**Common status codes:** `400` invalid argument or CSRF token missing, `401` not logged in, `404` unknown id, `409` name taken, `413` body too large. The shape of an error is described in `web/access.py`.
+
+## Login (`web/security.py`, Flask-Security)
+
+| Endpoint | Method | Access | Arguments | Effect on the server | Purpose |
+|---|---|---|---|---|---|
+| `/api/auth/login` | GET | PUBLIC | – | SESSION: stores a CSRF token and sets the cookie `XSRF-TOKEN` | Get a CSRF token |
+| `/api/auth/login` | POST | PUBLIC | Body: `username`, `password` | SESSION: starts the login<br>UPDATE `web_user`: counts wrong passwords, locks the user for 15 minutes after 5 of them, resets both after a successful login | Log in |
+| `/api/auth/logout` | POST | USER | – | SESSION: ends the login | Log out |
+| `/api/auth/change` | GET | USER | – | SESSION: stores a CSRF token | Form data of the password change, not used by the frontend |
+| `/api/auth/change` | POST | USER | Body: `password`, `new_password`, `new_password_confirm` | UPDATE `web_user`: new password hash<br>SESSION: ends all other sessions of the user, this one stays logged in | Change the own password |
+| `/api/auth/change-username` | GET | USER (fresh login) | – | SESSION: stores a CSRF token | Form data of the name change, not used by the frontend |
+| `/api/auth/change-username` | POST | USER (fresh login) | Body: `username` | UPDATE `web_user`: new username | Change the own username |
+| `/api/auth/verify` | GET | USER | – | SESSION: stores a CSRF token | Form data of the password check, not used by the frontend |
+| `/api/auth/verify` | POST | USER | Body: `password` | SESSION: the login counts as fresh again<br>UPDATE `web_user`: wrong passwords count as at the login | Enter the password again, not used by the frontend yet |
+
+## The logged-in user (`web/account.py`)
+
+| Endpoint | Method | Access | Arguments | Effect on the server | Purpose |
+|---|---|---|---|---|---|
+| `/api/me` | GET | USER | – | READ | Own name, roles and linked Steam accounts |
+| `/api/me/accounts` | POST | USER | Body: `account_id` | CREATE `web_user_linked_account`, the first one becomes the main account. Nothing changes if it is linked already. | Link a Steam account |
+| `/api/me/accounts/<account_id>` | PATCH | USER | Path: `account_id`<br>Body: `is_main` | UPDATE `web_user_linked_account`, also the old main account | Choose the main account, or none |
+| `/api/me/accounts/<account_id>` | DELETE | USER | Path: `account_id` | DELETE `web_user_linked_account`, the account itself stays | Unlink a Steam account |
+
+## Player accounts (`web/player_accounts.py`)
+
+| Endpoint | Method | Access | Arguments | Effect on the server | Purpose |
+|---|---|---|---|---|---|
+| `/api/accounts` | GET | USER | – | READ | All accounts, without figures |
+| `/api/accounts/<account_id>` | GET | USER | Path: `account_id` | READ | One account, without figures |
+| `/api/accounts/<account_id>/games` | GET | USER | Path: `account_id`<br>Query: `lang` | READ | Its games with progress |
+| `/api/accounts/<account_id>/stats/overview` | GET | USER | Path: `account_id`<br>Query: `lang` | READ | Key figures of the profile |
+| `/api/accounts/<account_id>/stats/achievements/open` | GET | USER | Path: `account_id`<br>Query: `lang`, `page`, `page_size`, `games` (`started` or `all`, default `started`), `per_game` (default `all`), `app_id` | READ | Its open achievements, most common first |
+| `/api/accounts/<account_id>/stats/achievements/rarest` | GET | USER | Path: `account_id`<br>Query: `lang`, `page`, `page_size`, `per_game` (default `all`), `app_id`, `hide_dlc` | READ | Its unlocked achievements, rarest first |
+| `/api/accounts/<account_id>/stats/achievements/global-percentage-distribution` | GET | USER | Path: `account_id`<br>Query: `games` (`started` or `all`, default `started`) | READ | Its achievements by global percentage, for the histogram |
+| `/api/accounts/<account_id>/stats/unlocks/recent` | GET | USER | Path: `account_id`<br>Query: `lang`, `tz`, `page`, `page_size`, `app_id`, `rare` and at most one period: `year`, `day` (`2026-12-01`) or `week` with `weekday` (1 = Monday) | READ | Its latest unlocks |
+| `/api/accounts/<account_id>/stats/unlocks/per-day` | GET | USER | Path: `account_id`<br>Query: `tz` | READ | Its unlocks per day, for the calendar |
+| `/api/accounts/<account_id>/stats/unlocks/undated` | GET | USER | Path: `account_id`<br>Query: `lang`, `page`, `page_size`, `app_id`, `rare` | READ | Its unlocks without a date |
+
+## Games (`web/games.py`)
+
+| Endpoint | Method | Access | Arguments | Effect on the server | Purpose |
+|---|---|---|---|---|---|
+| `/api/games` | GET | USER | Query: `lang` | READ | Names of all games with achievements, for the filters |
+| `/api/games/<app_id>` | GET | USER | Path: `app_id`<br>Query: `lang` | READ | Head of the game page |
+| `/api/games/<app_id>/achievements` | GET | USER | Path: `app_id`<br>Query: `lang` | READ | Its achievements by set |
+| `/api/games/<app_id>/accounts` | GET | USER | Path: `app_id`<br>Query: `group` or `members` | READ | Its owners with their unlocks |
+| `/api/games/<app_id>/achievements/<api_name>/accounts` | GET | USER | Path: `app_id`, `api_name`<br>Query: `group` or `members` | READ | Who has one achievement |
+
+## Groups and comparisons (`web/groups.py`)
+
+Every logged-in user may create, change and delete every group. `compare` stands for a group that is not stored.
+
+| Endpoint | Method | Access | Arguments | Effect on the server | Purpose |
+|---|---|---|---|---|---|
+| `/api/groups` | GET | USER | – | READ | All groups with their figures |
+| `/api/groups` | POST | USER | Body: `name`, `members` (list of 2 to 10 account ids) | CREATE `account_group`, `account_group_member` | Create a group |
+| `/api/groups/<group_id>` | GET | USER | Path: `group_id` | READ | One group with its members |
+| `/api/groups/<group_id>` | PUT | USER | Path: `group_id`<br>Body: `name`, `members` (the complete new list) | UPDATE `account_group`<br>DELETE and CREATE `account_group_member`: all members are written anew | Change a group |
+| `/api/groups/<group_id>` | DELETE | USER | Path: `group_id` | DELETE `account_group`, its `account_group_member` rows go with it. The accounts stay. | Delete a group for everyone |
+| `/api/groups/<group_id>/games` | GET | USER | Path: `group_id`<br>Query: `lang` | READ | Games of the group with the progress of each member |
+| `/api/groups/<group_id>/stats/overview` | GET | USER | Path: `group_id` | READ | What the group reached together |
+| `/api/groups/compare` | GET | USER | Query: `members` (required) | READ | The compared accounts |
+| `/api/groups/compare/games` | GET | USER | Query: `members` (required), `lang` | READ | As for a group |
+| `/api/groups/compare/stats/overview` | GET | USER | Query: `members` (required) | READ | As for a group |
+
+## Statistics over all accounts (`web/stats.py`)
+
+| Endpoint | Method | Access | Arguments | Effect on the server | Purpose |
+|---|---|---|---|---|---|
+| `/api/stats/overview` | GET | USER | Query: `account` | READ | Number of games, achievements, accounts and groups |
+| `/api/stats/achievements/global-percentage-distribution` | GET | USER | Query: `account` | READ | All achievements by global percentage, for the histogram |
+| `/api/stats/games/global-percentage-summary` | GET | USER | Query: `lang`, `account` | READ | Average, rarest and most common achievement of each game |
+| `/api/stats/achievements/missed` | GET | USER | Query: `lang`, `per_game` (default `3`), `per_player` (default `10`), `player`, `app_id`, `most_of_us`, `hide_dlc`, `limit`, `group` or `members` | READ | Common achievements some of our players lack |
+| `/api/stats/achievements/rarest` | GET | USER | Query: `lang`, `per_game` (default `3`), `per_player` (default `10`), `player`, `app_id`, `hide_dlc`, `limit`, `group` or `members` | READ | The rarest achievements our players have |
+| `/api/stats/accounts/progress` | GET | USER | Query: `group` or `members` | READ | Figures of the list of players |
+| `/api/stats/accounts/rare-unlocks` | GET | USER | Query: `group` or `members` | READ | Number of rare achievements per player |
+| `/api/stats/unlocks/recent` | GET | USER | Query: `lang`, `tz`, `page`, `page_size`, `player`, `app_id`, `rare`, `group` or `members` | READ | Latest unlocks of all players |
+| `/api/stats/unlocks/summary` | GET | USER | Query: `group` or `members` | READ | Figures of the tiles "Rarity" and "Activity" |
+
+## Frontend (`web/frontend.py`)
+
+| Endpoint | Method | Access | Arguments | Effect on the server | Purpose |
+|---|---|---|---|---|---|
+| `/` | GET | PUBLIC | – | FILE | The Vue app |
+| `/<path>` | GET | PUBLIC | Path: `path` | FILE | The Vue app for every other page. Paths under `/api` and file names answer an error instead. |
+| `/assets/<filename>` | GET | PUBLIC | Path: `filename` | FILE | Scripts, styles and fonts of the app |
