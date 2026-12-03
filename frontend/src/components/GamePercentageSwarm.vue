@@ -10,17 +10,16 @@
  * Like PercentageHistogram.vue: d3 only computes the scale, Vue draws the SVG, colors come from Bootstrap's CSS
  * variables, and the choices are remembered by the browser.
  *
- * Zoom (d3-zoom) stretches only the percentage axis: dragging pans, Ctrl + mouse wheel or pinch zooms, plus buttons.
- * Without Ctrl the wheel scrolls the page as usual. Zoomed in, the dots get more room, so the swarm flattens; the
- * labels go to the lowest and highest games of the visible range.
+ * Zoom as in PercentageHistogram (useAxisZoom). Zoomed in, the dots get more room, so the swarm flattens; the labels go
+ * to the lowest and highest games of the visible range.
  * The chart has a fixed height in every mode and zoom: the lowest games are labeled above, the highest below the swarm.
  * A click on a dot (or Enter on the game chosen with the arrow keys) and the names in the table open the game page (T7).
  */
-import { scaleLinear, select, zoom, zoomIdentity, type D3ZoomEvent, type ZoomTransform } from 'd3'
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import type { GameSummary } from '@/api/types'
+import { useAxisZoom } from '@/composables/useAxisZoom'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useI18n } from '@/i18n'
 import { bothEnds, dodge, groupedByValue, labelPositions, sortedByValue, squeezed, type SwarmEntry, type SwarmGroup } from '@/swarmLayout'
@@ -101,14 +100,27 @@ watch(container, (element, previous) => {
 })
 onBeforeUnmount(() => resizeObserver.disconnect())
 
-const baseX = computed(() => scaleLinear().domain([0, 100]).range([MARGIN.left, chartWidth.value - MARGIN.right]))
-const transform = ref<ZoomTransform>(zoomIdentity)
-const x = computed(() => transform.value.rescaleX(baseX.value))
+// Fixed layout from top to bottom: label rows, swarm, label rows, axis
+const middle = LABEL_ROWS * LABEL_ROW + LABEL_GAP + SWARM_HALF_HEIGHT
+const swarmBottom = middle + SWARM_HALF_HEIGHT
+const axisY = swarmBottom + LABEL_GAP + LABEL_ROWS * LABEL_ROW + 8
+const height = axisY + MARGIN.bottom
+
+const MAX_ZOOM = 20
+const svg = ref<SVGSVGElement | null>(null)
+const { x, domain, zoomed, atMaximum, zooming, zoomBy, resetZoom, panTo } = useAxisZoom({
+  svg,
+  width: chartWidth,
+  height,
+  left: MARGIN.left,
+  right: MARGIN.right,
+  maxZoom: MAX_ZOOM,
+})
 const xTicks = computed(() => x.value.ticks(chartWidth.value < 480 ? 5 : 10))
 
 /** Games inside the visible range (a little beyond, so a dot cut in half at the edge is still drawn) */
 const visible = computed(() => {
-  const [from, to] = x.value.domain() as [number, number]
+  const [from, to] = domain.value
   const margin = ((to - from) * RADIUS) / (chartWidth.value - MARGIN.left - MARGIN.right)
   return byValue.value.filter((entry) => entry.value >= from - margin && entry.value <= to + margin)
 })
@@ -164,12 +176,6 @@ function placeLabels(labeled: SwarmGroup<Entry>[], above: boolean, rowY: (row: n
   })
 }
 
-// Fixed layout from top to bottom: label rows, swarm, label rows, axis
-const middle = LABEL_ROWS * LABEL_ROW + LABEL_GAP + SWARM_HALF_HEIGHT
-const swarmBottom = middle + SWARM_HALF_HEIGHT
-const axisY = swarmBottom + LABEL_GAP + LABEL_ROWS * LABEL_ROW + 8
-const height = axisY + MARGIN.bottom
-
 const dotY = (appId: number) => middle + (offsets.value.get(appId) ?? 0)
 
 /** The lowest values are labeled above the swarm, the highest below; row 0 is the one closest to the swarm */
@@ -178,49 +184,11 @@ const labels = computed<Label[]>(() => [
   ...placeLabels(labeledGroups.value.high, false, (row) => swarmBottom + LABEL_GAP + (row + 1) * LABEL_ROW - 4),
 ])
 
-// --- Zoom ---
-
-const MAX_ZOOM = 20
-const svg = ref<SVGSVGElement | null>(null)
-const zooming = ref(false)
-const zoomBehavior = zoom<SVGSVGElement, unknown>()
-  .scaleExtent([1, MAX_ZOOM])
-  // The wheel only zooms with Ctrl, else it scrolls the page; other mouse buttons than the main one are left alone
-  .filter((event: Event) => (event.type === 'wheel' ? (event as WheelEvent).ctrlKey : !(event as MouseEvent).button))
-  .on('start', () => (zooming.value = true))
-  .on('zoom', (event: D3ZoomEvent<SVGSVGElement, unknown>) => (transform.value = event.transform))
-  .on('end', () => (zooming.value = false))
-
-/** Panning stops at 0 % and 100 %; the extents follow the width of the chart */
-function updateExtents(): void {
-  const right = chartWidth.value - MARGIN.right
-  zoomBehavior.extent([[MARGIN.left, 0], [right, height]]).translateExtent([[MARGIN.left, 0], [right, height]])
-}
-watch(chartWidth, updateExtents)
-
-watch(svg, (element, previous) => {
-  if (previous) select(previous).on('.zoom', null)
-  if (element) {
-    updateExtents()
-    select(element).call(zoomBehavior).call(zoomBehavior.transform, transform.value)
-  }
-})
-onBeforeUnmount(() => {
-  if (svg.value) select(svg.value).on('.zoom', null)
-})
-
-function zoomBy(factor: number): void {
-  if (svg.value) select(svg.value).transition().duration(250).call(zoomBehavior.scaleBy, factor)
-}
-function resetZoom(): void {
-  if (svg.value) select(svg.value).transition().duration(250).call(zoomBehavior.transform, zoomIdentity)
-}
-const zoomed = computed(() => transform.value.k > 1)
-
 // --- Tooltip: hover a dot, or move through the games with the arrow keys ---
 
 const active = ref<number | null>(null)
-const activeEntry = computed(() => entries.value.find((entry) => entry.appId === active.value) ?? null)
+/** Without a game that was dragged out of the visible range */
+const activeEntry = computed(() => visible.value.find((entry) => entry.appId === active.value) ?? null)
 /** A hovered label of several games: its tooltip lists them */
 const activeLabel = ref<Label | null>(null)
 watch(mode, () => {
@@ -283,8 +251,8 @@ function openGame(appId: number): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Enter' && active.value !== null) {
-    openGame(active.value)
+  if (event.key === 'Enter' && activeEntry.value) {
+    openGame(activeEntry.value.appId)
     return
   }
   const sorted = byValue.value
@@ -294,8 +262,11 @@ function onKeydown(event: KeyboardEvent): void {
   event.preventDefault()
   const current = sorted.findIndex((entry) => entry.appId === active.value)
   const start = current === -1 ? (step > 0 ? -1 : sorted.length) : current
-  const index = Math.min(Math.max(start + step, 0), sorted.length - 1)
-  active.value = sorted[index]?.appId ?? null
+  const next = sorted[Math.min(Math.max(start + step, 0), sorted.length - 1)]
+  if (!next) return
+  active.value = next.appId
+  // Zoomed in, the chart follows the chosen game
+  if (next.value < domain.value[0] || next.value > domain.value[1]) panTo(next.value)
 }
 
 // --- Table: sorted by a column head, lowest value first by default ---
@@ -333,7 +304,7 @@ const sortArrow = (key: SortKey) => (sortKey.value === key ? (ascending.value ? 
         </template>
       </div>
       <div v-if="view === 'chart'" class="btn-group btn-group-sm" role="group" :aria-label="t('games.swarm.zoom')">
-        <button type="button" class="btn btn-outline-secondary" :aria-label="t('games.swarm.zoomIn')" :disabled="transform.k >= MAX_ZOOM" @click="zoomBy(2)">+</button>
+        <button type="button" class="btn btn-outline-secondary" :aria-label="t('games.swarm.zoomIn')" :disabled="atMaximum" @click="zoomBy(2)">+</button>
         <button type="button" class="btn btn-outline-secondary" :aria-label="t('games.swarm.zoomOut')" :disabled="!zoomed" @click="zoomBy(0.5)">−</button>
         <button type="button" class="btn btn-outline-secondary" :disabled="!zoomed" @click="resetZoom">{{ t('games.swarm.zoomReset') }}</button>
       </div>
