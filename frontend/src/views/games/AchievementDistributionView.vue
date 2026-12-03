@@ -17,5 +17,5 @@ const { data: distribution, error } = useAnswer<PercentageDistribution>('/api/st
   <div v-if="distribution === null && error === null" class="text-center py-5">
     <BSpinner :label="t('common.loading')" />
   </div>
-  <PercentageHistogram v-if="distribution" :distribution="distribution" />
+  <PercentageHistogram v-if="distribution" :distribution="distribution" mark-rare />
 </template>

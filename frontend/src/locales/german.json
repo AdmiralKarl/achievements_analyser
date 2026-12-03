@@ -157,7 +157,9 @@
       "unlocked": "erreicht",
       "open": "offen",
       "unlockedOf": "{unlocked} von {count} erreicht",
-      "tableHint": "Anzahl: erreicht / alle, Anteil: davon erreicht"
+      "tableHint": "Anzahl: erreicht / alle, Anteil: davon erreicht",
+      "rare": "selten, unter {limit}:",
+      "others": "übrige:"
     },
     "swarm": {
       "title": "Spiele nach Quote",

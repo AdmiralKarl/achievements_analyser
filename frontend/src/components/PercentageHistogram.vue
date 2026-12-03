@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Bar chart of the achievements by global unlock rate, on /games and in a profile (AccountPercentageHistogram).
+ * Bar chart of the achievements by global unlock rate, on /games/distribution and in a profile (AccountPercentageHistogram).
  *
  * The API sends fine bins (bin_width 0.1 %, as fine as Steam's values); the chart merges them into the chosen width, so
  * switching needs no new request. d3 only computes the scales and tick values; Vue draws the SVG. Colors come from
@@ -9,7 +9,7 @@
  * Zoom as in GamePercentageSwarm (useAxisZoom), plus "only rare" for 0–10 % (Steam calls achievements below 10 % rare).
  * The height follows the shown range. At 0.1 % the bars are thinner than a pixel until zoomed in, only the outline
  * shows, and there is no table: it would have 1000 rows.
- * The bars are a single path: up to 1000 of them are drawn anew in every frame of a zoom.
+ * All bars of one color are a single path: up to 1000 of them are drawn anew in every frame of a zoom.
  *
  * In a profile there are two kinds of achievements, unlocked and open ones. `open` stacks the open ones on top of
  * `distribution` (then the unlocked ones); tooltip and table say "k of n unlocked". Alone, either kind is simply the
@@ -23,11 +23,13 @@ import { useAxisZoom } from '@/composables/useAxisZoom'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useStoredChoice } from '@/composables/useStoredChoice'
 import { useI18n } from '@/i18n'
+import { RARE_BELOW } from '@/rarity'
 
 const {
   distribution,
   open = null,
   gray = false,
+  markRare = false,
   summary = null,
   storageKey = 'achievement-histogram',
   defaultWidth = '5',
@@ -36,6 +38,8 @@ const {
   /** The open achievements per bin, stacked on those of `distribution` */
   open?: number[] | null
   gray?: boolean
+  /** Says how many achievements are rare and gives them another color; not together with `open` or `gray` */
+  markRare?: boolean
   /** Line above the chart or table */
   summary?: string | null
   /** What the choices are stored under in the browser; fixed while the chart is shown */
@@ -95,6 +99,10 @@ const bins = computed<Bin[]>(() => {
   return result
 })
 
+/** Every width of a bar divides 10 %, so a bar is rare as a whole or not at all */
+const isRare = (bin: Bin) => markRare && bin.to <= RARE_BELOW
+const rareCount = computed(() => sumOf(bins.value.filter(isRare).map((bin) => bin.count)))
+
 /** The table view in columns of 10 rows side by side (1 %: 10 columns, 5 %: 2, 10 %: 1); they wrap when narrow */
 const TABLE_ROWS = 10
 const tableColumns = computed(() => {
@@ -133,7 +141,6 @@ const plotBottom = HEIGHT - MARGIN.bottom
 
 // --- Zoom ---
 
-const RARE = 10 // below this percentage Steam calls an achievement rare
 const MAX_ZOOM = 50 // shows 2 %, 20 bars of 0.1 %
 const svg = ref<SVGSVGElement | null>(null)
 const { x, domain, zoomed, atMaximum, zooming, zoomBy, zoomTo, resetZoom, panTo } = useAxisZoom({
@@ -187,7 +194,9 @@ function barPath(bin: Bin, from: number, to: number): string {
 }
 
 /** Without `open` the unlocked part is the whole bar */
-const barsPath = computed(() => visibleBins.value.map((bin) => barPath(bin, 0, unlockedValue(bin))).join(''))
+const pathOf = (shown: readonly Bin[]) => shown.map((bin) => barPath(bin, 0, unlockedValue(bin))).join('')
+const barsPath = computed(() => pathOf(visibleBins.value.filter((bin) => !isRare(bin))))
+const rarePath = computed(() => pathOf(visibleBins.value.filter(isRare)))
 const openPath = computed(() => (open ? visibleBins.value.map((bin) => barPath(bin, unlockedValue(bin), value(bin))).join('') : ''))
 
 // --- Tooltip: the whole column is the hit target, the arrow keys move it for the keyboard ---
@@ -288,7 +297,7 @@ function onKeydown(event: KeyboardEvent): void {
       <div v-if="shownView === 'chart'" class="btn-group btn-group-sm" role="group" :aria-label="t('games.distribution.zoom')">
         <button type="button" class="btn btn-outline-secondary" :aria-label="t('games.distribution.zoomIn')" :disabled="atMaximum" @click="zoomStep(2)">+</button>
         <button type="button" class="btn btn-outline-secondary" :aria-label="t('games.distribution.zoomOut')" :disabled="!zoomed" @click="zoomStep(0.5)">−</button>
-        <button type="button" class="btn btn-outline-secondary" @click="zoomTo(0, RARE)">{{ t('games.distribution.onlyRare', { limit: RARE }) }}</button>
+        <button type="button" class="btn btn-outline-secondary" @click="zoomTo(0, RARE_BELOW)">{{ t('games.distribution.onlyRare', { limit: RARE_BELOW }) }}</button>
         <button type="button" class="btn btn-outline-secondary" :disabled="!zoomed" @click="resetZoom">{{ t('games.distribution.zoomReset') }}</button>
       </div>
     </div>
@@ -300,6 +309,12 @@ function onKeydown(event: KeyboardEvent): void {
         <i class="swatch-open" aria-hidden="true"></i>{{ t('games.distribution.open') }}
       </span>
       <template v-else-if="open">· {{ t('games.distribution.tableHint') }}</template>
+    </p>
+
+    <p v-if="markRare" class="small text-body-secondary mb-1 legend">
+      <i class="swatch-rare" aria-hidden="true"></i>{{ t('games.distribution.rare', { limit: formatSteamPercent(RARE_BELOW) }) }}
+      <strong>{{ formatNumber(rareCount) }}</strong> ({{ formatShare(total ? rareCount / total : 0) }})
+      <i class="swatch-unlocked" aria-hidden="true"></i>{{ t('games.distribution.others') }} {{ formatNumber(total - rareCount) }}
     </p>
 
     <div v-if="shownView === 'chart'" ref="container" class="position-relative">
@@ -344,6 +359,7 @@ function onKeydown(event: KeyboardEvent): void {
             :height="plotBottom - MARGIN.top"
           />
           <path :d="barsPath" class="bar" :class="{ gray }" />
+          <path v-if="markRare" :d="rarePath" class="bar rare" />
           <path v-if="open" :d="openPath" class="bar gray" />
         </g>
         <line class="baseline" :x1="MARGIN.left" :x2="chartWidth - MARGIN.right" :y1="plotBottom" :y2="plotBottom" />
@@ -353,7 +369,7 @@ function onKeydown(event: KeyboardEvent): void {
       </div>
     </div>
 
-    <div v-else class="table-columns">
+    <div v-else class="table-columns" :class="{ 'mark-rare': markRare }">
       <table v-for="column in tableColumns" :key="column[0]?.from" class="table table-sm">
         <thead>
           <tr>
@@ -364,7 +380,7 @@ function onKeydown(event: KeyboardEvent): void {
         </thead>
         <tbody>
           <tr v-for="bin in column" :key="bin.from">
-            <td>{{ rangeText(bin) }}</td>
+            <td :class="{ 'rare-cell': isRare(bin) }">{{ rangeText(bin) }}</td>
             <td class="text-end">{{ open ? `${formatNumber(bin.unlocked)} / ${formatNumber(bin.count)}` : formatNumber(bin.count) }}</td>
             <td class="text-end">{{ open ? unlockedShare(bin) : formatShare(bin.share) }}</td>
           </tr>
@@ -395,6 +411,16 @@ function onKeydown(event: KeyboardEvent): void {
 .bar.gray {
   fill: var(--app-open-color);
 }
+.bar.rare {
+  fill: var(--app-highlight-color);
+}
+/* Room for the mark of the rare rows; the others stay aligned with them */
+.mark-rare tr > :first-child {
+  padding-left: 0.6rem;
+}
+.rare-cell {
+  box-shadow: inset 4px 0 var(--app-highlight-color);
+}
 .legend i {
   display: inline-block;
   width: 0.8rem;
@@ -405,6 +431,9 @@ function onKeydown(event: KeyboardEvent): void {
 }
 .swatch-unlocked {
   background-color: var(--bs-primary);
+}
+.swatch-rare {
+  background-color: var(--app-highlight-color);
 }
 .swatch-open {
   background-color: var(--app-open-color);

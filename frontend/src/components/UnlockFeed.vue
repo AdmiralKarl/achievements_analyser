@@ -24,6 +24,7 @@ import { useOpenRow } from '@/composables/useOpenRow'
 import { usePagedList } from '@/composables/usePagedList'
 import { useQueryParams } from '@/composables/useQueryParams'
 import { useI18n } from '@/i18n'
+import { RARE_BELOW } from '@/rarity'
 
 const {
   endpoint,
@@ -51,8 +52,6 @@ const { formatNumber, formatSteamPercent } = useNumberFormat()
 const { formatLongDay } = useDateFormat()
 const params = useQueryParams()
 
-/** RARE_BELOW in database/listed_achievements.py */
-const RARE = 10
 
 const top = ref<HTMLElement | null>(null)
 
@@ -115,7 +114,7 @@ const notCountedText = computed(() => {
       <GamePicker v-model="appId" :games="games" :placeholder="t('openList.gameFilter')" />
       <div class="form-check form-switch mb-0">
         <input id="feed-rare" class="form-check-input" type="checkbox" :checked="rare" @change="setRare(($event.target as HTMLInputElement).checked)" />
-        <label class="form-check-label small" for="feed-rare">{{ t('feed.rareOnly', { limit: formatSteamPercent(RARE) }) }}</label>
+        <label class="form-check-label small" for="feed-rare">{{ t('feed.rareOnly', { limit: formatSteamPercent(RARE_BELOW) }) }}</label>
       </div>
     </div>
     <slot name="filters" />

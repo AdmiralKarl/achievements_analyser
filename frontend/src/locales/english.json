@@ -157,7 +157,9 @@
       "unlocked": "unlocked",
       "open": "open",
       "unlockedOf": "{unlocked} of {count} unlocked",
-      "tableHint": "Count: unlocked / all, share: unlocked of them"
+      "tableHint": "Count: unlocked / all, share: unlocked of them",
+      "rare": "rare, below {limit}:",
+      "others": "others:"
     },
     "swarm": {
       "title": "Games by rate",
