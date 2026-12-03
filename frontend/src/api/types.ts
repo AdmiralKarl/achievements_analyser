@@ -8,12 +8,7 @@ export type AppType = 'game' | 'demo' | 'mod' | 'software' | 'beta'
 
 /** GET /api/stats/overview (web/stats.py) */
 export interface StatsOverview {
-  games: {
-    total: number
-    with_achievements: number
-    without_achievements: number
-    by_app_type: Record<AppType, number>
-  }
+  games: { total: number; with_achievements: number }
   /** rare: below 10 % (RARE_BELOW in database/listed_achievements.py) */
   achievements: { total: number; rare: number }
   accounts: { total: number }

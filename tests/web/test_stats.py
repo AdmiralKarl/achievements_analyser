@@ -39,12 +39,7 @@ def test_overview_answer(add_user: AddUser, login: Login, client: FlaskClient) -
 
     assert response.status_code == 200
     assert response.get_json() == {
-        "games": {
-            "total": 0,
-            "with_achievements": 0,
-            "without_achievements": 0,
-            "by_app_type": {"beta": 0, "demo": 0, "game": 0, "mod": 0, "software": 0},
-        },
+        "games": {"total": 0, "with_achievements": 0},
         "achievements": {"total": 0, "rare": 0},
         "accounts": {"total": 0},
         "groups": {"total": 0},

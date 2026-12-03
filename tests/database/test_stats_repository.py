@@ -14,6 +14,7 @@ from achievements_analyser.game_enums import AchievementsStatus, AppType, Langua
 from achievements_analyser.stats_dto import (
     AchievementCounts,
     AchievementPercent,
+    GameCounts,
     GameFilter,
     GamePercentages,
     GameSummary,
@@ -48,8 +49,7 @@ def _add_game(session: Session, app_id: int, *percentages: float, app_type: AppT
 def test_empty_database(session: Session):
     overview = StatsRepository(session).overview()
 
-    assert (overview.games.total, overview.games.with_achievements, overview.games.without_achievements) == (0, 0, 0)
-    assert overview.games.by_app_type == dict.fromkeys(AppType, 0)
+    assert overview.games == GameCounts(total=0, with_achievements=0)
     assert (overview.achievements, overview.accounts, overview.groups) == (AchievementCounts(total=0, rare=0), 0, 0)
     assert StatsRepository(session).global_percentage_distribution().counts == (0,) * BIN_COUNT
 
@@ -76,8 +76,7 @@ def test_overview_counts_games_achievements_accounts_and_groups(session: Session
 
     overview = StatsRepository(session).overview()
 
-    assert (overview.games.total, overview.games.with_achievements, overview.games.without_achievements) == (4, 2, 2)
-    assert overview.games.by_app_type == dict.fromkeys(AppType, 0) | {AppType.GAME: 3, AppType.SOFTWARE: 1}
+    assert overview.games == GameCounts(total=4, with_achievements=2)
     assert overview.achievements.total == 3  # the archived one is left out
     assert (overview.accounts, overview.groups) == (2, 1)
 
@@ -128,11 +127,11 @@ def test_overview_counts_only_games_the_accounts_own_but_every_account(session: 
     repository = StatsRepository(session)
 
     one = repository.overview(GameFilter(frozenset({first})))
-    assert (one.games.total, one.games.by_app_type[AppType.GAME], one.achievements.total, one.accounts) == (2, 2, 3, 3)
+    assert (one.games.total, one.achievements.total, one.accounts) == (2, 3, 3)
 
     # Several accounts: the union of their games, a game owned by both counts once
     both = repository.overview(GameFilter(frozenset({first, second})))
-    assert (both.games.total, both.games.by_app_type[AppType.SOFTWARE], both.achievements) == (3, 1, AchievementCounts(total=4, rare=1))
+    assert (both.games.total, both.achievements) == (3, AchievementCounts(total=4, rare=1))
 
 
 def test_overview_of_an_account_without_games(session: Session):

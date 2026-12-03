@@ -17,7 +17,7 @@ from achievements_analyser.database.listed_achievements import RARE_BELOW
 from achievements_analyser.database.models import Achievement, Game, OwnedGame, PlayerAccount
 from achievements_analyser.database.percentage_bins import BIN_WIDTH, bin_counts, percentage_bin
 from achievements_analyser.database.translated_names import achievement_name, game_name
-from achievements_analyser.game_enums import AppType, Language
+from achievements_analyser.game_enums import Language
 from achievements_analyser.stats_dto import (
     AchievementCounts,
     AchievementPercent,
@@ -43,49 +43,27 @@ class StatsRepository:
 
     def overview(self, games: GameFilter = ALL_GAMES) -> StatsOverview:
         has_achievement = exists().where(Achievement.app_id == Game.app_id, Achievement.archived.is_(False))
+        all_games = select(func.count()).select_from(Game).where(self._game_condition(games, Game.app_id))
         achievements = (
             select(func.count())
             .select_from(Achievement)
             .where(Achievement.archived.is_(False), self._game_condition(games, Achievement.app_id))
         )
-        rare = achievements.where(Achievement.global_percent < RARE_BELOW)
-        accounts = select(func.count()).select_from(PlayerAccount)
-        groups = select(func.count()).select_from(AccountGroup)
-        # One row per app type in the database; the totals of achievements, accounts and groups ride along in each row
-        rows = self._session.execute(
+        row = self._session.execute(
             select(
-                Game.app_type,
-                func.count(),
-                func.count().filter(has_achievement),
-                achievements.scalar_subquery(),
-                rare.scalar_subquery(),
-                accounts.scalar_subquery(),
-                groups.scalar_subquery(),
+                all_games.scalar_subquery().label("games"),
+                all_games.where(has_achievement).scalar_subquery().label("games_with_achievements"),
+                achievements.scalar_subquery().label("achievements"),
+                achievements.where(Achievement.global_percent < RARE_BELOW).scalar_subquery().label("rare_achievements"),
+                select(func.count()).select_from(PlayerAccount).scalar_subquery().label("accounts"),
+                select(func.count()).select_from(AccountGroup).scalar_subquery().label("groups"),
             )
-            .where(self._game_condition(games, Game.app_id))
-            .group_by(Game.app_type)
-        ).all()
-
-        by_app_type = dict.fromkeys(AppType, 0) | {app_type: count for app_type, count, *_ in rows}
-        total = sum(by_app_type.values())
-        with_achievements = sum(with_ach for _, _, with_ach, *_ in rows)
-        if rows:
-            _, _, _, achievement_count, rare_count, account_count, group_count = rows[0]
-        else:
-            # No (filtered) games at all; the subqueries had no row to ride along with
-            achievement_count = rare_count = 0
-            account_count = self._session.scalar(accounts) or 0
-            group_count = self._session.scalar(groups) or 0
+        ).one()
         return StatsOverview(
-            games=GameCounts(
-                total=total,
-                with_achievements=with_achievements,
-                without_achievements=total - with_achievements,
-                by_app_type=by_app_type,
-            ),
-            achievements=AchievementCounts(total=achievement_count, rare=rare_count),
-            accounts=account_count,
-            groups=group_count,
+            games=GameCounts(total=row.games, with_achievements=row.games_with_achievements),
+            achievements=AchievementCounts(total=row.achievements, rare=row.rare_achievements),
+            accounts=row.accounts,
+            groups=row.groups,
         )
 
     def global_percentage_distribution(self, games: GameFilter = ALL_GAMES) -> PercentageHistogram:

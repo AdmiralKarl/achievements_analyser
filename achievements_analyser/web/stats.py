@@ -1,7 +1,7 @@
 """Statistics over the database (CONVENTIONS.md §12). Every logged-in user sees them.
 
     GET /api/stats/overview
-        games (total, with/without achievements, by app type), achievements (total and rare, i.e. below 10 %), accounts and stored groups
+        games (total and with achievements), achievements (total and rare, i.e. below 10 %), accounts and stored groups
     GET /api/stats/achievements/global-percentage-distribution
         not archived achievements per 0.1 % of global unlock percentage, as fine as Steam's values
     GET /api/stats/games/summary?lang=<Language value>
@@ -97,12 +97,7 @@ def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
         repository = StatsRepository(session())
         stats = repository.overview(game_filter_param(repository))
         return jsonify(
-            games={
-                "total": stats.games.total,
-                "with_achievements": stats.games.with_achievements,
-                "without_achievements": stats.games.without_achievements,
-                "by_app_type": {app_type.value: count for app_type, count in stats.games.by_app_type.items()},
-            },
+            games={"total": stats.games.total, "with_achievements": stats.games.with_achievements},
             achievements={"total": stats.achievements.total, "rare": stats.achievements.rare},
             accounts={"total": stats.accounts},
             groups={"total": stats.groups},

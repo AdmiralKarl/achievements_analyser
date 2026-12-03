@@ -1,6 +1,5 @@
 """Data classes for the statistics, passed from the repository to the web layer (CONVENTIONS.md §4)."""
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Optional
 
@@ -23,8 +22,6 @@ class GameCounts:
 
     total: int
     with_achievements: int
-    without_achievements: int
-    by_app_type: Mapping[AppType, int]  # every AppType, also those with 0
 
 
 @dataclass(slots=True, frozen=True)
