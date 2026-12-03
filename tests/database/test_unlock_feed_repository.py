@@ -18,6 +18,7 @@ from achievements_analyser.unlock_feed_dto import (
     UnlockFeedPage,
     UnlockFeedQuery,
     UnlockPeriod,
+    UnlocksSummary,
     WeekdayOfWeek,
 )
 from tests.factories import make_achievement, make_game, make_set
@@ -330,17 +331,22 @@ def test_undated_unlocks_as_a_list(session: Session) -> None:
 
 
 @pytest.mark.db
-def test_recent(session: Session) -> None:
+def test_summary(session: Session) -> None:
     repository = UnlockFeedRepository(session)
-    assert (repository.recent().unlocks, repository.recent().last_fetched_at) == (0, None)
+    assert repository.summary() == UnlocksSummary(
+        recent_days=30, recent_unlocks=0, rare_below=1, rare_achievements=0, last_fetched_at=None
+    )
 
-    _add_game(session, 1, 10.0, 20.0, 30.0)
-    alice = _add_account(session, "alice")
+    _add_game(session, 1, 0.9, 1.0, 0.1, 30.0)
+    _add_game(session, 2, 0.5)
+    alice, bob = _add_account(session, "alice"), _add_account(session, "bob")
     private = _add_account(session, "private", is_public=False)
     now = datetime.now(UTC)
     _own(session, alice, 1, {"a0": now - timedelta(days=29, hours=20), "a1": now - timedelta(days=30, hours=4), "a2": None})
-    _own(session, private, 1, {"a0": now - timedelta(days=1)})
+    _own(session, bob, 1, {"a0": now - timedelta(days=1), "a3": now - timedelta(days=1)})
+    _own(session, private, 2, {"a0": now - timedelta(days=1)})
 
-    result = repository.recent()
+    summary = repository.summary()
 
-    assert (result.days, result.unlocks, result.last_fetched_at) == (30, 1, FETCHED_AT)
+    # Recent: a0 of both and a3. Rare: a0 (once, though both have it) and a2, which has no time; 1.0 is not below 1 %
+    assert (summary.recent_unlocks, summary.rare_achievements, summary.last_fetched_at) == (3, 2, FETCHED_AT)

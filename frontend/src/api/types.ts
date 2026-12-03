@@ -449,11 +449,12 @@ export interface UnlocksPerDay {
   not_counted_games: number | null
 }
 
-/** GET /api/stats/unlocks/recent-summary (web/stats.py): all public accounts together */
-export interface RecentUnlocksSummary {
-  /** How far back it counts */
-  days: number
-  unlocks: number
+/** GET /api/stats/unlocks/summary (web/stats.py): all public accounts together */
+export interface UnlocksSummary {
+  /** Unlocks of the last `days` days */
+  recent: { days: number; unlocks: number }
+  /** Different achievements below this global percentage that at least one account has */
+  rare: { below: number; achievements: number }
   /** The latest sync of an account (ISO 8601); null without accounts */
   last_fetched_at: string | null
 }

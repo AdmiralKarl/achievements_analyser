@@ -10,7 +10,7 @@ import type { RouteLocationRaw } from 'vue-router'
 
 import { getJson } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
-import type { RareUnlocks, RecentUnlocksSummary, StatsOverview } from '@/api/types'
+import type { StatsOverview, UnlocksSummary } from '@/api/types'
 import TopicCard from '@/components/TopicCard.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
@@ -21,16 +21,14 @@ const { formatNumber, formatSteamPercent } = useNumberFormat()
 const { formatRelative } = useDateFormat()
 
 const overview = ref<StatsOverview | null>(null)
-const rareUnlocks = ref<RareUnlocks | null>(null)
-const recentUnlocks = ref<RecentUnlocksSummary | null>(null)
+const unlocksSummary = ref<UnlocksSummary | null>(null)
 const error = ref<string | null>(null)
 
 onMounted(async () => {
   try {
-    ;[overview.value, rareUnlocks.value, recentUnlocks.value] = await Promise.all([
+    ;[overview.value, unlocksSummary.value] = await Promise.all([
       getJson<StatsOverview>('/api/stats/overview'),
-      getJson<RareUnlocks>('/api/stats/accounts/rare-unlocks'),
-      getJson<RecentUnlocksSummary>('/api/stats/unlocks/recent-summary'),
+      getJson<UnlocksSummary>('/api/stats/unlocks/summary'),
     ])
   } catch (caught) {
     error.value = errorMessage(caught)
@@ -48,8 +46,7 @@ interface Topic {
 /** The figures appear once they have loaded; the cards are there from the start */
 const topics = computed<Topic[]>(() => {
   const data = overview.value
-  const rare = rareUnlocks.value
-  const recent = recentUnlocks.value
+  const unlocks = unlocksSummary.value
   return [
     {
       key: 'games',
@@ -74,8 +71,8 @@ const topics = computed<Topic[]>(() => {
     {
       key: 'rarity',
       icon: 'bi-gem',
-      figure: rare ? formatNumber(rare.achievements.below['1']) : null,
-      text: rare ? t('home.topics.rarity.text', { limit: formatSteamPercent(1) }) : t('home.topics.rarity.textLoading'),
+      figure: unlocks ? formatNumber(unlocks.rare.achievements) : null,
+      text: unlocks ? t('home.topics.rarity.text', { limit: formatSteamPercent(unlocks.rare.below) }) : t('home.topics.rarity.textLoading'),
       to: { name: 'achievements-rarest' },
     },
     { key: 'groups', icon: 'bi-people', figure: null, text: t('home.topics.groups.text'), to: null },
@@ -83,9 +80,13 @@ const topics = computed<Topic[]>(() => {
       key: 'activity',
       icon: 'bi-calendar3',
       // Without a sync there is no state to speak of
-      figure: recent?.last_fetched_at ? formatNumber(recent.unlocks) : null,
-      text: recent?.last_fetched_at
-        ? t('home.topics.activity.text', { days: formatNumber(recent.days), when: formatRelative(recent.last_fetched_at) }, recent.unlocks)
+      figure: unlocks?.last_fetched_at ? formatNumber(unlocks.recent.unlocks) : null,
+      text: unlocks?.last_fetched_at
+        ? t(
+            'home.topics.activity.text',
+            { days: formatNumber(unlocks.recent.days), when: formatRelative(unlocks.last_fetched_at) },
+            unlocks.recent.unlocks,
+          )
         : t('home.topics.activity.textLoading'),
       to: { name: 'achievements-recent' },
     },

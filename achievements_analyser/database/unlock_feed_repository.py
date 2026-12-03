@@ -12,7 +12,22 @@ from collections.abc import Sequence
 from datetime import date, timedelta
 from typing import Any, Final, Optional
 
-from sqlalchemy import CTE, ColumnElement, Date, Integer, Select, Subquery, and_, cast, extract, func, select, tuple_
+from sqlalchemy import (
+    CTE,
+    ColumnElement,
+    Date,
+    Integer,
+    Select,
+    Subquery,
+    and_,
+    cast,
+    distinct,
+    extract,
+    func,
+    or_,
+    select,
+    tuple_,
+)
 from sqlalchemy.orm import Session
 
 from achievements_analyser.database.listed_achievements import (
@@ -29,12 +44,12 @@ from achievements_analyser.unlock_feed_dto import (
     DayCount,
     DayRange,
     FeedAchievement,
-    RecentUnlocks,
     UnlockFeedPage,
     UnlockFeedQuery,
     UnlockGroup,
     UnlockPeriod,
     UnlocksPerDay,
+    UnlocksSummary,
 )
 
 type _GroupKey = tuple[int, int, date]  # account id, app id, day
@@ -43,8 +58,9 @@ type _GroupKey = tuple[int, int, date]  # account id, app id, day
 class UnlockFeedRepository:
     # A group can have hundreds (276 on one day happened); the rest is only counted (PLAN.md T10)
     MAX_PER_GROUP: Final = 100
-    # What "recent" means on the start page
+    # What "recent" and "rare" mean in the tiles (summary). Steam calls below 10 % rare, but that are thousands
     RECENT_DAYS: Final = 30
+    SUMMARY_RARE_BELOW: Final = 1
     # The fixed weeks are laid out in a leap year, so that a date is in the same week in every year
     LEAP_YEAR: Final = 2024
     WEEKS: Final = 52
@@ -131,13 +147,29 @@ class UnlockFeedRepository:
             not_counted_games=not_counted_games(self._session, account),
         )
 
-    def recent(self) -> RecentUnlocks:
-        """The unlocks of all public accounts in the last RECENT_DAYS days (to the second, so no time zone is needed)."""
+    def summary(self) -> UnlocksSummary:
+        """The figures of the tiles over all public accounts, see UnlocksSummary."""
         public = PlayerAccount.is_public.is_(True)
-        recent = counted_unlocks(public).where(UnlockedAchievement.unlocked_at > func.now() - timedelta(days=self.RECENT_DAYS))
-        return RecentUnlocks(
-            days=self.RECENT_DAYS,
-            unlocks=self._count(recent),
+        is_rare = Achievement.global_percent < float(self.SUMMARY_RARE_BELOW)
+        # To the second, so no time zone is needed; NULL (never counted) without a time
+        is_recent = UnlockedAchievement.unlocked_at > func.now() - timedelta(days=self.RECENT_DAYS)
+        unlocks = (
+            counted_unlocks(public)
+            .add_columns(is_rare.label("is_rare"), is_recent.label("is_recent"))
+            .where(or_(is_rare, is_recent))
+            .subquery("unlocks")
+        )
+        rare, recent = self._session.execute(
+            select(
+                func.count(distinct(tuple_(unlocks.c.app_id, unlocks.c.api_name))).filter(unlocks.c.is_rare),
+                func.count().filter(unlocks.c.is_recent),
+            )
+        ).one()
+        return UnlocksSummary(
+            recent_days=self.RECENT_DAYS,
+            recent_unlocks=recent,
+            rare_below=self.SUMMARY_RARE_BELOW,
+            rare_achievements=rare,
             last_fetched_at=self._session.scalar(select(func.max(PlayerAccount.last_fetched_at)).where(public)),
         )
 

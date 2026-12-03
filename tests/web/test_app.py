@@ -34,7 +34,7 @@ def test_only_the_expected_endpoints_exist(offline_app: Flask) -> None:
         "/api/stats/accounts/progress",
         "/api/stats/accounts/rare-unlocks",
         "/api/stats/unlocks/recent",
-        "/api/stats/unlocks/recent-summary",
+        "/api/stats/unlocks/summary",
         "/api/accounts",
         "/api/accounts/<int:account_id>",
         "/api/accounts/<int:account_id>/stats/overview",

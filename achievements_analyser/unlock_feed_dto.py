@@ -95,7 +95,11 @@ class UnlocksPerDay:
 
 
 @dataclass(slots=True, frozen=True)
-class RecentUnlocks:
-    days: int  # how far back it counts
-    unlocks: int  # of all public accounts
+class UnlocksSummary:
+    """How much and how rare: the figures of the tiles "Rarity" and "Activity", over all public accounts."""
+
+    recent_days: int  # how far back recent_unlocks counts
+    recent_unlocks: int
+    rare_below: int  # percent
+    rare_achievements: int  # different achievements below that global percentage at least one of the accounts has
     last_fetched_at: Optional[datetime]  # latest sync of a public account; None without one

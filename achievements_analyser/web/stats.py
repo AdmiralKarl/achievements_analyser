@@ -32,8 +32,10 @@
         so count can be higher). rare=1: only achievements below 10 %. Answer: {items, days, total, page, page_size,
         unlocks, undated, not_counted_games}. days: all unlocks of the days on this page, also those on other pages;
         unlocks: over all pages; undated: those that match the filters, but have no time and are not in the list.
-    GET /api/stats/unlocks/recent-summary
-        how much our public accounts unlocked lately: {days, unlocks, last_fetched_at} (the latest sync)
+    GET /api/stats/unlocks/summary
+        the figures of the tiles "Rarity" and "Activity" over our public accounts: {recent: {days, unlocks},
+        rare: {below, achievements}, last_fetched_at}. recent: unlocks of the last `days` days; rare: different
+        achievements below `below` percent; last_fetched_at: the latest sync, null without an account.
 
 The first three endpoints take ?account=<id> (repeatable, see web/params.py): then only the games these accounts own
 are counted. The number of accounts in the overview always covers all accounts. The others do not: there the accounts
@@ -249,10 +251,14 @@ def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
         _check_filters(AchievementListRepository(session()), player, app_id)
         return unlock_feed_json(feed.feed(language, query), with_account=True)
 
-    @blueprint.get("/unlocks/recent-summary")
-    def recent_unlocks_summary() -> Response:
-        result = UnlockFeedRepository(session()).recent()
-        return jsonify(days=result.days, unlocks=result.unlocks, last_fetched_at=utc_iso(result.last_fetched_at))
+    @blueprint.get("/unlocks/summary")
+    def unlocks_summary() -> Response:
+        result = UnlockFeedRepository(session()).summary()
+        return jsonify(
+            recent={"days": result.recent_days, "unlocks": result.recent_unlocks},
+            rare={"below": result.rare_below, "achievements": result.rare_achievements},
+            last_fetched_at=utc_iso(result.last_fetched_at),
+        )
 
     return blueprint
 

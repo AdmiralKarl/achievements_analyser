@@ -20,7 +20,7 @@ from tests.factories import make_achievement, make_game, make_set
 from tests.web.web_testing import PASSWORD, AddUser, Login
 
 FEED: Final = "/api/stats/unlocks/recent"
-SUMMARY: Final = "/api/stats/unlocks/recent-summary"
+SUMMARY: Final = "/api/stats/unlocks/summary"
 ACCOUNT_FEED: Final = "/api/accounts/{id}/stats/unlocks/recent"
 PER_DAY: Final = "/api/accounts/{id}/stats/unlocks/per-day"
 UNDATED: Final = "/api/accounts/{id}/stats/unlocks/undated"
@@ -222,7 +222,11 @@ def test_undated_answer(client: FlaskClient, connection: Connection) -> None:
 @pytest.mark.db
 @pytest.mark.usefixtures("logged_in")
 def test_summary_answer(client: FlaskClient, connection: Connection) -> None:
-    assert client.get(SUMMARY).get_json() == {"days": 30, "unlocks": 0, "last_fetched_at": None}
+    assert client.get(SUMMARY).get_json() == {
+        "recent": {"days": 30, "unlocks": 0},
+        "rare": {"below": 1, "achievements": 0},
+        "last_fetched_at": None,
+    }
     _add_world(connection)
 
     response = client.get(SUMMARY)
