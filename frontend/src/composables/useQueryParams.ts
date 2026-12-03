@@ -1,10 +1,16 @@
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter, type LocationQueryRaw, type Router } from 'vue-router'
 
 /** The allowed values of a setting in the URL and the one that counts without it */
 export interface QueryChoice<T extends string> {
   choices: readonly T[]
   fallback: T
 }
+
+/** undefined removes a value */
+export type QueryChanges = Record<string, string | undefined>
+
+/** The query the router is still on its way to (navigating takes a moment), and whether that makes a history entry */
+const underway = new WeakMap<Router, { query: LocationQueryRaw; push: boolean }>()
 
 /**
  * Settings of a list kept in the URL's query (T6), so a link or the back button shows the same list. Pages read
@@ -20,9 +26,20 @@ export function useQueryParams() {
     return typeof value === 'string' ? value : undefined
   }
 
-  function set(changes: Record<string, string | undefined>): void {
+  /**
+   * Calls right after one another add up, also from different components. `replace` changes the current history entry,
+   * for corrections: with a new entry, "back" would lead to the wrong address and from there right here again.
+   */
+  function set(changes: QueryChanges, { replace = false } = {}): void {
+    const before = underway.get(router)
+    // This navigation takes the place of the one underway, so it also has to make that one's history entry
+    const next = { query: { ...(before?.query ?? route.query), ...changes }, push: !replace || (before?.push ?? false) }
+    underway.set(router, next)
     // The router leaves out whatever is undefined
-    void router.push({ query: { ...route.query, ...changes } })
+    const navigation = next.push ? router.push({ query: next.query }) : router.replace({ query: next.query })
+    void navigation.finally(() => {
+      if (underway.get(router) === next) underway.delete(router)
+    })
   }
 
   /** A whole number ≥ 1, else undefined */

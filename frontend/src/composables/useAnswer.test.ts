@@ -3,24 +3,12 @@ import { nextTick, ref } from 'vue'
 
 import { useAnswer } from '@/composables/useAnswer'
 import { i18n } from '@/i18n'
+import { stubFetch, type FakeRequest } from '@/testHelpers'
 
-/** Requests that were made, in order; a test answers them when it wants to */
-let requests: { path: string; answer: (data: unknown, status?: number) => Promise<void> }[]
+let requests: FakeRequest[]
 
 beforeEach(() => {
-  requests = []
-  vi.stubGlobal('fetch', (path: string) =>
-    new Promise<Response>((resolve) => {
-      requests.push({
-        path,
-        answer: async (data, status = 200) => {
-          resolve(Response.json(data, { status }))
-          // By then the composable has seen it
-          await new Promise((done) => setTimeout(done))
-        },
-      })
-    }),
-  )
+  requests = stubFetch()
 })
 
 afterEach(() => {
