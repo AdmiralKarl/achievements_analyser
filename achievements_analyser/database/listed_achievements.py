@@ -1,12 +1,14 @@
-"""What the read-only lists of achievements share: which unlocks count, and the columns of a row.
+"""What the read-only lists of achievements share: which unlocks count, who started a game, and the columns
+of a row.
 
 Used by AchievementListRepository (T6, T9) and UnlockFeedRepository (T10), so that both follow the same rules
 (CONVENTIONS.md §12): only unlocks of games fetched at least once, no archived achievements.
 """
 
+from collections.abc import Sequence
 from typing import Any, Final
 
-from sqlalchemy import ColumnElement, Row, Select, and_, exists, func, select
+from sqlalchemy import ColumnElement, Row, Select, and_, exists, func, select, tuple_
 from sqlalchemy.orm import Session
 
 from achievements_analyser.achievement_list_dto import ListedAchievement, SetLabel
@@ -64,6 +66,54 @@ def not_counted_games(session: Session, accounts: ColumnElement[bool]) -> int:
         )
         or 0
     )
+
+
+def started_game() -> ColumnElement[bool]:
+    """A condition on OwnedGame: its account has at least one unlock of a not archived achievement in the game."""
+    return exists().where(
+        UnlockedAchievement.account_id == OwnedGame.account_id,
+        UnlockedAchievement.app_id == OwnedGame.app_id,
+        Achievement.app_id == UnlockedAchievement.app_id,
+        Achievement.api_name == UnlockedAchievement.api_name,
+        Achievement.archived.is_(False),
+    ).correlate_except(UnlockedAchievement, Achievement)
+
+
+def who_counts(
+    session: Session, achievements: Sequence[tuple[int, str]], accounts: ColumnElement[bool]
+) -> dict[tuple[int, str], tuple[int, int]]:
+    """Per achievement: how many of the accounts started its game, and how many of those have it.
+
+    An achievement whose game nobody started is missing from the result.
+    """
+    if not achievements:
+        return {}
+    started = (
+        select(OwnedGame.account_id, OwnedGame.app_id)
+        .join(PlayerAccount, PlayerAccount.id == OwnedGame.account_id)
+        .where(
+            OwnedGame.app_id.in_({app_id for app_id, _ in achievements}),
+            accounts,
+            OwnedGame.achievements_fetched_at.is_not(None),
+            started_game(),
+        )
+        .subquery("started")
+    )
+    rows = session.execute(
+        select(Achievement.app_id, Achievement.api_name, func.count(), func.count(UnlockedAchievement.account_id))
+        .join(started, started.c.app_id == Achievement.app_id)
+        .outerjoin(
+            UnlockedAchievement,
+            and_(
+                UnlockedAchievement.account_id == started.c.account_id,
+                UnlockedAchievement.app_id == Achievement.app_id,
+                UnlockedAchievement.api_name == Achievement.api_name,
+            ),
+        )
+        .where(tuple_(Achievement.app_id, Achievement.api_name).in_(achievements))
+        .group_by(Achievement.app_id, Achievement.api_name)
+    ).all()
+    return {(app_id, api_name): (owners, have) for app_id, api_name, owners, have in rows}
 
 
 def listed_achievement_columns(app_id: ColumnElement[Any], api_name: ColumnElement[Any], language: Language) -> Select[*tuple[Any, ...]]:

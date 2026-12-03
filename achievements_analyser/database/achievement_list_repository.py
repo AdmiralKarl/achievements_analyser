@@ -3,10 +3,10 @@
 The database filters, limits and sorts; Python only shapes the rows. Common rules:
 - Only unlocks of games fetched at least once count (CONVENTIONS.md §12); the answers say how many games are left out.
 - Archived achievements count nowhere, neither as open nor as unlock (as in AccountStatsRepository).
-  Both rules and the columns of a row are in listed_achievements.py.
 - "Started" means at least one unlock of a not archived achievement in the game.
 - "Who of us has it" (the counter "k of n" and its panel) only looks at public accounts that started the game, as the
   game page does (T7).
+- The rules up to here and the columns of a row are in listed_achievements.py.
 - "Our players" are the public accounts. With `members` (a group, T12) they are only these of them, in every respect: who
   a row is about, "k of n", the limits and the games that are not counted.
 - The limits per_game and per_player keep one game or account from filling a list. Whoever filters by a game or an account
@@ -50,6 +50,8 @@ from achievements_analyser.database.listed_achievements import (
     listed_achievement,
     listed_achievement_columns,
     not_counted_games,
+    started_game,
+    who_counts,
 )
 from achievements_analyser.database.models import (
     Achievement,
@@ -85,7 +87,7 @@ class AchievementListRepository:
         """
         games = select(OwnedGame.app_id).where(OwnedGame.account_id == account_id, OwnedGame.achievements_fetched_at.is_not(None))
         if query.started_only:
-            games = games.where(self._started(OwnedGame.account_id.expression, OwnedGame.app_id.expression))
+            games = games.where(started_game())
         if query.app_id is not None:
             games = games.where(OwnedGame.app_id == query.app_id)
         counted = games.subquery("counted")
@@ -116,7 +118,7 @@ class AchievementListRepository:
             .join(page, and_(page.c.app_id == Achievement.app_id, page.c.api_name == Achievement.api_name))
             .order_by(*self._common_order(page))
         ).all()
-        counts = self._who_counts([(row.app_id, row.api_name) for row in rows], public_accounts())
+        counts = who_counts(self._session, [(row.app_id, row.api_name) for row in rows], public_accounts())
         return OpenAchievementPage(
             items=[OpenAchievement(listed_achievement(row), *counts.get((row.app_id, row.api_name), (0, 0))) for row in rows],
             total=total,
@@ -147,7 +149,7 @@ class AchievementListRepository:
             .where(
                 accounts,
                 OwnedGame.achievements_fetched_at.is_not(None),
-                self._started(OwnedGame.account_id.expression, OwnedGame.app_id.expression),
+                started_game(),
             )
             .cte("started")
         )
@@ -241,7 +243,7 @@ class AchievementListRepository:
             .join(page, and_(page.c.app_id == Achievement.app_id, page.c.api_name == Achievement.api_name))
             .order_by(*self._rarest_order(page))
         ).all()
-        counts = self._who_counts([(row.app_id, row.api_name) for row in rows], public_accounts())
+        counts = who_counts(self._session, [(row.app_id, row.api_name) for row in rows], public_accounts())
         return AccountRarestPage(
             items=[
                 AccountRarestAchievement(listed_achievement(row), row.unlocked_at, *counts.get((row.app_id, row.api_name), (0, 0)))
@@ -293,7 +295,7 @@ class AchievementListRepository:
         rows, has_more = rows[: query.limit], len(rows) > query.limit
         keys = [(row.app_id, row.api_name) for row in rows]
         unlocked_by = self._unlocking_accounts(keys, accounts)
-        counts = self._who_counts(keys, accounts)
+        counts = who_counts(self._session, keys, accounts)
         return RarestAchievementList(
             items=[
                 # Whoever has it started the game, so every row has a count
@@ -360,7 +362,7 @@ class AchievementListRepository:
                 OwnedGame.app_id == app_id,
                 public_accounts(members),
                 OwnedGame.achievements_fetched_at.is_not(None),
-                self._started(OwnedGame.account_id.expression, OwnedGame.app_id.expression),
+                started_game(),
             )
             .order_by(PlayerAccount.name, PlayerAccount.id)
         ).all()
@@ -445,42 +447,6 @@ class AchievementListRepository:
             result[app_id, api_name].append(UnlockingAccount(account_id, name, avatar_url, unlocked_at))
         return result
 
-    def _who_counts(
-        self, achievements: Sequence[tuple[int, str]], accounts: ColumnElement[bool]
-    ) -> dict[tuple[int, str], tuple[int, int]]:
-        """Per achievement: how many of the accounts started its game, and how many of those have it.
-
-        An achievement whose game nobody started is missing from the result.
-        """
-        if not achievements:
-            return {}
-        started = (
-            select(OwnedGame.account_id, OwnedGame.app_id)
-            .join(PlayerAccount, PlayerAccount.id == OwnedGame.account_id)
-            .where(
-                OwnedGame.app_id.in_({app_id for app_id, _ in achievements}),
-                accounts,
-                OwnedGame.achievements_fetched_at.is_not(None),
-                self._started(OwnedGame.account_id.expression, OwnedGame.app_id.expression),
-            )
-            .subquery("started")
-        )
-        rows = self._session.execute(
-            select(Achievement.app_id, Achievement.api_name, func.count(), func.count(UnlockedAchievement.account_id))
-            .join(started, started.c.app_id == Achievement.app_id)
-            .outerjoin(
-                UnlockedAchievement,
-                and_(
-                    UnlockedAchievement.account_id == started.c.account_id,
-                    UnlockedAchievement.app_id == Achievement.app_id,
-                    UnlockedAchievement.api_name == Achievement.api_name,
-                ),
-            )
-            .where(tuple_(Achievement.app_id, Achievement.api_name).in_(achievements))
-            .group_by(Achievement.app_id, Achievement.api_name)
-        ).all()
-        return {(app_id, api_name): (owners, have) for app_id, api_name, owners, have in rows}
-
     def _missing_accounts(
         self, achievements: Sequence[tuple[int, str]], accounts: ColumnElement[bool]
     ) -> dict[tuple[int, str], list[MissingAccount]]:
@@ -508,7 +474,7 @@ class AchievementListRepository:
                 tuple_(Achievement.app_id, Achievement.api_name).in_(achievements),
                 accounts,
                 OwnedGame.achievements_fetched_at.is_not(None),
-                self._started(OwnedGame.account_id.expression, OwnedGame.app_id.expression),
+                started_game(),
                 ~unlocked,
             )
             .order_by(OwnedGame.playtime_minutes.desc(), PlayerAccount.name, PlayerAccount.id)
@@ -516,14 +482,3 @@ class AchievementListRepository:
         for app_id, api_name, account_id, name, avatar_url, playtime in rows:
             result[app_id, api_name].append(MissingAccount(account_id, name, avatar_url, playtime))
         return result
-
-    @staticmethod
-    def _started(account_id: ColumnElement[Any], app_id: ColumnElement[Any]) -> ColumnElement[bool]:
-        """The account has at least one unlock of a not archived achievement in the game."""
-        return exists().where(
-            UnlockedAchievement.account_id == account_id,
-            UnlockedAchievement.app_id == app_id,
-            Achievement.app_id == UnlockedAchievement.app_id,
-            Achievement.api_name == UnlockedAchievement.api_name,
-            Achievement.archived.is_(False),
-        ).correlate_except(UnlockedAchievement, Achievement)
