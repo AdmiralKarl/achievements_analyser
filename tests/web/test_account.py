@@ -87,7 +87,7 @@ def _link(client: FlaskClient, account_id: object) -> TestResponse:
 
 
 def _main_ids(answer: list[dict[str, object]]) -> list[object]:
-    return [account["id"] for account in answer if account["is_main"]]
+    return [account["account_id"] for account in answer if account["is_main"]]
 
 
 @pytest.fixture
@@ -113,7 +113,7 @@ def test_link_answers_with_the_linked_accounts(client: FlaskClient, connection: 
     assert created.status_code == 201
     assert created.get_json() == [
         {
-            "id": first,
+            "account_id": first,
             "platform": "steam",
             "external_id": "76561198000000001",
             "name": "Player 1",
@@ -128,7 +128,7 @@ def test_link_answers_with_the_linked_accounts(client: FlaskClient, connection: 
     # Linking again is no error and changes nothing
     again = _link(client, second)
     assert again.status_code == 200
-    assert [account["id"] for account in again.get_json()] == [first, second]
+    assert [account["account_id"] for account in again.get_json()] == [first, second]
     assert client.get("/api/me").get_json()["accounts"] == again.get_json()
 
 
@@ -146,7 +146,7 @@ def test_set_main_and_unlink(client: FlaskClient, connection: Connection) -> Non
     # Unlinking the main account makes no other one the main account (decided 2026-11-27)
     response = client.delete(f"{ACCOUNTS_URL}/{second}", headers=_headers(client))
     assert response.status_code == 200
-    assert [(account["id"], account["is_main"]) for account in response.get_json()] == [(first, False)]
+    assert [(account["account_id"], account["is_main"]) for account in response.get_json()] == [(first, False)]
 
     response = client.patch(f"{ACCOUNTS_URL}/{first}", json={"is_main": False}, headers=_headers(client))
     assert response.status_code == 200

@@ -68,7 +68,7 @@ export type AchievementsStatus = 'pending' | 'fetched' | 'hidden' | 'schema_outd
  * not_counted_games says how many games with achievements are left out. Percentages are 0–100.
  */
 export interface AccountListEntry {
-  id: number
+  account_id: number
   /** The platform's id, for Steam the SteamID64 */
   external_id: string
   name: string
@@ -89,7 +89,7 @@ export interface AccountListEntry {
 
 /** GET /api/accounts/<id> (web/player_accounts.py): the head of a profile */
 export interface AccountDetail {
-  id: number
+  account_id: number
   platform: 'steam'
   /** For Steam the SteamID64 */
   external_id: string
@@ -179,7 +179,7 @@ export interface AccountGame {
  * A link proves nothing and grants no rights (PLAN_frontend/PLAN.md, T4).
  */
 export interface LinkedAccount {
-  id: number
+  account_id: number
   platform: 'steam'
   external_id: string
   name: string

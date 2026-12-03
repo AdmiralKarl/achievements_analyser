@@ -97,7 +97,7 @@ def test_list_answer(client: FlaskClient, connection: Connection) -> None:
 
     assert first.pop("last_fetched_at").endswith("+00:00")
     assert first == {
-        "id": public,
+        "account_id": public,
         "external_id": "76561198000000001",
         "name": "Alice",
         "display_name": "AliceA",
@@ -110,7 +110,7 @@ def test_list_answer(client: FlaskClient, connection: Connection) -> None:
         "not_counted_games": 0,
         "hidden_games": 0,
     }
-    assert second["id"] == private
+    assert second["account_id"] == private
     assert second["is_public"] is False
     assert [second[key] for key in ("games_with_achievements", "unlocked_achievements", "average_completion", "perfect_games")] == [None] * 4
 
@@ -124,7 +124,7 @@ def test_account_answer(client: FlaskClient, connection: Connection) -> None:
 
     assert answer.pop("last_fetched_at").endswith("+00:00")
     assert answer == {
-        "id": public,
+        "account_id": public,
         "platform": "steam",
         "external_id": "76561198000000001",
         "name": "Alice",

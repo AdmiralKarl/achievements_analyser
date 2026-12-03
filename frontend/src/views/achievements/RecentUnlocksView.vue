@@ -37,7 +37,7 @@ const shownAccounts = computed(() =>
   (accounts.value ?? []).filter((account) => account.is_public && account.games_with_achievements !== account.hidden_games),
 )
 const lastFetched = computed(() => {
-  const counted = shownAccounts.value.filter((account) => player.value === null || account.id === player.value)
+  const counted = shownAccounts.value.filter((account) => player.value === null || account.account_id === player.value)
   const latest = max(counted, (account) => account.last_fetched_at)
   return latest === undefined ? null : t('player.lastFetched', { when: formatRelative(latest) })
 })

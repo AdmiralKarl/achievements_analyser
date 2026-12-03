@@ -103,7 +103,7 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
     def account(account_id: int) -> Response:
         info = _account_or_404(AccountStatsRepository(session()), account_id)
         return jsonify(
-            id=info.id,
+            account_id=info.id,
             platform=info.platform.value,
             external_id=info.external_id,
             name=info.name,
@@ -323,7 +323,7 @@ def _found[T](find: Callable[[int], Optional[T]], account_id: int) -> T:
 def _list_entry_json(summary: AccountSummary) -> dict[str, object]:
     info, games, progress = summary.account, summary.games, summary.progress
     return {
-        "id": info.id,
+        "account_id": info.id,
         # The settings page searches the list by platform id too, when a user links their account
         "external_id": info.external_id,
         "name": info.name,

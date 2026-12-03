@@ -129,7 +129,7 @@ export function useProfileTiles(account: Ref<AccountDetail | null>, overview: Re
         info: t('player.tiles.rarest.info'),
         sub: !rarest ? null : rarest.achievement ? unlockedText(rarest.achievement) : t('player.tiles.rarest.ties', { count: formatNumber(rarest.count) }),
         linked: rarest?.achievement ?? null,
-        to: rarest && account.value ? { name: 'player-rarest', params: { id: account.value.id } } : undefined,
+        to: rarest && account.value ? { name: 'player-rarest', params: { id: account.value.account_id } } : undefined,
       },
       {
         key: 'averageRarity',

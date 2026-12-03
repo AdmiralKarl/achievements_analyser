@@ -122,7 +122,7 @@ const subtitle = computed(() => {
 function openProfile(account: AccountListEntry, event: MouseEvent): void {
   // The name is a link itself; a click on it must not navigate twice
   if ((event.target as HTMLElement).closest('a')) return
-  void router.push({ name: 'player-overview', params: { id: account.id } })
+  void router.push({ name: 'player-overview', params: { id: account.account_id } })
 }
 
 const percent = (value: number) => formatShare(value / 100)
@@ -159,12 +159,12 @@ const figure = (value: number | null) => (value === null ? '–' : formatNumber(
             </tr>
           </thead>
           <tbody>
-            <tr v-for="account in rows" :key="account.id" class="player-row" @click="openProfile(account, $event)">
+            <tr v-for="account in rows" :key="account.account_id" class="player-row" @click="openProfile(account, $event)">
               <td>
                 <div class="d-flex align-items-center gap-2">
                   <PlayerAvatar :name="account.name" :url="account.avatar_url" />
                   <div>
-                    <RouterLink :to="{ name: 'player-overview', params: { id: account.id } }" class="fw-semibold text-decoration-none">
+                    <RouterLink :to="{ name: 'player-overview', params: { id: account.account_id } }" class="fw-semibold text-decoration-none">
                       <HighlightedText :text="account.name" :ranges="hitOf.get(account)?.matches.name" />
                     </RouterLink>
                     <BBadge v-if="!account.is_public" variant="secondary" class="ms-1">{{ t('players.private') }}</BBadge>

@@ -35,7 +35,7 @@ async function logout(): Promise<void> {
       <i v-else class="bi bi-person-circle me-1" aria-hidden="true"></i>{{ auth.user.username }}
     </template>
     <template v-if="auth.mainAccount">
-      <BDropdownItem :to="{ name: 'player-overview', params: { id: auth.mainAccount.id } }">
+      <BDropdownItem :to="{ name: 'player-overview', params: { id: auth.mainAccount.account_id } }">
         <i class="bi bi-person-vcard me-2" aria-hidden="true"></i>{{ t('userMenu.profile') }}
         <span class="small text-body-secondary ms-1">({{ auth.mainAccount.name }})</span>
       </BDropdownItem>

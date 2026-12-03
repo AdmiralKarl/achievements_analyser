@@ -50,7 +50,7 @@ const { formatNumber, formatPlaytime } = useNumberFormat()
       <PlayerAvatar :name="otherAccount.name" :url="otherAccount.avatar_url" :size="32" class="me-2" />
       <i18n-t :keypath="(otherAccount.is_public ? 'gamePage.view.notOwned' : 'gamePage.view.private') satisfies MessageKey" tag="span" scope="global">
         <template #name>
-          <RouterLink :to="{ name: 'player-overview', params: { id: otherAccount.id } }" class="fw-semibold">{{ otherAccount.name }}</RouterLink>
+          <RouterLink :to="{ name: 'player-overview', params: { id: otherAccount.account_id } }" class="fw-semibold">{{ otherAccount.name }}</RouterLink>
         </template>
       </i18n-t>
     </div>

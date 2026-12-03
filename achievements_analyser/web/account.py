@@ -6,7 +6,7 @@
     DELETE /api/me/accounts/<id>                                unlink it
         each answers with the linked accounts afterwards, like "accounts" in GET /api/me
 
-A linked account: {"id", "platform", "external_id", "name", "display_name", "avatar_url", "is_main"}, in the order
+A linked account: {"account_id", "platform", "external_id", "name", "display_name", "avatar_url", "is_main"}, in the order
 they were linked. A link proves nothing and grants no rights (linked_accounts.py has the rules).
 
 The writing endpoints need the CSRF token like every other one (web/security.py): @auth_required checks it.
@@ -111,7 +111,7 @@ def _body_value[T: (int, bool)](name: str, kind: type[T]) -> T:
 
 def _linked_json(account: LinkedAccount) -> dict[str, object]:
     return {
-        "id": account.id,
+        "account_id": account.id,
         "platform": account.platform.value,
         "external_id": account.external_id,
         "name": account.name,

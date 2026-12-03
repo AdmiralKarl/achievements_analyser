@@ -59,7 +59,7 @@ const withAchievements = computed(() => overview.value?.games?.with_achievements
         <StatCard :label="t(`player.tiles.${tile.key}.label`)" :value="tile.value" :info="tile.info" :sub="tile.sub" :to="tile.to">
           <template v-if="tile.linked && account" #sub>
             <RouterLink
-              :to="{ name: 'game', params: { appId: tile.linked.app_id }, query: { account: String(account.id) } }"
+              :to="{ name: 'game', params: { appId: tile.linked.app_id }, query: { account: String(account.account_id) } }"
               :title="tile.sub ?? undefined"
               class="text-reset"
             >

@@ -20,16 +20,16 @@ const active = useActiveAccountStore()
 const isPublic = ref<boolean | null>(null)
 
 watch(
-  () => active.account?.id,
+  () => active.account?.account_id,
   async (id) => {
     isPublic.value = null
     if (id === undefined) return
     try {
       const detail = await getJson<AccountDetail>(`/api/accounts/${id}`)
-      if (id === active.account?.id) isPublic.value = detail.is_public
+      if (id === active.account?.account_id) isPublic.value = detail.is_public
     } catch {
       // The list shows the error itself
-      if (id === active.account?.id) isPublic.value = true
+      if (id === active.account?.account_id) isPublic.value = true
     }
   },
   { immediate: true },
@@ -40,5 +40,5 @@ watch(
   <LinkAccountHint v-if="!active.account" />
   <div v-else-if="isPublic === null" class="text-center py-4"><BSpinner :label="t('common.loading')" /></div>
   <p v-else-if="!isPublic" class="text-body-secondary">{{ t('openList.private') }}</p>
-  <OpenAchievementList v-else :account-id="active.account.id" />
+  <OpenAchievementList v-else :account-id="active.account.account_id" />
 </template>

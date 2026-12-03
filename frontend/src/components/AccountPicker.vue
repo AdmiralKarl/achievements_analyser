@@ -18,13 +18,13 @@ const id = useId()
 
 const options = computed(() =>
   auth.linkedAccounts.map((account) => ({
-    value: account.id,
+    value: account.account_id,
     text: account.is_main ? t('accountPicker.main', { name: account.name }) : account.name,
   })),
 )
 
 const selected = computed({
-  get: () => active.account?.id ?? null,
+  get: () => active.account?.account_id ?? null,
   set: (value: number | null) => {
     if (value !== null) active.choose(value)
   },

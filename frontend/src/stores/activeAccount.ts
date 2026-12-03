@@ -25,12 +25,12 @@ export const useActiveAccountStore = defineStore('activeAccount', () => {
 
   const account = computed<LinkedAccount | null>(() => {
     const linked = auth.linkedAccounts
-    return linked.find((entry) => entry.id === chosenId.value) ?? auth.mainAccount ?? linked[0] ?? null
+    return linked.find((entry) => entry.account_id === chosenId.value) ?? auth.mainAccount ?? linked[0] ?? null
   })
 
   /** Only linked accounts can be chosen; anything else is ignored */
   function choose(accountId: number): void {
-    if (!auth.linkedAccounts.some((entry) => entry.id === accountId)) return
+    if (!auth.linkedAccounts.some((entry) => entry.account_id === accountId)) return
     chosenId.value = accountId
     localStorage.setItem(STORAGE_KEY, String(accountId))
   }

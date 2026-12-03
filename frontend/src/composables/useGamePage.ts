@@ -71,7 +71,7 @@ export function useGamePage(appId: Readonly<Ref<number>>) {
   const other = useAnswer<AccountDetail>(() =>
     selectedId.value === null || owners.value === null || selectedOwner.value !== null ? null : `/api/accounts/${selectedId.value}`,
   )
-  const otherAccount = computed(() => (other.data.value?.id === selectedId.value ? other.data.value : null))
+  const otherAccount = computed(() => (other.data.value?.account_id === selectedId.value ? other.data.value : null))
 
   // That the chosen account does not exist is said where its name would be
   const error = computed(

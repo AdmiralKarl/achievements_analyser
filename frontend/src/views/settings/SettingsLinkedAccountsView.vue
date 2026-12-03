@@ -34,12 +34,12 @@ onMounted(async () => {
   }
 })
 
-const linkedIds = computed(() => new Set(auth.linkedAccounts.map((account) => account.id)))
+const linkedIds = computed(() => new Set(auth.linkedAccounts.map((account) => account.account_id)))
 
 const candidates = computed(() => {
   const words = search.value.toLocaleLowerCase(locale.value).split(/\s+/).filter(Boolean)
   return (accounts.value ?? [])
-    .filter((account) => !linkedIds.value.has(account.id))
+    .filter((account) => !linkedIds.value.has(account.account_id))
     .filter((account) => {
       const text = `${account.name} ${account.display_name} ${account.external_id}`.toLocaleLowerCase(locale.value)
       return words.every((word) => text.includes(word))
@@ -59,9 +59,9 @@ async function run(accountId: number, action: () => Promise<void>): Promise<void
   }
 }
 
-const link = (account: AccountListEntry) => run(account.id, () => auth.linkAccount(account.id))
-const unlink = (account: LinkedAccount) => run(account.id, () => auth.unlinkAccount(account.id))
-const makeMain = (account: LinkedAccount) => run(account.id, () => auth.setMainAccount(account.id))
+const link = (account: AccountListEntry) => run(account.account_id, () => auth.linkAccount(account.account_id))
+const unlink = (account: LinkedAccount) => run(account.account_id, () => auth.unlinkAccount(account.account_id))
+const makeMain = (account: LinkedAccount) => run(account.account_id, () => auth.setMainAccount(account.account_id))
 </script>
 
 <template>
@@ -77,10 +77,10 @@ const makeMain = (account: LinkedAccount) => run(account.id, () => auth.setMainA
       <i class="bi bi-dash-circle me-1" aria-hidden="true"></i>{{ t('settings.linkedAccounts.none') }}
     </div>
     <ul v-else class="list-unstyled mb-0">
-      <li v-for="account in auth.linkedAccounts" :key="account.id" class="account-row d-flex flex-wrap align-items-center gap-3 px-3 py-2">
+      <li v-for="account in auth.linkedAccounts" :key="account.account_id" class="account-row d-flex flex-wrap align-items-center gap-3 px-3 py-2">
         <PlayerAvatar :name="account.name" :url="account.avatar_url" />
         <div class="me-auto">
-          <RouterLink :to="{ name: 'player-overview', params: { id: account.id } }" class="fw-semibold text-decoration-none">
+          <RouterLink :to="{ name: 'player-overview', params: { id: account.account_id } }" class="fw-semibold text-decoration-none">
             {{ account.name }}
           </RouterLink>
           <span v-if="account.is_main" class="badge text-bg-primary ms-1">{{ t('settings.linkedAccounts.main') }}</span>
@@ -115,7 +115,7 @@ const makeMain = (account: LinkedAccount) => run(account.id, () => auth.setMainA
         :aria-label="t('settings.linkedAccounts.search')"
       />
       <ul class="search-results list-unstyled border rounded mb-0">
-        <li v-for="account in candidates" :key="account.id" class="account-row d-flex align-items-center gap-3 px-3 py-2">
+        <li v-for="account in candidates" :key="account.account_id" class="account-row d-flex align-items-center gap-3 px-3 py-2">
           <PlayerAvatar :name="account.name" :url="account.avatar_url" />
           <div class="me-auto">
             <div>{{ account.name }}</div>

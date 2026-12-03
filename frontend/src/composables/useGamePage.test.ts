@@ -102,7 +102,7 @@ test('a chosen owner needs no further request', async () => {
 test('the name of a chosen account that does not own the game comes from its profile', async () => {
   const { router, page } = await open('/list?account=7')
   await answer('/api/games/10/accounts', [owner(1, {})])
-  await answer('/api/accounts/7', { id: 7, name: 'Seven' })
+  await answer('/api/accounts/7', { account_id: 7, name: 'Seven' })
   expect(page.otherAccount.value?.name).toBe('Seven')
 
   await router.push('/list?account=8')

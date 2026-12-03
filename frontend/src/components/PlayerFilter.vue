@@ -18,7 +18,7 @@ const { accounts, label } = defineProps<{
 const player = defineModel<number | null>({ required: true })
 const { t } = useI18n()
 
-const playerName = computed(() => accounts.find((account) => account.id === player.value)?.name ?? null)
+const playerName = computed(() => accounts.find((account) => account.account_id === player.value)?.name ?? null)
 </script>
 
 <template>
@@ -26,12 +26,12 @@ const playerName = computed(() => accounts.find((account) => account.id === play
     <span class="small text-body-secondary me-1">{{ label }}</span>
     <button
       v-for="account in accounts"
-      :key="account.id"
+      :key="account.account_id"
       type="button"
       class="chip"
-      :class="{ on: player === account.id }"
-      :aria-pressed="player === account.id"
-      @click="player = player === account.id ? null : account.id"
+      :class="{ on: player === account.account_id }"
+      :aria-pressed="player === account.account_id"
+      @click="player = player === account.account_id ? null : account.account_id"
     >
       <PlayerAvatar :name="account.name" :url="account.avatar_url" :size="24" />
     </button>
