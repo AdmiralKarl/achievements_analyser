@@ -54,13 +54,18 @@ class AccountStatsRepository:
         """Every account, sorted by id."""
         return self._summaries(None)
 
+    def account(self, account_id: int) -> Optional[AccountInfo]:
+        """The account without its figures, which take far longer to compute. None if there is no such account."""
+        found = self._accounts(account_id)
+        return found[0] if found else None
+
     def summary(self, account_id: int) -> Optional[AccountSummary]:
         """None if there is no such account."""
         found = self._summaries(account_id)
         return found[0] if found else None
 
     def rarity(self, account_id: int, language: Language) -> Optional[AccountRarity]:
-        """None for an account without any counted unlock. Does not check is_public; the caller asks summary() first."""
+        """None for an account without any counted unlock. Does not check is_public; the caller does."""
         unlocks = (
             select(Achievement.app_id, Achievement.api_name, Achievement.icon_url, Achievement.global_percent, UnlockedAchievement.unlocked_at)
             .select_from(UnlockedAchievement)
@@ -119,7 +124,7 @@ class AccountStatsRepository:
         return percent, ties, UnlockedAchievementName(app_id, api_name, name, game, icon_url)
 
     def games(self, account_id: int, language: Language) -> list[AccountGame]:
-        """Every owned game of the account, sorted by app id. Does not check is_public; the caller asks summary() first."""
+        """Every owned game of the account, sorted by app id. Does not check is_public; the caller does."""
         achievements = (
             select(Achievement.app_id, func.count().label("count"))
             .where(Achievement.archived.is_(False))
@@ -172,7 +177,7 @@ class AccountStatsRepository:
         """The achievements of the account's counted games by global percentage, unlocked and open ones apart.
 
         started_only: only games with at least one unlock; this changes the open ones only. Does not check is_public;
-        the caller asks summary() first.
+        the caller does.
         """
         bin_index = percentage_bin(Achievement.global_percent.expression).label("bin")
         # One row per achievement; the unlock's columns are NULL if it is open
@@ -206,7 +211,7 @@ class AccountStatsRepository:
             open=bin_counts((row.bin, row.achievements - row.unlocked) for row in rows),
         )
 
-    def _summaries(self, account_id: Optional[int]) -> list[AccountSummary]:
+    def _accounts(self, account_id: Optional[int]) -> list[AccountInfo]:
         rows = self._session.execute(
             select(
                 PlayerAccount.id,
@@ -221,7 +226,10 @@ class AccountStatsRepository:
             .where(self._account_condition(PlayerAccount.id, account_id))
             .order_by(PlayerAccount.id)
         ).all()
-        accounts = [AccountInfo(*row) for row in rows]
+        return [AccountInfo(*row) for row in rows]
+
+    def _summaries(self, account_id: Optional[int]) -> list[AccountSummary]:
+        accounts = self._accounts(account_id)
         if not any(account.is_public for account in accounts):
             return [AccountSummary(account, None, None) for account in accounts]
 

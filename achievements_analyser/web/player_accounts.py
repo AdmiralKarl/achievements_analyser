@@ -3,7 +3,7 @@
     GET /api/accounts
         every account with the figures of the list of players
     GET /api/accounts/<id>
-        head data of a profile: names, platform id, avatar, number of games
+        head data of a profile: names, platform id, avatar, whether it is public
     GET /api/accounts/<id>/stats/overview?lang=<Language value>
         the key figures of a profile and how far its unlocks are known
     GET /api/accounts/<id>/games?lang=<Language value>
@@ -48,6 +48,7 @@ from sqlalchemy.orm import Session
 from achievements_analyser.account_stats_dto import (
     AccountGame,
     AccountGames,
+    AccountInfo,
     AccountRarity,
     AccountSummary,
     UnlockedAchievementName,
@@ -100,9 +101,7 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
 
     @blueprint.get("/<int:account_id>")
     def account(account_id: int) -> Response:
-        summary = _summary_or_404(AccountStatsRepository(session()), account_id)
-        info = summary.account
-        games = summary.games
+        info = _account_or_404(AccountStatsRepository(session()), account_id)
         return jsonify(
             id=info.id,
             platform=info.platform.value,
@@ -112,7 +111,6 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
             avatar_url=info.avatar_url,
             is_public=info.is_public,
             last_fetched_at=utc_iso(info.last_fetched_at),
-            games=None if games is None else {"total": games.total, "with_achievements": games.with_achievements},
         )
 
     @blueprint.get("/<int:account_id>/stats/overview")
@@ -120,7 +118,7 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
         # Parameters first: an invalid lang answers 400 before the account is looked up
         language = language_param()
         repository = AccountStatsRepository(session())
-        summary = _summary_or_404(repository, account_id)
+        summary = _found(repository.summary, account_id)
         games, progress = summary.games, summary.progress
         if games is None or progress is None:
             return jsonify(
@@ -145,8 +143,7 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
     def games(account_id: int) -> Response:
         language = language_param()
         repository = AccountStatsRepository(session())
-        summary = _summary_or_404(repository, account_id)
-        if not summary.account.is_public:
+        if not _account_or_404(repository, account_id).is_public:
             return jsonify([])
         # The whole list: limited by the account's library (CONVENTIONS.md §12, sorting in the browser)
         return jsonify([_game_json(game) for game in repository.games(account_id, language)])
@@ -162,9 +159,9 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
             page=page,
             page_size=page_size,
         )
-        summary = _summary_or_404(AccountStatsRepository(session()), account_id)
+        account = _account_or_404(AccountStatsRepository(session()), account_id)
         _check_game(query.app_id)
-        if not summary.account.is_public:
+        if not account.is_public:
             return _open_page_json(OpenAchievementPage(items=[], total=0, page=page, page_size=page_size, not_counted_games=0))
         return _open_page_json(AchievementListRepository(session()).open_achievements(account_id, language, query))
 
@@ -187,8 +184,7 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
     def global_percentage_distribution(account_id: int) -> Response:
         started_only = _started_only_param()
         repository = AccountStatsRepository(session())
-        summary = _summary_or_404(repository, account_id)
-        if not summary.account.is_public:
+        if not _account_or_404(repository, account_id).is_public:
             return jsonify(bin_width=BIN_WIDTH, unlocked=None, open=None)
         histogram = repository.global_percentage_distribution(account_id, started_only=started_only)
         return jsonify(bin_width=histogram.bin_width, unlocked=histogram.unlocked, open=histogram.open)
@@ -207,7 +203,7 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
             page=page,
             page_size=page_size,
         )
-        _summary_or_404(AccountStatsRepository(session()), account_id)
+        _account_or_404(AccountStatsRepository(session()), account_id)
         _check_game(query.app_id)
         # Empty for a private account (UnlockFeedRepository.feed)
         return unlock_feed_json(feed.feed(language, query), with_account=False)
@@ -216,8 +212,8 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
     def unlocks_per_day(account_id: int) -> Response:
         feed = UnlockFeedRepository(session())
         time_zone = time_zone_param(feed.knows_time_zone)
-        summary = _summary_or_404(AccountStatsRepository(session()), account_id)
-        if not summary.account.is_public:
+        account = _account_or_404(AccountStatsRepository(session()), account_id)
+        if not account.is_public:
             return jsonify(days=None, undated=None, not_counted_games=None)
         result = feed.per_day(account_id, time_zone)
         return jsonify(days=day_counts_json(result.days), undated=result.undated, not_counted_games=result.not_counted_games)
@@ -238,9 +234,9 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
         return _account_rarest(account_id, language, query)
 
     def _account_rarest(account_id: int, language: Language, query: AccountRarestQuery) -> Response:
-        summary = _summary_or_404(AccountStatsRepository(session()), account_id)
+        account = _account_or_404(AccountStatsRepository(session()), account_id)
         _check_game(query.app_id)
-        if not summary.account.is_public:
+        if not account.is_public:
             return _rarest_page_json(
                 AccountRarestPage(items=[], total=0, page=query.page, page_size=query.page_size, not_counted_games=0)
             )
@@ -312,12 +308,16 @@ def _game_json(game: AccountGame) -> dict[str, object]:
     }
 
 
-def _summary_or_404(repository: AccountStatsRepository, account_id: int) -> AccountSummary:
+def _account_or_404(repository: AccountStatsRepository, account_id: int) -> AccountInfo:
+    return _found(repository.account, account_id)
+
+
+def _found[T](find: Callable[[int], Optional[T]], account_id: int) -> T:
     # A larger id would make the query fail instead of finding nothing
-    summary = repository.summary(account_id) if account_id <= MAX_ID else None
-    if summary is None:
+    found = find(account_id) if account_id <= MAX_ID else None
+    if found is None:
         raise ApiError(404, ErrorCode.NOT_FOUND)
-    return summary
+    return found
 
 
 def _list_entry_json(summary: AccountSummary) -> dict[str, object]:

@@ -131,9 +131,8 @@ def test_account_answer(client: FlaskClient, connection: Connection) -> None:
         "display_name": "AliceA",
         "avatar_url": "https://avatars.fastly.steamstatic.com/a_full.jpg",
         "is_public": True,
-        "games": {"total": 2, "with_achievements": 1},
     }
-    assert client.get(f"/api/accounts/{private}").get_json()["games"] is None
+    assert client.get(f"/api/accounts/{private}").get_json()["is_public"] is False
 
 
 @pytest.mark.db

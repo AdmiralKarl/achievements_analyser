@@ -72,6 +72,21 @@ def _own(
 def test_empty_database(session: Session):
     assert AccountStatsRepository(session).summaries() == []
     assert AccountStatsRepository(session).summary(1) is None
+    assert AccountStatsRepository(session).account(1) is None
+
+
+def test_account_is_the_one_of_its_summary(session: Session):
+    _add_account(session, "1")
+    private = _add_account(session, "2", is_public=False)
+    repository = AccountStatsRepository(session)
+
+    account = repository.account(private)
+    summary = repository.summary(private)
+
+    assert account is not None
+    assert summary is not None
+    assert (account.id, account.external_id, account.is_public) == (private, "2", False)
+    assert account == summary.account
 
 
 def test_account_without_games(session: Session):

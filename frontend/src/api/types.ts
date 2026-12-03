@@ -87,7 +87,7 @@ export interface AccountListEntry {
   hidden_games: number | null
 }
 
-/** GET /api/accounts/<id> (web/player_accounts.py): the head of a profile. games is null for a private profile. */
+/** GET /api/accounts/<id> (web/player_accounts.py): the head of a profile */
 export interface AccountDetail {
   id: number
   platform: 'steam'
@@ -99,7 +99,6 @@ export interface AccountDetail {
   is_public: boolean
   /** ISO 8601 */
   last_fetched_at: string
-  games: { total: number; with_achievements: number } | null
 }
 
 /** An unlocked achievement in the key figures of a profile; names in the requested language, else English */
