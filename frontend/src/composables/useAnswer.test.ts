@@ -1,0 +1,104 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { nextTick, ref } from 'vue'
+
+import { useAnswer } from '@/composables/useAnswer'
+import { i18n } from '@/i18n'
+
+/** Requests that were made, in order; a test answers them when it wants to */
+let requests: { path: string; answer: (data: unknown, status?: number) => Promise<void> }[]
+
+beforeEach(() => {
+  requests = []
+  vi.stubGlobal('fetch', (path: string) =>
+    new Promise<Response>((resolve) => {
+      requests.push({
+        path,
+        answer: async (data, status = 200) => {
+          resolve(Response.json(data, { status }))
+          // By then the composable has seen it
+          await new Promise((done) => setTimeout(done))
+        },
+      })
+    }),
+  )
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+function request(index: number) {
+  const found = requests[index]
+  if (found === undefined) throw new Error(`No request ${index}`)
+  return found
+}
+const asked = () => requests.map(({ path }) => path)
+
+test('asks at once and gives the answer', async () => {
+  const { data, loading, error } = useAnswer<string>('/api/a')
+  expect(asked()).toEqual(['/api/a'])
+  expect([data.value, loading.value, error.value]).toEqual([null, true, null])
+
+  await request(0).answer('A')
+  expect([data.value, loading.value, error.value]).toEqual(['A', false, null])
+})
+
+test('asks again when the path changes and keeps the last answer meanwhile', async () => {
+  const path = ref('/api/a')
+  const { data, loading } = useAnswer<string>(path)
+  await request(0).answer('A')
+
+  path.value = '/api/b'
+  await nextTick()
+  expect(asked()).toEqual(['/api/a', '/api/b'])
+  expect([data.value, loading.value]).toEqual(['A', true])
+
+  await request(1).answer('B')
+  expect([data.value, loading.value]).toEqual(['B', false])
+})
+
+test('an older answer arriving late does not replace a newer one', async () => {
+  const path = ref('/api/a')
+  const { data } = useAnswer<string>(path)
+  path.value = '/api/b'
+  await nextTick()
+
+  await request(1).answer('B')
+  await request(0).answer('A')
+  expect(data.value).toBe('B')
+})
+
+test('an older answer does not end the waiting for the newer one, nor does its error show', async () => {
+  const path = ref('/api/a')
+  const { data, loading, error } = useAnswer<string>(path)
+  path.value = '/api/b'
+  await nextTick()
+
+  await request(0).answer({}, 404)
+  expect([data.value, loading.value, error.value]).toEqual([null, true, null])
+})
+
+test('an error is shown until the next request', async () => {
+  const path = ref('/api/a')
+  const { data, loading, error } = useAnswer<string>(path)
+  await request(0).answer({}, 500)
+  expect([data.value, loading.value]).toEqual([null, false])
+  expect(error.value).toBe(i18n.global.t('errors.internal_error'))
+
+  path.value = '/api/b'
+  await nextTick()
+  expect(error.value).toBeNull()
+})
+
+test('asks for nothing while the path is null and keeps the last answer', async () => {
+  const path = ref<string | null>(null)
+  const { data, loading } = useAnswer<string>(path)
+  expect([asked(), loading.value]).toEqual([[], false])
+
+  path.value = '/api/a'
+  await nextTick()
+  await request(0).answer('A')
+  path.value = null
+  await nextTick()
+  expect([asked(), data.value, loading.value]).toEqual([['/api/a'], 'A', false])
+})

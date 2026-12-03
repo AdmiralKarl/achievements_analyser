@@ -1,11 +1,12 @@
 import { fileURLToPath, URL } from 'node:url'
 
 import vue from '@vitejs/plugin-vue'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 
 // Flask serves the built files from dist/ (TODO.md, Frontend). There is no dev server:
 //   npm run build   production build (minified, type-checked)
 //   npm run watch   rebuilds on every change, readable output for development
+//   npm run check   types, ESLint and the tests (*.test.ts next to the file they test)
 export default defineConfig(({ mode }) => {
   const development = mode === 'development'
   return {
@@ -25,6 +26,13 @@ export default defineConfig(({ mode }) => {
       // sourceMappingURL comment, and the browser's DevTools would ask for a bootstrap.css.map we do not ship
       minify: !development,
       cssMinify: true,
+    },
+    test: {
+      // Logic only, without a browser: no components, no DOM
+      environment: 'node',
+      include: ['src/**/*.test.ts'],
+      // The same days and times everywhere
+      env: { TZ: 'Europe/Berlin' },
     },
   }
 })
