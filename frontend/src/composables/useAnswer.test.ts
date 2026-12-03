@@ -106,3 +106,13 @@ test('says whether the error is a 404, and forgets it once nothing is asked for'
   await nextTick()
   expect([error.value, notFound.value]).toEqual([null, false])
 })
+
+test('asks for the same path again on reload, and the newer of two answers counts', async () => {
+  const { data, loading, reload } = useAnswer<string>('/api/a')
+  reload()
+  expect(asked()).toEqual(['/api/a', '/api/a'])
+
+  await request(1).answer('new')
+  await request(0).answer('old')
+  expect([data.value, loading.value]).toEqual(['new', false])
+})

@@ -94,7 +94,9 @@
   },
   "common": {
     "sortBy": "Sort by {column}",
-    "loading": "Loading …"
+    "loading": "Loading …",
+    "cancel": "Cancel",
+    "close": "Close"
   },
   "games": {
     "title": "Games",
@@ -684,5 +686,89 @@
       "title": "Date unknown ({count})",
       "hint": "Steam gives no time"
     }
+  },
+  "groups": {
+    "title": "Groups",
+    "subtitle": "{count} group · everyone can create, change and delete groups | {count} groups · everyone can create, change and delete groups",
+    "compare": "Compare players",
+    "new": "New group",
+    "empty": "No groups yet. Create the first one.",
+    "card": {
+      "games": "{count} group game | {count} group games",
+      "together": "together",
+      "tooFew": "Too few members with visible achievements."
+    }
+  },
+  "group": {
+    "breadcrumb": "Path",
+    "comparison": "Comparison",
+    "titleMore": "{names} and {count} others",
+    "players": "{count} player | {count} players",
+    "notStored": "not saved",
+    "backToList": "To the groups",
+    "edit": "Edit",
+    "changePlayers": "Change players",
+    "store": "Save as group",
+    "leftOut": {
+      "private": "{names}: private profile, counts nowhere. | {names}: private profiles, count nowhere.",
+      "hidden": "{names}: achievements hidden, counts nowhere. | {names}: achievements hidden, count nowhere."
+    },
+    "tooFew": "The achievements of fewer than two members are visible, so there is nothing to show together.",
+    "notCounted": "{count} game does not count towards the shared progress because no member's achievements were fetched there. | {count} games do not count towards the shared progress because no member's achievements were fetched there.",
+    "tiles": {
+      "games": {
+        "label": "Group games",
+        "sub": "at least two own them",
+        "info": "Games with achievements that at least two members own."
+      },
+      "sharedGames": {
+        "label": "Shared games",
+        "sub": "both own them",
+        "info": "Games with achievements that both own."
+      },
+      "unlocked": {
+        "label": "Reached together",
+        "sub": "of {count} achievement | of {count} achievements",
+        "info": "Different achievements of the group games that at least one member has unlocked."
+      },
+      "share": {
+        "label": "Shared progress",
+        "sub": "one member per achievement is enough",
+        "info": "Achievements reached together divided by all achievements of the group games."
+      },
+      "perfect": {
+        "label": "Completed together",
+        "sub": "games with all achievements",
+        "onlyTogether": "{count} of them only together | {count} of them only together",
+        "info": "Group games in which every achievement was unlocked by at least one member."
+      }
+    },
+    "delete": {
+      "button": "Delete",
+      "title": "Delete group?",
+      "text": "“{name}” will be deleted for everyone. The players and their achievements stay."
+    }
+  },
+  "groupDialog": {
+    "new": {
+      "title": "New group",
+      "confirm": "Create"
+    },
+    "edit": {
+      "title": "Edit group",
+      "confirm": "Save"
+    },
+    "compare": {
+      "title": "Compare players",
+      "confirm": "Compare"
+    },
+    "name": "Name",
+    "players": "Players",
+    "count": "{count} of at most {max}",
+    "remove": "Remove {name}",
+    "nobody": "Nobody yet, choose at least two.",
+    "search": "Search players …",
+    "noMatch": "Nobody found.",
+    "full": "No more than {max} players. Remove someone to choose others."
   }
 }

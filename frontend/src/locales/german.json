@@ -94,7 +94,9 @@
   },
   "common": {
     "sortBy": "Nach {column} sortieren",
-    "loading": "Lädt …"
+    "loading": "Lädt …",
+    "cancel": "Abbrechen",
+    "close": "Schließen"
   },
   "games": {
     "title": "Spiele",
@@ -684,5 +686,89 @@
       "title": "Datum unbekannt ({count})",
       "hint": "Steam nennt keinen Zeitpunkt"
     }
+  },
+  "groups": {
+    "title": "Gruppen",
+    "subtitle": "{count} Gruppe · jeder kann Gruppen anlegen, ändern und löschen | {count} Gruppen · jeder kann Gruppen anlegen, ändern und löschen",
+    "compare": "Spieler vergleichen",
+    "new": "Neue Gruppe",
+    "empty": "Noch keine Gruppen. Lege die erste an.",
+    "card": {
+      "games": "{count} Gruppenspiel | {count} Gruppenspiele",
+      "together": "zusammen",
+      "tooFew": "Zu wenige Mitglieder mit sichtbaren Erfolgen."
+    }
+  },
+  "group": {
+    "breadcrumb": "Pfad",
+    "comparison": "Vergleich",
+    "titleMore": "{names} und {count} weitere",
+    "players": "{count} Spieler | {count} Spieler",
+    "notStored": "nicht gespeichert",
+    "backToList": "Zu den Gruppen",
+    "edit": "Bearbeiten",
+    "changePlayers": "Spieler ändern",
+    "store": "Als Gruppe speichern",
+    "leftOut": {
+      "private": "{names}: privates Profil, zählt nirgends mit. | {names}: private Profile, zählen nirgends mit.",
+      "hidden": "{names}: Erfolge verborgen, zählt nirgends mit. | {names}: Erfolge verborgen, zählen nirgends mit."
+    },
+    "tooFew": "Von weniger als zwei Mitgliedern sind die Erfolge sichtbar, deshalb gibt es nichts Gemeinsames zu zeigen.",
+    "notCounted": "{count} Spiel zählt beim gemeinsamen Fortschritt nicht mit, weil dort von keinem Mitglied die Erfolge abgerufen sind. | {count} Spiele zählen beim gemeinsamen Fortschritt nicht mit, weil dort von keinem Mitglied die Erfolge abgerufen sind.",
+    "tiles": {
+      "games": {
+        "label": "Gruppenspiele",
+        "sub": "mindestens zwei besitzen sie",
+        "info": "Spiele mit Erfolgen, die mindestens zwei Mitglieder besitzen."
+      },
+      "sharedGames": {
+        "label": "Gemeinsame Spiele",
+        "sub": "beide besitzen sie",
+        "info": "Spiele mit Erfolgen, die beide besitzen."
+      },
+      "unlocked": {
+        "label": "Gemeinsam erreicht",
+        "sub": "von {count} Erfolg | von {count} Erfolgen",
+        "info": "Verschiedene Erfolge der Gruppenspiele, die mindestens ein Mitglied freigeschaltet hat."
+      },
+      "share": {
+        "label": "Gemeinsamer Anteil",
+        "sub": "ein Mitglied genügt je Erfolg",
+        "info": "Gemeinsam erreichte Erfolge geteilt durch alle Erfolge der Gruppenspiele."
+      },
+      "perfect": {
+        "label": "Gemeinsam komplett",
+        "sub": "Spiele mit allen Erfolgen",
+        "onlyTogether": "{count} davon schafft ihr nur zusammen | {count} davon schafft ihr nur zusammen",
+        "info": "Gruppenspiele, in denen jeder Erfolg von mindestens einem Mitglied freigeschaltet ist."
+      }
+    },
+    "delete": {
+      "button": "Löschen",
+      "title": "Gruppe löschen?",
+      "text": "„{name}“ wird für alle gelöscht. Die Spieler und ihre Erfolge bleiben."
+    }
+  },
+  "groupDialog": {
+    "new": {
+      "title": "Neue Gruppe",
+      "confirm": "Anlegen"
+    },
+    "edit": {
+      "title": "Gruppe bearbeiten",
+      "confirm": "Speichern"
+    },
+    "compare": {
+      "title": "Spieler vergleichen",
+      "confirm": "Vergleichen"
+    },
+    "name": "Name",
+    "players": "Spieler",
+    "count": "{count} von höchstens {max}",
+    "remove": "{name} entfernen",
+    "nobody": "Noch niemand, wähle mindestens zwei.",
+    "search": "Spieler suchen …",
+    "noMatch": "Niemand gefunden.",
+    "full": "Mehr als {max} Spieler gehen nicht. Entferne jemanden, um andere zu wählen."
   }
 }

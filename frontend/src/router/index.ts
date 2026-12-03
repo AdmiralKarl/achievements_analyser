@@ -72,12 +72,23 @@ const router = createRouter({
         { path: 'display', name: 'settings-display', component: () => import('@/views/settings/SettingsDisplayView.vue') },
       ],
     },
-    // Areas of the navbar that come with later sub-plans (PLAN_frontend/PLAN.md)
     {
       path: '/groups',
       name: 'groups',
-      component: ComingSoonView,
-      meta: { title: 'nav.groups' },
+      component: () => import('@/views/GroupsView.vue'),
+    },
+    {
+      // A group (T12); a comparison is one that is not stored, its members are only in the address
+      path: '/groups/:id(\\d+)',
+      name: 'group',
+      component: () => import('@/views/GroupView.vue'),
+      props: (route) => ({ groupId: route.params.id }),
+    },
+    {
+      path: '/groups/compare',
+      name: 'comparison',
+      component: () => import('@/views/GroupView.vue'),
+      props: (route) => ({ members: typeof route.query.members === 'string' ? route.query.members : '' }),
     },
     {
       // Analyses over all players with a sidebar (T6, T9, T10); /achievements itself shows the first one
@@ -111,6 +122,7 @@ const router = createRouter({
         },
       ],
     },
+    // Comes with a later sub-plan (PLAN_frontend/PLAN.md)
     {
       path: '/admin',
       name: 'admin',

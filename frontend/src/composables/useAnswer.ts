@@ -9,6 +9,8 @@ export interface Answer<T> {
   error: Ref<string | null>
   /** The error is a 404: what was asked for does not exist */
   notFound: Ref<boolean>
+  /** Asks for the same path again, after something on the server changed */
+  reload: () => void
 }
 
 /**
@@ -25,24 +27,29 @@ export function useAnswer<T>(path: MaybeRefOrGetter<string | null>): Answer<T> {
   const error = ref<string | null>(null)
   const notFound = ref(false)
 
+  let requests = 0
+
   async function load(asked: string | null): Promise<void> {
+    const request = ++requests
+    /** Nothing newer was asked for, nor is about to be: the watcher only runs a moment after the path changed */
+    const isCurrent = () => request === requests && asked === toValue(path)
     loading.value = asked !== null
     error.value = null
     notFound.value = false
     if (asked === null) return
     try {
       const answer = await getJson<T>(asked)
-      if (asked === toValue(path)) data.value = answer
+      if (isCurrent()) data.value = answer
     } catch (caught) {
-      if (asked === toValue(path)) {
+      if (isCurrent()) {
         error.value = errorMessage(caught)
         notFound.value = caught instanceof ApiError && caught.status === 404
       }
     } finally {
-      if (asked === toValue(path)) loading.value = false
+      if (isCurrent()) loading.value = false
     }
   }
   watch(() => toValue(path), load, { immediate: true })
 
-  return { data, loading, error, notFound }
+  return { data, loading, error, notFound, reload: () => void load(toValue(path)) }
 }

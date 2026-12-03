@@ -449,6 +449,51 @@ export interface UnlocksPerDay {
   not_counted_games: number | null
 }
 
+/** LeftOut in group_dto.py: why a member of a group counts in no figure and no list */
+export type LeftOut = 'private' | 'hidden'
+
+/** GET /api/groups/<id> and /api/groups/compare?members=7,8 (web/groups.py), also the answer to creating and changing one */
+export interface Group {
+  /** null for a comparison, which is not stored; so is the name */
+  group_id: number | null
+  name: string | null
+  /** By name */
+  members: {
+    account_id: number
+    name: string
+    display_name: string
+    avatar_url: string | null
+    /** ISO 8601 */
+    last_fetched_at: string
+    /** null for everyone who counts */
+    left_out: LeftOut | null
+  }[]
+}
+
+/**
+ * GET /api/groups/<id>/stats/overview and /api/groups/compare/stats/overview (web/groups.py): what the members reached
+ * together in the games with achievements that at least two of them own. An achievement is reached as soon as one has it.
+ */
+export type GroupFigures =
+  | {
+      /** complemented: games in which no member alone has everything the group has */
+      games: { total: number; owned_by_all: number; complemented: number }
+      achievements: { unlocked: number; total: number }
+      /** only_together: of those, the games no member completed alone */
+      perfect_games: { total: number; only_together: number }
+      /** Games in which nobody's unlocks were ever fetched (CONVENTIONS.md §12); only `games` counts them */
+      not_counted_games: number
+    }
+  /** Fewer than two members count */
+  | { games: null; achievements: null; perfect_games: null; not_counted_games: null }
+
+/** One entry of GET /api/groups (web/groups.py), with the figures of the group */
+export type GroupListEntry = GroupFigures & {
+  group_id: number
+  name: string
+  members: { account_id: number; name: string; avatar_url: string | null }[]
+}
+
 /** GET /api/stats/unlocks/summary (web/stats.py): all public accounts together */
 export interface UnlocksSummary {
   /** Unlocks of the last `days` days */
