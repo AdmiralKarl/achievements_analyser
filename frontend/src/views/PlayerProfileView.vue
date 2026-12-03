@@ -10,7 +10,8 @@ import { BAlert, BBadge, BButton, BSpinner } from 'bootstrap-vue-next'
 import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
-import type { AccountDetail, AccountOverview } from '@/api/types'
+import type { Account, AccountOverview } from '@/api/types'
+import AccountVisibilityBadge from '@/components/AccountVisibilityBadge.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import SidebarLayout, { type SidebarItem } from '@/components/SidebarLayout.vue'
@@ -31,7 +32,7 @@ const STEAM_PROFILE_URL = 'https://steamcommunity.com/profiles/'
 
 const accountId = computed(() => String(route.params.id))
 const path = computed(() => `/api/accounts/${encodeURIComponent(accountId.value)}`)
-const { data: account, error: accountError, notFound } = useAnswer<AccountDetail>(path)
+const { data: account, error: accountError, notFound } = useAnswer<Account>(path)
 // The achievements it names come in the chosen language
 const {
   data: overview,
@@ -85,11 +86,6 @@ const dataHint = computed(() => {
 })
 
 const isPrivate = computed(() => account.value !== null && !account.value.is_public)
-/** All achievements hidden by Steam (game details private), see PlayersView */
-const hidesAchievements = computed(() => {
-  const games = overview.value?.games
-  return games ? games.with_achievements > 0 && games.by_status.hidden === games.with_achievements : false
-})
 
 const { head: headTiles } = useProfileTiles(account, overview)
 
@@ -132,10 +128,7 @@ const sidebarItems = computed<SidebarItem[]>(() => [
       </template>
       <template #title-extra>
         {{ t('player.steamName', { name: account.display_name }) }}
-        <BBadge v-if="isPrivate" variant="secondary" class="ms-1">{{ t('players.private') }}</BBadge>
-        <BBadge v-else-if="hidesAchievements" variant="secondary" class="ms-1" :title="t('players.hiddenTitle')">
-          {{ t('players.hidden') }}
-        </BBadge>
+        <AccountVisibilityBadge :account="account" class="ms-1" />
       </template>
       <template #actions>
         <BButton

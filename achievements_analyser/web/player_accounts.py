@@ -1,9 +1,10 @@
 """The tracked player accounts and their own statistics (CONVENTIONS.md §12). Every logged-in user sees them.
 
     GET /api/accounts
-        every account with the figures of the list of players
+        every account without figures: names, platform id, avatar, whether it is public or hides its achievements.
+        For lists to choose from and for the list of players, whose figures come from /api/stats/accounts/progress.
     GET /api/accounts/<id>
-        head data of a profile: names, platform id, avatar, whether it is public
+        the same for one account, for the head of a profile
     GET /api/accounts/<id>/stats/overview?lang=<Language value>
         the key figures of a profile and how far its unlocks are known
     GET /api/accounts/<id>/games?lang=<Language value>
@@ -50,7 +51,6 @@ from achievements_analyser.account_stats_dto import (
     AccountGames,
     AccountInfo,
     AccountRarity,
-    AccountSummary,
     UnlockedAchievementName,
 )
 from achievements_analyser.achievement_list_dto import (
@@ -63,7 +63,7 @@ from achievements_analyser.database.account_stats_repository import AccountStats
 from achievements_analyser.database.achievement_list_repository import AchievementListRepository
 from achievements_analyser.database.percentage_bins import BIN_WIDTH
 from achievements_analyser.database.unlock_feed_repository import UnlockFeedRepository
-from achievements_analyser.game_enums import AchievementsStatus, Language
+from achievements_analyser.game_enums import Language
 from achievements_analyser.unlock_feed_dto import DayRange, UnlockFeedQuery, UnlockPeriod, WeekdayOfWeek
 from achievements_analyser.web.achievement_json import listed_achievement_json
 from achievements_analyser.web.errors import ApiError, ErrorCode
@@ -97,21 +97,11 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
     @blueprint.get("")
     def accounts() -> Response:
         # The whole list: it grows with the accounts someone adds by hand, not with the database (CONVENTIONS.md §12)
-        return jsonify([_list_entry_json(summary) for summary in AccountStatsRepository(session()).summaries()])
+        return jsonify([_account_json(info) for info in AccountStatsRepository(session()).accounts()])
 
     @blueprint.get("/<int:account_id>")
     def account(account_id: int) -> Response:
-        info = _account_or_404(AccountStatsRepository(session()), account_id)
-        return jsonify(
-            account_id=info.id,
-            platform=info.platform.value,
-            external_id=info.external_id,
-            name=info.name,
-            display_name=info.display_name,
-            avatar_url=info.avatar_url,
-            is_public=info.is_public,
-            last_fetched_at=utc_iso(info.last_fetched_at),
-        )
+        return jsonify(_account_json(_account_or_404(AccountStatsRepository(session()), account_id)))
 
     @blueprint.get("/<int:account_id>/stats/overview")
     def overview(account_id: int) -> Response:
@@ -320,24 +310,18 @@ def _found[T](find: Callable[[int], Optional[T]], account_id: int) -> T:
     return found
 
 
-def _list_entry_json(summary: AccountSummary) -> dict[str, object]:
-    info, games, progress = summary.account, summary.games, summary.progress
+def _account_json(info: AccountInfo) -> dict[str, object]:
     return {
         "account_id": info.id,
+        "platform": info.platform.value,
         # The settings page searches the list by platform id too, when a user links their account
         "external_id": info.external_id,
         "name": info.name,
         "display_name": info.display_name,
         "avatar_url": info.avatar_url,
         "is_public": info.is_public,
+        "hides_achievements": info.hides_achievements,
         "last_fetched_at": utc_iso(info.last_fetched_at),
-        "games_with_achievements": None if games is None else games.with_achievements,
-        "unlocked_achievements": None if progress is None else progress.unlocked,
-        "average_completion": None if progress is None else progress.average_completion,
-        "perfect_games": None if progress is None else progress.perfect_games,
-        "not_counted_games": None if games is None else games.not_counted,
-        # Games with achievements Steam does not show; equal to games_with_achievements: the player hides them all
-        "hidden_games": None if games is None else games.by_status[AchievementsStatus.HIDDEN],
     }
 
 

@@ -18,6 +18,9 @@
         the rarest achievements our public accounts have, as a top list like "missed" and with the same parameters
         (no most_of_us). One row per achievement with every account that has it (unlocked_by, with the date). Order and
         limits: AchievementListRepository.rarest_achievements. Answer: {items, has_more, not_counted_games}.
+    GET /api/stats/accounts/progress
+        per public account the figures of the list of players: [{account_id, games_with_achievements,
+        unlocked_achievements, average_completion, perfect_games, not_counted_games}]. Names and avatars: /api/accounts.
     GET /api/stats/accounts/rare-unlocks
         per public account with known unlocks, how many of them are below 1, 5 and 10 % ("below") and the lowest
         percentage; "achievements": how many different achievements they have together. All limits at once, so
@@ -45,6 +48,7 @@ from flask import Blueprint, Response, jsonify
 from sqlalchemy.orm import Session
 
 from achievements_analyser.achievement_list_dto import MissedAchievementQuery, RarestAchievementQuery
+from achievements_analyser.database.account_stats_repository import AccountStatsRepository
 from achievements_analyser.database.achievement_list_repository import AchievementListRepository
 from achievements_analyser.database.stats_repository import StatsRepository
 from achievements_analyser.database.unlock_feed_repository import UnlockFeedRepository
@@ -192,6 +196,22 @@ def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
             has_more=result.has_more,
             not_counted_games=result.not_counted_games,
         )
+
+    @blueprint.get("/accounts/progress")
+    def account_progress() -> Response:
+        return jsonify([
+            {
+                "account_id": summary.account.id,
+                "games_with_achievements": summary.games.with_achievements,
+                "unlocked_achievements": summary.progress.unlocked,
+                "average_completion": summary.progress.average_completion,
+                "perfect_games": summary.progress.perfect_games,
+                "not_counted_games": summary.games.not_counted,
+            }
+            for summary in AccountStatsRepository(session()).summaries()
+            # None for a private profile
+            if summary.games is not None and summary.progress is not None
+        ])
 
     @blueprint.get("/accounts/rare-unlocks")
     def rare_unlocks() -> Response:

@@ -70,6 +70,7 @@ def _own(
 
 
 def test_empty_database(session: Session):
+    assert AccountStatsRepository(session).accounts() == []
     assert AccountStatsRepository(session).summaries() == []
     assert AccountStatsRepository(session).summary(1) is None
     assert AccountStatsRepository(session).account(1) is None
@@ -87,6 +88,30 @@ def test_account_is_the_one_of_its_summary(session: Session):
     assert summary is not None
     assert (account.id, account.external_id, account.is_public) == (private, "2", False)
     assert account == summary.account
+
+
+def test_hides_achievements_if_steam_shows_those_of_no_game(session: Session):
+    _add_game(session, 10, 50.0)
+    _add_game(session, 20, 50.0)
+    _add_game(session, 30)  # no achievements: says nothing
+    _add_game(session, 40, archived=(20.0,))  # likewise
+    hides_all = _add_account(session, "1")
+    hides_one = _add_account(session, "2")
+    no_achievements = _add_account(session, "3")
+    private = _add_account(session, "4", is_public=False)
+    _add_account(session, "5")  # no games at all
+    for account_id in (hides_all, private):
+        _own(session, account_id, 10, status=AchievementsStatus.HIDDEN, fetched=False)
+        _own(session, account_id, 20, status=AchievementsStatus.HIDDEN)  # also with an older state still stored
+        _own(session, account_id, 30)
+        _own(session, account_id, 40)
+    _own(session, hides_one, 10, status=AchievementsStatus.HIDDEN, fetched=False)
+    _own(session, hides_one, 20, status=AchievementsStatus.PENDING, fetched=False)
+    _own(session, no_achievements, 30, status=AchievementsStatus.HIDDEN, fetched=False)
+
+    accounts = AccountStatsRepository(session).accounts()
+
+    assert [account.hides_achievements for account in accounts] == [True, False, False, False, False]
 
 
 def test_account_without_games(session: Session):

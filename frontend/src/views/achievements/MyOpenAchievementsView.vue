@@ -7,7 +7,7 @@ import { BSpinner } from 'bootstrap-vue-next'
 import { ref, watch } from 'vue'
 
 import { getJson } from '@/api/client'
-import type { AccountDetail } from '@/api/types'
+import type { Account } from '@/api/types'
 import LinkAccountHint from '@/components/LinkAccountHint.vue'
 import OpenAchievementList from '@/components/OpenAchievementList.vue'
 import { useI18n } from '@/i18n'
@@ -25,7 +25,7 @@ watch(
     isPublic.value = null
     if (id === undefined) return
     try {
-      const detail = await getJson<AccountDetail>(`/api/accounts/${id}`)
+      const detail = await getJson<Account>(`/api/accounts/${id}`)
       if (id === active.account?.account_id) isPublic.value = detail.is_public
     } catch {
       // The list shows the error itself

@@ -22,6 +22,9 @@ class AccountInfo:
     display_name: str  # chosen by the player on the platform
     avatar_url: Optional[str]
     is_public: bool
+    # The platform shows the profile, but no achievement of any game (on Steam: game details private). False for a
+    # private profile, and for an account without games with achievements: it has nothing to hide.
+    hides_achievements: bool
     last_fetched_at: datetime
 
 

@@ -11,7 +11,7 @@ import { computed, onMounted, ref } from 'vue'
 
 import { getJson } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
-import type { AccountListEntry, LinkedAccount } from '@/api/types'
+import type { Account, LinkedAccount } from '@/api/types'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import { useI18n } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
@@ -19,7 +19,7 @@ import { useAuthStore } from '@/stores/auth'
 const { t, locale } = useI18n()
 const auth = useAuthStore()
 
-const accounts = ref<AccountListEntry[] | null>(null)
+const accounts = ref<Account[] | null>(null)
 const loadError = ref<string | null>(null)
 const actionError = ref<string | null>(null)
 /** Id of the account a request is running for; all buttons wait meanwhile */
@@ -28,7 +28,7 @@ const search = ref('')
 
 onMounted(async () => {
   try {
-    accounts.value = await getJson<AccountListEntry[]>('/api/accounts')
+    accounts.value = await getJson<Account[]>('/api/accounts')
   } catch (caught) {
     loadError.value = errorMessage(caught)
   }
@@ -59,7 +59,7 @@ async function run(accountId: number, action: () => Promise<void>): Promise<void
   }
 }
 
-const link = (account: AccountListEntry) => run(account.account_id, () => auth.linkAccount(account.account_id))
+const link = (account: Account) => run(account.account_id, () => auth.linkAccount(account.account_id))
 const unlink = (account: LinkedAccount) => run(account.account_id, () => auth.unlinkAccount(account.account_id))
 const makeMain = (account: LinkedAccount) => run(account.account_id, () => auth.setMainAccount(account.account_id))
 </script>

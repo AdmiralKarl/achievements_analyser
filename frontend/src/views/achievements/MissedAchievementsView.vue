@@ -19,9 +19,10 @@
 import { BAlert, BBadge, BSpinner } from 'bootstrap-vue-next'
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 
+import { showsAchievements } from '@/accountVisibility'
 import { getJson } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
-import type { AccountListEntry, GamePercentageSummary, MissedAchievement, MissedAchievementList } from '@/api/types'
+import type { Account, GamePercentageSummary, MissedAchievement, MissedAchievementList } from '@/api/types'
 import AvatarStack from '@/components/AvatarStack.vue'
 import GamePicker from '@/components/GamePicker.vue'
 import ListedAchievementItem from '@/components/ListedAchievementItem.vue'
@@ -97,15 +98,12 @@ const { isOpen, toggleRow } = useOpenRow(filterQuery)
 
 // --- Players and games for the filters ---
 
-const accounts = shallowRef<AccountListEntry[]>([])
+const accounts = shallowRef<Account[]>([])
 const games = shallowRef<GamePercentageSummary[]>([])
 
 onMounted(async () => {
   try {
-    // Private profiles and those hiding every achievement can never lack one here (server side, CONVENTIONS.md §12)
-    accounts.value = (await getJson<AccountListEntry[]>('/api/accounts')).filter(
-      (account) => account.is_public && account.games_with_achievements !== account.hidden_games,
-    )
+    accounts.value = (await getJson<Account[]>('/api/accounts')).filter(showsAchievements)
   } catch (caught) {
     error.value = errorMessage(caught)
   }

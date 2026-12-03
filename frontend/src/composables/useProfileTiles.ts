@@ -1,7 +1,7 @@
 import { computed, type Ref } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 
-import type { AccountDetail, AccountOverview, UnlockedAchievementName } from '@/api/types'
+import type { Account, AccountOverview, UnlockedAchievementName } from '@/api/types'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useI18n } from '@/i18n'
@@ -33,7 +33,7 @@ const DASH = '–'
  * Only games with fetched unlocks count (CONVENTIONS.md §12). A private profile, or one where nothing is known yet,
  * gets dashes: "0 achievements" would claim more than we know.
  */
-export function useProfileTiles(account: Ref<AccountDetail | null>, overview: Ref<AccountOverview | null>) {
+export function useProfileTiles(account: Ref<Account | null>, overview: Ref<AccountOverview | null>) {
   const { t } = useI18n()
   const { formatNumber, formatShare, formatSteamPercent } = useNumberFormat()
   const { formatRelative } = useDateFormat()

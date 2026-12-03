@@ -62,43 +62,36 @@ export interface GamePercentageSummary {
 /** AchievementsStatus in game_enums.py: outcome of the last attempt to fetch the unlocks of an owned game */
 export type AchievementsStatus = 'pending' | 'fetched' | 'hidden' | 'schema_outdated'
 
-/**
- * One entry of GET /api/accounts (web/player_accounts.py), sorted by id.
- * The figures are null for a private profile. Only games with fetched unlocks count (CONVENTIONS.md §12);
- * not_counted_games says how many games with achievements are left out. Percentages are 0–100.
- */
-export interface AccountListEntry {
+/** One entry of GET /api/accounts, sorted by id, and GET /api/accounts/<id> (web/player_accounts.py) */
+export interface Account {
   account_id: number
+  platform: 'steam'
   /** The platform's id, for Steam the SteamID64 */
   external_id: string
   name: string
   display_name: string
   avatar_url: string | null
+  /** Only says whether the profile page is public */
   is_public: boolean
+  /** Public, but Steam shows the achievements of no game (game details private) */
+  hides_achievements: boolean
   /** ISO 8601 */
   last_fetched_at: string
-  games_with_achievements: number | null
-  unlocked_achievements: number | null
-  /** Mean completion per game over the games with at least one unlock (as Steam); null also without any unlock */
-  average_completion: number | null
-  perfect_games: number | null
-  not_counted_games: number | null
-  /** Games with achievements Steam does not show (achievements_status hidden) */
-  hidden_games: number | null
 }
 
-/** GET /api/accounts/<id> (web/player_accounts.py): the head of a profile */
-export interface AccountDetail {
+/**
+ * One entry of GET /api/stats/accounts/progress (web/stats.py): the figures of a public account.
+ * Only games with fetched unlocks count (CONVENTIONS.md §12); not_counted_games says how many games with
+ * achievements are left out. Percentages are 0–100.
+ */
+export interface AccountProgress {
   account_id: number
-  platform: 'steam'
-  /** For Steam the SteamID64 */
-  external_id: string
-  name: string
-  display_name: string
-  avatar_url: string | null
-  is_public: boolean
-  /** ISO 8601 */
-  last_fetched_at: string
+  games_with_achievements: number
+  unlocked_achievements: number
+  /** Mean completion per game over the games with at least one unlock (as Steam); null without any unlock */
+  average_completion: number | null
+  perfect_games: number
+  not_counted_games: number
 }
 
 /** An unlocked achievement in the key figures of a profile; names in the requested language, else English */

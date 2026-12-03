@@ -98,41 +98,34 @@ def test_list_answer(client: FlaskClient, connection: Connection) -> None:
     assert first.pop("last_fetched_at").endswith("+00:00")
     assert first == {
         "account_id": public,
-        "external_id": "76561198000000001",
-        "name": "Alice",
-        "display_name": "AliceA",
-        "avatar_url": "https://avatars.fastly.steamstatic.com/a_full.jpg",
-        "is_public": True,
-        "games_with_achievements": 1,
-        "unlocked_achievements": 1,
-        "average_completion": 50.0,
-        "perfect_games": 0,
-        "not_counted_games": 0,
-        "hidden_games": 0,
-    }
-    assert second["account_id"] == private
-    assert second["is_public"] is False
-    assert [second[key] for key in ("games_with_achievements", "unlocked_achievements", "average_completion", "perfect_games")] == [None] * 4
-
-
-@pytest.mark.db
-@pytest.mark.usefixtures("logged_in")
-def test_account_answer(client: FlaskClient, connection: Connection) -> None:
-    public, private = _add_world(connection)
-
-    answer = client.get(f"/api/accounts/{public}").get_json()
-
-    assert answer.pop("last_fetched_at").endswith("+00:00")
-    assert answer == {
-        "account_id": public,
         "platform": "steam",
         "external_id": "76561198000000001",
         "name": "Alice",
         "display_name": "AliceA",
         "avatar_url": "https://avatars.fastly.steamstatic.com/a_full.jpg",
         "is_public": True,
+        "hides_achievements": False,
     }
-    assert client.get(f"/api/accounts/{private}").get_json()["is_public"] is False
+    assert (second["account_id"], second["is_public"], second["hides_achievements"]) == (private, False, False)
+    # One account alone answers the same
+    assert client.get(f"/api/accounts/{private}").get_json() == second
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+def test_progress_answer_leaves_out_private_accounts(client: FlaskClient, connection: Connection) -> None:
+    public, _ = _add_world(connection)
+
+    assert client.get("/api/stats/accounts/progress").get_json() == [
+        {
+            "account_id": public,
+            "games_with_achievements": 1,
+            "unlocked_achievements": 1,
+            "average_completion": 50.0,
+            "perfect_games": 0,
+            "not_counted_games": 0,
+        }
+    ]
 
 
 @pytest.mark.db

@@ -8,7 +8,8 @@ import { BAlert } from 'bootstrap-vue-next'
 import { max } from 'd3'
 import { computed } from 'vue'
 
-import type { AccountListEntry, GamePercentageSummary } from '@/api/types'
+import { showsAchievements } from '@/accountVisibility'
+import type { Account, GamePercentageSummary } from '@/api/types'
 import PlayerFilter from '@/components/PlayerFilter.vue'
 import UnlockFeed from '@/components/UnlockFeed.vue'
 import { useAnswer } from '@/composables/useAnswer'
@@ -26,16 +27,13 @@ const player = computed<number | null>({
 })
 const scope = computed((): Record<string, string> => (player.value === null ? {} : { player: String(player.value) }))
 
-const { data: accounts, error: accountsError } = useAnswer<AccountListEntry[]>('/api/accounts')
+const { data: accounts, error: accountsError } = useAnswer<Account[]>('/api/accounts')
 const { data: games, error: gamesError } = useAnswer<GamePercentageSummary[]>(
   () => `/api/stats/games/global-percentage-summary?lang=${encodeURIComponent(languageOf(locale.value))}`,
 )
 const shownError = computed(() => accountsError.value ?? gamesError.value)
 
-/** Private profiles and those hiding every achievement are never in here (server side, CONVENTIONS.md §12) */
-const shownAccounts = computed(() =>
-  (accounts.value ?? []).filter((account) => account.is_public && account.games_with_achievements !== account.hidden_games),
-)
+const shownAccounts = computed(() => (accounts.value ?? []).filter(showsAchievements))
 const lastFetched = computed(() => {
   const counted = shownAccounts.value.filter((account) => player.value === null || account.account_id === player.value)
   const latest = max(counted, (account) => account.last_fetched_at)

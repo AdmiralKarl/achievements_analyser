@@ -31,6 +31,7 @@ def test_only_the_expected_endpoints_exist(offline_app: Flask) -> None:
         "/api/stats/games/global-percentage-summary",
         "/api/stats/achievements/missed",
         "/api/stats/achievements/rarest",
+        "/api/stats/accounts/progress",
         "/api/stats/accounts/rare-unlocks",
         "/api/stats/unlocks/recent",
         "/api/stats/unlocks/recent-summary",
