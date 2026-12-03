@@ -8,6 +8,7 @@
  *   the table also by its column heads (both set the same sorting).
  * - While searching, the best hits come first; a link shows hits hidden by the status filter.
  * - Games without achievements only show in their own filter (and "All").
+ * - Filter, search and sorting live in the URL (useQueryParams), so "back" from a game leads to the same list.
  * - The key figures over all games are in the profile's head (useProfileTiles), computed by the server; this page
  *   repeated them until 2026-12-02.
  */
@@ -27,8 +28,11 @@ import { useDateFormat } from '@/composables/useDateFormat'
 import { useFuzzySearch } from '@/composables/useFuzzySearch'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { usePlayerProfile } from '@/composables/usePlayerProfile'
-import { useSorting, type SortValue } from '@/composables/useSorting'
+import { useQueryParams } from '@/composables/useQueryParams'
+import type { SortValue } from '@/composables/useSorting'
 import { useStoredChoice } from '@/composables/useStoredChoice'
+import { useUrlSearch } from '@/composables/useUrlSearch'
+import { useUrlSorting } from '@/composables/useUrlSorting'
 import { languageOf, useI18n } from '@/i18n'
 
 const { t, locale } = useI18n()
@@ -36,6 +40,7 @@ const { formatNumber, formatPlaytime } = useNumberFormat()
 const { formatDate, formatDateTime } = useDateFormat()
 const route = useRoute()
 const router = useRouter()
+const params = useQueryParams()
 const { account } = usePlayerProfile()
 
 const accountId = computed(() => String(route.params.id))
@@ -83,21 +88,25 @@ const FILTERS = {
 type FilterKey = keyof typeof FILTERS
 const FILTER_KEYS = Object.keys(FILTERS) as FilterKey[]
 
-const filter = ref<FilterKey>('withAchievements')
+const DEFAULT_FILTER: FilterKey = 'withAchievements'
+const filter = computed({
+  get: () => params.getChoice('filter', { choices: FILTER_KEYS, fallback: DEFAULT_FILTER }),
+  set: (value) => { params.set({ filter: value === DEFAULT_FILTER ? undefined : value }) },
+})
 const filterCounts = computed(() =>
   Object.fromEntries(FILTER_KEYS.map((key) => [key, (games.value ?? []).filter(FILTERS[key]).length])) as Record<FilterKey, number>,
 )
 
 // --- Search ---
 
-const query = ref('')
+const query = useUrlSearch()
 const { hits, hitOf } = useFuzzySearch(() => games.value ?? [], ['name', 'name_english'], query)
 
 // --- Sorting ---
 
 const SORT_KEYS = ['name', 'progress', 'unlocked', 'playtime', 'lastUnlocked'] as const
 type SortKey = (typeof SORT_KEYS)[number]
-const sorting = useSorting<SortKey>({
+const sorting = useUrlSorting<SortKey>({
   keys: SORT_KEYS,
   initialKey: 'lastUnlocked',
   initialDirection: -1,

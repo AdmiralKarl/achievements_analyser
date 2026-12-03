@@ -33,7 +33,8 @@ import { useDateFormat } from '@/composables/useDateFormat'
 import { useFuzzySearch } from '@/composables/useFuzzySearch'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useQueryParams } from '@/composables/useQueryParams'
-import { useSorting, type SortValue } from '@/composables/useSorting'
+import type { SortValue } from '@/composables/useSorting'
+import { useUrlSorting } from '@/composables/useUrlSorting'
 import { languageOf, useI18n, type MessageKey } from '@/i18n'
 
 /** Rows drawn per set at first and per "more" (PLAN.md T7) */
@@ -308,24 +309,12 @@ const hitSet = computed(() => (hits.value ? new Set(hits.value.map((hit) => hit.
 
 const SORT_KEYS = ['steam', 'percent', 'name'] as const
 type SortKey = (typeof SORT_KEYS)[number]
-const sorting = useSorting<SortKey>({
+const sorting = useUrlSorting<SortKey>({
   keys: SORT_KEYS,
   initialKey: 'steam',
   initialDirection: 1,
   // Steam's order and names from the start, the percentage most common first
   firstDirection: (key) => (key === 'percent' ? -1 : 1),
-})
-const DEFAULT_SORT = 'steam'
-// The URL leads; the select and the direction button write to it
-watch(
-  () => params.get('sort'),
-  (value) => {
-    if (!sorting.setParam(value ?? DEFAULT_SORT)) sorting.setParam(DEFAULT_SORT)
-  },
-  { immediate: true },
-)
-watch(sorting.param, (value) => {
-  if (value !== (params.get('sort') ?? DEFAULT_SORT)) params.set({ sort: value === DEFAULT_SORT ? undefined : value })
 })
 
 function sortValue(item: Item, key: SortKey): SortValue {
