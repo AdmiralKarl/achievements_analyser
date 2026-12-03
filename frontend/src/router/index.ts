@@ -19,6 +19,8 @@ declare module 'vue-router' {
     title?: MessageKey
     /** Message key of the subtitle below it (AchievementsView) */
     subtitle?: MessageKey
+    /** The page can be limited to a group (?group=, ?members=; AchievementsView); the key of its subtitle then */
+    groupSubtitle?: MessageKey
   }
 }
 
@@ -110,7 +112,11 @@ const router = createRouter({
           path: 'missed',
           name: 'achievements-missed',
           component: () => import('@/views/achievements/MissedAchievementsView.vue'),
-          meta: { title: 'achievements.missed.title', subtitle: 'achievements.missed.subtitle' },
+          meta: {
+            title: 'achievements.missed.title',
+            subtitle: 'achievements.missed.subtitle',
+            groupSubtitle: 'achievements.missed.groupSubtitle',
+          },
         },
         {
           path: 'open/mine',
@@ -122,13 +128,21 @@ const router = createRouter({
           path: 'rarest',
           name: 'achievements-rarest',
           component: () => import('@/views/achievements/RarestAchievementsView.vue'),
-          meta: { title: 'achievements.rarest.title', subtitle: 'achievements.rarest.subtitle' },
+          meta: {
+            title: 'achievements.rarest.title',
+            subtitle: 'achievements.rarest.subtitle',
+            groupSubtitle: 'achievements.rarest.groupSubtitle',
+          },
         },
         {
           path: 'recent',
           name: 'achievements-recent',
           component: () => import('@/views/achievements/RecentUnlocksView.vue'),
-          meta: { title: 'achievements.recent.title', subtitle: 'achievements.recent.subtitle' },
+          meta: {
+            title: 'achievements.recent.title',
+            subtitle: 'achievements.recent.subtitle',
+            groupSubtitle: 'achievements.recent.groupSubtitle',
+          },
         },
       ],
     },

@@ -554,6 +554,7 @@
     "hideDlc": "DLC-Erfolge ausblenden",
     "mostOfUs": "Nur was die meisten von uns haben",
     "mostOfUsInfo": "Nur Erfolge, die mehr als die Hälfte unserer Spieler mit angefangenem Spiel hat, und erst ab 3 solchen Spielern. So fallen z. B. Mehrspieler-Erfolge weg, die fast allen von uns fehlen.",
+    "mostOfUsOff": "Geht erst ab {count} Spielern mit sichtbaren Erfolgen",
     "beta": "Beta",
     "onlyFor": "Nur für:",
     "showAll": "alle zeigen",
@@ -605,7 +606,8 @@
     },
     "missed": {
       "title": "Leicht verpasst",
-      "subtitle": "Erfolge, die fast jeder hat, nur einige von uns nicht"
+      "subtitle": "Erfolge, die fast jeder hat, nur einige von uns nicht",
+      "groupSubtitle": "Erfolge, die fast jeder hat, nur einige dieser Spieler nicht"
     },
     "mine": {
       "title": "Was fehlt mir?",
@@ -613,11 +615,13 @@
     },
     "rarest": {
       "title": "Seltenste",
-      "subtitle": "Die seltensten Erfolge, die unsere Spieler freigeschaltet haben"
+      "subtitle": "Die seltensten Erfolge, die unsere Spieler freigeschaltet haben",
+      "groupSubtitle": "Die seltensten Erfolge, die diese Spieler freigeschaltet haben"
     },
     "recent": {
       "title": "Neu freigeschaltet",
-      "subtitle": "Was unsere Spieler zuletzt freigeschaltet haben"
+      "subtitle": "Was unsere Spieler zuletzt freigeschaltet haben",
+      "groupSubtitle": "Was diese Spieler zuletzt freigeschaltet haben"
     }
   },
   "feed": {
@@ -764,6 +768,19 @@
         "title": "Spiele",
         "text": "Spiel besitzen alle | Spiele besitzen alle",
         "textPair": "Spiel, in dem sich beide ergänzen | Spiele, in denen sich beide ergänzen"
+      },
+      "open": {
+        "title": "Offene Erfolge",
+        "text": "Einfache Erfolge, die Mitgliedern noch fehlen"
+      },
+      "rarity": {
+        "title": "Seltenheit",
+        "text": "Erfolg unter {limit}, den Mitglieder freigeschaltet haben | Erfolge unter {limit}, die Mitglieder freigeschaltet haben",
+        "textLoading": "Die seltensten Erfolge der Mitglieder"
+      },
+      "activity": {
+        "title": "Aktivität",
+        "textLoading": "Was die Mitglieder zuletzt freigeschaltet haben"
       }
     },
     "playersHint": "Die Zahlen gelten für alle Spiele eines Spielers, nicht nur für die gemeinsamen. Ein Klick auf eine Zeile öffnet das Profil.",
@@ -814,5 +831,13 @@
     "search": "Spieler suchen …",
     "noMatch": "Niemand gefunden.",
     "full": "Mehr als {max} Spieler gehen nicht. Entferne jemanden, um andere zu wählen."
+  },
+  "groupBar": {
+    "pick": "Nur eine Gruppe zeigen",
+    "only": "Nur {name}",
+    "toGroup": "Zur Gruppe",
+    "toComparison": "Zum Vergleich",
+    "allPlayers": "Alle Spieler",
+    "comparison": "Vergleich: {name}"
   }
 }

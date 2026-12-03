@@ -554,6 +554,7 @@
     "hideDlc": "Hide DLC achievements",
     "mostOfUs": "Only what most of us have",
     "mostOfUsInfo": "Only achievements more than half of our players who started the game have, and only from 3 such players on. This drops e.g. multiplayer achievements almost all of us lack.",
+    "mostOfUsOff": "Needs at least {count} players with visible achievements",
     "beta": "Beta",
     "onlyFor": "Only for:",
     "showAll": "show all",
@@ -605,7 +606,8 @@
     },
     "missed": {
       "title": "Easily missed",
-      "subtitle": "Achievements almost everyone has, only some of us not"
+      "subtitle": "Achievements almost everyone has, only some of us not",
+      "groupSubtitle": "Achievements almost everyone has, only some of these players not"
     },
     "mine": {
       "title": "What am I missing?",
@@ -613,11 +615,13 @@
     },
     "rarest": {
       "title": "Rarest",
-      "subtitle": "The rarest achievements our players have unlocked"
+      "subtitle": "The rarest achievements our players have unlocked",
+      "groupSubtitle": "The rarest achievements these players have unlocked"
     },
     "recent": {
       "title": "Recently unlocked",
-      "subtitle": "What our players unlocked lately"
+      "subtitle": "What our players unlocked lately",
+      "groupSubtitle": "What these players unlocked lately"
     }
   },
   "feed": {
@@ -764,6 +768,19 @@
         "title": "Games",
         "text": "game is owned by everyone | games are owned by everyone",
         "textPair": "game in which the two complement each other | games in which the two complement each other"
+      },
+      "open": {
+        "title": "Open achievements",
+        "text": "Easy achievements members still lack"
+      },
+      "rarity": {
+        "title": "Rarity",
+        "text": "Achievement below {limit} that members have unlocked | Achievements below {limit} that members have unlocked",
+        "textLoading": "The rarest achievements of the members"
+      },
+      "activity": {
+        "title": "Activity",
+        "textLoading": "What the members unlocked lately"
       }
     },
     "playersHint": "The figures are about all games of a player, not only the shared ones. A click on a row opens the profile.",
@@ -814,5 +831,13 @@
     "search": "Search players …",
     "noMatch": "Nobody found.",
     "full": "No more than {max} players. Remove someone to choose others."
+  },
+  "groupBar": {
+    "pick": "Show only one group",
+    "only": "Only {name}",
+    "toGroup": "To the group",
+    "toComparison": "To the comparison",
+    "allPlayers": "All players",
+    "comparison": "Comparison: {name}"
   }
 }

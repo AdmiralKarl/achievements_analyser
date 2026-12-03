@@ -20,6 +20,7 @@ import { computed, ref } from 'vue'
 import type { ListedAchievement } from '@/api/types'
 import AchievementIcon from '@/components/AchievementIcon.vue'
 import GameImage from '@/components/GameImage.vue'
+import { useGameLink } from '@/composables/useGameLink'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useI18n } from '@/i18n'
 import { isRowClick } from '@/rowClick'
@@ -58,6 +59,7 @@ const {
 const emit = defineEmits<{ toggle: [] }>()
 
 const { t } = useI18n()
+const linkTo = useGameLink()
 const { formatSteamPercent, formatNumber } = useNumberFormat()
 
 const revealed = ref(false)
@@ -67,11 +69,7 @@ const covered = computed(() => achievement.hidden && !revealed.value && unlocked
 const gameName = computed(() => achievement.game_name ?? t('player.unnamedGame', { appId: achievement.app_id }))
 const name = computed(() => achievement.name ?? achievement.api_name)
 const percent = computed(() => formatSteamPercent(achievement.global_percent))
-const gameLink = computed(() => ({
-  name: 'game',
-  params: { appId: achievement.app_id },
-  query: forAccount === null ? {} : { account: String(forAccount) },
-}))
+const gameLink = computed(() => linkTo(achievement.app_id, forAccount))
 
 function onRowClick(event: MouseEvent): void {
   if (expandable && isRowClick(event)) emit('toggle')

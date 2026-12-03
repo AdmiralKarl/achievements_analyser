@@ -11,9 +11,10 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { deleteJson } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
-import type { Group, GroupFigures, LeftOut } from '@/api/types'
+import type { Group, GroupFigures } from '@/api/types'
 import GroupAvatars from '@/components/GroupAvatars.vue'
 import GroupDialog, { type GroupDialogMode } from '@/components/GroupDialog.vue'
+import LeftOutHint from '@/components/LeftOutHint.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import SidebarLayout, { type SidebarItem } from '@/components/SidebarLayout.vue'
 import StatCard from '@/components/StatCard.vue'
@@ -31,7 +32,7 @@ const { groupId = null, members = '' } = defineProps<{
   members?: string
 }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const { formatNumber, formatShare } = useNumberFormat()
 const { groupTitle } = useGroupTitle()
 const route = useRoute()
@@ -59,13 +60,6 @@ const playersText = computed(() => {
   return isStored.value ? players : `${players} · ${t('group.notStored')}`
 })
 
-const leftOutHints = computed(() => {
-  const list = new Intl.ListFormat(locale.value, { type: 'conjunction' })
-  return (['private', 'hidden'] satisfies LeftOut[]).flatMap((reason) => {
-    const names = (group.value?.members ?? []).filter((member) => member.left_out === reason).map((member) => member.name)
-    return names.length ? [t(`group.leftOut.${reason}`, { names: list.format(names) }, names.length)] : []
-  })
-})
 const { isPair } = provideGroupPage({ choice, group, figures })
 
 const PAGE_ICONS: Record<GroupPage, string> = { overview: 'bi-grid', players: 'bi-person-badge', games: 'bi-controller' }
@@ -204,9 +198,7 @@ async function remove(): Promise<void> {
       </template>
     </PageHeader>
 
-    <BAlert v-if="leftOutHints.length" :model-value="true" variant="warning" class="py-2 small">
-      <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>{{ leftOutHints.join(' ') }}
-    </BAlert>
+    <LeftOutHint :members="group.members" />
 
     <div v-if="tiles" class="row g-2 mb-4">
       <div v-for="tile in tiles" :key="tile.key" class="col-6 col-lg-3">

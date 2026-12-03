@@ -13,6 +13,7 @@ import AchievementRow from '@/components/AchievementRow.vue'
 import GameImage from '@/components/GameImage.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
+import { useGameLink } from '@/composables/useGameLink'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useI18n, type MessageKey } from '@/i18n'
 import { isRowClick } from '@/rowClick'
@@ -31,6 +32,7 @@ const {
 const emit = defineEmits<{ toggle: [] }>()
 
 const { t } = useI18n()
+const linkTo = useGameLink()
 const { formatTime } = useDateFormat()
 const { formatNumber, formatSteamPercent } = useNumberFormat()
 const panelId = useId()
@@ -40,11 +42,7 @@ const MAX_ICONS = 8
 const single = computed(() => (group.count === 1 ? (group.achievements[0] ?? null) : null))
 const icons = computed(() => group.achievements.slice(0, MAX_ICONS))
 const gameName = computed(() => group.game_name ?? t('player.unnamedGame', { appId: group.app_id }))
-const gameLink = computed(() => ({
-  name: 'game',
-  params: { appId: group.app_id },
-  query: forAccount === null ? {} : { account: String(forAccount) },
-}))
+const gameLink = computed(() => linkTo(group.app_id, forAccount))
 
 const time = computed(() => {
   const [from, to] = [formatTime(group.first_unlocked_at), formatTime(group.last_unlocked_at)]

@@ -10,8 +10,10 @@
  *   rules are in AchievementListRepository.missed_achievements. While a player is filtered, the one per player does
  *   not apply, while a game is, neither does: the user wants that whole list. The server sees to that.
  * - Beta "Only what most of us have": only achievements more than half of our players with a start in the game
- *   have (from 3 such players); the row then says "k of n of us have it".
+ *   have (from 3 such players); the row then says "k of n of us have it". With fewer players in the chosen group
+ *   there can be no such achievement, so the switch is off.
  * - DLC achievements show a badge (AchievementRow) and can be hidden.
+ * - A chosen group or comparison (useChosenGroup) limits everything to its members.
  * - Every setting lives in the URL: per_game, per_player, player, app_id, most_of_us=1, hide_dlc=1.
  * - Each row has the counter "k of n" next to the avatars and opens the panel "who of us has it"
  *   (ListedAchievementItem); only one at a time. A click on an avatar still filters by that player.
@@ -26,6 +28,7 @@ import GamePicker from '@/components/GamePicker.vue'
 import ListedAchievementItem from '@/components/ListedAchievementItem.vue'
 import PlayerFilter from '@/components/PlayerFilter.vue'
 import { useAnswer } from '@/composables/useAnswer'
+import { useChosenGroup } from '@/composables/useChosenGroup'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { achievementKey, useOpenRow } from '@/composables/useOpenRow'
 import { useQueryParams } from '@/composables/useQueryParams'
@@ -34,12 +37,21 @@ import { languageOf, useI18n, type MessageKey } from '@/i18n'
 const { t, locale } = useI18n()
 const { formatNumber, formatPlaytime } = useNumberFormat()
 const params = useQueryParams()
+const { choice, group, includes } = useChosenGroup()
 
 const STEP = 100
 const MAX_ROWS = 200
 const NAMES = 3
 const PER_GAME = { choices: ['1', '3', '5', 'all'], fallback: '3' } as const
 const PER_PLAYER = { choices: ['5', '10', '25', 'all'], fallback: '10' } as const
+/** MOST_OF_US_MIN_OWNERS in database/achievement_list_repository.py */
+const MOST_OF_US_FROM = 3
+
+// --- Players and games for the filters ---
+
+const { data: accounts, error: accountsError } = useAnswer<Account[]>('/api/accounts')
+const { data: games, error: gamesError } = useAnswer<GameNames[]>(() => `/api/games?lang=${encodeURIComponent(languageOf(locale.value))}`)
+const shownAccounts = computed(() => (accounts.value ?? []).filter((account) => showsAchievements(account) && includes(account.account_id)))
 
 // --- Settings from the URL ---
 
@@ -50,7 +62,12 @@ const player = computed<number | null>({
   set: (id) => params.set({ player: id === null ? undefined : String(id) }),
 })
 const appId = computed(() => params.getPositive('app_id') ?? null)
-const mostOfUs = computed(() => params.get('most_of_us') === '1')
+/** Why "only what most of us have" finds nothing here */
+const mostOfUsOff = computed(() => {
+  const known = accounts.value !== null && (choice.value === null || group.value !== null)
+  return known && shownAccounts.value.length < MOST_OF_US_FROM ? t('missed.mostOfUsOff', { count: formatNumber(MOST_OF_US_FROM) }) : undefined
+})
+const mostOfUs = computed(() => params.get('most_of_us') === '1' && mostOfUsOff.value === undefined)
 const hideDlc = computed(() => params.get('hide_dlc') === '1')
 
 /** Why the limit per player does not apply now */
@@ -79,7 +96,7 @@ function setFlag(name: 'most_of_us' | 'hide_dlc', on: boolean): void {
 
 const limit = ref(STEP)
 const filterQuery = computed(() => {
-  const query = new URLSearchParams({ lang: languageOf(locale.value), per_game: perGame.value, per_player: perPlayer.value })
+  const query = new URLSearchParams({ lang: languageOf(locale.value), per_game: perGame.value, per_player: perPlayer.value, ...choice.value })
   if (player.value !== null) query.set('player', String(player.value))
   if (appId.value !== null) query.set('app_id', String(appId.value))
   if (mostOfUs.value) query.set('most_of_us', '1')
@@ -94,11 +111,6 @@ const { data: result, loading, error } = useAnswer<MissedAchievementList>(reques
 /** Other settings close the open panel, "show more" keeps it */
 const { isOpen, toggleRow } = useOpenRow(filterQuery)
 
-// --- Players and games for the filters ---
-
-const { data: accounts, error: accountsError } = useAnswer<Account[]>('/api/accounts')
-const { data: games, error: gamesError } = useAnswer<GameNames[]>(() => `/api/games?lang=${encodeURIComponent(languageOf(locale.value))}`)
-const shownAccounts = computed(() => (accounts.value ?? []).filter(showsAchievements))
 const shownError = computed(() => error.value ?? accountsError.value ?? gamesError.value)
 
 // --- Rows ---
@@ -154,9 +166,16 @@ const haveText = (item: MissedAchievement) =>
       <input id="missed-dlc" class="form-check-input" type="checkbox" :checked="hideDlc" @change="setFlag('hide_dlc', ($event.target as HTMLInputElement).checked)" />
       <label class="form-check-label small" for="missed-dlc">{{ t('missed.hideDlc') }}</label>
     </div>
-    <div class="form-check form-switch mb-0">
-      <input id="missed-ours" class="form-check-input" type="checkbox" :checked="mostOfUs" @change="setFlag('most_of_us', ($event.target as HTMLInputElement).checked)" />
-      <label class="form-check-label small" for="missed-ours" :title="t('missed.mostOfUsInfo')">
+    <div class="form-check form-switch mb-0" :title="mostOfUsOff">
+      <input
+        id="missed-ours"
+        class="form-check-input"
+        type="checkbox"
+        :checked="mostOfUs"
+        :disabled="mostOfUsOff !== undefined"
+        @change="setFlag('most_of_us', ($event.target as HTMLInputElement).checked)"
+      />
+      <label class="form-check-label small" for="missed-ours" :title="mostOfUsOff ?? t('missed.mostOfUsInfo')">
         {{ t('missed.mostOfUs') }} <BBadge variant="warning" class="beta">{{ t('missed.beta') }}</BBadge>
       </label>
     </div>

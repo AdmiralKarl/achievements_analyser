@@ -17,8 +17,9 @@ export function groupApiPath(choice: GroupChoice, analysis = '', params: Record<
   return `${base}${analysis && `/${analysis}`}${query && `?${query}`}`
 }
 
-/** An analysis over all players, only for the players of `choice` (CONVENTIONS.md §12): /api/stats/accounts/progress?group=3 */
-export const filteredApiPath = (path: string, choice: GroupChoice): string => `${path}?${new URLSearchParams(choice).toString()}`
+/** An analysis over all players, only for those of `choice` if there is one (CONVENTIONS.md §12): /api/stats/accounts/progress?group=3 */
+export const filteredApiPath = (path: string, choice: GroupChoice | null): string =>
+  choice === null ? path : `${path}?${new URLSearchParams(choice).toString()}`
 
 /** Sub-pages of a group and of a comparison */
 export const GROUP_PAGES = ['overview', 'players', 'games'] as const

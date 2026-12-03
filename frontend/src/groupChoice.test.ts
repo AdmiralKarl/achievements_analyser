@@ -10,6 +10,10 @@ test('a stored group is named in the path', () => {
   expect(groupRoute(group)).toEqual({ name: 'group-overview', params: { id: '3' } })
 })
 
+test('an analysis without a choice is about all players', () => {
+  expect(filteredApiPath('/api/stats/accounts/progress', null)).toBe('/api/stats/accounts/progress')
+})
+
 test('a comparison has the same analyses, its members are in the query', () => {
   const comparison = choiceOfMembers([7, 8])
   expect(groupApiPath(comparison)).toBe('/api/groups/compare?members=7%2C8')

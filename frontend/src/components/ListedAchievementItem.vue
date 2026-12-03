@@ -4,22 +4,23 @@
  * it", as on the game page (T7, variant A): AchievementRow with the game, the counter "k of n" (WhoCounter) and the
  * panel (AchievementOwners). Only our public players who started the game count.
  *
- * - The lists mix achievements of many games, so the panel loads its data only when first opened
- *   (GET /api/games/<app_id>/achievements/<api_name>/accounts) and keeps it while the row stays.
+ * - The lists mix achievements of many games, so the panel loads its data only when opened
+ *   (GET /api/games/<app_id>/achievements/<api_name>/accounts). On a page limited to a group only its members are in it.
  * - The page decides which row is open (only one at a time): `expanded` in, `toggle` out.
  * - A name in the panel opens the game page in that player's view (?account=).
  * - The slots `sub` and `extra` are passed on to AchievementRow; `extra` comes after the counter.
  */
 import { BSpinner } from 'bootstrap-vue-next'
-import { computed, ref, shallowRef, watch } from 'vue'
-import type { RouteLocationRaw } from 'vue-router'
+import { computed, watch } from 'vue'
 
-import { getJson } from '@/api/client'
-import { errorMessage } from '@/api/errorMessage'
 import type { AchievementAccount, ListedAchievement } from '@/api/types'
 import AchievementOwners, { type Unlocker } from '@/components/AchievementOwners.vue'
 import AchievementRow from '@/components/AchievementRow.vue'
 import WhoCounter from '@/components/WhoCounter.vue'
+import { useAnswer } from '@/composables/useAnswer'
+import { useChosenGroup } from '@/composables/useChosenGroup'
+import { useGameLink } from '@/composables/useGameLink'
+import { filteredApiPath } from '@/groupChoice'
 import { useI18n } from '@/i18n'
 
 const {
@@ -49,32 +50,15 @@ const {
 const emit = defineEmits<{ toggle: [] }>()
 
 const { t } = useI18n()
+const { choice } = useChosenGroup()
+const linkTo = useGameLink()
 
-const accounts = shallowRef<AchievementAccount[] | null>(null)
-const loading = ref(false)
-const error = ref<string | null>(null)
-
-async function load(): Promise<void> {
-  loading.value = true
-  error.value = null
-  try {
-    const path = `/api/games/${achievement.app_id}/achievements/${encodeURIComponent(achievement.api_name)}/accounts`
-    accounts.value = await getJson<AchievementAccount[]>(path)
-  } catch (caught) {
-    error.value = errorMessage(caught)
-  } finally {
-    loading.value = false
-  }
-}
-
-// Loaded once; after an error the next opening tries again
-watch(
-  () => expanded,
-  (open) => {
-    if (open && accounts.value === null && !loading.value) void load()
-  },
-  { immediate: true },
+const path = computed(() =>
+  filteredApiPath(`/api/games/${achievement.app_id}/achievements/${encodeURIComponent(achievement.api_name)}/accounts`, choice.value),
 )
+const { data: accounts, error } = useAnswer<AchievementAccount[]>(() => (expanded ? path.value : null))
+// What was loaded is about other players
+watch(path, () => (accounts.value = null))
 
 const haveList = computed<Unlocker[]>(() =>
   (accounts.value ?? []).filter((account) => account.unlocked).map((account) => ({ owner: account, at: account.unlocked_at })),
@@ -82,9 +66,7 @@ const haveList = computed<Unlocker[]>(() =>
 const missingList = computed(() => (accounts.value ?? []).filter((account) => !account.unlocked))
 const panelId = computed(() => `who-${achievement.app_id}-${encodeURIComponent(achievement.api_name)}`)
 
-function accountLink(accountId: number): RouteLocationRaw {
-  return { name: 'game', params: { appId: achievement.app_id }, query: { account: String(accountId) } }
-}
+const accountLink = (accountId: number) => linkTo(achievement.app_id, accountId)
 </script>
 
 <template>

@@ -9,6 +9,7 @@
  * - Limits per game (default 3) and per player (default 10, only rows with a single player count). While a player is
  *   filtered, the one per player does not apply, while a game is, neither does: the user wants that whole list. The
  *   server sees to that.
+ * - A chosen group or comparison (useChosenGroup) limits everything to its members.
  * - Every setting lives in the URL: per_game, per_player, player, app_id, hide_dlc=1 and the strip's limit rare=5|10.
  * - Each row opens the panel "who of us has it" (ListedAchievementItem); only one at a time.
  */
@@ -21,16 +22,19 @@ import GamePicker from '@/components/GamePicker.vue'
 import ListedAchievementItem from '@/components/ListedAchievementItem.vue'
 import RarityStrip from '@/components/RarityStrip.vue'
 import { useAnswer } from '@/composables/useAnswer'
+import { useChosenGroup } from '@/composables/useChosenGroup'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { achievementKey, useOpenRow } from '@/composables/useOpenRow'
 import { useQueryParams, type QueryChoice } from '@/composables/useQueryParams'
+import { filteredApiPath } from '@/groupChoice'
 import { languageOf, useI18n } from '@/i18n'
 
 const { t, locale } = useI18n()
 const { formatNumber } = useNumberFormat()
 const { formatDate } = useDateFormat()
 const params = useQueryParams()
+const { choice } = useChosenGroup()
 
 const STEP = 100
 const MAX_ROWS = 200
@@ -80,7 +84,7 @@ function togglePlayer(id: number): void {
 
 const limit = ref(STEP)
 const filterQuery = computed(() => {
-  const query = new URLSearchParams({ lang: languageOf(locale.value), per_game: perGame.value, per_player: perPlayer.value })
+  const query = new URLSearchParams({ lang: languageOf(locale.value), per_game: perGame.value, per_player: perPlayer.value, ...choice.value })
   if (player.value !== null) query.set('player', String(player.value))
   if (appId.value !== null) query.set('app_id', String(appId.value))
   if (hideDlc.value) query.set('hide_dlc', '1')
@@ -91,7 +95,7 @@ watch(filterQuery, () => (limit.value = STEP))
 const { data: result, loading, error } = useAnswer<RarestAchievementList>(
   () => `/api/stats/achievements/rarest?${filterQuery.value}&limit=${limit.value}`,
 )
-const { data: rareUnlocks, error: stripError } = useAnswer<RareUnlocks>('/api/stats/accounts/rare-unlocks')
+const { data: rareUnlocks, error: stripError } = useAnswer<RareUnlocks>(() => filteredApiPath('/api/stats/accounts/rare-unlocks', choice.value))
 const { data: games, error: gamesError } = useAnswer<GameNames[]>(() => `/api/games?lang=${encodeURIComponent(languageOf(locale.value))}`)
 const shownError = computed(() => error.value ?? stripError.value ?? gamesError.value)
 
