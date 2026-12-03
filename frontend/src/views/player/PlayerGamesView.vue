@@ -24,6 +24,7 @@ import GameImage from '@/components/GameImage.vue'
 import GameName from '@/components/GameName.vue'
 import GameProgress from '@/components/GameProgress.vue'
 import SortableHeader from '@/components/SortableHeader.vue'
+import SortSelect from '@/components/SortSelect.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useFuzzySearch } from '@/composables/useFuzzySearch'
 import { useNumberFormat } from '@/composables/useNumberFormat'
@@ -113,6 +114,7 @@ const sorting = useUrlSorting<SortKey>({
   // Names A–Z, everything else largest or most recent first
   firstDirection: (key) => (key === 'name' ? 1 : -1),
 })
+const sortOptions = computed(() => SORT_KEYS.map((key) => ({ key, label: t(`playerGames.sort.${key}`) })))
 
 const displayName = (game: AccountGame) => game.name ?? game.name_english ?? t('player.unnamedGame', { appId: game.app_id })
 
@@ -186,26 +188,7 @@ const lastUnlockedText = (game: AccountGame) =>
             <FuzzySearchInput v-model="query" :placeholder="t('playerGames.search')" />
           </div>
           <div class="d-flex align-items-center gap-2 ms-auto">
-            <div class="d-flex align-items-center gap-1">
-              <label for="games-sort" class="small text-body-secondary text-nowrap">{{ t('playerGames.sort.label') }}</label>
-              <select
-                id="games-sort"
-                class="form-select form-select-sm w-auto"
-                :value="sorting.key.value"
-                @change="sorting.sortBy(($event.target as HTMLSelectElement).value as SortKey)"
-              >
-                <option v-for="key in SORT_KEYS" :key="key" :value="key">{{ t(`playerGames.sort.${key}`) }}</option>
-              </select>
-              <button
-                type="button"
-                class="btn btn-sm btn-outline-secondary"
-                :title="t(sorting.direction.value === 1 ? 'playerGames.sort.ascending' : 'playerGames.sort.descending')"
-                :aria-label="t(sorting.direction.value === 1 ? 'playerGames.sort.ascending' : 'playerGames.sort.descending')"
-                @click="sorting.toggleDirection()"
-              >
-                <i class="bi" :class="sorting.direction.value === 1 ? 'bi-sort-up' : 'bi-sort-down'" aria-hidden="true"></i>
-              </button>
-            </div>
+            <SortSelect :sorting="sorting" :options="sortOptions" />
             <div class="btn-group btn-group-sm view-switch" role="group" :aria-label="t('playerGames.view.label')">
               <button
                 v-for="choice in VIEWS"
