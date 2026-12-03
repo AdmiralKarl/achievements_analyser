@@ -167,23 +167,18 @@
       "average": "Durchschnitt",
       "rarest": "Seltenster Erfolg",
       "mostCommon": "Häufigster Erfolg",
-      "view": "Ansicht",
-      "chart": "Grafik",
-      "table": "Tabelle",
-      "game": "Spiel",
-      "value": "Wert",
-      "achievement": "Erfolg",
       "xLabel": "Globale Freischaltquote (%)",
-      "unnamed": "App {appId}",
       "empty": "Noch keine Spiele mit Erfolgen.",
-      "sortBy": "Nach {column} sortieren",
       "zoom": "Zoom",
       "zoomIn": "Hineinzoomen",
       "zoomOut": "Herauszoomen",
       "zoomReset": "Zurücksetzen",
       "zoomHint": "Ziehen verschiebt, Strg + Mausrad oder zwei Finger zoomen. Ein Klick auf einen Punkt öffnet das Spiel.",
       "group": "{count} Spiele · {value}",
-      "more": "+ {count} weitere"
+      "more": "+ {count} weitere",
+      "highlight": "Spiel hervorheben …",
+      "hits": "{count} Treffer | {count} Treffer",
+      "hitsOutside": "{count} außerhalb des Ausschnitts | {count} außerhalb des Ausschnitts"
     }
   },
   "appType": {

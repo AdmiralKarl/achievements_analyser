@@ -167,23 +167,18 @@
       "average": "Average",
       "rarest": "Rarest achievement",
       "mostCommon": "Most common achievement",
-      "view": "View",
-      "chart": "Chart",
-      "table": "Table",
-      "game": "Game",
-      "value": "Value",
-      "achievement": "Achievement",
       "xLabel": "Global unlock rate (%)",
-      "unnamed": "App {appId}",
       "empty": "No games with achievements yet.",
-      "sortBy": "Sort by {column}",
       "zoom": "Zoom",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
       "zoomReset": "Reset",
       "zoomHint": "Drag to move, Ctrl + mouse wheel or pinch to zoom. Click a dot to open the game.",
       "group": "{count} games · {value}",
-      "more": "+ {count} more"
+      "more": "+ {count} more",
+      "highlight": "Highlight a game …",
+      "hits": "{count} hit | {count} hits",
+      "hitsOutside": "{count} outside the shown range | {count} outside the shown range"
     }
   },
   "appType": {

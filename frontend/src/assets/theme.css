@@ -13,6 +13,7 @@
   --app-group-color: #b457c9; /* what the others of a group add to the progress of its best member */
   --app-open-color: #8b99a8; /* open achievements next to unlocked ones */
   --app-watch-color: #e0a800; /* "on the watchlist" */
+  --app-highlight-color: #b8860b; /* what a chart points out: searched games, rare achievements */
   --app-sidebar-active-bg: var(--bs-primary-bg-subtle); /* current page in a sidebar (SidebarLayout) */
   --app-sidebar-active-color: var(--bs-primary-text-emphasis);
   /* Activity calendar, from nothing to most: more is darker on a light page and lighter on a dark one */
@@ -39,6 +40,7 @@
 
   --app-figure-color: #8fd14f;
   --app-open-color: #66778a;
+  --app-highlight-color: #e0b040;
   --app-sidebar-active-bg: #1f3b57;
   --app-sidebar-active-color: #fff;
   --app-activity-0: #202a36;

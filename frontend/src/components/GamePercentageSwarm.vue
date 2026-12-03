@@ -13,42 +13,37 @@
  * Zoom as in PercentageHistogram (useAxisZoom). Zoomed in, the dots get more room, so the swarm flattens; the labels go
  * to the lowest and highest games of the visible range.
  * The chart has a fixed height in every mode and zoom: the lowest games are labeled above, the highest below the swarm.
- * A click on a dot (or Enter on the game chosen with the arrow keys) and the names in the table open the game page (T7).
+ * A click on a dot (or Enter on the game chosen with the arrow keys) opens the game page (T7).
+ *
+ * A search (Fuse.js, text in the URL) highlights games: the others fade, and the labels go to the best hits. The values
+ * as a table are the list of all games (T13), which can be sorted by them.
  */
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import type { GameSummary } from '@/api/types'
+import FuzzySearchInput from '@/components/FuzzySearchInput.vue'
 import { useAxisZoom } from '@/composables/useAxisZoom'
+import { useFuzzySearch } from '@/composables/useFuzzySearch'
+import { useGameName } from '@/composables/useGameName'
 import { useNumberFormat } from '@/composables/useNumberFormat'
+import { useStoredChoice } from '@/composables/useStoredChoice'
+import { useUrlSearch } from '@/composables/useUrlSearch'
 import { useI18n } from '@/i18n'
 import { bothEnds, dodge, groupedByValue, labelPositions, sortedByValue, squeezed, type SwarmEntry, type SwarmGroup } from '@/swarmLayout'
 
 /** Games without achievements have no place in the chart and are left out */
-const props = defineProps<{ games: GameSummary[] }>()
+const { games } = defineProps<{ games: GameSummary[] }>()
 
 const { t, locale } = useI18n()
 const router = useRouter()
-const { formatShare, formatSteamPercent, formatAxisPercent } = useNumberFormat()
+const { formatNumber, formatShare, formatSteamPercent, formatAxisPercent } = useNumberFormat()
 const id = useId()
+const displayName = useGameName()
 
-// --- Choices, remembered by the browser ---
-
+/** Remembered by the browser */
 const MODES = ['average', 'rarest', 'mostCommon'] as const
-type Mode = (typeof MODES)[number]
-const VIEWS = ['chart', 'table'] as const
-type View = (typeof VIEWS)[number]
-const MODE_KEY = 'game-swarm-mode'
-const VIEW_KEY = 'game-swarm-view'
-
-function stored<T extends string>(key: string, options: readonly T[], fallback: T): T {
-  const value = localStorage.getItem(key)
-  return (options as readonly (string | null)[]).includes(value) ? (value as T) : fallback
-}
-const mode = ref<Mode>(stored(MODE_KEY, MODES, 'average'))
-const view = ref<View>(stored(VIEW_KEY, VIEWS, 'chart'))
-watch(mode, (value) => localStorage.setItem(MODE_KEY, value))
-watch(view, (value) => localStorage.setItem(VIEW_KEY, value))
+const mode = useStoredChoice('game-swarm-mode', MODES, 'average')
 
 // --- Data ---
 
@@ -58,12 +53,13 @@ interface Entry extends SwarmEntry {
 }
 
 const entries = computed<Entry[]>(() =>
-  props.games.flatMap(({ app_id: appId, name, percentages }) => {
+  games.flatMap((game) => {
+    const { app_id: appId, percentages } = game
     if (percentages === null) return []
     const achievement = mode.value === 'rarest' ? percentages.rarest : mode.value === 'mostCommon' ? percentages.most_common : null
     return {
       appId,
-      name: name ?? t('games.swarm.unnamed', { appId }),
+      name: displayName(game),
       value: achievement ? achievement.global_percent : percentages.average,
       achievement: achievement ? (achievement.name ?? achievement.api_name) : null,
     }
@@ -71,6 +67,15 @@ const entries = computed<Entry[]>(() =>
 )
 
 const byValue = computed(() => sortedByValue(entries.value, locale.value))
+
+// --- Highlighting: the games a search finds keep their color, the others fade ---
+
+const query = useUrlSearch()
+const { hits } = useFuzzySearch(() => games.filter((game) => game.percentages !== null), ['name', 'name_english'], query)
+/** Best first; null without a search */
+const hitIds = computed(() => hits.value?.map((hit) => hit.item.app_id) ?? null)
+const highlighted = computed(() => hitIds.value && new Set(hitIds.value))
+const isFaded = (entry: Entry) => highlighted.value !== null && !highlighted.value.has(entry.appId)
 
 const LABELED_PER_END = 5
 
@@ -132,8 +137,21 @@ const visible = computed(() => {
  */
 const offsets = computed(() => squeezed(dodge(visible.value, x.value, 2 * RADIUS + PADDING), SWARM_HALF_HEIGHT - RADIUS))
 
-/** The lowest and the highest values in the visible range are labeled, with one label for all games of a value */
-const labeledGroups = computed(() => bothEnds(groupedByValue(visible.value), LABELED_PER_END))
+/**
+ * The lowest and the highest values in the visible range are labeled, with one label for all games of a value; while
+ * searching the best hits in it, as many as have room
+ */
+const labeledGroups = computed(() => {
+  if (hitIds.value === null) return bothEnds(groupedByValue(visible.value), LABELED_PER_END)
+  const byId = new Map(visible.value.map((entry) => [entry.appId, entry]))
+  const best = new Set(hitIds.value.flatMap((appId) => byId.get(appId) ?? []).slice(0, 2 * LABELED_PER_END))
+  return bothEnds(groupedByValue(visible.value.filter((entry) => best.has(entry))), LABELED_PER_END)
+})
+
+/** The highlighted dots last, so they lie on top */
+const dots = computed(() => (highlighted.value === null ? visible.value : [...visible.value.filter(isFaded), ...visible.value.filter((entry) => !isFaded(entry))]))
+/** Hits that zooming moved out of the picture */
+const hitsOutside = computed(() => (highlighted.value === null ? 0 : highlighted.value.size - visible.value.filter((entry) => !isFaded(entry)).length))
 
 const labeledIds = computed(
   () => new Set([...labeledGroups.value.low, ...labeledGroups.value.high].flatMap((group) => group.entries.map((entry) => entry.appId))),
@@ -141,7 +159,8 @@ const labeledIds = computed(
 
 function groupText(group: SwarmGroup<Entry>): string {
   const [first] = group.entries
-  if (group.entries.length === 1 && first) return first.name
+  // Whoever looks for a game wants its value
+  if (group.entries.length === 1 && first) return highlighted.value === null ? first.name : `${first.name} · ${percent(first.value)}`
   return t('games.swarm.group', { count: group.entries.length, value: percent(group.value) })
 }
 
@@ -268,30 +287,6 @@ function onKeydown(event: KeyboardEvent): void {
   // Zoomed in, the chart follows the chosen game
   if (next.value < domain.value[0] || next.value > domain.value[1]) panTo(next.value)
 }
-
-// --- Table: sorted by a column head, lowest value first by default ---
-
-type SortKey = 'name' | 'value'
-const sortKey = ref<SortKey>('value')
-const ascending = ref(true)
-
-function sortBy(key: SortKey): void {
-  if (sortKey.value === key) {
-    ascending.value = !ascending.value
-  } else {
-    sortKey.value = key
-    ascending.value = true
-  }
-}
-
-const tableRows = computed(() => {
-  const rows = sortKey.value === 'value' ? [...byValue.value] : [...entries.value].sort((a, b) => a.name.localeCompare(b.name, locale.value))
-  return ascending.value ? rows : rows.reverse()
-})
-
-const ariaSort = (key: SortKey): 'ascending' | 'descending' | 'none' =>
-  sortKey.value === key ? (ascending.value ? 'ascending' : 'descending') : 'none'
-const sortArrow = (key: SortKey) => (sortKey.value === key ? (ascending.value ? '▲' : '▼') : '')
 </script>
 
 <template>
@@ -303,23 +298,29 @@ const sortArrow = (key: SortKey) => (sortKey.value === key ? (ascending.value ? 
           <label class="btn btn-outline-secondary" :for="`${id}-m${option}`">{{ t(`games.swarm.${option}`) }}</label>
         </template>
       </div>
-      <div v-if="view === 'chart'" class="btn-group btn-group-sm" role="group" :aria-label="t('games.swarm.zoom')">
+      <div class="btn-group btn-group-sm" role="group" :aria-label="t('games.swarm.zoom')">
         <button type="button" class="btn btn-outline-secondary" :aria-label="t('games.swarm.zoomIn')" :disabled="atMaximum" @click="zoomBy(2)">+</button>
         <button type="button" class="btn btn-outline-secondary" :aria-label="t('games.swarm.zoomOut')" :disabled="!zoomed" @click="zoomBy(0.5)">−</button>
         <button type="button" class="btn btn-outline-secondary" :disabled="!zoomed" @click="resetZoom">{{ t('games.swarm.zoomReset') }}</button>
       </div>
-      <div class="btn-group btn-group-sm" role="group" :aria-label="t('games.swarm.view')">
-        <template v-for="option in VIEWS" :key="option">
-          <input :id="`${id}-v${option}`" v-model="view" type="radio" class="btn-check" :value="option" :name="`${id}-view`" />
-          <label class="btn btn-outline-secondary" :for="`${id}-v${option}`">{{ t(`games.swarm.${option}`) }}</label>
-        </template>
+      <div>
+        <FuzzySearchInput v-model="query" :placeholder="t('games.swarm.highlight')" />
       </div>
     </div>
 
     <p v-if="entries.length === 0" class="text-body-secondary">{{ t('games.swarm.empty') }}</p>
 
-    <div v-else-if="view === 'chart'" ref="container" class="position-relative">
-      <p class="small text-body-secondary mb-1">{{ t('games.swarm.zoomHint') }}</p>
+    <div v-else ref="container" class="position-relative">
+      <p class="small text-body-secondary mb-1">
+        <span aria-live="polite">
+          <template v-if="highlighted">
+            <strong>{{ t('games.swarm.hits', { count: formatNumber(highlighted.size) }, highlighted.size) }}</strong>
+            <template v-if="hitsOutside > 0">, {{ t('games.swarm.hitsOutside', { count: formatNumber(hitsOutside) }, hitsOutside) }}</template>
+            ·
+          </template>
+        </span>
+        {{ t('games.swarm.zoomHint') }}
+      </p>
       <svg
         ref="svg"
         :width="chartWidth"
@@ -358,13 +359,13 @@ const sortArrow = (key: SortKey) => (sortKey.value === key ? (ascending.value ? 
         </g>
         <g>
           <circle
-            v-for="entry in visible"
+            v-for="entry in dots"
             :key="entry.appId"
             :r="RADIUS"
             cx="0"
             cy="0"
             class="dot"
-            :class="{ labeled: labeledIds.has(entry.appId), active: entry.appId === active, instant: zooming }"
+            :class="{ labeled: labeledIds.has(entry.appId), hit: highlighted?.has(entry.appId), faded: isFaded(entry), active: entry.appId === active, instant: zooming }"
             :style="{ transform: `translate(${x(entry.value)}px, ${dotY(entry.appId)}px)` }"
             @pointerenter="hoverDot(entry.appId)"
             @click="openGame(entry.appId)"
@@ -384,42 +385,6 @@ const sortArrow = (key: SortKey) => (sortKey.value === key ? (ascending.value ? 
         <div v-for="name in groupTooltip.names" :key="name">{{ name }}</div>
         <div v-if="groupTooltip.more" class="text-body-secondary">{{ groupTooltip.more }}</div>
       </div>
-    </div>
-
-    <div v-else class="table-responsive table-scroll">
-      <table class="table table-sm align-middle">
-        <thead class="sticky-top">
-          <tr>
-            <th scope="col" :aria-sort="ariaSort('name')">
-              <button type="button" class="btn btn-link btn-sm p-0 fw-semibold" :aria-label="t('games.swarm.sortBy', { column: t('games.swarm.game') })" @click="sortBy('name')">
-                {{ t('games.swarm.game') }} {{ sortArrow('name') }}
-              </button>
-            </th>
-            <th scope="col" class="value-column" :aria-sort="ariaSort('value')">
-              <button type="button" class="btn btn-link btn-sm p-0 fw-semibold" :aria-label="t('games.swarm.sortBy', { column: t('games.swarm.value') })" @click="sortBy('value')">
-                {{ t(`games.swarm.${mode}`) }} {{ sortArrow('value') }}
-              </button>
-            </th>
-            <th v-if="mode !== 'average'" scope="col">{{ t('games.swarm.achievement') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="entry in tableRows" :key="entry.appId">
-            <td>
-              <RouterLink :to="{ name: 'game', params: { appId: entry.appId } }" class="text-decoration-none">{{ entry.name }}</RouterLink>
-            </td>
-            <td>
-              <div class="d-flex align-items-center gap-2">
-                <div class="progress flex-grow-1" role="progressbar" :aria-valuenow="entry.value" aria-valuemin="0" aria-valuemax="100" :aria-label="entry.name">
-                  <div class="progress-bar" :style="{ width: `${entry.value}%` }"></div>
-                </div>
-                <span class="text-end percent">{{ percent(entry.value) }}</span>
-              </div>
-            </td>
-            <td v-if="mode !== 'average'">{{ entry.achievement }}</td>
-          </tr>
-        </tbody>
-      </table>
     </div>
   </div>
 </template>
@@ -450,6 +415,15 @@ const sortArrow = (key: SortKey) => (sortKey.value === key ? (ascending.value ? 
 }
 .dot.labeled {
   fill-opacity: 1;
+}
+.dot.faded {
+  fill-opacity: 0.12;
+  stroke-opacity: 0.3;
+}
+.dot.hit {
+  fill: var(--app-highlight-color);
+  fill-opacity: 1;
+  stroke: var(--bs-emphasis-color);
 }
 .dot.active {
   stroke: var(--bs-emphasis-color);
@@ -484,15 +458,5 @@ const sortArrow = (key: SortKey) => (sortKey.value === key ? (ascending.value ? 
   position: absolute;
   pointer-events: none;
   white-space: nowrap;
-}
-.table-scroll {
-  max-height: 32rem;
-  overflow-y: auto;
-}
-.value-column {
-  min-width: 14rem;
-}
-.percent {
-  min-width: 4.5rem;
 }
 </style>
