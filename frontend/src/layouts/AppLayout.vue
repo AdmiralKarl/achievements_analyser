@@ -4,17 +4,7 @@
  * Pages with many analyses get their own sidebar inside the content; the navbar itself has no nested menus.
  * Below the lg breakpoint the navbar collapses behind a toggle button.
  */
-import {
-  BCollapse,
-  BContainer,
-  BFormInput,
-  BNavbar,
-  BNavbarBrand,
-  BNavbarNav,
-  BNavbarToggle,
-  BNavForm,
-  BNavItem,
-} from 'bootstrap-vue-next'
+import { BCollapse, BContainer, BNavbar, BNavbarBrand, BNavbarNav, BNavbarToggle, BNavItem } from 'bootstrap-vue-next'
 import { useRoute } from 'vue-router'
 
 import UserMenu from '@/components/UserMenu.vue'
@@ -54,11 +44,7 @@ function isActive(path: string): boolean {
             {{ t(item.label) }}
           </BNavItem>
         </BNavbarNav>
-        <!-- The search comes with T13; the field shows its place already -->
-        <BNavForm class="ms-lg-auto me-lg-2 my-2 my-lg-0" @submit.prevent>
-          <BFormInput type="search" size="sm" disabled :placeholder="t('nav.searchSoon')" :aria-label="t('nav.search')" />
-        </BNavForm>
-        <BNavbarNav>
+        <BNavbarNav class="ms-lg-auto">
           <BNavItem v-if="auth.isAdmin" to="/admin" :active="isActive('/admin')">
             <i class="bi bi-gear me-1" aria-hidden="true"></i>{{ t('nav.admin') }}
           </BNavItem>

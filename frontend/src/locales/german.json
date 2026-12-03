@@ -13,9 +13,7 @@
     "players": "Spieler",
     "groups": "Gruppen",
     "achievements": "Erfolge",
-    "admin": "Admin",
-    "search": "Suche",
-    "searchSoon": "Die Suche kommt bald"
+    "admin": "Admin"
   },
   "footer": {
     "source": "Daten von Steam. Nicht mit Valve verbunden."
