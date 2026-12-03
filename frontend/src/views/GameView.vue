@@ -29,6 +29,7 @@ import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useOpenRow } from '@/composables/useOpenRow'
 import { useQueryParams } from '@/composables/useQueryParams'
 import { useI18n } from '@/i18n'
+import { hasUnlocked } from '@/unlocks'
 
 /** Rows drawn per set at first and per "more" (PLAN.md T7) */
 const STEP = 100
@@ -96,9 +97,9 @@ const setViews = computed(() =>
         open,
         matching: matching.length,
         rows: open ? matching.slice(0, limit) : [],
-        player: unlocks && selectedOwner.value ? { name: selectedOwner.value.name, unlocked: set.achievements.filter((a) => a.api_name in unlocks).length } : null,
+        player: unlocks && selectedOwner.value ? { name: selectedOwner.value.name, unlocked: set.achievements.filter((a) => hasUnlocked(unlocks, a.api_name)).length } : null,
         complete: ofOurs.length
-          ? { count: ofOurs.filter((owner) => set.achievements.every((a) => a.api_name in (owner.unlocks ?? {}))).length, of: ofOurs.length }
+          ? { count: ofOurs.filter((owner) => set.achievements.every((a) => hasUnlocked(owner.unlocks, a.api_name))).length, of: ofOurs.length }
           : null,
       }
     })

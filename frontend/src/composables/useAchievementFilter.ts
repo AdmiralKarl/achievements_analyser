@@ -6,6 +6,7 @@ import { useFuzzySearch } from '@/composables/useFuzzySearch'
 import { useQueryParams } from '@/composables/useQueryParams'
 import type { SortValue } from '@/composables/useSorting'
 import { useUrlSorting } from '@/composables/useUrlSorting'
+import { hasUnlocked } from '@/unlocks'
 
 /** "open": the chosen player lacks it; "nobody" and "everyone" of those who started the game */
 export const ACHIEVEMENT_FILTERS = ['all', 'open', 'nobody', 'everyone'] as const
@@ -81,7 +82,7 @@ export function useAchievementFilter(
       case 'all':
         return true
       case 'open':
-        return !(apiName in (selectedUnlocks.value ?? {}))
+        return !hasUnlocked(selectedUnlocks.value, apiName)
       case 'nobody':
         return haveOf(apiName).length === 0
       case 'everyone':

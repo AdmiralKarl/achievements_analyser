@@ -18,6 +18,7 @@ import AchievementRow from '@/components/AchievementRow.vue'
 import WhoCounter from '@/components/WhoCounter.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useI18n } from '@/i18n'
+import { hasUnlocked } from '@/unlocks'
 
 const {
   achievement,
@@ -45,9 +46,9 @@ const { formatDate, formatDateTime } = useDateFormat()
 
 const unlocks = computed(() => player?.unlocks ?? null)
 /** null: nobody chosen (colored); else whether the chosen player has it */
-const unlocked = computed(() => (unlocks.value === null ? null : achievement.api_name in unlocks.value))
-const unlockedAt = computed(() => unlocks.value?.[achievement.api_name] ?? null)
-const missing = computed(() => started.filter((owner) => !(achievement.api_name in (owner.unlocks ?? {}))))
+const unlocked = computed(() => (unlocks.value === null ? null : hasUnlocked(unlocks.value, achievement.api_name)))
+const unlockedAt = computed(() => (unlocked.value ? (unlocks.value?.[achievement.api_name] ?? null) : null))
+const missing = computed(() => started.filter((owner) => !hasUnlocked(owner.unlocks, achievement.api_name)))
 const panelId = computed(() => `who-${encodeURIComponent(achievement.api_name)}`)
 </script>
 
