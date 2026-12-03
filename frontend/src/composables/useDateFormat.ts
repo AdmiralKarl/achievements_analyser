@@ -2,16 +2,16 @@ import { computed } from 'vue'
 
 import { useI18n } from '@/i18n'
 
-/** Steps of the relative time: up to the limit (in seconds) the unit of the step is used */
-type Step = [limit: number, unit: Intl.RelativeTimeFormatUnit, seconds: number]
-const STEPS: Step[] = [
-  [60, 'second', 1],
-  [3600, 'minute', 60],
-  [86400, 'hour', 3600],
-  [30 * 86400, 'day', 86400],
-  [365 * 86400, 'month', 30 * 86400],
+const DAY = 24 * 60 * 60
+/** Units of the relative time with their seconds, the largest first */
+const UNITS: [unit: Intl.RelativeTimeFormatUnit, seconds: number][] = [
+  ['year', 365 * DAY],
+  ['month', (365 * DAY) / 12],
+  ['day', DAY],
+  ['hour', 60 * 60],
+  ['minute', 60],
+  ['second', 1],
 ]
-const YEARS: Step = [Infinity, 'year', 365 * 86400]
 
 /**
  * Points in time (ISO 8601 from the API, CONVENTIONS.md §12) in the chosen language and the browser's time zone, and
@@ -19,7 +19,8 @@ const YEARS: Step = [Infinity, 'year', 365 * 86400]
  */
 export function useDateFormat() {
   const { locale } = useI18n()
-  const relative = computed(() => new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }))
+  const relative = computed(() => new Intl.RelativeTimeFormat(locale.value, { numeric: 'always' }))
+  const justNow = computed(() => new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }).format(0, 'second'))
   const dateTime = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }))
   const date = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }))
   const time = computed(() => new Intl.DateTimeFormat(locale.value, { timeStyle: 'short' }))
@@ -28,11 +29,16 @@ export function useDateFormat() {
     return (value: string) => format.value.format(new Date(value))
   }
   return {
-    /** "vor 3 Stunden", "gestern", "3 days ago" */
+    /**
+     * "vor 3 Stunden", "3 days ago", "jetzt": in the largest unit that is full, rounded down. Always with a number:
+     * "gestern" or "letzten Monat" would mean the calendar, which 40 hours or 34 days ago need not match.
+     */
     formatRelative: (iso: string, now: number = Date.now()) => {
       const seconds = (new Date(iso).getTime() - now) / 1000
-      const [, unit, size] = STEPS.find(([limit]) => Math.abs(seconds) < limit) ?? YEARS
-      return relative.value.format(Math.round(seconds / size), unit)
+      const step = UNITS.find(([, size]) => Math.abs(seconds) >= size)
+      if (step === undefined) return justNow.value
+      const [unit, size] = step
+      return relative.value.format(Math.trunc(seconds / size), unit)
     },
     /** "26.11.2026, 14:30" */
     formatDateTime: (iso: string) => dateTime.value.format(new Date(iso)),
