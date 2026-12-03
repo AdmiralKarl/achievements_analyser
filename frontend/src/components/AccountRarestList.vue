@@ -105,7 +105,7 @@ const summary = computed(() => {
 
     <p v-if="summary" class="small text-body-secondary mb-2" aria-live="polite">{{ summary }}</p>
 
-    <BAlert v-if="result && result.not_counted_games > 0" :model-value="true" variant="secondary" class="py-2 small">
+    <BAlert v-if="result?.not_counted_games" :model-value="true" variant="secondary" class="py-2 small">
       <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
       {{ t('openList.notCounted', { count: formatNumber(result.not_counted_games) }, result.not_counted_games) }}
     </BAlert>

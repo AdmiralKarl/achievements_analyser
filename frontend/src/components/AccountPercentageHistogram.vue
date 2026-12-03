@@ -31,8 +31,8 @@ const { data, loading, error } = useAnswer<AccountPercentageDistribution>(
 )
 
 const distribution = computed<PercentageDistribution | null>(() => {
-  const counts = kind.value === 'open' ? data.value?.open : data.value?.unlocked
-  return data.value && counts ? { bin_width: data.value.bin_width, counts } : null
+  if (data.value === null) return null
+  return { bin_width: data.value.bin_width, counts: kind.value === 'open' ? data.value.open : data.value.unlocked }
 })
 const stacked = computed(() => (kind.value === 'both' ? (data.value?.open ?? null) : null))
 

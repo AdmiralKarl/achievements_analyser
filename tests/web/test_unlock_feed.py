@@ -152,7 +152,8 @@ def test_account_feed_answer(client: FlaskClient, connection: Connection) -> Non
 
     assert response.status_code == 200
     assert response.get_json() == PAGE | {"items": [GROUP]}
-    assert client.get(ACCOUNT_FEED.format(id=world.private)).get_json() == EMPTY_PAGE
+    unknown = dict.fromkeys(["unlocks", "undated", "not_counted_games"])
+    assert client.get(ACCOUNT_FEED.format(id=world.private)).get_json() == EMPTY_PAGE | unknown
 
 
 @pytest.mark.db
@@ -188,7 +189,7 @@ def test_per_day_answer(client: FlaskClient, connection: Connection) -> None:
     assert response.status_code == 200
     assert response.get_json() == {"days": [{"day": "2026-10-04", "count": 1}], "undated": 1, "not_counted_games": 0}
     private = client.get(PER_DAY.format(id=world.private))
-    assert (private.status_code, private.get_json()) == (200, {"days": None, "undated": None, "not_counted_games": None})
+    assert (private.status_code, private.get_json()) == (200, {"days": [], "undated": None, "not_counted_games": None})
 
 
 @pytest.mark.db

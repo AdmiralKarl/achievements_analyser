@@ -61,7 +61,8 @@ class OpenAchievementPage:
     total: int  # rows over all pages, after per_game
     page: int
     page_size: int
-    not_counted_games: int  # games with achievements whose unlocks were never fetched (CONVENTIONS.md §12)
+    # Games with achievements whose unlocks were never fetched (CONVENTIONS.md §12); None for a private account
+    not_counted_games: Optional[int]
 
 
 @dataclass(slots=True, frozen=True)
@@ -138,7 +139,8 @@ class AccountRarestPage:
     total: int  # rows over all pages, after per_game
     page: int
     page_size: int
-    not_counted_games: int  # games with achievements whose unlocks were never fetched (CONVENTIONS.md §12)
+    # Games with achievements whose unlocks were never fetched (CONVENTIONS.md §12); None for a private account
+    not_counted_games: Optional[int]
 
 
 @dataclass(slots=True, frozen=True)

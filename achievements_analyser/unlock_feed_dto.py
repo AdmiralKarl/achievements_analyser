@@ -75,14 +75,16 @@ class DayCount:
 
 @dataclass(slots=True, frozen=True)
 class UnlockFeedPage:
+    """The last three are None for the feed of one private account."""
+
     groups: list[UnlockGroup]  # latest first
     days: list[DayCount]  # the days of `groups`, latest first, with all their unlocks, also those on other pages
     total: int  # groups over all pages
     page: int
     page_size: int
-    unlocks: int  # unlocks with a time over all pages
-    undated: int  # unlocks without one that match the filters except the period
-    not_counted_games: int  # games with achievements whose unlocks were never fetched (CONVENTIONS.md §12)
+    unlocks: Optional[int]  # unlocks with a time over all pages
+    undated: Optional[int]  # unlocks without one that match the filters except the period
+    not_counted_games: Optional[int]  # games with achievements whose unlocks were never fetched (CONVENTIONS.md §12)
 
 
 @dataclass(slots=True, frozen=True)

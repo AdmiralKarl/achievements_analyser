@@ -31,12 +31,12 @@ export interface PercentageDistribution {
 /**
  * GET /api/accounts/<id>/stats/achievements/global-percentage-distribution?games=started|all (web/player_accounts.py)
  * Bins as in PercentageDistribution, unlocked and open achievements apart; `games` only changes the open ones. The
- * lists are null for a private profile.
+ * lists are empty for a private profile.
  */
 export interface AccountPercentageDistribution {
   bin_width: number
-  unlocked: number[] | null
-  open: number[] | null
+  unlocked: number[]
+  open: number[]
 }
 
 /** One achievement in GET /api/stats/games/global-percentage-summary; name in the requested language, else English */
@@ -218,8 +218,8 @@ export interface OpenAchievementPage {
   total: number
   page: number
   page_size: number
-  /** Games with achievements whose unlocks were never fetched (CONVENTIONS.md §12) */
-  not_counted_games: number
+  /** Games with achievements whose unlocks were never fetched (CONVENTIONS.md §12); null for a private profile */
+  not_counted_games: number | null
 }
 
 /**
@@ -232,8 +232,8 @@ export interface AccountRarestPage {
   total: number
   page: number
   page_size: number
-  /** Games with achievements whose unlocks were never fetched (CONVENTIONS.md §12) */
-  not_counted_games: number
+  /** Games with achievements whose unlocks were never fetched (CONVENTIONS.md §12); null for a private profile */
+  not_counted_games: number | null
 }
 
 /** An account that has an achievement */
@@ -419,18 +419,21 @@ export interface UnlockFeedPage {
   total: number
   page: number
   page_size: number
-  /** Unlocks over all pages */
-  unlocks: number
-  /** Unlocks that match the filters, but are not in the list because Steam gave no time; does not depend on the period */
-  undated: number
-  /** Games with achievements whose unlocks were never fetched (CONVENTIONS.md §12) */
-  not_counted_games: number
+  /** Unlocks over all pages; null for a private profile */
+  unlocks: number | null
+  /**
+   * Unlocks that match the filters, but are not in the list because Steam gave no time; does not depend on the period.
+   * null for a private profile
+   */
+  undated: number | null
+  /** Games with achievements whose unlocks were never fetched (CONVENTIONS.md §12); null for a private profile */
+  not_counted_games: number | null
 }
 
-/** GET /api/accounts/<id>/stats/unlocks/per-day (web/player_accounts.py); every field is null for a private profile */
+/** GET /api/accounts/<id>/stats/unlocks/per-day (web/player_accounts.py); no days and null for a private profile */
 export interface UnlocksPerDay {
   /** Only days with unlocks, earliest first */
-  days: DayCount[] | null
+  days: DayCount[]
   /** Unlocks without a time */
   undated: number | null
   not_counted_games: number | null

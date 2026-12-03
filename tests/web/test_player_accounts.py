@@ -283,7 +283,7 @@ def test_open_achievements_of_a_private_account_are_empty(client: FlaskClient, c
     response = client.get(OPEN.format(id=private), query_string={"page": "2", "page_size": "10"})
 
     assert response.status_code == 200
-    assert response.get_json() == {"items": [], "total": 0, "page": 2, "page_size": 10, "not_counted_games": 0}
+    assert response.get_json() == {"items": [], "total": 0, "page": 2, "page_size": 10, "not_counted_games": None}
 
 
 @pytest.mark.db
@@ -328,10 +328,10 @@ def test_distribution_answer(client: FlaskClient, connection: Connection) -> Non
 
 @pytest.mark.db
 @pytest.mark.usefixtures("logged_in")
-def test_distribution_of_a_private_account_is_null(client: FlaskClient, connection: Connection) -> None:
+def test_distribution_of_a_private_account_is_empty(client: FlaskClient, connection: Connection) -> None:
     _, private = _add_world(connection)
 
-    assert client.get(DISTRIBUTION.format(id=private)).get_json() == {"bin_width": 0.1, "unlocked": None, "open": None}
+    assert client.get(DISTRIBUTION.format(id=private)).get_json() == {"bin_width": 0.1, "unlocked": [], "open": []}
 
 
 @pytest.mark.db

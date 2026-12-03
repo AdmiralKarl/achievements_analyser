@@ -174,7 +174,7 @@ def test_rarest_of_a_private_account_is_empty(client: FlaskClient, connection: C
     response = client.get(ACCOUNT_RAREST.format(id=world.private), query_string={"page": "2", "page_size": "10"})
 
     assert response.status_code == 200
-    assert response.get_json() == {"items": [], "total": 0, "page": 2, "page_size": 10, "not_counted_games": 0}
+    assert response.get_json() == {"items": [], "total": 0, "page": 2, "page_size": 10, "not_counted_games": None}
 
 
 @pytest.mark.db

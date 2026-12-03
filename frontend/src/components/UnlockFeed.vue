@@ -95,10 +95,10 @@ function dayTitle(day: string): string {
 const summary = computed(() => {
   const answer = result.value
   if (!answer) return null
-  const parts = [t('feed.count', { count: formatNumber(answer.unlocks) }, answer.unlocks)]
+  const parts = answer.unlocks === null ? [] : [t('feed.count', { count: formatNumber(answer.unlocks) }, answer.unlocks)]
   if (info !== null) parts.push(info)
   if (pageText.value !== null) parts.push(pageText.value)
-  if (answer.undated > 0 && !undatedShown) parts.push(t('feed.undatedMissing', { count: formatNumber(answer.undated) }, answer.undated))
+  if (answer.undated && !undatedShown) parts.push(t('feed.undatedMissing', { count: formatNumber(answer.undated) }, answer.undated))
   return parts.join(' · ')
 })
 
@@ -122,7 +122,7 @@ const notCountedText = computed(() => {
 
     <p v-if="summary" class="small text-body-secondary mb-2" aria-live="polite"><slot name="chosen" />{{ summary }}</p>
 
-    <BAlert v-if="result && result.not_counted_games > 0" :model-value="true" variant="secondary" class="py-2 small">
+    <BAlert v-if="result?.not_counted_games" :model-value="true" variant="secondary" class="py-2 small">
       <i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ notCountedText }}
     </BAlert>
     <BAlert :model-value="error !== null" variant="danger">{{ error }}</BAlert>
@@ -155,7 +155,7 @@ const notCountedText = computed(() => {
       <div class="mt-3">
         <PaginationBar v-model="page" :page-count="pageCount" />
       </div>
-      <slot name="end" :undated="result.undated" />
+      <slot name="end" :undated="result.undated ?? 0" />
     </template>
   </div>
 </template>

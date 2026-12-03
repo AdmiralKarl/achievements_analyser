@@ -33,7 +33,8 @@
         the unlocks Steam gave no time for, paged, ordered and answered like "rarest"; unlocked_at is always null
 
 Only games with fetched unlocks count (CONVENTIONS.md §12); `games.not_counted` says how many are left out.
-A private profile has its account data, but every figure is null and its lists are empty. An unknown id answers 404 not_found.
+A private profile has its account data, but every list is empty and every figure null, also those next to a list; only
+`total` is 0, the length of the empty list. An unknown id answers 404 not_found.
 Percentages are 0–100. Plain reading without logic, so the views use the repository directly (CONVENTIONS.md §4).
 
 Not to be confused with web/account.py: that one is about the logged-in web user.
@@ -64,7 +65,7 @@ from achievements_analyser.database.achievement_list_repository import Achieveme
 from achievements_analyser.database.percentage_bins import BIN_WIDTH
 from achievements_analyser.database.unlock_feed_repository import UnlockFeedRepository
 from achievements_analyser.game_enums import Language
-from achievements_analyser.unlock_feed_dto import DayRange, UnlockFeedQuery, UnlockPeriod, WeekdayOfWeek
+from achievements_analyser.unlock_feed_dto import DayRange, UnlockFeedPage, UnlockFeedQuery, UnlockPeriod, WeekdayOfWeek
 from achievements_analyser.web.achievement_json import listed_achievement_json
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.params import (
@@ -152,7 +153,7 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
         account = _account_or_404(AccountStatsRepository(session()), account_id)
         _check_game(query.app_id)
         if not account.is_public:
-            return _open_page_json(OpenAchievementPage(items=[], total=0, page=page, page_size=page_size, not_counted_games=0))
+            return _open_page_json(OpenAchievementPage(items=[], total=0, page=page, page_size=page_size, not_counted_games=None))
         return _open_page_json(AchievementListRepository(session()).open_achievements(account_id, language, query))
 
     @blueprint.get("/<int:account_id>/stats/achievements/rarest")
@@ -175,7 +176,7 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
         started_only = _started_only_param()
         repository = AccountStatsRepository(session())
         if not _account_or_404(repository, account_id).is_public:
-            return jsonify(bin_width=BIN_WIDTH, unlocked=None, open=None)
+            return jsonify(bin_width=BIN_WIDTH, unlocked=[], open=[])
         histogram = repository.global_percentage_distribution(account_id, started_only=started_only)
         return jsonify(bin_width=histogram.bin_width, unlocked=histogram.unlocked, open=histogram.open)
 
@@ -193,9 +194,13 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
             page=page,
             page_size=page_size,
         )
-        _account_or_404(AccountStatsRepository(session()), account_id)
+        account = _account_or_404(AccountStatsRepository(session()), account_id)
         _check_game(query.app_id)
-        # Empty for a private account (UnlockFeedRepository.feed)
+        if not account.is_public:
+            unknown = UnlockFeedPage(
+                groups=[], days=[], total=0, page=page, page_size=page_size, unlocks=None, undated=None, not_counted_games=None
+            )
+            return unlock_feed_json(unknown, with_account=False)
         return unlock_feed_json(feed.feed(language, query), with_account=False)
 
     @blueprint.get("/<int:account_id>/stats/unlocks/per-day")
@@ -204,7 +209,7 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
         time_zone = time_zone_param(feed.knows_time_zone)
         account = _account_or_404(AccountStatsRepository(session()), account_id)
         if not account.is_public:
-            return jsonify(days=None, undated=None, not_counted_games=None)
+            return jsonify(days=[], undated=None, not_counted_games=None)
         result = feed.per_day(account_id, time_zone)
         return jsonify(days=day_counts_json(result.days), undated=result.undated, not_counted_games=result.not_counted_games)
 
@@ -228,7 +233,7 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
         _check_game(query.app_id)
         if not account.is_public:
             return _rarest_page_json(
-                AccountRarestPage(items=[], total=0, page=query.page, page_size=query.page_size, not_counted_games=0)
+                AccountRarestPage(items=[], total=0, page=query.page, page_size=query.page_size, not_counted_games=None)
             )
         return _rarest_page_json(AchievementListRepository(session()).account_rarest_achievements(account_id, language, query))
 
