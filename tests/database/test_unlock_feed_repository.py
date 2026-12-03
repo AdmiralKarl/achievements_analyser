@@ -1,6 +1,6 @@
 """UnlockFeedRepository (T10) against a real PostgreSQL test container. Needs Docker, except for the fixed weeks."""
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from datetime import UTC, date, datetime, timedelta
 from typing import Final, Optional
 
@@ -67,6 +67,7 @@ def _feed(
     session: Session,
     account_id: Optional[int] = None,
     *,
+    members: Optional[Collection[int]] = None,
     time_zone: str = "UTC",
     period: Optional[UnlockPeriod] = None,
     app_id: Optional[int] = None,
@@ -75,7 +76,14 @@ def _feed(
     page_size: int = 50,
 ) -> UnlockFeedPage:
     query = UnlockFeedQuery(
-        account_id=account_id, time_zone=time_zone, period=period, app_id=app_id, rare_only=rare_only, page=page, page_size=page_size
+        members=members,
+        account_id=account_id,
+        time_zone=time_zone,
+        period=period,
+        app_id=app_id,
+        rare_only=rare_only,
+        page=page,
+        page_size=page_size,
     )
     return UnlockFeedRepository(session).feed(Language.ENGLISH, query)
 
@@ -350,3 +358,22 @@ def test_summary(session: Session) -> None:
 
     # Recent: a0 of both and a3. Rare: a0 (once, though both have it) and a2, which has no time; 1.0 is not below 1 %
     assert (summary.recent_unlocks, summary.rare_achievements, summary.last_fetched_at) == (3, 2, FETCHED_AT)
+
+
+@pytest.mark.db
+def test_feed_and_summary_of_a_group(session: Session) -> None:
+    _add_game(session, 1, 0.5, 30.0)
+    alice, bob, carol = (_add_account(session, name) for name in ("alice", "bob", "carol"))
+    yesterday = datetime.now(UTC) - timedelta(days=1)
+    _own(session, alice, 1, {"a1": yesterday})
+    _own(session, bob, 1, {"a1": None})
+    _own(session, carol, 1, {"a0": yesterday})
+
+    page = _feed(session, members=[alice, bob])
+
+    assert ([group.account_id for group in page.groups], page.total, page.unlocks, page.undated) == ([alice], 1, 1, 1)
+    assert _feed(session, carol, members=[alice, bob]).groups == []
+    assert _feed(session, alice, members=[alice, bob]).groups == page.groups
+    summary = UnlockFeedRepository(session).summary([alice, bob])
+    assert (summary.recent_unlocks, summary.rare_achievements, summary.last_fetched_at) == (1, 0, FETCHED_AT)
+    assert UnlockFeedRepository(session).summary([]).last_fetched_at is None

@@ -1,5 +1,6 @@
 """The rarest unlocks in AchievementListRepository (T9) against a real PostgreSQL test container. Needs Docker."""
 
+from collections.abc import Collection
 from datetime import UTC, datetime
 from typing import Final, Optional
 
@@ -77,6 +78,7 @@ def _of_account(
 
 def _query(
     *,
+    members: Optional[Collection[int]] = None,
     per_game: Optional[int] = None,
     per_player: Optional[int] = None,
     player: Optional[int] = None,
@@ -84,7 +86,9 @@ def _query(
     hide_dlc: bool = False,
     limit: int = 200,
 ) -> RarestAchievementQuery:
-    return RarestAchievementQuery(per_game=per_game, per_player=per_player, player=player, app_id=app_id, hide_dlc=hide_dlc, limit=limit)
+    return RarestAchievementQuery(
+        members=members, per_game=per_game, per_player=per_player, player=player, app_id=app_id, hide_dlc=hide_dlc, limit=limit
+    )
 
 
 def _of_all(session: Session, query: RarestAchievementQuery) -> list[tuple[int, str]]:
@@ -299,6 +303,47 @@ def test_rare_unlocks(session: Session):
         # Alice and Bob share a0: it counts once
         achievements_below={1: 2, 5: 4, 10: 6},
         not_counted_games=1,
+    )
+
+
+def test_rarest_achievements_of_a_group(session: Session):
+    _add_game(session, 1, 0.1, 5.0, 20.0, 30.0)
+    alice, bob, carol = (_add_account(session, name) for name in ("alice", "bob", "carol"))
+    _own(session, alice, 1, "a1", "a2", "a3")
+    _own(session, bob, 1, "a2")
+    _own(session, carol, 1, "a0", "a1", "a3")
+    _add_game(session, 2, 1.0)
+    _own(session, carol, 2, fetched=False)
+    repository = AchievementListRepository(session)
+
+    result = repository.rarest_achievements(Language.ENGLISH, _query(members=[alice, bob]))
+
+    # Only Carol has the rarest one, and she is not in the group; nor does she count in "k of n"
+    assert [(item.achievement.api_name, [account.account_id for account in item.unlocked_by], item.owners) for item in result.items] == [
+        ("a1", [alice], 2),
+        ("a2", [alice, bob], 2),
+        ("a3", [alice], 2),
+    ]
+    assert result.not_counted_games == 0
+    # a1 and a3 are about Alice alone, so only one of them is left; over all players each has two accounts
+    assert _of_all(session, _query(members=[alice, bob], per_player=1)) == [(1, "a1"), (1, "a2")]
+    assert _of_all(session, _query(per_player=1)) == [(1, "a0"), (1, "a1"), (1, "a2"), (1, "a3")]
+
+
+def test_rare_unlocks_of_a_group(session: Session):
+    _add_game(session, 1, 0.1, 5.0, 20.0)
+    alice, bob, carol = (_add_account(session, name) for name in ("alice", "bob", "carol"))
+    _own(session, alice, 1, "a1", "a2")
+    _own(session, bob, 1, "a1")
+    _own(session, carol, 1, "a0")
+
+    assert AchievementListRepository(session).rare_unlocks([alice, bob]) == RareUnlocks(
+        accounts=[
+            AccountRareUnlocks(alice, "alice", None, 5.0, {1: 0, 5: 0, 10: 1}),
+            AccountRareUnlocks(bob, "bob", None, 5.0, {1: 0, 5: 0, 10: 1}),
+        ],
+        achievements_below={1: 0, 5: 0, 10: 1},
+        not_counted_games=0,
     )
 
 

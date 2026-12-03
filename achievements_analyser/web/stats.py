@@ -39,7 +39,8 @@
 
 The first three endpoints take ?account=<id> (repeatable, see web/params.py): then only the games these accounts own
 are counted. The number of accounts in the overview always covers all accounts. The others do not: there the accounts
-are what the answer is about, and ?player= picks one for "missed", "rarest" and "recent".
+are what the answer is about, and ?player= picks one for "missed", "rarest" and "recent". With ?group=<id> or
+?members=7,8 (web/group_param.py) "our accounts" are only the members of this group or comparison, in every respect.
 Plain reading without logic, so the views use the repository directly (CONVENTIONS.md §4).
 """
 
@@ -58,6 +59,7 @@ from achievements_analyser.stats_dto import AchievementPercent
 from achievements_analyser.unlock_feed_dto import UnlockFeedQuery
 from achievements_analyser.web.achievement_json import listed_achievement_json
 from achievements_analyser.web.errors import ApiError, ErrorCode
+from achievements_analyser.web.group_param import members_param
 from achievements_analyser.web.params import (
     cap_param,
     flag_param,
@@ -139,6 +141,8 @@ def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
             most_of_us=flag_param("most_of_us"),
             hide_dlc=flag_param("hide_dlc"),
             limit=limit_param(TOP_LIMIT, TOP_MAX_LIMIT),
+            # Last: the other parameters are checked before the database is asked
+            members=members_param(session()),
         )
         lists = AchievementListRepository(session())
         _check_filters(lists, query.player, query.app_id)
@@ -174,6 +178,8 @@ def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
             app_id=id_param("app_id"),
             hide_dlc=flag_param("hide_dlc"),
             limit=limit_param(TOP_LIMIT, TOP_MAX_LIMIT),
+            # Last: the other parameters are checked before the database is asked
+            members=members_param(session()),
         )
         lists = AchievementListRepository(session())
         _check_filters(lists, query.player, query.app_id)
@@ -210,14 +216,14 @@ def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
                 "perfect_games": summary.progress.perfect_games,
                 "not_counted_games": summary.games.not_counted,
             }
-            for summary in AccountStatsRepository(session()).summaries()
+            for summary in AccountStatsRepository(session()).summaries(members_param(session()))
             # None for a private profile
             if summary.games is not None and summary.progress is not None
         ])
 
     @blueprint.get("/accounts/rare-unlocks")
     def rare_unlocks() -> Response:
-        result = AchievementListRepository(session()).rare_unlocks()
+        result = AchievementListRepository(session()).rare_unlocks(members_param(session()))
         return jsonify(
             accounts=[
                 {
@@ -247,13 +253,14 @@ def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
             rare_only=flag_param("rare"),
             page=page,
             page_size=page_size,
+            members=members_param(session()),
         )
         _check_filters(AchievementListRepository(session()), player, app_id)
         return unlock_feed_json(feed.feed(language, query), with_account=True)
 
     @blueprint.get("/unlocks/summary")
     def unlocks_summary() -> Response:
-        result = UnlockFeedRepository(session()).summary()
+        result = UnlockFeedRepository(session()).summary(members_param(session()))
         return jsonify(
             recent={"days": result.recent_days, "unlocks": result.recent_unlocks},
             rare={"below": result.rare_below, "achievements": result.rare_achievements},

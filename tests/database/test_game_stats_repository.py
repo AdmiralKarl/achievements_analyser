@@ -157,3 +157,5 @@ def test_owners_are_public_accounts_with_their_unlocks(session: Session):
     assert (bob_row.account_id, bob_row.playtime_minutes, bob_row.unlocks) == (bob, 120, {"wake": UNLOCKED_AT})
     # Never fetched: unknown, even with a stored unlock (CONVENTIONS.md §12)
     assert (carol_row.unlocks, carol_row.achievements_status) == (None, AchievementsStatus.PENDING)
+    # A group: only its members, and still no private one
+    assert GameStatsRepository(session).owners(APP_ID, [bob, private]) == [bob_row]

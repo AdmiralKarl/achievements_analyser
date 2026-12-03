@@ -5,7 +5,7 @@ it" below a row of these lists (Nachbesserungen vor T9), and by the rarest unloc
 (T9). Percentages are 0–100, like Steam's global unlock percentages.
 """
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional
@@ -69,6 +69,7 @@ class OpenAchievementPage:
 class MissedAchievementQuery:
     """What "easily missed" shows; see AchievementListRepository.missed_achievements for the exact rules."""
 
+    members: Optional[Collection[int]]  # only these accounts count (a group, T12); None: every public one
     per_game: Optional[int]  # None: no limit. Does not apply with app_id
     per_player: Optional[int]  # counts only rows with a single missing account; None: no limit. Not with player or app_id
     player: Optional[int]  # only achievements this account misses
@@ -147,6 +148,7 @@ class AccountRarestPage:
 class RarestAchievementQuery:
     """What the rarest unlocks over all accounts show; see AchievementListRepository.rarest_achievements."""
 
+    members: Optional[Collection[int]]  # only these accounts count (a group, T12); None: every public one
     per_game: Optional[int]  # None: no limit. Does not apply with app_id
     per_player: Optional[int]  # counts only rows with a single account; None: no limit. Not with player or app_id
     player: Optional[int]  # only achievements this account has

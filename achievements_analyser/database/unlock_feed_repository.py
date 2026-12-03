@@ -8,7 +8,7 @@
 """
 
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import date, timedelta
 from typing import Any, Final, Optional
 
@@ -30,6 +30,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Session
 
+from achievements_analyser.database.account_visibility import public_accounts
 from achievements_analyser.database.listed_achievements import (
     RARE_BELOW,
     counted_unlocks,
@@ -73,7 +74,9 @@ class UnlockFeedRepository:
 
         Only public accounts: the feed of a private one is empty.
         """
-        accounts = self._accounts(query.account_id)
+        accounts = public_accounts(query.members)
+        if query.account_id is not None:
+            accounts = and_(accounts, PlayerAccount.id == query.account_id)
         matching = self._matching(accounts, query)
         unlocks = self._in_period(self._dated(matching, query.time_zone), query.period).cte("in_period")
         groups = (
@@ -147,14 +150,14 @@ class UnlockFeedRepository:
             not_counted_games=not_counted_games(self._session, account),
         )
 
-    def summary(self) -> UnlocksSummary:
-        """The figures of the tiles over all public accounts, see UnlocksSummary."""
-        public = PlayerAccount.is_public.is_(True)
+    def summary(self, members: Optional[Collection[int]] = None) -> UnlocksSummary:
+        """The figures of the tiles over all public accounts or the members of a group, see UnlocksSummary."""
+        accounts = public_accounts(members)
         is_rare = Achievement.global_percent < float(self.SUMMARY_RARE_BELOW)
         # To the second, so no time zone is needed; NULL (never counted) without a time
         is_recent = UnlockedAchievement.unlocked_at > func.now() - timedelta(days=self.RECENT_DAYS)
         unlocks = (
-            counted_unlocks(public)
+            counted_unlocks(accounts)
             .add_columns(is_rare.label("is_rare"), is_recent.label("is_recent"))
             .where(or_(is_rare, is_recent))
             .subquery("unlocks")
@@ -170,7 +173,7 @@ class UnlockFeedRepository:
             recent_unlocks=recent,
             rare_below=self.SUMMARY_RARE_BELOW,
             rare_achievements=rare,
-            last_fetched_at=self._session.scalar(select(func.max(PlayerAccount.last_fetched_at)).where(public)),
+            last_fetched_at=self._session.scalar(select(func.max(PlayerAccount.last_fetched_at)).where(accounts)),
         )
 
     def knows_time_zone(self, name: str) -> bool:
@@ -191,11 +194,6 @@ class UnlockFeedRepository:
         first = date(cls.LEAP_YEAR, 1, 1) + timedelta(weeks=week - 1)
         last = date(cls.LEAP_YEAR, 12, 31) if week == cls.WEEKS else first + timedelta(days=6)
         return (first.month, first.day), (last.month, last.day)
-
-    @staticmethod
-    def _accounts(account_id: Optional[int]) -> ColumnElement[bool]:
-        public = PlayerAccount.is_public.is_(True)
-        return public if account_id is None else and_(public, PlayerAccount.id == account_id)
 
     @staticmethod
     def _matching(accounts: ColumnElement[bool], query: UnlockFeedQuery) -> Select[*tuple[Any, ...]]:

@@ -215,6 +215,8 @@ def test_summaries_keep_accounts_apart(session: Session):
 
     assert [summary.account.id for summary in summaries] == [first, second]
     assert [summary.progress.unlocked if summary.progress else None for summary in summaries] == [2, 1]
+    assert AccountStatsRepository(session).summaries([second]) == summaries[1:]
+    assert AccountStatsRepository(session).summaries([]) == []
 
 
 def test_rarity_names_a_single_rarest_unlock(session: Session):

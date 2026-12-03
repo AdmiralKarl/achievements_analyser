@@ -28,8 +28,7 @@ visible, unless it is in the group already. An unknown group or account answers 
 409 name_taken. The writing endpoints need the CSRF token (@auth_required checks it, see web/account.py).
 """
 
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import Callable
 from typing import Optional
 
 from flask import Blueprint, Response, jsonify
@@ -39,15 +38,9 @@ from sqlalchemy.orm import Session
 from achievements_analyser.database.group_repository import GroupRepository
 from achievements_analyser.database.group_stats_repository import GroupStatsRepository
 from achievements_analyser.group_dto import Group, GroupGame, GroupOverview
-from achievements_analyser.groups import (
-    GroupNameTakenError,
-    GroupService,
-    InvalidGroupNameError,
-    InvalidMembersError,
-    UnknownGroupError,
-    UnknownMemberError,
-)
+from achievements_analyser.groups import GroupService, UnknownGroupError
 from achievements_analyser.web.errors import ApiError, ErrorCode
+from achievements_analyser.web.group_param import group_errors
 from achievements_analyser.web.params import MAX_ID, body_value, ids_param, language_param
 from achievements_analyser.web.security import API_PREFIX
 from achievements_analyser.web.timestamps import utc_iso
@@ -73,7 +66,7 @@ def groups_blueprint(session: Callable[[], Session]) -> Blueprint:
     @auth_required("session")
     def create() -> tuple[Response, int]:
         name, members = body_value("name", str), _members_value()
-        with _api_errors():
+        with group_errors():
             group = service().create(current_user.id, name, members)
         session().commit()
         return _group_json(group), 201
@@ -87,7 +80,7 @@ def groups_blueprint(session: Callable[[], Session]) -> Blueprint:
     @auth_required("session")
     def change(group_id: int) -> Response:
         name, members = body_value("name", str), _members_value()
-        with _api_errors():
+        with group_errors():
             group = service().change(_group_id(group_id), name, members)
         session().commit()
         return _group_json(group)
@@ -95,7 +88,7 @@ def groups_blueprint(session: Callable[[], Session]) -> Blueprint:
     @blueprint.delete("/<int:group_id>")
     @auth_required("session")
     def delete(group_id: int) -> Response:
-        with _api_errors():
+        with group_errors():
             service().delete(_group_id(group_id))
         session().commit()
         return jsonify(group_id=group_id)
@@ -117,27 +110,10 @@ def groups_blueprint(session: Callable[[], Session]) -> Blueprint:
 
     def _group_or_comparison(group_id: Optional[int]) -> Group:
         """The stored group, or without an id the accounts in ?members=."""
-        with _api_errors():
+        with group_errors():
             return service().comparison(ids_param("members")) if group_id is None else service().group(_group_id(group_id))
 
     return blueprint
-
-
-@contextmanager
-def _api_errors() -> Iterator[None]:
-    """Turns what GroupService raises into the answers of the module docstring."""
-    try:
-        yield
-    except UnknownGroupError:
-        raise ApiError(404, ErrorCode.NOT_FOUND) from None
-    except UnknownMemberError:
-        raise ApiError(404, ErrorCode.NOT_FOUND, {"parameter": "members"}) from None
-    except InvalidMembersError:
-        raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": "members"}) from None
-    except InvalidGroupNameError:
-        raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": "name"}) from None
-    except GroupNameTakenError:
-        raise ApiError(409, ErrorCode.NAME_TAKEN, {"parameter": "name"}) from None
 
 
 def _group_id(group_id: int) -> int:

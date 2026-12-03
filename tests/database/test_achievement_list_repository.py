@@ -1,5 +1,6 @@
 """AchievementListRepository against a real PostgreSQL test container (see conftest.py). Needs Docker."""
 
+from collections.abc import Collection
 from datetime import UTC, datetime
 from typing import Final, Optional
 
@@ -69,6 +70,7 @@ def _open(
 
 def _missed_query(
     *,
+    members: Optional[Collection[int]] = None,
     per_game: Optional[int] = None,
     per_player: Optional[int] = None,
     player: Optional[int] = None,
@@ -78,7 +80,14 @@ def _missed_query(
     limit: int = 200,
 ) -> MissedAchievementQuery:
     return MissedAchievementQuery(
-        per_game=per_game, per_player=per_player, player=player, app_id=app_id, most_of_us=most_of_us, hide_dlc=hide_dlc, limit=limit
+        members=members,
+        per_game=per_game,
+        per_player=per_player,
+        player=player,
+        app_id=app_id,
+        most_of_us=most_of_us,
+        hide_dlc=hide_dlc,
+        limit=limit,
     )
 
 
@@ -334,6 +343,44 @@ def test_missed_counts_games_never_fetched(session: Session):
 
     # Game 2 has no achievements; the private account does not count
     assert (result.items, result.not_counted_games) == ([], 1)
+
+
+def test_missed_achievements_of_a_group(session: Session):
+    _add_game(session, 1, 90.0, 80.0, 70.0)
+    _add_game(session, 2, 50.0)
+    alice, bob, carol = (_add_account(session, name) for name in ("alice", "bob", "carol"))
+    _own(session, alice, 1, "a0")
+    _own(session, bob, 1, "a0", "a1")
+    _own(session, carol, 1, "a2")
+    _own(session, carol, 2, fetched=False)
+    repository = AchievementListRepository(session)
+
+    group = repository.missed_achievements(Language.ENGLISH, _missed_query(members=[alice, bob]))
+
+    # Both have a0, and Carol, who lacks it, counts nowhere: neither as missing nor in "k of n" nor with her unknown game
+    assert [(item.achievement.api_name, [account.account_id for account in item.missing], item.owners) for item in group.items] == [
+        ("a1", [alice], 2),
+        ("a2", [alice, bob], 2),
+    ]
+    assert group.not_counted_games == 0
+    assert repository.missed_achievements(Language.ENGLISH, _missed_query(members=[alice, bob], player=carol)).items == []
+    assert repository.missed_achievements(Language.ENGLISH, _missed_query(members=[])).items == []
+    everyone = repository.missed_achievements(Language.ENGLISH, _missed_query())
+    assert ([item.owners for item in everyone.items], everyone.not_counted_games) == ([3, 3, 3], 1)
+
+
+def test_achievement_accounts_of_a_group(session: Session):
+    _add_game(session, 1, 90.0, 80.0)
+    alice, bob, carol = (_add_account(session, name) for name in ("alice", "bob", "carol"))
+    private = _add_account(session, "private", is_public=False)
+    for account_id in (alice, bob, carol, private):
+        _own(session, account_id, 1, "a0")
+
+    accounts = AchievementListRepository(session).achievement_accounts(1, "a1", [alice, carol, private])
+
+    # A member that is private does not come back through the group
+    assert accounts is not None
+    assert [account.account_id for account in accounts] == [alice, carol]
 
 
 def test_exists(session: Session):

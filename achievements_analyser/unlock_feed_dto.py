@@ -4,6 +4,7 @@ A day is a calendar day in the time zone the caller asks for; the points in time
 without a time (the platform gives none for some) belongs to no day and is only counted, as `undated`.
 """
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Optional
@@ -34,7 +35,8 @@ type UnlockPeriod = DayRange | WeekdayOfWeek
 class UnlockFeedQuery:
     """Which unlocks the feed shows; see UnlockFeedRepository.feed."""
 
-    account_id: Optional[int]  # only this account; None: every public one
+    members: Optional[Collection[int]]  # only these accounts count (a group, T12); None: every public one
+    account_id: Optional[int]  # only this account of them
     time_zone: str  # IANA name, e.g. Europe/Berlin: where a day begins and ends
     period: Optional[UnlockPeriod]
     app_id: Optional[int]  # only this game

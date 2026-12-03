@@ -1,9 +1,18 @@
 """Conditions on PlayerAccount that several repositories share: whose achievements can be seen on the platform."""
 
+from collections.abc import Collection
+from typing import Optional
+
 from sqlalchemy import ColumnElement, and_, exists, select
 
 from achievements_analyser.database.models import Achievement, OwnedGame, PlayerAccount
 from achievements_analyser.game_enums import AchievementsStatus
+
+
+def public_accounts(members: Optional[Collection[int]] = None) -> ColumnElement[bool]:
+    """The accounts that lists and figures over all players are about; with `members` only these of them (a group, T12)."""
+    public = PlayerAccount.is_public.is_(True)
+    return public if members is None else and_(public, PlayerAccount.id.in_(members))
 
 
 def hides_achievements() -> ColumnElement[bool]:

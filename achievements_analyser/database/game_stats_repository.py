@@ -9,12 +9,14 @@ browser filters and sorts (CONVENTIONS.md §12, decided in PLAN.md T7).
 """
 
 from collections import defaultdict
+from collections.abc import Collection
 from datetime import datetime
 from typing import Optional
 
 from sqlalchemy import and_, exists, func, select
 from sqlalchemy.orm import Session
 
+from achievements_analyser.database.account_visibility import public_accounts
 from achievements_analyser.database.models import (
     Achievement,
     AchievementSet,
@@ -110,8 +112,9 @@ class GameStatsRepository:
             sets[set_id].achievements.append(GameAchievement(api_name, name, description, hidden, icon_url, icon_gray_url, percent))
         return list(sets.values())
 
-    def owners(self, app_id: int) -> list[GameOwner]:
-        """The public accounts owning the game, by name."""
+    def owners(self, app_id: int, members: Optional[Collection[int]] = None) -> list[GameOwner]:
+        """The public accounts owning the game, by name; with `members` only these of them (a group, T12)."""
+        accounts = public_accounts(members)
         owners = self._session.execute(
             select(
                 PlayerAccount.id,
@@ -122,7 +125,7 @@ class GameStatsRepository:
                 OwnedGame.achievements_fetched_at.is_not(None),
             )
             .join(OwnedGame, OwnedGame.account_id == PlayerAccount.id)
-            .where(OwnedGame.app_id == app_id, PlayerAccount.is_public.is_(True))
+            .where(OwnedGame.app_id == app_id, accounts)
             .order_by(PlayerAccount.name, PlayerAccount.id)
         ).all()
         unlocks: defaultdict[int, dict[str, Optional[datetime]]] = defaultdict(dict)
@@ -130,7 +133,7 @@ class GameStatsRepository:
             select(UnlockedAchievement.account_id, UnlockedAchievement.api_name, UnlockedAchievement.unlocked_at)
             .join(Achievement, and_(Achievement.app_id == UnlockedAchievement.app_id, Achievement.api_name == UnlockedAchievement.api_name))
             .join(PlayerAccount, PlayerAccount.id == UnlockedAchievement.account_id)
-            .where(UnlockedAchievement.app_id == app_id, Achievement.archived.is_(False), PlayerAccount.is_public.is_(True))
+            .where(UnlockedAchievement.app_id == app_id, Achievement.archived.is_(False), accounts)
         ).all()
         for account_id, api_name, unlocked_at in rows:
             unlocks[account_id][api_name] = unlocked_at

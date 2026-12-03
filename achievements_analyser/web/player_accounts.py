@@ -186,6 +186,7 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
         page, page_size = page_params(LIST_PAGE_SIZE, LIST_MAX_PAGE_SIZE)
         feed = UnlockFeedRepository(session())
         query = UnlockFeedQuery(
+            members=None,
             account_id=account_id,
             time_zone=time_zone_param(feed.knows_time_zone),
             period=_period_param(),

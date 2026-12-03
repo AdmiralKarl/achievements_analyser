@@ -16,6 +16,9 @@ Every logged-in user sees them.
         unlocked and unlocked_at. For the panel below a row of the lists of single achievements, which loads it
         when opened; the game page has all of it from /accounts already. Unknown or archived achievement → 404.
 
+The two endpoints about accounts take ?group=<id> or ?members=7,8 (web/group_param.py): then only the members of this
+group or comparison.
+
 All of a game at once, without pages: the browser searches, filters and sorts, even for 5000 achievements
 (CONVENTIONS.md §12, PLAN.md T7). An unknown app id answers 404 not_found.
 Percentages are 0–100. Plain reading without logic, so the views use the repository directly (CONVENTIONS.md §4).
@@ -31,6 +34,7 @@ from achievements_analyser.database.achievement_list_repository import Achieveme
 from achievements_analyser.database.game_stats_repository import GameStatsRepository
 from achievements_analyser.game_stats_dto import GameAchievementFigures, GameAchievementSet, GameHead, GameOwner
 from achievements_analyser.web.errors import ApiError, ErrorCode
+from achievements_analyser.web.group_param import members_param
 from achievements_analyser.web.params import MAX_ID, language_param
 from achievements_analyser.web.security import API_PREFIX
 from achievements_analyser.web.timestamps import utc_iso
@@ -65,12 +69,15 @@ def games_blueprint(session: Callable[[], Session]) -> Blueprint:
 
     @blueprint.get("/<int:app_id>/accounts")
     def accounts(app_id: int) -> Response:
-        return jsonify([_owner_json(owner) for owner in _repository_or_404(session(), app_id).owners(app_id)])
+        repository = _repository_or_404(session(), app_id)
+        return jsonify([_owner_json(owner) for owner in repository.owners(app_id, members_param(session()))])
 
     # path: an api name is the developer's choice and might contain a slash
     @blueprint.get("/<int:app_id>/achievements/<path:api_name>/accounts")
     def achievement_accounts(app_id: int, api_name: str) -> Response:
-        accounts = AchievementListRepository(session()).achievement_accounts(app_id, api_name) if app_id <= MAX_ID else None
+        members = members_param(session())
+        lists = AchievementListRepository(session())
+        accounts = lists.achievement_accounts(app_id, api_name, members) if app_id <= MAX_ID else None
         if accounts is None:
             raise ApiError(404, ErrorCode.NOT_FOUND)
         return jsonify([_achievement_account_json(account) for account in accounts])

@@ -8,7 +8,7 @@
 """
 
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from types import MappingProxyType
 from typing import Final, Optional
 
@@ -51,9 +51,24 @@ class AccountStatsRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def summaries(self) -> list[AccountSummary]:
-        """Every account, sorted by id."""
-        return self._summaries(None)
+    def summaries(self, account_ids: Optional[Collection[int]] = None) -> list[AccountSummary]:
+        """Every account, or those with these ids, sorted by id."""
+        accounts = self._accounts(account_ids)
+        if not any(account.is_public for account in accounts):
+            return [AccountSummary(account, None, None) for account in accounts]
+
+        games = self._games(account_ids)
+        progress = self._progress(account_ids)
+        return [
+            AccountSummary(
+                account,
+                games.get(account.id, self.NO_GAMES),
+                progress.get(account.id, self.NO_PROGRESS),
+            )
+            if account.is_public
+            else AccountSummary(account, None, None)
+            for account in accounts
+        ]
 
     def accounts(self) -> list[AccountInfo]:
         """Every account without its figures, sorted by id."""
@@ -61,12 +76,12 @@ class AccountStatsRepository:
 
     def account(self, account_id: int) -> Optional[AccountInfo]:
         """The account without its figures, which take far longer to compute. None if there is no such account."""
-        found = self._accounts(account_id)
+        found = self._accounts([account_id])
         return found[0] if found else None
 
     def summary(self, account_id: int) -> Optional[AccountSummary]:
         """None if there is no such account."""
-        found = self._summaries(account_id)
+        found = self.summaries([account_id])
         return found[0] if found else None
 
     def rarity(self, account_id: int, language: Language) -> Optional[AccountRarity]:
@@ -216,7 +231,7 @@ class AccountStatsRepository:
             open=bin_counts((row.bin, row.achievements - row.unlocked) for row in rows),
         )
 
-    def _accounts(self, account_id: Optional[int]) -> list[AccountInfo]:
+    def _accounts(self, account_ids: Optional[Collection[int]]) -> list[AccountInfo]:
         rows = self._session.execute(
             select(
                 PlayerAccount.id,
@@ -229,30 +244,12 @@ class AccountStatsRepository:
                 hides_achievements(),
                 PlayerAccount.last_fetched_at,
             )
-            .where(self._account_condition(PlayerAccount.id, account_id))
+            .where(self._account_condition(PlayerAccount.id, account_ids))
             .order_by(PlayerAccount.id)
         ).all()
         return [AccountInfo(*row) for row in rows]
 
-    def _summaries(self, account_id: Optional[int]) -> list[AccountSummary]:
-        accounts = self._accounts(account_id)
-        if not any(account.is_public for account in accounts):
-            return [AccountSummary(account, None, None) for account in accounts]
-
-        games = self._games(account_id)
-        progress = self._progress(account_id)
-        return [
-            AccountSummary(
-                account,
-                games.get(account.id, self.NO_GAMES),
-                progress.get(account.id, self.NO_PROGRESS),
-            )
-            if account.is_public
-            else AccountSummary(account, None, None)
-            for account in accounts
-        ]
-
-    def _games(self, account_id: Optional[int]) -> dict[int, AccountGames]:
+    def _games(self, account_ids: Optional[Collection[int]]) -> dict[int, AccountGames]:
         has_achievements = exists().where(Achievement.app_id == OwnedGame.app_id, Achievement.archived.is_(False))
         owned = (
             select(
@@ -261,7 +258,7 @@ class AccountStatsRepository:
                 OwnedGame.achievements_status.label("status"),
                 OwnedGame.achievements_fetched_at.is_not(None).label("known"),
             )
-            .where(self._account_condition(OwnedGame.account_id, account_id))
+            .where(self._account_condition(OwnedGame.account_id, account_ids))
             .subquery("owned")
         )
         # A few rows per account, one per combination; summed up below
@@ -293,7 +290,7 @@ class AccountStatsRepository:
             not_counted=with_count - counted,
         )
 
-    def _progress(self, account_id: Optional[int]) -> dict[int, AccountProgress]:
+    def _progress(self, account_ids: Optional[Collection[int]]) -> dict[int, AccountProgress]:
         # One row per counted game with achievements: its not archived achievements and how many of them are unlocked
         per_game = (
             select(
@@ -311,7 +308,7 @@ class AccountStatsRepository:
                     UnlockedAchievement.api_name == Achievement.api_name,
                 ),
             )
-            .where(OwnedGame.achievements_fetched_at.is_not(None), self._account_condition(OwnedGame.account_id, account_id))
+            .where(OwnedGame.achievements_fetched_at.is_not(None), self._account_condition(OwnedGame.account_id, account_ids))
             .group_by(OwnedGame.account_id, OwnedGame.app_id)
             .subquery("per_game")
         )
@@ -343,5 +340,5 @@ class AccountStatsRepository:
         }
 
     @staticmethod
-    def _account_condition(column: InstrumentedAttribute[int], account_id: Optional[int]) -> ColumnElement[bool]:
-        return true() if account_id is None else column == account_id
+    def _account_condition(column: InstrumentedAttribute[int], account_ids: Optional[Collection[int]]) -> ColumnElement[bool]:
+        return true() if account_ids is None else column.in_(account_ids)
