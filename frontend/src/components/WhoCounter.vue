@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * The counter "k of n" of who of us has an achievement (T7, PLAN_frontend/prototyp_T7_V2.html, variant A): a button
- * that opens the panel below the row (AchievementOwners). Used on the game page and in the lists of single
- * achievements. Left out on a phone to give the text room; a tap on the row opens the panel there.
+ * The counter "k of n" of who of us has an achievement (T7, PLAN_frontend/prototyp_T7_V2.html, variant A), in an
+ * expandable AchievementRow. A click on it opens the panel (AchievementOwners) like a click anywhere on the row; it is no
+ * button of its own, the row's arrow is. Left out on a phone to give the text room; the panel has the numbers too.
  */
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useI18n } from '@/i18n'
@@ -11,40 +11,26 @@ const {
   have,
   of,
   expanded = false,
-  panelId,
 } = defineProps<{
   have: number
   /** Our players who started the game */
   of: number
   expanded?: boolean
-  /** id of the panel, for aria-controls */
-  panelId: string
 }>()
-
-const emit = defineEmits<{ toggle: [] }>()
 
 const { t } = useI18n()
 const { formatNumber } = useNumberFormat()
 </script>
 
 <template>
-  <button
-    type="button"
-    class="who-button small num d-none d-sm-inline-block"
-    :class="{ on: expanded }"
-    :aria-expanded="expanded"
-    :aria-controls="panelId"
-    :title="t('whoHasIt.title')"
-    @click="emit('toggle')"
-  >
+  <span class="who-counter small num d-none d-sm-inline-block" :class="{ on: expanded }" :title="t('whoHasIt.title')">
     <i class="bi bi-people me-1" aria-hidden="true"></i>{{ t('whoHasIt.counter', { count: formatNumber(have), of: formatNumber(of) }) }}
-  </button>
+  </span>
 </template>
 
 <style scoped>
-.who-button {
+.who-counter {
   flex-shrink: 0;
-  background: none;
   border: 1px solid transparent;
   border-radius: var(--bs-border-radius-sm);
   color: var(--bs-secondary-color);
@@ -53,9 +39,8 @@ const { formatNumber } = useNumberFormat()
   font-variant-numeric: tabular-nums;
 }
 
-.who-button:hover,
-.who-button:focus-visible,
-.who-button.on {
+.who-counter:hover,
+.who-counter.on {
   border-color: var(--bs-link-color);
   color: var(--bs-body-color);
 }

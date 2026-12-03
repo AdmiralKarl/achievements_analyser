@@ -10,9 +10,9 @@
  *
  * On the game page (T7) the row shows no game (`showGame`), and `unlocked` tells one player's state: true colors
  * the icon and marks the row with a green edge (a hidden description is shown then), null colors it without a mark
- * (nobody chosen). `expandable` turns the row into the head of a panel below it, like an FAQ: a click anywhere on
- * the row except its links and buttons emits `toggle`, the arrow on the right turns, and the slot `details` fills
- * the panel while `expanded`. The panel is the place for more about the achievement later (T16).
+ * (nobody chosen). `expandable` turns the row into the head of a panel below it, like an FAQ: the arrow on the right
+ * is the button that emits `toggle`, and so does a click anywhere else on the row (isRowClick). The slot `details`
+ * fills the panel while `expanded`. The panel is the place for more about the achievement later (T16).
  */
 import { BBadge } from 'bootstrap-vue-next'
 import { computed, ref } from 'vue'
@@ -22,6 +22,7 @@ import AchievementIcon from '@/components/AchievementIcon.vue'
 import GameImage from '@/components/GameImage.vue'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useI18n } from '@/i18n'
+import { isRowClick } from '@/rowClick'
 
 const {
   achievement,
@@ -50,7 +51,7 @@ const {
   iconSize?: number
   expandable?: boolean
   expanded?: boolean
-  /** id of the panel, for aria-controls of a button that toggles it */
+  /** id of the panel, for aria-controls of the arrow */
   detailsId?: string
 }>()
 
@@ -73,9 +74,7 @@ const gameLink = computed(() => ({
 }))
 
 function onRowClick(event: MouseEvent): void {
-  // Links and buttons in the row (reveal, the counter of who has it) do their own thing
-  if (!expandable || (event.target as HTMLElement).closest('a, button')) return
-  emit('toggle')
+  if (expandable && isRowClick(event)) emit('toggle')
 }
 
 const setBadge = computed(() => {
@@ -125,7 +124,17 @@ const setBadge = computed(() => {
           <div class="progress-bar" :style="{ width: `${achievement.global_percent}%` }"></div>
         </div>
       </div>
-      <i v-if="expandable" class="bi bi-chevron-down chevron" :class="{ turned: expanded }" aria-hidden="true"></i>
+      <button
+        v-if="expandable"
+        type="button"
+        class="expand"
+        :aria-label="t('achievementRow.details', { name })"
+        :aria-expanded="expanded"
+        :aria-controls="expanded ? detailsId : undefined"
+        @click="emit('toggle')"
+      >
+        <i class="bi bi-chevron-down chevron" :class="{ turned: expanded }" aria-hidden="true"></i>
+      </button>
     </div>
     <div v-if="expandable && expanded" :id="detailsId" class="details p-3">
       <slot name="details" />
@@ -164,8 +173,31 @@ const setBadge = computed(() => {
   border-radius: 0 0 var(--bs-border-radius) var(--bs-border-radius);
 }
 
-.chevron {
+/* The margins keep the row as wide and high as with the arrow alone, but there is more to hit */
+.expand {
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  margin: -0.25rem -0.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--bs-border-radius-sm);
+  background: none;
   color: var(--bs-secondary-color);
+}
+
+.expand:hover,
+.expand:focus-visible {
+  color: var(--bs-body-color);
+}
+
+.expand:focus-visible {
+  outline: 2px solid var(--bs-link-color);
+  outline-offset: -2px;
+}
+
+.chevron {
+  display: inline-block;
   transition: transform 0.15s;
 }
 

@@ -504,6 +504,7 @@
     "page": "Page {page}"
   },
   "achievementRow": {
+    "details": "Details of “{name}”",
     "hidden": "hidden",
     "reveal": "Hidden achievement – show description",
     "dlc": "DLC: {name}",

@@ -7,7 +7,7 @@
  * A component of its own on purpose: the page draws up to every achievement of a game (5000 with "show all"), and
  * the row's slots depend on conditions, which makes Vue update every row whenever the page renders. With plain props
  * here, opening a panel updates only the two rows whose `expanded` changed.
- * On a phone the counter is left out to give the text room; a tap on the row opens the panel with the numbers.
+ * On a phone the counter is left out to give the text room; the panel has the numbers too.
  */
 import { computed } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
@@ -71,14 +71,7 @@ const panelId = computed(() => `who-${encodeURIComponent(achievement.api_name)}`
       </div>
     </template>
     <template #extra>
-      <WhoCounter
-        v-if="started.length > 0"
-        :have="have.length"
-        :of="started.length"
-        :expanded="expanded"
-        :panel-id="panelId"
-        @toggle="emit('toggle')"
-      />
+      <WhoCounter v-if="started.length > 0" :have="have.length" :of="started.length" :expanded="expanded" />
     </template>
     <template #details>
       <AchievementOwners :have="have" :missing="missing" :account-link="accountLink" />

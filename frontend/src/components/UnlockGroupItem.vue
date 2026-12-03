@@ -15,6 +15,7 @@ import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useI18n, type MessageKey } from '@/i18n'
+import { isRowClick } from '@/rowClick'
 
 const {
   group,
@@ -51,9 +52,7 @@ const time = computed(() => {
 })
 
 function onRowClick(event: MouseEvent): void {
-  // The link to the game and the button do their own thing
-  if ((event.target as HTMLElement).closest('a, button')) return
-  emit('toggle')
+  if (isRowClick(event)) emit('toggle')
 }
 </script>
 

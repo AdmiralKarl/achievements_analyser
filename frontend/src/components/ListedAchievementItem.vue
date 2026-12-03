@@ -101,7 +101,7 @@ function accountLink(accountId: number): RouteLocationRaw {
   >
     <template #sub><slot name="sub" /></template>
     <template #extra>
-      <WhoCounter v-if="owners > 0" :have="have" :of="owners" :expanded="expanded" :panel-id="panelId" @toggle="emit('toggle')" />
+      <WhoCounter v-if="owners > 0" :have="have" :of="owners" :expanded="expanded" />
       <slot name="extra" />
     </template>
     <template #details>
