@@ -6,7 +6,6 @@
  * The lists over all players can be limited to a group or comparison (T12, useChosenGroup), which stays when going from
  * one list to another. "What am I missing?" is about one player alone and has no group.
  */
-import { BAlert } from 'bootstrap-vue-next'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -20,7 +19,7 @@ import { useI18n } from '@/i18n'
 
 const { t } = useI18n()
 const route = useRoute()
-const { choice, error: groupError, choose } = provideChosenGroup()
+const { choice, error: groupError } = provideChosenGroup()
 
 /** The list, with the same group */
 const listRoute = (name: string) => ({ name, query: { ...choice.value } })
@@ -36,8 +35,8 @@ const subtitle = computed(() => {
   const key = (choice.value && route.meta.groupSubtitle) ?? route.meta.subtitle
   return key ? t(key) : null
 })
-/** Without its members nothing on the page would be right */
-const unknownGroup = computed(() => (route.meta.groupSubtitle ? groupError.value : null))
+/** Without the members of the group nothing on the page would be right; GroupBar says why there is nothing */
+const groupMissing = computed(() => route.meta.groupSubtitle !== undefined && groupError.value !== null)
 </script>
 
 <template>
@@ -49,10 +48,6 @@ const unknownGroup = computed(() => (route.meta.groupSubtitle ? groupError.value
   </PageHeader>
   <GroupBar v-if="route.meta.groupSubtitle" />
   <SidebarLayout :items="sidebarItems" :label="t('achievements.nav.label')">
-    <BAlert v-if="unknownGroup !== null" :model-value="true" variant="danger">
-      {{ unknownGroup }}
-      <button type="button" class="btn btn-sm btn-outline-danger ms-2" @click="choose(null)">{{ t('groupBar.allPlayers') }}</button>
-    </BAlert>
-    <RouterView v-else />
+    <RouterView v-if="!groupMissing" />
   </SidebarLayout>
 </template>

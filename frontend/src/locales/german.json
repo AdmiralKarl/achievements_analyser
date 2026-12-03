@@ -393,6 +393,20 @@
         "sub": "Erfolge, die jeder hat"
       }
     },
+    "groupFigures": {
+      "owners": {
+        "label": "Im Besitz",
+        "info": "Die gewählten Spieler, die das Spiel besitzen. Angefangen = mindestens ein bekannter Erfolg; Spiele, deren Erfolge noch nie abgerufen wurden, zählen nicht als angefangen."
+      },
+      "ourAverage": {
+        "label": "Ø Abschlussquote",
+        "info": "Mittel der Abschlussquote über die gewählten Spieler, die das Spiel angefangen haben (wie Steam: nur mit mindestens einem Erfolg)."
+      },
+      "everyone": {
+        "label": "Von allen",
+        "info": "Erfolge, die jeder der gewählten Spieler mit angefangenem Spiel hat."
+      }
+    },
     "view": {
       "for": "Ansicht für {name}",
       "progress": "{unlocked} von {total} Erfolgen, {time} gespielt",
@@ -400,7 +414,9 @@
       "notOwned": "{name} besitzt das Spiel nicht.",
       "private": "Das Profil von {name} ist privat.",
       "unknownAccount": "Diesen Spieler gibt es nicht.",
-      "everyone": "Für alle anzeigen"
+      "everyone": "Für alle anzeigen",
+      "notInGroup": "{name} gehört nicht zu den gewählten Spielern.",
+      "hidden": "{name} zeigt keine Erfolge und zählt deshalb hier nicht mit."
     },
     "players": {
       "title": "Spieler",
@@ -413,7 +429,13 @@
       "lastUnlocked": "Letzte Freischaltung",
       "rowTitle": "Spielseite aus der Sicht von {name}",
       "showWithout": "+ {count} Besitzer ohne Erfolg zeigen | + {count} Besitzer ohne Erfolg zeigen",
-      "hideWithout": "Besitzer ohne Erfolg ausblenden"
+      "hideWithout": "Besitzer ohne Erfolg ausblenden",
+      "noneOfGroup": "Keiner dieser Spieler besitzt dieses Spiel.",
+      "withoutUnlocks": "Ohne bekannte Erfolge: {names}.",
+      "withoutGame": "Besitzt das Spiel nicht: {names}. | Besitzen das Spiel nicht: {names}.",
+      "titleOfGroup": "Mitglieder",
+      "titleOfComparison": "Spieler",
+      "noneStartedOfGroup": "Noch keiner dieser Spieler hat hier einen Erfolg."
     },
     "achievements": {
       "title": "Erfolge",
@@ -430,7 +452,17 @@
       "openFor": "Offen für {name}",
       "openHint": "Erst einen Spieler mit bekannten Erfolgen in der Tabelle wählen",
       "nobody": "Von niemandem von uns",
-      "everyone": "Von allen von uns"
+      "everyone": "Von allen von uns",
+      "onlyOf": "Nur {name}",
+      "group": {
+        "label": "Hat es:",
+        "info": "Es zählen nur Spieler mit mindestens einem bekannten Erfolg in diesem Spiel.",
+        "all": "Alle Erfolge",
+        "one": "Nur einer",
+        "everyone": "Alle Mitglieder",
+        "both": "Beide",
+        "nobody": "Keiner"
+      }
     },
     "sort": {
       "label": "Sortieren:",
@@ -524,7 +556,9 @@
     "unknownDate": "Datum unbekannt",
     "nobody": "Niemand von uns.",
     "everyone": "Alle von uns haben ihn.",
-    "loading": "Lade, wer von uns ihn hat …"
+    "loading": "Lade, wer von uns ihn hat …",
+    "nobodyOfGroup": "Keiner dieser Spieler.",
+    "everyoneOfGroup": "Alle haben ihn."
   },
   "gamePicker": {
     "clear": "Spielfilter entfernen",
@@ -838,6 +872,7 @@
     "toGroup": "Zur Gruppe",
     "toComparison": "Zum Vergleich",
     "allPlayers": "Alle Spieler",
-    "comparison": "Vergleich: {name}"
+    "comparison": "Vergleich: {name}",
+    "error": "Die Gruppe lässt sich nicht zeigen: {error}"
   }
 }

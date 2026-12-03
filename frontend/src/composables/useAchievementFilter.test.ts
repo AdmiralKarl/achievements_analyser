@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest'
 import { ref, shallowRef } from 'vue'
 
-import type { GameAchievement, GameAchievementSet, GameHead } from '@/api/types'
+import type { GameAchievement, GameAchievementSet, GameHead, GameOwner } from '@/api/types'
 import { useAchievementFilter } from '@/composables/useAchievementFilter'
+import type { CompareMode } from '@/composables/useGamePage'
 import { settled, withRouter } from '@/testHelpers'
 
 const achievement = (apiName: string, percent: number): GameAchievement => ({
@@ -29,6 +30,8 @@ async function open(path: string, selected: Record<string, string | null> | null
       sets: shallowRef<GameAchievementSet[] | null>(SETS),
       haveOf: (name) => (name === 'winter' ? [] : [{ owner: { account_id: 1, name: 'Jan', avatar_url: null, playtime_minutes: 0 }, at: null }]),
       everyoneHas: (name) => name === 'autumn',
+      started: shallowRef([]),
+      compareMode: ref<CompareMode>('none'),
       selectedUnlocks,
     }),
   )
@@ -73,4 +76,72 @@ test('search and filter work together; another game begins without a search', as
   appId.value = 20
   await settled()
   expect([search.value, searching.value]).toEqual(['', false])
+})
+
+// --- With a group ---
+
+const player = (id: number, name: string, apiNames: string[]): GameOwner => ({
+  account_id: id,
+  name,
+  avatar_url: null,
+  playtime_minutes: 60,
+  achievements_status: 'fetched',
+  unlocks: Object.fromEntries(apiNames.map((apiName) => [apiName, null])),
+})
+const ALICE = player(7, 'Alice', ['autumn', 'spring'])
+const BERND = player(8, 'Bernd', ['autumn', 'summer'])
+const CLARA = player(9, 'Clara', ['autumn', 'summer'])
+
+async function openWithGroup(path: string, mode: CompareMode, started: GameOwner[]) {
+  const haveOf = (name: string) => started.filter((owner) => name in (owner.unlocks ?? {})).map((owner) => ({ owner, at: null }))
+  const compareMode = ref(mode)
+  const { result } = await withRouter(path, () =>
+    useAchievementFilter(ref(10), {
+      head: shallowRef<GameHead | null>(null),
+      sets: shallowRef<GameAchievementSet[] | null>(SETS),
+      haveOf,
+      everyoneHas: (name) => haveOf(name).length === started.length,
+      started: shallowRef(started),
+      compareMode,
+      selectedUnlocks: ref(null),
+    }),
+  )
+  const shown = () => result.filteredSets.value.flatMap(({ matching }) => matching.map((item) => item.achievement.api_name))
+  const options = () => result.filterOptions.value.map(({ key, name, count }) => [key, name, count])
+  return { compareMode, shown, options, ...result }
+}
+
+test('a group: only one, everyone or nobody has it, with the number of achievements', async () => {
+  const { options, shown, filter } = await openWithGroup('/list?filter=one', 'group', [ALICE, BERND, CLARA])
+  expect(options()).toEqual([
+    ['all', null, 4],
+    ['one', null, 1],
+    ['everyone', null, 1],
+    ['nobody', null, 1],
+    ['open', null, null],
+  ])
+  expect(shown()).toEqual(['spring'])
+  filter.value = 'everyone'
+  await settled()
+  expect(shown()).toEqual(['autumn'])
+})
+
+test('two players: one filter for each of them instead of "only one"', async () => {
+  const { options, shown } = await openWithGroup('/list?filter=only-8', 'pair', [ALICE, BERND])
+  expect(options()).toEqual([
+    ['all', null, 4],
+    ['only-7', 'Alice', 1],
+    ['only-8', 'Bernd', 1],
+    ['everyone', null, 1],
+    ['nobody', null, 1],
+    ['open', null, null],
+  ])
+  expect(shown()).toEqual(['summer'])
+})
+
+test('a filter that does not fit the chosen players counts as "all"', async () => {
+  const { filter, compareMode } = await openWithGroup('/list?filter=only-8', 'pair', [ALICE, BERND])
+  expect(filter.value).toBe('only-8')
+  compareMode.value = 'none'
+  expect(filter.value).toBe('all')
 })

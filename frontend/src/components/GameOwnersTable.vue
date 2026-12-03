@@ -4,17 +4,22 @@
  * heads (useSorting / SortableHeader). Owners without a single unlock (never started, or unknown because never
  * fetched) are folded away behind "+ N owners without achievement". A click on a row opens the game page in that
  * player's view (?account=); the chosen player's row is highlighted.
+ * Of a chosen group (T12) the first row is what its members reached together. The page then names the others itself, so
+ * there is nothing to unfold.
  */
 import { computed, ref } from 'vue'
 import { useRouter, type RouteLocationRaw } from 'vue-router'
 
 import type { GameOwner } from '@/api/types'
 import GameProgress from '@/components/GameProgress.vue'
+import JointProgressBar from '@/components/JointProgressBar.vue'
+import JointProgressLegend from '@/components/JointProgressLegend.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import SortableHeader from '@/components/SortableHeader.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useSorting, type SortValue } from '@/composables/useSorting'
+import type { TogetherProgress } from '@/groupGames'
 import { useI18n } from '@/i18n'
 
 export interface OwnerProgress {
@@ -25,17 +30,21 @@ export interface OwnerProgress {
   lastUnlockedAt: string | null
 }
 
-const { owners, total, selected, accountLink } = defineProps<{
+const { owners, total, selected, together = null, ofGroup = false, accountLink } = defineProps<{
   owners: OwnerProgress[]
   /** Achievements of the game */
   total: number
   selected: number | null
+  /** The first row; null without one */
+  together?: TogetherProgress | null
+  /** The owners are members of a group: nothing to unfold */
+  ofGroup?: boolean
   accountLink: (accountId: number) => RouteLocationRaw
 }>()
 
 const { t } = useI18n()
 const router = useRouter()
-const { formatPlaytime } = useNumberFormat()
+const { formatNumber, formatPlaytime, formatShare } = useNumberFormat()
 const { formatDate, formatDateTime } = useDateFormat()
 
 const SORT_KEYS = ['name', 'progress', 'playtime', 'lastUnlocked'] as const
@@ -97,6 +106,18 @@ function open(entry: OwnerProgress, event: MouseEvent): void {
           </tr>
         </thead>
         <tbody>
+          <tr v-if="together">
+            <th scope="row"><i class="bi bi-people-fill me-2" aria-hidden="true"></i>{{ t('group.games.together') }}</th>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <JointProgressBar :progress="together.progress" class="flex-grow-1 joint" />
+                <span class="small num count">{{ formatNumber(together.unlocked) }} / {{ formatNumber(total) }}</span>
+                <span class="small num text-body-secondary percent">{{ formatShare(together.progress.joint) }}</span>
+              </div>
+            </td>
+            <td class="text-end small num">{{ formatPlaytime(together.playtimeMinutes) }}</td>
+            <td></td>
+          </tr>
           <tr
             v-for="entry in rows"
             :key="entry.owner.account_id"
@@ -121,8 +142,9 @@ function open(entry: OwnerProgress, event: MouseEvent): void {
         </tbody>
       </table>
     </div>
-    <p v-else class="small text-body-secondary mb-1">{{ t('gamePage.players.noneStarted') }}</p>
-    <button v-if="withoutUnlock.length" type="button" class="btn btn-sm btn-link px-0" @click="showAll = !showAll">
+    <p v-else class="small text-body-secondary mb-1">{{ t(ofGroup ? 'gamePage.players.noneStartedOfGroup' : 'gamePage.players.noneStarted') }}</p>
+    <JointProgressLegend v-if="together && rows.length" />
+    <button v-if="withoutUnlock.length && !ofGroup" type="button" class="btn btn-sm btn-link px-0" @click="showAll = !showAll">
       {{ showAll ? t('gamePage.players.hideWithout') : t('gamePage.players.showWithout', { count: withoutUnlock.length }, withoutUnlock.length) }}
     </button>
   </div>
@@ -140,5 +162,20 @@ function open(entry: OwnerProgress, event: MouseEvent): void {
 .num {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* In line with the bars of the players (GameProgress) */
+.joint {
+  min-width: 5rem;
+}
+
+.count {
+  min-width: 5.5rem;
+  text-align: right;
+}
+
+.percent {
+  min-width: 4.5rem;
+  text-align: right;
 }
 </style>

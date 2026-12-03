@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** Head of a game's page (T7): picture, name, release, link to the store and the key figures. */
+/**
+ * Head of a game's page (T7): picture, name, release, link to the store and the key figures. The default slot comes
+ * between them, for whom the figures are about.
+ */
 import { BBadge } from 'bootstrap-vue-next'
 import { computed } from 'vue'
 
@@ -11,7 +14,7 @@ import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useI18n } from '@/i18n'
 
-const { game, owners, started, everyone } = defineProps<{
+const { game, owners, started, everyone, ofGroup = false } = defineProps<{
   game: GameHead
   /** null while they load */
   owners: GameOwner[] | null
@@ -19,6 +22,8 @@ const { game, owners, started, everyone } = defineProps<{
   started: GameOwner[]
   /** How many achievements all of them have; null if unknown or nobody started the game */
   everyone: number | null
+  /** The players are the members of a group, not all of ours */
+  ofGroup?: boolean
 }>()
 
 const { t } = useI18n()
@@ -36,8 +41,9 @@ const releaseLine = computed(() => {
   return t('gamePage.release.released', { date })
 })
 
+type PlayerFigure = 'owners' | 'ourAverage' | 'everyone'
 interface Figure {
-  key: 'achievements' | 'average' | 'rarest' | 'owners' | 'ourAverage' | 'everyone'
+  key: 'achievements' | 'average' | 'rarest' | PlayerFigure
   value: string
   sub: string | null
 }
@@ -84,6 +90,11 @@ const figures = computed<Figure[]>(() => {
     },
   ]
 })
+
+const isPlayerFigure = (key: Figure['key']): key is PlayerFigure => key === 'owners' || key === 'ourAverage' || key === 'everyone'
+/** "Owned by us" does not fit a group */
+const textsOf = (key: Figure['key']) =>
+  ofGroup && isPlayerFigure(key) ? (`gamePage.groupFigures.${key}` as const) : (`gamePage.figures.${key}` as const)
 </script>
 
 <template>
@@ -103,9 +114,11 @@ const figures = computed<Figure[]>(() => {
     </template>
   </PageHeader>
 
+  <slot />
+
   <div class="row g-2 mb-3">
     <div v-for="figure in figures" :key="figure.key" class="col-6 col-md-4 col-xl-2">
-      <StatCard :label="t(`gamePage.figures.${figure.key}.label`)" :value="figure.value" :info="t(`gamePage.figures.${figure.key}.info`)" :sub="figure.sub" />
+      <StatCard :label="t(`${textsOf(figure.key)}.label`)" :value="figure.value" :info="t(`${textsOf(figure.key)}.info`)" :sub="figure.sub" />
     </div>
   </div>
 </template>

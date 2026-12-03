@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
 
 import type { GameOwner } from '@/api/types'
+import { loadChosenGroup } from '@/composables/useChosenGroup'
 import { useGamePage } from '@/composables/useGamePage'
 import { i18n } from '@/i18n'
 import { settled, stubFetch, withRouter, type FakeRequest } from '@/testHelpers'
@@ -34,7 +35,7 @@ const owner = (id: number, unlocks: GameOwner['unlocks']): GameOwner => ({
 
 async function open(path = '/list') {
   const appId = ref(10)
-  const { router, result: page } = await withRouter(path, () => useGamePage(appId))
+  const { router, result: page } = await withRouter(path, () => useGamePage(appId, loadChosenGroup()))
   return { appId, router, page }
 }
 
@@ -114,4 +115,61 @@ test('the name of a chosen account that does not own the game comes from its pro
   await router.push('/list')
   await settled()
   expect([page.otherMissing.value, page.otherAccount.value]).toEqual([false, null])
+})
+
+// --- With a group ---
+
+const member = (id: number, leftOut: string | null = null) => ({ account_id: id, name: `Player ${id}`, left_out: leftOut })
+const account = (id: number, hidesAchievements = false) => ({
+  account_id: id,
+  name: `Player ${id}`,
+  is_public: true,
+  hides_achievements: hidesAchievements,
+})
+
+test('a group: what it reached together, and who is in no row', async () => {
+  const { page } = await open('/list?group=3')
+  expect(requests.map((request) => request.path)).toContain('/api/games/10/accounts?group=3')
+  await answer('/api/groups/3', { group_id: 3, members: [member(1), member(2), member(3), member(4), member(5, 'private')] })
+  await answer('/api/games/10', { app_id: 10, achievements: { total: 10 } })
+  await answer('/api/games/10/accounts', [owner(1, { A: null, B: null }), owner(2, { B: null, C: null, D: null }), owner(3, {})])
+
+  expect(page.compareMode.value).toBe('group')
+  expect(page.together.value).toEqual({ unlocked: 4, progress: { joint: 0.4, best: 0.3 }, playtimeMinutes: 120 })
+  expect(page.membersWithout.value.unlocks.map((entry) => entry.account_id)).toEqual([3])
+  // The one who is left out everywhere is named by GroupBar
+  expect(page.membersWithout.value.game.map((entry) => entry.account_id)).toEqual([4])
+})
+
+test('two players are a pair only if both started the game', async () => {
+  const { router, page } = await open('/list?members=1,2')
+  await answer('/api/groups/compare', { group_id: null, members: [member(1), member(2)] })
+  await answer('/api/games/10/accounts', [owner(1, { A: null }), owner(2, {})])
+  expect(page.compareMode.value).toBe('group')
+
+  await router.push('/list?members=1,3')
+  await nextTick()
+  // Nothing of the last comparison stays
+  expect(page.owners.value).toBeNull()
+  await answer('/api/groups/compare', { group_id: null, members: [member(1), member(3)] })
+  await answer('/api/games/10/accounts', [owner(1, { A: null }), owner(3, { A: null })])
+  expect(page.compareMode.value).toBe('pair')
+
+  await router.push('/list')
+  await nextTick()
+  expect([page.compareMode.value, page.together.value]).toEqual(['none', null])
+})
+
+test.each([
+  ['/list?account=7', { ...account(7), is_public: false }, 'private'],
+  ['/list?account=7', account(7), 'notOwned'],
+  ['/list?account=7&group=3', account(7), 'notInGroup'],
+  ['/list?account=1&group=3', account(1), 'notOwned'],
+  ['/list?account=5&group=3', account(5, true), 'hidden'],
+])('why the chosen account is not among the owners: %s is %s', async (path, profile, reason) => {
+  const { page } = await open(path)
+  if (path.includes('group')) await answer('/api/groups/3', { group_id: 3, members: [member(1), member(5, 'hidden')] })
+  await answer('/api/games/10/accounts', [])
+  await answer(`/api/accounts/${profile.account_id}`, profile)
+  expect(page.noOwnerReason.value).toBe(reason)
 })

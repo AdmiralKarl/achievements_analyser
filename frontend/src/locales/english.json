@@ -393,6 +393,20 @@
         "sub": "achievements everyone has"
       }
     },
+    "groupFigures": {
+      "owners": {
+        "label": "Owners",
+        "info": "The chosen players who own the game. Started = at least one known achievement; games whose achievements were never fetched do not count as started."
+      },
+      "ourAverage": {
+        "label": "Avg. completion",
+        "info": "Mean completion over the chosen players who started the game (as Steam: only with at least one achievement)."
+      },
+      "everyone": {
+        "label": "Everyone",
+        "info": "Achievements every one of the chosen players who started the game has."
+      }
+    },
     "view": {
       "for": "View for {name}",
       "progress": "{unlocked} of {total} achievements, {time} played",
@@ -400,7 +414,9 @@
       "notOwned": "{name} does not own the game.",
       "private": "{name}'s profile is private.",
       "unknownAccount": "This player does not exist.",
-      "everyone": "Show for everyone"
+      "everyone": "Show for everyone",
+      "notInGroup": "{name} is not one of the chosen players.",
+      "hidden": "{name} shows no achievements and therefore does not count here."
     },
     "players": {
       "title": "Players",
@@ -413,7 +429,13 @@
       "lastUnlocked": "Last unlock",
       "rowTitle": "Game page from {name}'s point of view",
       "showWithout": "+ show {count} owner without achievements | + show {count} owners without achievements",
-      "hideWithout": "Hide owners without achievements"
+      "hideWithout": "Hide owners without achievements",
+      "noneOfGroup": "None of these players owns this game.",
+      "withoutUnlocks": "Without known achievements: {names}.",
+      "withoutGame": "Does not own the game: {names}. | Do not own the game: {names}.",
+      "titleOfGroup": "Members",
+      "titleOfComparison": "Players",
+      "noneStartedOfGroup": "None of these players has an achievement here yet."
     },
     "achievements": {
       "title": "Achievements",
@@ -430,7 +452,17 @@
       "openFor": "Open for {name}",
       "openHint": "First pick a player with known achievements in the table",
       "nobody": "Nobody of us",
-      "everyone": "Everyone of us"
+      "everyone": "Everyone of us",
+      "onlyOf": "Only {name}",
+      "group": {
+        "label": "Unlocked by:",
+        "info": "Only players with at least one known achievement in this game count.",
+        "all": "All achievements",
+        "one": "Only one",
+        "everyone": "All members",
+        "both": "Both",
+        "nobody": "Nobody"
+      }
     },
     "sort": {
       "label": "Sort:",
@@ -524,7 +556,9 @@
     "unknownDate": "date unknown",
     "nobody": "Nobody of us.",
     "everyone": "All of us have it.",
-    "loading": "Loading who of us has it …"
+    "loading": "Loading who of us has it …",
+    "nobodyOfGroup": "None of these players.",
+    "everyoneOfGroup": "All of them have it."
   },
   "gamePicker": {
     "clear": "Remove game filter",
@@ -838,6 +872,7 @@
     "toGroup": "To the group",
     "toComparison": "To the comparison",
     "allPlayers": "All players",
-    "comparison": "Comparison: {name}"
+    "comparison": "Comparison: {name}",
+    "error": "The group cannot be shown: {error}"
   }
 }

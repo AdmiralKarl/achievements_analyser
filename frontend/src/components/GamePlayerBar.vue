@@ -4,14 +4,17 @@ import { BSpinner } from 'bootstrap-vue-next'
 
 import type { Account, GameOwner } from '@/api/types'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
+import type { NoOwnerReason } from '@/composables/useGamePage'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useI18n, type MessageKey } from '@/i18n'
 
-const { owner, otherAccount, missing, total } = defineProps<{
+const { owner, otherAccount, reason, missing, total } = defineProps<{
   /** The chosen player, if they own the game */
   owner: GameOwner | null
-  /** The chosen account, if it does not own the game; null while it loads */
+  /** The chosen account, if it is not among the owners; null while it loads */
   otherAccount: Account | null
+  /** Why it is not; null while that is unknown */
+  reason: NoOwnerReason | null
   /** There is no such account */
   missing: boolean
   /** Achievements of the game */
@@ -46,9 +49,9 @@ const { formatNumber, formatPlaytime } = useNumberFormat()
         <template v-else>{{ t('gamePage.view.unknown') }}</template>
       </div>
     </template>
-    <div v-else-if="otherAccount" class="me-auto">
+    <div v-else-if="otherAccount && reason" class="me-auto">
       <PlayerAvatar :name="otherAccount.name" :url="otherAccount.avatar_url" :size="32" class="me-2" />
-      <i18n-t :keypath="(otherAccount.is_public ? 'gamePage.view.notOwned' : 'gamePage.view.private') satisfies MessageKey" tag="span" scope="global">
+      <i18n-t :keypath="`gamePage.view.${reason}` satisfies MessageKey" tag="span" scope="global">
         <template #name>
           <RouterLink :to="{ name: 'player-overview', params: { id: otherAccount.account_id } }" class="fw-semibold">{{ otherAccount.name }}</RouterLink>
         </template>

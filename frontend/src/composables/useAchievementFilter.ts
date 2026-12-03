@@ -2,15 +2,26 @@ import { computed, ref, watch, type Ref } from 'vue'
 
 import type { GameAchievement, GameAchievementSet, GameHead, GameOwner, ListedAchievement } from '@/api/types'
 import type { Unlocker } from '@/components/AchievementOwners.vue'
+import type { CompareMode } from '@/composables/useGamePage'
 import { useFuzzySearch } from '@/composables/useFuzzySearch'
 import { useQueryParams } from '@/composables/useQueryParams'
 import type { SortValue } from '@/composables/useSorting'
 import { useUrlSorting } from '@/composables/useUrlSorting'
 import { hasUnlocked } from '@/unlocks'
 
-/** "open": the chosen player lacks it; "nobody" and "everyone" of those who started the game */
-export const ACHIEVEMENT_FILTERS = ['all', 'open', 'nobody', 'everyone'] as const
-export type AchievementFilter = (typeof ACHIEVEMENT_FILTERS)[number]
+/**
+ * "open": the chosen player lacks it. The others are about who of us has it, of those who started the game: nobody,
+ * everyone, exactly one, or of two players only the one with this id.
+ */
+export type AchievementFilter = 'all' | 'open' | 'nobody' | 'everyone' | 'one' | `only-${number}`
+
+export interface FilterOption {
+  key: AchievementFilter
+  /** Whom "only-7" is about; null for the others */
+  name: string | null
+  /** How many achievements pass it, whatever is searched; null without a group and for "open" */
+  count: number | null
+}
 
 export const ACHIEVEMENT_SORT_KEYS = ['steam', 'percent', 'name'] as const
 export type AchievementSortKey = (typeof ACHIEVEMENT_SORT_KEYS)[number]
@@ -37,13 +48,15 @@ interface FilteredPage {
   sets: Readonly<Ref<GameAchievementSet[] | null>>
   haveOf: (apiName: string) => Unlocker[]
   everyoneHas: (apiName: string) => boolean
+  started: Readonly<Ref<GameOwner[]>>
+  compareMode: Readonly<Ref<CompareMode>>
   selectedUnlocks: Readonly<Ref<GameOwner['unlocks']>>
 }
 
 /** Filter, search and sorting of a game's achievements on its page. Filter and sorting are kept in the URL. */
 export function useAchievementFilter(
   appId: Readonly<Ref<number>>,
-  { head, sets, haveOf, everyoneHas, selectedUnlocks }: FilteredPage,
+  { head, sets, haveOf, everyoneHas, started, compareMode, selectedUnlocks }: FilteredPage,
 ) {
   const params = useQueryParams()
 
@@ -68,17 +81,8 @@ export function useAchievementFilter(
 
   // --- Filter ---
 
-  const filter = computed<AchievementFilter>({
-    get: () => {
-      const value = params.getChoice('filter', { choices: ACHIEVEMENT_FILTERS, fallback: 'all' })
-      // Needs a chosen player with known unlocks
-      return value === 'open' && selectedUnlocks.value === null ? 'all' : value
-    },
-    set: (value) => { params.set({ filter: value === 'all' ? undefined : value }) },
-  })
-
-  function passes({ achievement: { api_name: apiName } }: Item): boolean {
-    switch (filter.value) {
+  function passes(filterKey: AchievementFilter, apiName: string): boolean {
+    switch (filterKey) {
       case 'all':
         return true
       case 'open':
@@ -87,8 +91,38 @@ export function useAchievementFilter(
         return haveOf(apiName).length === 0
       case 'everyone':
         return everyoneHas(apiName)
+      case 'one':
+        return haveOf(apiName).length === 1
+      default: {
+        const have = haveOf(apiName)
+        return have.length === 1 && filterKey === `only-${have[0]?.owner.account_id}`
+      }
     }
   }
+
+  const filterOptions = computed<FilterOption[]>(() => {
+    const plain = (key: AchievementFilter): FilterOption => ({ key, name: null, count: null })
+    if (compareMode.value === 'none') return (['all', 'open', 'nobody', 'everyone'] as const).map(plain)
+    const single =
+      compareMode.value === 'pair'
+        ? started.value.map<FilterOption>((owner) => ({ key: `only-${owner.account_id}`, name: owner.name, count: null }))
+        : [plain('one')]
+    const names = (sets.value ?? []).flatMap((set) => set.achievements.map((achievement) => achievement.api_name))
+    const counted = [plain('all'), ...single, plain('everyone'), plain('nobody')].map((option) => ({
+      ...option,
+      count: names.filter((apiName) => passes(option.key, apiName)).length,
+    }))
+    return [...counted, plain('open')]
+  })
+
+  const filter = computed<AchievementFilter>({
+    get: () => {
+      const value = params.getChoice('filter', { choices: filterOptions.value.map((option) => option.key), fallback: 'all' })
+      // Needs a chosen player with known unlocks
+      return value === 'open' && selectedUnlocks.value === null ? 'all' : value
+    },
+    set: (value) => { params.set({ filter: value === 'all' ? undefined : value }) },
+  })
 
   // --- Search in the names ---
 
@@ -121,12 +155,13 @@ export function useAchievementFilter(
   const compare = sorting.comparator<Item>(sortValue, (a, b) => a.index - b.index)
 
   /** All sets in Steam's order, also those without a matching achievement */
-  const filteredSets = computed<FilteredSet[]>(() =>
-    items.value.map(({ set, items: all }) => ({
+  const filteredSets = computed<FilteredSet[]>(() => {
+    const key = filter.value
+    return items.value.map(({ set, items: all }) => ({
       set,
-      matching: all.filter((item) => (hitSet.value === null || hitSet.value.has(item)) && passes(item)).sort(compare),
-    })),
-  )
+      matching: all.filter((item) => (hitSet.value === null || hitSet.value.has(item)) && passes(key, item.achievement.api_name)).sort(compare),
+    }))
+  })
 
-  return { filter, search, searching, sorting, filteredSets }
+  return { filter, filterOptions, search, searching, sorting, filteredSets }
 }

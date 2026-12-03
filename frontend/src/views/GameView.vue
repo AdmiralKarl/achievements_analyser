@@ -10,6 +10,8 @@
  *   edge, open ones grey, and the filter "open for X". A click on a player (table, panel) sets it.
  * - A click on an achievement's row (or its counter "k of n") opens a panel below it with who has it and who lacks
  *   it; only one is open at a time. T16 adds more to that panel later.
+ * - ?group= or ?members= limits the page to the members of a group or comparison (T12, useChosenGroup): what they
+ *   reached together, a filter by who has an achievement, and all of them at every achievement.
  * - Filter and sorting live in the URL as well (useQueryParams), so a link shows the same list.
  * - Only owners with fetched unlocks count (CONVENTIONS.md §12); "started" means at least one unlock.
  */
@@ -23,7 +25,9 @@ import GameAchievementItem from '@/components/GameAchievementItem.vue'
 import GameOwnersTable from '@/components/GameOwnersTable.vue'
 import GamePageHead from '@/components/GamePageHead.vue'
 import GamePlayerBar from '@/components/GamePlayerBar.vue'
+import GroupBar from '@/components/GroupBar.vue'
 import { useAchievementFilter } from '@/composables/useAchievementFilter'
+import { provideChosenGroup } from '@/composables/useChosenGroup'
 import { useGamePage } from '@/composables/useGamePage'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useOpenRow } from '@/composables/useOpenRow'
@@ -36,15 +40,40 @@ const STEP = 100
 /** From this many achievements on, every set but the first starts folded */
 const FOLD_FROM = 300
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const params = useQueryParams()
 const { formatNumber } = useNumberFormat()
 
 const appId = computed(() => Number(route.params.appId))
-const page = useGamePage(appId)
-const { head, sets, owners, error, ownerProgress, started, haveOf, selectedId, selectedOwner, selectedUnlocks, otherAccount, otherMissing } = page
-const { filter, search, searching, sorting, filteredSets } = useAchievementFilter(appId, page)
+const chosen = provideChosenGroup()
+const page = useGamePage(appId, chosen)
+const { head, sets, owners, error, ownerProgress, started, haveOf, compareMode, together, membersWithout } = page
+const { selectedId, selectedOwner, selectedUnlocks } = page
+const { filter, filterOptions, search, searching, sorting, filteredSets } = useAchievementFilter(appId, page)
+
+const hasGroup = computed(() => compareMode.value !== 'none')
+/** The owners, and the members of the group if there is one */
+const playersLoaded = computed(() => owners.value !== null && (!hasGroup.value || chosen.group.value !== null))
+const playersTitle = computed(() => {
+  if (!hasGroup.value) return t('gamePage.players.title')
+  return t(chosen.group.value?.group_id == null ? 'gamePage.players.titleOfComparison' : 'gamePage.players.titleOfGroup')
+})
+/** Without the members of the group there is nothing to show but the game; GroupBar says why */
+const groupMissing = computed(() => chosen.error.value !== null)
+const failed = computed(() => error.value !== null || groupMissing.value)
+
+/** Members of the group that are in no row of the table */
+const withoutText = computed(() => {
+  const list = new Intl.ListFormat(locale.value, { type: 'conjunction' })
+  const { unlocks, game } = membersWithout.value
+  return [
+    unlocks.length ? t('gamePage.players.withoutUnlocks', { names: list.format(unlocks.map((member) => member.name)) }) : null,
+    game.length ? t('gamePage.players.withoutGame', { names: list.format(game.map((member) => member.name)) }, game.length) : null,
+  ]
+    .filter(Boolean)
+    .join(' ')
+})
 
 /** How many achievements everyone who started the game has */
 const everyone = computed(() =>
@@ -64,7 +93,7 @@ function showForEveryone(): void {
 }
 
 /** By api_name */
-const { isOpen, toggleRow } = useOpenRow(() => [appId.value, selectedId.value])
+const { isOpen, toggleRow } = useOpenRow(() => [page.ownersPath.value, selectedId.value])
 
 // A new point of view: back to the top, where the bar says whose view it is
 watch(selectedId, () => { window.scrollTo({ top: 0 }) })
@@ -121,37 +150,52 @@ function showMore(setId: number, count: number): void {
   </div>
 
   <template v-if="head">
-    <GamePageHead :game="head" :owners="owners" :started="started" :everyone="everyone" />
+    <GamePageHead :game="head" :owners="owners" :started="started" :everyone="everyone" :of-group="hasGroup">
+      <GroupBar />
+    </GamePageHead>
 
     <GamePlayerBar
       v-if="selectedId !== null && owners !== null"
       :owner="selectedOwner"
-      :other-account="otherAccount"
-      :missing="otherMissing"
+      :other-account="page.otherAccount.value"
+      :reason="page.noOwnerReason.value"
+      :missing="page.otherMissing.value"
       :total="head.achievements.total"
       @close="showForEveryone"
     />
 
-    <h2 class="h5 mt-4 mb-2">
-      {{ t('gamePage.players.title') }}
+    <h2 v-if="!groupMissing" class="h5 mt-4 mb-2">
+      {{ playersTitle }}
       <small v-if="owners" class="text-body-secondary fs-6">
         {{ t('gamePage.players.count', { owners: formatNumber(owners.length), started: formatNumber(started.length) }, owners.length) }}
       </small>
     </h2>
-    <div v-if="owners === null" class="py-2"><BSpinner v-if="error === null" small :label="t('common.loading')" /></div>
-    <p v-else-if="owners.length === 0" class="text-body-secondary">{{ t('gamePage.players.none') }}</p>
-    <GameOwnersTable v-else :owners="ownerProgress" :total="head.achievements.total" :selected="selectedId" :account-link="accountLink" />
+    <div v-if="owners === null || !playersLoaded" class="py-2"><BSpinner v-if="!failed" small :label="t('common.loading')" /></div>
+    <p v-else-if="owners.length === 0" class="text-body-secondary">{{ t(hasGroup ? 'gamePage.players.noneOfGroup' : 'gamePage.players.none') }}</p>
+    <template v-else>
+      <GameOwnersTable
+        :owners="ownerProgress"
+        :total="head.achievements.total"
+        :selected="selectedId"
+        :together="together"
+        :of-group="hasGroup"
+        :account-link="accountLink"
+      />
+      <p v-if="withoutText" class="small text-body-secondary mt-1 mb-0">{{ withoutText }}</p>
+    </template>
 
-    <h2 class="h5 mt-4 mb-2">{{ t('gamePage.achievements.title') }}</h2>
+    <h2 v-if="!groupMissing" class="h5 mt-4 mb-2">{{ t('gamePage.achievements.title') }}</h2>
     <p v-if="head.achievements.total === 0" class="text-body-secondary">{{ t('gamePage.achievements.none') }}</p>
-    <div v-else-if="sets === null || owners === null" class="text-center py-4">
-      <BSpinner v-if="error === null" :label="t('common.loading')" />
+    <div v-else-if="sets === null || !playersLoaded" class="text-center py-4">
+      <BSpinner v-if="!failed" :label="t('common.loading')" />
     </div>
     <template v-else>
       <AchievementToolbar
         v-model:filter="filter"
         v-model:search="search"
         :sorting="sorting"
+        :options="filterOptions"
+        :compare-mode="compareMode"
         :player-name="selectedOwner?.name ?? null"
         :open-disabled="selectedUnlocks === null"
       />
@@ -181,6 +225,7 @@ function showMore(setId: number, count: number): void {
           :started="started"
           :player="selectedUnlocks ? selectedOwner : null"
           :expanded="isOpen(item.achievement.api_name)"
+          :show-members="hasGroup"
           :account-link="accountLink"
           @toggle="toggleRow(item.achievement.api_name)"
         />

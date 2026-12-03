@@ -8,6 +8,7 @@
  * the row's slots depend on conditions, which makes Vue update every row whenever the page renders. With plain props
  * here, opening a panel updates only the two rows whose `expanded` changed.
  * On a phone the counter is left out to give the text room; the panel has the numbers too.
+ * On a page limited to a group its members show instead of the counter (GroupUnlocks), on a phone below the text.
  */
 import { computed } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
@@ -15,6 +16,7 @@ import type { RouteLocationRaw } from 'vue-router'
 import type { GameOwner, ListedAchievement } from '@/api/types'
 import AchievementOwners, { type Unlocker } from '@/components/AchievementOwners.vue'
 import AchievementRow from '@/components/AchievementRow.vue'
+import GroupUnlocks from '@/components/GroupUnlocks.vue'
 import WhoCounter from '@/components/WhoCounter.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useI18n } from '@/i18n'
@@ -26,6 +28,7 @@ const {
   started,
   player = null,
   expanded = false,
+  showMembers = false,
   accountLink,
 } = defineProps<{
   achievement: ListedAchievement
@@ -36,6 +39,8 @@ const {
   /** The chosen player with known unlocks; null without one */
   player?: GameOwner | null
   expanded?: boolean
+  /** A picture per player who started the game, instead of "k of n" */
+  showMembers?: boolean
   accountLink: (accountId: number) => RouteLocationRaw
 }>()
 
@@ -70,9 +75,11 @@ const panelId = computed(() => `who-${encodeURIComponent(achievement.api_name)}`
         </span>
         <template v-else>{{ t('gamePage.achievements.unlocked', { name: player.name }) }}</template>
       </div>
+      <GroupUnlocks v-if="showMembers" :owners="started" :api-name="achievement.api_name" class="d-sm-none mt-1" />
     </template>
     <template #extra>
-      <WhoCounter v-if="started.length > 0" :have="have.length" :of="started.length" :expanded="expanded" />
+      <GroupUnlocks v-if="showMembers" :owners="started" :api-name="achievement.api_name" class="d-none d-sm-flex" />
+      <WhoCounter v-else-if="started.length > 0" :have="have.length" :of="started.length" :expanded="expanded" />
     </template>
     <template #details>
       <AchievementOwners :have="have" :missing="missing" :account-link="accountLink" />

@@ -1,8 +1,10 @@
 <script setup lang="ts">
 /**
  * Below the head of a page that is limited to a group or comparison (useChosenGroup, T12): whom it is about, the way to
- * the page of the group, and back to all players. Members that count nowhere are named below it.
+ * the page of the group, and back to all players. Members that count nowhere are named below it. If there is no such
+ * group, it says so.
  */
+import { BAlert } from 'bootstrap-vue-next'
 import { computed } from 'vue'
 
 import GroupAvatars from '@/components/GroupAvatars.vue'
@@ -13,7 +15,7 @@ import { groupRoute } from '@/groupChoice'
 import { useI18n, type MessageKey } from '@/i18n'
 
 const { t } = useI18n()
-const { choice, group, choose } = useChosenGroup()
+const { choice, group, error, choose } = useChosenGroup()
 const { groupTitle } = useGroupTitle()
 
 const isStored = computed(() => group.value?.group_id !== null)
@@ -40,6 +42,10 @@ const isStored = computed(() => group.value?.group_id !== null)
     </div>
     <LeftOutHint :members="group.members" />
   </template>
+  <BAlert v-else-if="choice && error !== null" :model-value="true" variant="danger">
+    {{ t('groupBar.error', { error }) }}
+    <button type="button" class="btn btn-sm btn-outline-danger ms-2" @click="choose(null)">{{ t('groupBar.allPlayers') }}</button>
+  </BAlert>
 </template>
 
 <style scoped>

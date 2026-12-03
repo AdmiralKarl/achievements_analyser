@@ -11,6 +11,7 @@ import { computed } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
+import { useChosenGroup } from '@/composables/useChosenGroup'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useI18n } from '@/i18n'
@@ -38,6 +39,7 @@ const { have, missing, accountLink } = defineProps<{
 }>()
 
 const { t, locale } = useI18n()
+const { choice } = useChosenGroup()
 const { formatDate, formatDateTime } = useDateFormat()
 const { formatNumber, formatPlaytime } = useNumberFormat()
 
@@ -68,7 +70,7 @@ const first = computed(() => (sortedHave.value[0]?.at ? sortedHave.value[0] : nu
           </span>
         </li>
       </ul>
-      <p v-else class="small text-body-secondary mb-0">{{ t('whoHasIt.nobody') }}</p>
+      <p v-else class="small text-body-secondary mb-0">{{ t(choice ? 'whoHasIt.nobodyOfGroup' : 'whoHasIt.nobody') }}</p>
     </section>
     <section class="col-md-6">
       <h3 class="h6 small fw-semibold mb-1">
@@ -81,7 +83,7 @@ const first = computed(() => (sortedHave.value[0]?.at ? sortedHave.value[0] : nu
           <span class="ms-auto small text-body-secondary num">{{ t('playerGames.played', { time: formatPlaytime(owner.playtime_minutes) }) }}</span>
         </li>
       </ul>
-      <p v-else class="small text-body-secondary mb-0">{{ t('whoHasIt.everyone') }}</p>
+      <p v-else class="small text-body-secondary mb-0">{{ t(choice ? 'whoHasIt.everyoneOfGroup' : 'whoHasIt.everyone') }}</p>
     </section>
   </div>
 </template>
