@@ -2,6 +2,7 @@
 /**
  * Name of a game in a list searched with useFuzzySearch (keys name and name_english), with the matched parts marked.
  * The English name shows below only if the search found the game by it, e.g. "farming" → Landwirtschafts-Simulator.
+ * The slot adds something behind the name.
  */
 import { computed } from 'vue'
 
@@ -25,7 +26,7 @@ const english = computed(() =>
 
 <template>
   <span class="fw-semibold d-block">
-    <HighlightedText :text="name" :ranges="game.name ? hit?.matches.name : undefined" />
+    <HighlightedText :text="name" :ranges="game.name ? hit?.matches.name : undefined" /><slot />
   </span>
   <span v-if="english" class="small text-body-secondary d-block">
     <HighlightedText :text="english" :ranges="hit?.matches.name_english" />

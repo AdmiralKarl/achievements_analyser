@@ -105,19 +105,34 @@
     },
     "all": {
       "title": "All games",
-      "subtitle": "All games of our players"
+      "subtitle": "All games of our players",
+      "sort": {
+        "name": "Game",
+        "achievements": "Achievements",
+        "players": "Players",
+        "average": "Avg. rate",
+        "rarest": "Rarest",
+        "mostCommon": "Most common"
+      },
+      "filters": {
+        "label": "Filter by achievements",
+        "all": "All",
+        "withAchievements": "With achievements",
+        "withoutAchievements": "Without achievements"
+      },
+      "type": "Type",
+      "anyType": "All",
+      "achievements": "{count} achievement | {count} achievements",
+      "noAchievements": "no achievements",
+      "players": "{count} player | {count} players",
+      "rarest": "rarest {percent}",
+      "empty": "No games in the database yet."
     },
     "figures": {
-      "total": "Games in total",
-      "withAchievements": "with achievements",
-      "withoutAchievements": "without achievements",
-      "achievements": "Achievements in total"
-    },
-    "byAppType": {
-      "title": "By app type",
-      "type": "Type",
-      "count": "Count",
-      "share": "Share"
+      "total": "Games",
+      "withAchievements": "of them with achievements",
+      "achievements": "Achievements",
+      "rare": "rare achievements (below {limit})"
     },
     "distribution": {
       "title": "Distribution of achievements",

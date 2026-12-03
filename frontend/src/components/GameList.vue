@@ -6,6 +6,7 @@
  *
  * - `head` and `cells`: the table's column heads from the name on, and the cells after the name
  * - `row`, `tile`: below the name in the other two views
+ * - `name-extra`: behind the name in every view
  * - `no-match`: below the text of an empty list
  *
  * The page filters, searches and sorts.
@@ -60,7 +61,7 @@ function openGame(game: T, event: MouseEvent): void {
           <td class="image-cell"><GameImage :name="displayName(game)" :url="game.header_url" :width="92" /></td>
           <td>
             <RouterLink :to="linkTo(game)" class="text-decoration-none text-reset">
-              <GameName :game="game" :hit="hitOf.get(game)" />
+              <GameName :game="game" :hit="hitOf.get(game)"><slot name="name-extra" :game="game" /></GameName>
             </RouterLink>
           </td>
           <slot name="cells" :game="game" />
@@ -74,7 +75,7 @@ function openGame(game: T, event: MouseEvent): void {
       <RouterLink :to="linkTo(game)" class="game-card steam-row d-flex flex-wrap align-items-center gap-3 p-2">
         <GameImage :name="displayName(game)" :url="game.header_url" :width="184" />
         <div class="flex-grow-1 row-body">
-          <GameName :game="game" :hit="hitOf.get(game)" />
+          <GameName :game="game" :hit="hitOf.get(game)"><slot name="name-extra" :game="game" /></GameName>
           <slot name="row" :game="game" />
         </div>
       </RouterLink>
@@ -86,7 +87,7 @@ function openGame(game: T, event: MouseEvent): void {
       <RouterLink :to="linkTo(game)" class="game-card card h-100">
         <GameImage :name="displayName(game)" :url="game.header_url" class="card-img-top" />
         <div class="card-body p-2">
-          <GameName :game="game" :hit="hitOf.get(game)" />
+          <GameName :game="game" :hit="hitOf.get(game)"><slot name="name-extra" :game="game" /></GameName>
           <slot name="tile" :game="game" />
         </div>
       </RouterLink>

@@ -105,19 +105,34 @@
     },
     "all": {
       "title": "Alle Spiele",
-      "subtitle": "Alle Spiele unserer Spieler"
+      "subtitle": "Alle Spiele unserer Spieler",
+      "sort": {
+        "name": "Spiel",
+        "achievements": "Erfolge",
+        "players": "Spieler",
+        "average": "Ø Quote",
+        "rarest": "Seltenster",
+        "mostCommon": "Häufigster"
+      },
+      "filters": {
+        "label": "Nach Erfolgen filtern",
+        "all": "Alle",
+        "withAchievements": "Mit Erfolgen",
+        "withoutAchievements": "Ohne Erfolge"
+      },
+      "type": "Art",
+      "anyType": "Alle",
+      "achievements": "{count} Erfolg | {count} Erfolge",
+      "noAchievements": "keine Erfolge",
+      "players": "{count} Spieler | {count} Spieler",
+      "rarest": "seltenster {percent}",
+      "empty": "Noch keine Spiele in der Datenbank."
     },
     "figures": {
-      "total": "Spiele insgesamt",
-      "withAchievements": "mit Erfolgen",
-      "withoutAchievements": "ohne Erfolge",
-      "achievements": "Erfolge insgesamt"
-    },
-    "byAppType": {
-      "title": "Nach App-Typ",
-      "type": "Typ",
-      "count": "Anzahl",
-      "share": "Anteil"
+      "total": "Spiele",
+      "withAchievements": "davon mit Erfolgen",
+      "achievements": "Erfolge",
+      "rare": "seltene Erfolge (unter {limit})"
     },
     "distribution": {
       "title": "Verteilung der Erfolge",
