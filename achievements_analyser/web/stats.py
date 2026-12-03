@@ -11,6 +11,7 @@
         not pages: at most TOP_MAX_LIMIT rows. One row per achievement with every account lacking it; the rules
         of the limits are in AchievementListRepository.missed_achievements. per_game and per_player take a number
         or "all". player=<id>: only what this account lacks; app_id: only this game (both 404 if unknown).
+        With player per_player does not apply, with app_id neither limit does.
         most_of_us=1 (beta): only achievements most of our players with a start in the game have.
         Answer: {items, has_more, not_counted_games}.
     GET /api/stats/achievements/rarest?lang=&per_game=3&per_player=10&player=&app_id=&hide_dlc=0&limit=100

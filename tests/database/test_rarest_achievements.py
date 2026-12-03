@@ -220,6 +220,21 @@ def test_rarest_per_game_then_per_player(session: Session):
     assert _of_all(session, _query(per_player=1)) == [(1, "a0"), (2, "a0")]
 
 
+def test_rarest_limits_do_not_apply_to_what_is_filtered(session: Session):
+    _add_game(session, 1, 0.1, 0.2, 0.3)
+    _add_game(session, 2, 0.4)
+    alice = _add_account(session, "alice")
+    _own(session, alice, 1, "a0", "a1", "a2")
+    _own(session, alice, 2, "a0")
+
+    assert _of_all(session, _query(per_game=2, per_player=1)) == [(1, "a0")]
+    # The whole list of the game
+    assert _of_all(session, _query(per_game=2, per_player=1, app_id=1)) == [(1, "a0"), (1, "a1"), (1, "a2")]
+    assert _of_account(session, alice, per_game=2, app_id=1) == [(1, "a0"), (1, "a1"), (1, "a2")]
+    # The whole list of the account, but still at most two per game
+    assert _of_all(session, _query(per_game=2, per_player=1, player=alice)) == [(1, "a0"), (1, "a1"), (2, "a0")]
+
+
 def test_rarest_filters(session: Session):
     _add_game(session, 1, 10.0, 20.0, dlc=(1.0,))
     _add_game(session, 2, 5.0)

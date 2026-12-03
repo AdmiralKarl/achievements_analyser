@@ -60,9 +60,9 @@ def _open_query(
 
 
 def _open(
-    session: Session, account_id: int, *, started_only: bool = True, app_id: Optional[int] = None
+    session: Session, account_id: int, *, started_only: bool = True, per_game: Optional[int] = None, app_id: Optional[int] = None
 ) -> list[tuple[int, str]]:
-    query = _open_query(started_only=started_only, app_id=app_id)
+    query = _open_query(started_only=started_only, per_game=per_game, app_id=app_id)
     page = AchievementListRepository(session).open_achievements(account_id, Language.ENGLISH, query)
     return [(item.achievement.app_id, item.achievement.api_name) for item in page.items]
 
@@ -141,6 +141,8 @@ def test_open_achievements_per_game_and_pages(session: Session):
 
     assert [(item.achievement.app_id, item.achievement.api_name) for item in capped.items] == [(1, "a0"), (2, "a0"), (1, "a1")]
     assert capped.total == 3
+    # The limit does not apply to a filtered game
+    assert _open(session, alice, per_game=2, app_id=1) == [(1, "a0"), (1, "a1"), (1, "a2")]
     second = repository.open_achievements(alice, Language.ENGLISH, _open_query(page=2, page_size=2))
     assert [(item.achievement.app_id, item.achievement.api_name) for item in second.items] == [(1, "a1"), (1, "a2")]
     assert (second.total, second.page, second.page_size) == (4, 2, 2)
@@ -266,6 +268,21 @@ def test_missed_per_game_then_per_player(session: Session):
     assert _missed(session, per_game=2, per_player=3) == [(1, "a0"), (1, "a1"), (2, "a0"), (2, "a1")]
     assert _missed(session, per_game=2) == [(1, "a0"), (1, "a1"), (2, "a0"), (2, "a1"), (3, "a0")]
     assert _missed(session, per_player=1) == [(1, "a0"), (2, "a0")]
+
+
+def test_missed_limits_do_not_apply_to_what_is_filtered(session: Session):
+    _add_game(session, 1, 99.0, 98.0, 97.0, 1.0)
+    _add_game(session, 2, 96.0, 1.0)
+    alice = _add_account(session, "alice")
+    _own(session, alice, 1, "a3")
+    _own(session, alice, 2, "a1")
+
+    assert _missed(session, per_game=2, per_player=1) == [(1, "a0")]
+    # The whole list of the game
+    assert _missed(session, per_game=2, per_player=1, app_id=1) == [(1, "a0"), (1, "a1"), (1, "a2")]
+    # The whole list of the account, but still at most two per game
+    assert _missed(session, per_game=2, per_player=1, player=alice) == [(1, "a0"), (1, "a1"), (2, "a0")]
+    assert _missed(session, per_game=2, per_player=1, player=alice, app_id=1) == [(1, "a0"), (1, "a1"), (1, "a2")]
 
 
 def test_missed_filters(session: Session):

@@ -12,7 +12,7 @@
         the account's open achievements, most common (by Steam's global percentage) first, paged by the server
         (an account can have over 10,000). games=started (default): only games with at least one unlock, games=all:
         every counted game. per_game=N (1–1000, or all): only a game's N most common. app_id: only this game
-        (404 if unknown). Each row also has owners (our public accounts that started the game) and have (how many
+        (404 if unknown), per_game does not apply then. Each row also has owners (our public accounts that started the game) and have (how many
         of them have it), for the counter "k of n". Answer: {items, total, page, page_size, not_counted_games}.
     GET /api/accounts/<id>/stats/achievements/rarest?lang=&page=1&page_size=50&per_game=all&app_id=&hide_dlc=0
         the account's unlocks, rarest first (order: AchievementListRepository._rarest_order), paged like "open".

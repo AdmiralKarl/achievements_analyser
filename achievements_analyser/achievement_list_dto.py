@@ -42,7 +42,7 @@ class OpenAchievementQuery:
     """What the list of an account's open achievements shows; see AchievementListRepository.open_achievements."""
 
     started_only: bool  # only games with at least one unlock
-    per_game: Optional[int]  # at most this many per game, the most common first; None: all
+    per_game: Optional[int]  # at most this many per game, the most common first; None: all. Not with app_id
     app_id: Optional[int]  # only this game
     page: int  # from 1
     page_size: int
@@ -68,8 +68,8 @@ class OpenAchievementPage:
 class MissedAchievementQuery:
     """What "easily missed" shows; see AchievementListRepository.missed_achievements for the exact rules."""
 
-    per_game: Optional[int]  # None: no limit
-    per_player: Optional[int]  # counts only rows with a single missing account; None: no limit
+    per_game: Optional[int]  # None: no limit. Does not apply with app_id
+    per_player: Optional[int]  # counts only rows with a single missing account; None: no limit. Not with player or app_id
     player: Optional[int]  # only achievements this account misses
     app_id: Optional[int]
     most_of_us: bool  # beta: only achievements most of our players with a start in the game have
@@ -115,7 +115,7 @@ class AchievementAccount:
 class AccountRarestQuery:
     """Which of an account's unlocks to list; see AchievementListRepository.account_rarest_achievements."""
 
-    per_game: Optional[int]  # at most this many per game, the rarest first; None: all
+    per_game: Optional[int]  # at most this many per game, the rarest first; None: all. Not with app_id
     app_id: Optional[int]  # only this game
     hide_dlc: bool
     rare_only: bool  # only below RARE_BELOW
@@ -145,8 +145,8 @@ class AccountRarestPage:
 class RarestAchievementQuery:
     """What the rarest unlocks over all accounts show; see AchievementListRepository.rarest_achievements."""
 
-    per_game: Optional[int]  # None: no limit
-    per_player: Optional[int]  # counts only rows with a single account; None: no limit
+    per_game: Optional[int]  # None: no limit. Does not apply with app_id
+    per_player: Optional[int]  # counts only rows with a single account; None: no limit. Not with player or app_id
     player: Optional[int]  # only achievements this account has
     app_id: Optional[int]
     hide_dlc: bool

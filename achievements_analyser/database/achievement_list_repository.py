@@ -7,6 +7,9 @@ The database filters, limits and sorts; Python only shapes the rows. Common rule
 - "Started" means at least one unlock of a not archived achievement in the game.
 - "Who of us has it" (the counter "k of n" and its panel) only looks at public accounts that started the game, as the
   game page does (T7).
+- The limits per_game and per_player keep one game or account from filling a list. Whoever filters by a game or an account
+  wants its whole list, so they do not apply then (_limit_unless): per_game not with a game; per_player neither with
+  an account nor with a game.
 - Order of open and missed achievements: global percentage, most common first; ties by app id and api name, so pages
   do not overlap.
 - Order of the rarest unlocks: as Steam's showcase "rarest achievements" (PLAN.md T9), see _rarest_order.
@@ -95,7 +98,7 @@ class AchievementListRepository:
             .where(Achievement.archived.is_(False), ~unlocked)
             .subquery("open")
         )
-        capped = self._per_game(open_, self._common_order, query.per_game)
+        capped = self._per_game(open_, self._common_order, self._limit_unless(query.per_game, query.app_id))
 
         total = self._session.scalar(select(func.count()).select_from(capped)) or 0
         page = (
@@ -183,7 +186,9 @@ class AchievementListRepository:
             filtered = filtered.where(grouped.c.app_id == query.app_id)
         candidates = filtered.subquery("candidates")
 
-        kept = self._per_player(self._per_game(candidates, self._common_order, query.per_game), self._common_order, query.per_player)
+        per_game = self._limit_unless(query.per_game, query.app_id)
+        per_player = self._limit_unless(query.per_player, query.app_id, query.player)
+        kept = self._per_player(self._per_game(candidates, self._common_order, per_game), self._common_order, per_player)
         # One more than asked for tells whether there are more
         top = select(kept).order_by(*self._common_order(kept)).limit(query.limit + 1).subquery("top")
         rows = self._session.execute(
@@ -216,7 +221,7 @@ class AchievementListRepository:
         if query.undated_only:
             filtered = filtered.where(UnlockedAchievement.unlocked_at.is_(None))
         unlocks = filtered.subquery("unlocks")
-        capped = self._per_game(unlocks, self._rarest_order, query.per_game)
+        capped = self._per_game(unlocks, self._rarest_order, self._limit_unless(query.per_game, query.app_id))
 
         total = self._session.scalar(select(func.count()).select_from(capped)) or 0
         page = (
@@ -270,7 +275,9 @@ class AchievementListRepository:
             per_achievement = per_achievement.where(unlocks.c.dlc_app_id.is_(None))
         candidates = per_achievement.subquery("candidates")
 
-        kept = self._per_player(self._per_game(candidates, self._rarest_order, query.per_game), self._rarest_order, query.per_player)
+        per_game = self._limit_unless(query.per_game, query.app_id)
+        per_player = self._limit_unless(query.per_player, query.app_id, query.player)
+        kept = self._per_player(self._per_game(candidates, self._rarest_order, per_game), self._rarest_order, per_player)
         # One more than asked for tells whether there are more
         top = select(kept).order_by(*self._rarest_order(kept)).limit(query.limit + 1).subquery("top")
         rows = self._session.execute(
@@ -377,6 +384,11 @@ class AchievementListRepository:
         developer's order. display_order is NULL until a game's next import (migration 0010), those come last by api name.
         """
         return rows.c.global_percent, rows.c.app_id, rows.c.display_order.nulls_last(), rows.c.api_name
+
+    @staticmethod
+    def _limit_unless(limit: Optional[int], *filters: Optional[int]) -> Optional[int]:
+        """The limit, or None (no limit) if the list is filtered by one of these."""
+        return limit if all(value is None for value in filters) else None
 
     @staticmethod
     def _per_game(rows: Subquery, order: Callable[[Subquery], tuple[ColumnElement[Any], ...]], limit: Optional[int]) -> Subquery:
