@@ -33,11 +33,17 @@ class SteamHttp:
         try:
             response = self._session.get(url, params=params, timeout=self.TIMEOUT)
             response.raise_for_status()
+            answer = response.json()
+        except requests.JSONDecodeError as error:
+            # E.g. an HTML page during maintenance, with status 200
+            message, status_code = f"The answer is not JSON: {error}", None
         except requests.RequestException as error:
             message = self._redact_key(str(error), params)
             status_code = error.response.status_code if error.response is not None else None
         else:
-            return response.json()
+            if isinstance(answer, dict):
+                return answer
+            message, status_code = f"The answer is not a JSON object but {type(answer).__name__}", None
         raise SteamApiError(message, status_code)
 
     @staticmethod
