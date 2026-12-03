@@ -3,10 +3,10 @@
  * Beeswarm of the games by global unlock rate: one dot per game on an axis from 0 to 100 %.
  *
  * The value is switchable: the average of the game's achievements, its rarest or its most common one. Dots with
- * nearly the same value move up and down instead of covering each other ("dodge", computed once per layout, so a
- * dot keeps its place on every load). The five lowest and five highest values are labeled, with a line to their
- * dots. Steam rounds to one decimal, so many games can share a value (about 20 have a rarest achievement of 0.1 %);
- * such a tie gets one label "N games · value" with the names in its tooltip instead of an arbitrary pick.
+ * nearly the same value move up and down instead of covering each other (swarmLayout.ts). The five lowest and five
+ * highest values are labeled, with a line to their dots. Steam rounds to one decimal, so many games can share a value
+ * (about 40 have a rarest achievement of 0.1 %); such a tie gets one label "N games · value" with the names in
+ * its tooltip instead of an arbitrary pick.
  * Like PercentageHistogram.vue: d3 only computes the scale, Vue draws the SVG, colors come from Bootstrap's CSS
  * variables, and the choices are remembered by the browser.
  *
@@ -23,11 +23,12 @@ import { useRouter } from 'vue-router'
 import type { GameSummary } from '@/api/types'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useI18n } from '@/i18n'
+import { bothEnds, dodge, groupedByValue, labelPositions, sortedByValue, squeezed, type SwarmEntry, type SwarmGroup } from '@/swarmLayout'
 
 /** Games without achievements have no place in the chart and are left out */
 const props = defineProps<{ games: GameSummary[] }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 const { formatShare, formatSteamPercent, formatAxisPercent } = useNumberFormat()
 const id = useId()
@@ -52,11 +53,7 @@ watch(view, (value) => localStorage.setItem(VIEW_KEY, value))
 
 // --- Data ---
 
-interface Entry {
-  appId: number
-  name: string
-  /** 0–100 */
-  value: number
+interface Entry extends SwarmEntry {
   /** Only in the modes rarest / most common */
   achievement: string | null
 }
@@ -74,8 +71,7 @@ const entries = computed<Entry[]>(() =>
   }),
 )
 
-/** Lowest first; ties by name, so the order (and with it the labels) is the same on every load */
-const byValue = computed(() => [...entries.value].sort((a, b) => a.value - b.value || a.name.localeCompare(b.name)))
+const byValue = computed(() => sortedByValue(entries.value, locale.value))
 
 const LABELED_PER_END = 5
 
@@ -118,81 +114,27 @@ const visible = computed(() => {
 })
 
 /**
- * Vertical offset of every dot from the middle line. Each dot, in the order of its value, takes the offset closest to
- * the middle where it touches no dot placed before; the candidates are the middle and the spots right above and
- * below each neighbor that is horizontally close enough to collide.
- */
-function dodge(scale: (value: number) => number, sorted: Entry[]): Map<number, number> {
-  const diameter = 2 * RADIUS + PADDING
-  const placed: { x: number; y: number }[] = []
-  const result = new Map<number, number>()
-  for (const entry of sorted) {
-    const cx = scale(entry.value)
-    const near = placed.filter((other) => Math.abs(other.x - cx) < diameter)
-    const candidates = [0]
-    for (const other of near) {
-      const dy = Math.sqrt(diameter ** 2 - (other.x - cx) ** 2)
-      candidates.push(other.y + dy, other.y - dy)
-    }
-    candidates.sort((a, b) => Math.abs(a) - Math.abs(b))
-    const free = candidates.find((y) => near.every((other) => (other.x - cx) ** 2 + (other.y - y) ** 2 >= diameter ** 2 - 0.01))
-    const y = free ?? 0
-    placed.push({ x: cx, y })
-    result.set(entry.appId, y)
-  }
-  return result
-}
-
-/**
  * The dodged offsets, squeezed into the fixed height if the swarm is taller. Steam rounds to one decimal, so in the
- * mode "rarest" over a hundred games share exactly 0.1 %; no zoom can pull those apart. Squeezed dots overlap, the
+ * mode "rarest" dozens of games share exactly 0.1 %; no zoom can pull those apart. Squeezed dots overlap, the
  * translucent fill still shows how dense it is.
  */
-const offsets = computed(() => {
-  const layout = dodge(x.value, visible.value)
-  const tallest = Math.max(0, ...[...layout.values()].map(Math.abs))
-  const squeeze = tallest > SWARM_HALF_HEIGHT - RADIUS ? (SWARM_HALF_HEIGHT - RADIUS) / tallest : 1
-  return new Map([...layout].map(([appId, y]) => [appId, y * squeeze]))
-})
+const offsets = computed(() => squeezed(dodge(visible.value, x.value, 2 * RADIUS + PADDING), SWARM_HALF_HEIGHT - RADIUS))
 
-/** Visible games with the same value, in the order of the value; the games of a group by name */
-interface Group {
-  value: number
-  entries: Entry[]
-}
-
-const groups = computed<Group[]>(() => {
-  const result: Group[] = []
-  for (const entry of visible.value) {
-    const last = result.at(-1)
-    if (last && last.value === entry.value) last.entries.push(entry)
-    else result.push({ value: entry.value, entries: [entry] })
-  }
-  return result
-})
-
-/** The lowest and the highest groups; with few groups all of them, split into a lower and an upper half */
-const labeledGroups = computed(() => {
-  const all = groups.value
-  if (all.length <= 2 * LABELED_PER_END) {
-    const half = Math.ceil(all.length / 2)
-    return { low: all.slice(0, half), high: all.slice(half) }
-  }
-  return { low: all.slice(0, LABELED_PER_END), high: all.slice(-LABELED_PER_END) }
-})
+/** The lowest and the highest values in the visible range are labeled, with one label for all games of a value */
+const labeledGroups = computed(() => bothEnds(groupedByValue(visible.value), LABELED_PER_END))
 
 const labeledIds = computed(
   () => new Set([...labeledGroups.value.low, ...labeledGroups.value.high].flatMap((group) => group.entries.map((entry) => entry.appId))),
 )
 
-function groupText(group: Group): string {
+function groupText(group: SwarmGroup<Entry>): string {
   const [first] = group.entries
   if (group.entries.length === 1 && first) return first.name
   return t('games.swarm.group', { count: group.entries.length, value: percent(group.value) })
 }
 
 interface Label {
-  group: Group
+  group: SwarmGroup<Entry>
   text: string
   /** Center of the text, kept inside the chart */
   x: number
@@ -203,21 +145,17 @@ interface Label {
   dotY: number
 }
 
-/** Rows of labels; each label goes into the first row where it does not touch the label before it */
-function placeLabels(labeled: Group[], above: boolean, rowY: (row: number) => number): Label[] {
-  const rowEnds: number[] = []
-  return labeled.map((group) => {
+function placeLabels(labeled: SwarmGroup<Entry>[], above: boolean, rowY: (row: number) => number): Label[] {
+  const sized = labeled.map((group) => {
     const text = groupText(group)
-    const width = text.length * CHAR_WIDTH + 8
-    const left = Math.min(Math.max(x.value(group.value) - width / 2, MARGIN.left), chartWidth.value - MARGIN.right - width)
-    let row = rowEnds.findIndex((end) => end <= left)
-    if (row === -1) row = rowEnds.push(0) - 1
-    rowEnds[row] = left + width
+    return { group, text, x: x.value(group.value), width: text.length * CHAR_WIDTH + 8 }
+  })
+  return labelPositions(sized, MARGIN.left, chartWidth.value - MARGIN.right).map(({ group, text, center, row }) => {
     const dots = group.entries.map((entry) => dotY(entry.appId))
     return {
       group,
       text,
-      x: left + width / 2,
+      x: center,
       y: rowY(row),
       // Below, the text hangs from its row, so the line ends above the text
       lineY: above ? rowY(row) + 4 : rowY(row) - 12,
@@ -376,7 +314,7 @@ function sortBy(key: SortKey): void {
 }
 
 const tableRows = computed(() => {
-  const rows = sortKey.value === 'value' ? [...byValue.value] : [...entries.value].sort((a, b) => a.name.localeCompare(b.name))
+  const rows = sortKey.value === 'value' ? [...byValue.value] : [...entries.value].sort((a, b) => a.name.localeCompare(b.name, locale.value))
   return ascending.value ? rows : rows.reverse()
 })
 
