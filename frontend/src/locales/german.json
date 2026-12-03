@@ -97,7 +97,16 @@
     "close": "Schließen"
   },
   "games": {
-    "title": "Spiele",
+    "nav": {
+      "label": "Analysen der Spiele",
+      "all": "Alle Spiele",
+      "rates": "Spiele nach Quote",
+      "distribution": "Verteilung der Erfolge"
+    },
+    "all": {
+      "title": "Alle Spiele",
+      "subtitle": "Alle Spiele unserer Spieler"
+    },
     "figures": {
       "total": "Spiele insgesamt",
       "withAchievements": "mit Erfolgen",
@@ -111,8 +120,8 @@
       "share": "Anteil"
     },
     "distribution": {
-      "title": "Erfolge nach globaler Freischaltquote",
-      "description": "Wie viele Erfolge schalten wie viel Prozent aller Steam-Spieler frei? Archivierte Erfolge zählen nicht mit.",
+      "title": "Verteilung der Erfolge",
+      "subtitle": "So viele Erfolge haben diese Quote bei Steam. Archivierte Erfolge zählen nicht mit.",
       "binWidth": "Balkenbreite",
       "yAxis": "y-Achse",
       "count": "Anzahl",
@@ -136,8 +145,9 @@
       "tableHint": "Anzahl: erreicht / alle, Anteil: davon erreicht"
     },
     "swarm": {
-      "title": "Spiele nach globaler Freischaltquote",
-      "description": "Jeder Punkt ist ein Spiel mit Erfolgen. Durchschnitt: die mittlere globale Freischaltquote seiner Erfolge. Seltenster / häufigster: sein Erfolg mit der niedrigsten / höchsten Quote. Die fünf niedrigsten und fünf höchsten Werte sind beschriftet; teilen sich mehrere Spiele einen Wert, steht dort ihre Anzahl.",
+      "title": "Spiele nach Quote",
+      "subtitle": "Jeder Punkt ist ein Spiel, an der Stelle seiner Quote bei Steam.",
+      "description": "Durchschnitt: die mittlere globale Freischaltquote seiner Erfolge. Seltenster / häufigster: sein Erfolg mit der niedrigsten / höchsten Quote. Die fünf niedrigsten und fünf höchsten Werte sind beschriftet; teilen sich mehrere Spiele einen Wert, steht dort ihre Anzahl.",
       "mode": "Wert",
       "average": "Durchschnitt",
       "rarest": "Seltenster Erfolg",

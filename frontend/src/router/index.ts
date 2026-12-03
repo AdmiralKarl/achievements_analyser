@@ -15,9 +15,9 @@ declare module 'vue-router' {
     public?: boolean
     /** Only for admins; others are sent to the start page. The API checks the role itself. */
     admin?: boolean
-    /** Message key of the page title, for pages that share a view (ComingSoonView, AchievementsView) */
+    /** Message key of the page title, for pages that share a view (ComingSoonView, AchievementsView, GamesView) */
     title?: MessageKey
-    /** Message key of the subtitle below it (AchievementsView) */
+    /** Message key of the subtitle below it (AchievementsView, GamesView) */
     subtitle?: MessageKey
     /** The page can be limited to a group (?group=, ?members=; AchievementsView); the key of its subtitle then */
     groupSubtitle?: MessageKey
@@ -46,9 +46,29 @@ const router = createRouter({
       component: HomeView,
     },
     {
+      // Analyses over all games with a sidebar (T13); /games/<app_id> below is a page of its own
       path: '/games',
-      name: 'games',
       component: () => import('@/views/GamesView.vue'),
+      children: [
+        {
+          path: '',
+          name: 'games',
+          component: () => import('@/views/games/AllGamesView.vue'),
+          meta: { title: 'games.all.title', subtitle: 'games.all.subtitle' },
+        },
+        {
+          path: 'rates',
+          name: 'games-rates',
+          component: () => import('@/views/games/GameRatesView.vue'),
+          meta: { title: 'games.swarm.title', subtitle: 'games.swarm.subtitle' },
+        },
+        {
+          path: 'distribution',
+          name: 'games-distribution',
+          component: () => import('@/views/games/AchievementDistributionView.vue'),
+          meta: { title: 'games.distribution.title', subtitle: 'games.distribution.subtitle' },
+        },
+      ],
     },
     {
       // Page of one game (T7); ?account=<id> for one player's point of view, ?filter= and ?sort= for the list

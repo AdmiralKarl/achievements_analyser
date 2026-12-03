@@ -97,7 +97,16 @@
     "close": "Close"
   },
   "games": {
-    "title": "Games",
+    "nav": {
+      "label": "Analyses of the games",
+      "all": "All games",
+      "rates": "Games by rate",
+      "distribution": "Distribution of achievements"
+    },
+    "all": {
+      "title": "All games",
+      "subtitle": "All games of our players"
+    },
     "figures": {
       "total": "Games in total",
       "withAchievements": "with achievements",
@@ -111,8 +120,8 @@
       "share": "Share"
     },
     "distribution": {
-      "title": "Achievements by global unlock rate",
-      "description": "How many achievements are unlocked by what percentage of all Steam players? Archived achievements are not counted.",
+      "title": "Distribution of achievements",
+      "subtitle": "How many achievements have which unlock rate on Steam. Archived achievements are not counted.",
       "binWidth": "Bar width",
       "yAxis": "y-axis",
       "count": "Count",
@@ -136,8 +145,9 @@
       "tableHint": "Count: unlocked / all, share: unlocked of them"
     },
     "swarm": {
-      "title": "Games by global unlock rate",
-      "description": "Each dot is a game with achievements. Average: the mean global unlock rate of its achievements. Rarest / most common: its achievement with the lowest / highest rate. The five lowest and five highest values are labeled; where several games share a value, the label shows how many.",
+      "title": "Games by rate",
+      "subtitle": "Each dot is a game, placed at its unlock rate on Steam.",
+      "description": "Average: the mean global unlock rate of its achievements. Rarest / most common: its achievement with the lowest / highest rate. The five lowest and five highest values are labeled; where several games share a value, the label shows how many.",
       "mode": "Value",
       "average": "Average",
       "rarest": "Rarest achievement",
