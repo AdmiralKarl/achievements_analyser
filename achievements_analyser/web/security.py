@@ -35,6 +35,9 @@ def security_config(settings: WebSettings) -> dict[str, Any]:
     return {
         "SECRET_KEY": settings.secret_key,
         "SECURITY_PASSWORD_SALT": settings.password_salt,
+        # Nobody needs to send more than a small JSON object. Without a limit Flask reads any body into memory, even
+        # at the login. A view that needs more one day can raise it for itself (request.max_content_length).
+        "MAX_CONTENT_LENGTH": 64 * 1024,
         # Identity: username only, case-insensitive like the unique index on lower(username)
         "SECURITY_USERNAME_ENABLE": True,
         "SECURITY_USER_IDENTITY_ATTRIBUTES": [{"username": {"mapper": uia_username_mapper, "case_insensitive": True}}],

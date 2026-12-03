@@ -5,7 +5,7 @@ from flask import Flask
 from flask.testing import FlaskClient
 from werkzeug.test import TestResponse
 
-from tests.web.web_testing import LOGIN_URL, PASSWORD, AddUser, Login, logout
+from tests.web.web_testing import LOGIN_URL, PASSWORD, AddUser, Login, csrf_token, logout
 
 
 def _set_cookies(response: TestResponse) -> dict[str, str]:
@@ -66,6 +66,16 @@ def test_login_without_csrf_token_is_rejected(offline_app: Flask) -> None:
     response = offline_app.test_client().post(LOGIN_URL, json={"username": "alice", "password": PASSWORD})
 
     assert response.status_code == 400
+
+
+@pytest.mark.parametrize(("size", "status"), [(64 * 1024, 400), (64 * 1024 + 1, 413)])
+def test_large_bodies_are_rejected_even_at_the_login(offline_app: Flask, size: int, status: int) -> None:
+    client = offline_app.test_client()
+    body = b'{"username": "", "password": ""}'.ljust(size)
+
+    response = client.post(LOGIN_URL, data=body, content_type="application/json", headers={"X-XSRF-Token": csrf_token(client)})
+
+    assert response.status_code == status
 
 
 def test_auth_tokens_are_switched_off(offline_app: Flask) -> None:
