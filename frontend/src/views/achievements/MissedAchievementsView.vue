@@ -7,8 +7,8 @@
  *   or on a player above the list, shows only what that player lacks.
  * - Only games the account started; private profiles are left out (server side).
  * - Limits per game (default 3) and per player (default 10); rows with several avatars only count per game. The
- *   rules are in AchievementListRepository.missed_achievements. With a player filter the limit per player does not
- *   apply (decided 2026-11-30): the user wants that player's whole list.
+ *   rules are in AchievementListRepository.missed_achievements. While a player is filtered, the one per player does
+ *   not apply, while a game is, neither does: the user wants that whole list. The server sees to that.
  * - Beta "Only what most of us have": only achievements more than half of our players with a start in the game
  *   have (from 3 such players); the row then says "k of n of us have it".
  * - DLC achievements show a badge (AchievementRow) and can be hidden.
@@ -53,6 +53,12 @@ const appId = computed(() => params.getPositive('app_id') ?? null)
 const mostOfUs = computed(() => params.get('most_of_us') === '1')
 const hideDlc = computed(() => params.get('hide_dlc') === '1')
 
+/** Why the limit per player does not apply now */
+const perPlayerOff = computed(() => {
+  if (appId.value !== null) return t('openList.perGameOff')
+  return player.value === null ? undefined : t('missed.perPlayerOff')
+})
+
 function setPerGame(value: string): void {
   params.set({ per_game: value === PER_GAME.fallback ? undefined : value })
 }
@@ -73,12 +79,7 @@ function setFlag(name: 'most_of_us' | 'hide_dlc', on: boolean): void {
 
 const limit = ref(STEP)
 const filterQuery = computed(() => {
-  // With a player filter the limit per player does not apply: the user asked for that player's list
-  const query = new URLSearchParams({
-    lang: languageOf(locale.value),
-    per_game: perGame.value,
-    per_player: player.value === null ? perPlayer.value : 'all',
-  })
+  const query = new URLSearchParams({ lang: languageOf(locale.value), per_game: perGame.value, per_player: perPlayer.value })
   if (player.value !== null) query.set('player', String(player.value))
   if (appId.value !== null) query.set('app_id', String(appId.value))
   if (mostOfUs.value) query.set('most_of_us', '1')
@@ -148,19 +149,25 @@ const haveText = (item: MissedAchievement) =>
 <template>
   <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
     <GamePicker :model-value="appId" :games="games" :placeholder="t('openList.gameFilter')" @update:model-value="setAppId" />
-    <label class="small d-flex align-items-center gap-1 mb-0">
+    <label class="small d-flex align-items-center gap-1 mb-0" :class="{ 'text-body-secondary': appId !== null }">
       {{ t('openList.perGame') }}
-      <select class="form-select form-select-sm w-auto" :value="perGame" @change="setPerGame(($event.target as HTMLSelectElement).value)">
+      <select
+        class="form-select form-select-sm w-auto"
+        :value="perGame"
+        :disabled="appId !== null"
+        :title="appId !== null ? t('openList.perGameOff') : undefined"
+        @change="setPerGame(($event.target as HTMLSelectElement).value)"
+      >
         <option v-for="value in PER_GAME.choices" :key="value" :value="value">{{ value === 'all' ? t('openList.all') : value }}</option>
       </select>
     </label>
-    <label class="small d-flex align-items-center gap-1 mb-0" :class="{ 'text-body-secondary': player !== null }">
+    <label class="small d-flex align-items-center gap-1 mb-0" :class="{ 'text-body-secondary': perPlayerOff !== undefined }">
       {{ t('missed.perPlayer') }}
       <select
         class="form-select form-select-sm w-auto"
         :value="perPlayer"
-        :disabled="player !== null"
-        :title="player !== null ? t('missed.perPlayerOff') : undefined"
+        :disabled="perPlayerOff !== undefined"
+        :title="perPlayerOff"
         @change="setPerPlayer(($event.target as HTMLSelectElement).value)"
       >
         <option v-for="value in PER_PLAYER.choices" :key="value" :value="value">{{ value === 'all' ? t('openList.all') : value }}</option>

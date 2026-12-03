@@ -6,8 +6,9 @@
  * - One row per achievement with everyone of us who has it. A click on an avatar, or on a player in the strip above
  *   the list (RarityStrip), shows only what that player has.
  * - Order as in Steam's showcase, see AchievementListRepository._rarest_order. No places: ties are the normal case.
- * - Limits per game (default 3) and per player (default 10, only rows with a single player count). The one does not
- *   apply while a game is filtered, the other while a player is: the user wants that whole list.
+ * - Limits per game (default 3) and per player (default 10, only rows with a single player count). While a player is
+ *   filtered, the one per player does not apply, while a game is, neither does: the user wants that whole list. The
+ *   server sees to that.
  * - Every setting lives in the URL: per_game, per_player, player, app_id, hide_dlc=1 and the strip's limit rare=5|10.
  * - Each row opens the panel "who of us has it" (ListedAchievementItem); only one at a time.
  */
@@ -55,6 +56,12 @@ const rare = computed<RareLimit>({
   set: (value) => params.set({ rare: value === RARE.fallback ? undefined : value }),
 })
 
+/** Why the limit per player does not apply now */
+const perPlayerOff = computed(() => {
+  if (appId.value !== null) return t('openList.perGameOff')
+  return player.value === null ? undefined : t('missed.perPlayerOff')
+})
+
 function setPerGame(value: string): void {
   params.set({ per_game: value === PER_GAME.fallback ? undefined : value })
 }
@@ -72,11 +79,7 @@ function togglePlayer(id: number): void {
 
 const limit = ref(STEP)
 const filterQuery = computed(() => {
-  const query = new URLSearchParams({
-    lang: languageOf(locale.value),
-    per_game: appId.value === null ? perGame.value : 'all',
-    per_player: player.value === null ? perPlayer.value : 'all',
-  })
+  const query = new URLSearchParams({ lang: languageOf(locale.value), per_game: perGame.value, per_player: perPlayer.value })
   if (player.value !== null) query.set('player', String(player.value))
   if (appId.value !== null) query.set('app_id', String(appId.value))
   if (hideDlc.value) query.set('hide_dlc', '1')
@@ -132,13 +135,13 @@ const stackOf = (item: RarestAchievement) =>
         <option v-for="value in PER_GAME.choices" :key="value" :value="value">{{ value === 'all' ? t('openList.all') : value }}</option>
       </select>
     </label>
-    <label class="small d-flex align-items-center gap-1 mb-0" :class="{ 'text-body-secondary': player !== null }">
+    <label class="small d-flex align-items-center gap-1 mb-0" :class="{ 'text-body-secondary': perPlayerOff !== undefined }">
       {{ t('missed.perPlayer') }}
       <select
         class="form-select form-select-sm w-auto"
         :value="perPlayer"
-        :disabled="player !== null"
-        :title="player !== null ? t('missed.perPlayerOff') : undefined"
+        :disabled="perPlayerOff !== undefined"
+        :title="perPlayerOff"
         @change="setPerPlayer(($event.target as HTMLSelectElement).value)"
       >
         <option v-for="value in PER_PLAYER.choices" :key="value" :value="value">{{ value === 'all' ? t('openList.all') : value }}</option>
