@@ -3,7 +3,7 @@ import { fileURLToPath, URL } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vitest/config'
 
-// Flask serves the built files from dist/ (TODO.md, Frontend). There is no dev server:
+// Flask serves the built files from dist/ (PROJEKTWISSEN.md, Frontend). There is no dev server:
 //   npm run build   production build (minified, type-checked)
 //   npm run watch   rebuilds on every change, readable output for development
 //   npm run check   types, ESLint and the tests (*.test.ts next to the file they test)

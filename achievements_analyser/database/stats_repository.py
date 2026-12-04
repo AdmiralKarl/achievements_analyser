@@ -78,8 +78,8 @@ class StatsRepository:
     def game_summaries(self, language: Language, games: GameFilter = ALL_GAMES) -> list[GameSummary]:
         """Every game, also those without achievements, sorted by app_id.
 
-        Names are in `language`; a missing translation falls back to English (decided in TODO.md, Analysen). Owners are
-        public accounts only, as on the game page, and all of them, also when the games are filtered.
+        Names are in `language`; a missing translation falls back to English (decided in PROJEKTWISSEN.md, Analysen).
+        Owners are public accounts only, as on the game page, and all of them, also when the games are filtered.
         """
         active = (Achievement.archived.is_(False), self._game_condition(games, Achievement.app_id))
         per_game = (
