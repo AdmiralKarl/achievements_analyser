@@ -124,7 +124,7 @@ const router = createRouter({
       children: groupPages('comparison'),
     },
     {
-      // Analyses over all players with a sidebar (T6, T9, T10); /achievements itself shows the first one
+      // Analyses over all players with a sidebar (T6, T9, T10, T13); /achievements itself shows the first one
       path: '/achievements',
       component: () => import('@/views/AchievementsView.vue'),
       children: [
@@ -163,6 +163,16 @@ const router = createRouter({
             title: 'achievements.recent.title',
             subtitle: 'achievements.recent.subtitle',
             groupSubtitle: 'achievements.recent.groupSubtitle',
+          },
+        },
+        {
+          path: 'search',
+          name: 'achievements-search',
+          component: () => import('@/views/achievements/AchievementSearchView.vue'),
+          meta: {
+            title: 'achievements.search.title',
+            subtitle: 'achievements.search.subtitle',
+            groupSubtitle: 'achievements.search.groupSubtitle',
           },
         },
       ],

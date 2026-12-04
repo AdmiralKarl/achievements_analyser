@@ -126,7 +126,8 @@
       "noAchievements": "no achievements",
       "players": "{count} player | {count} players",
       "rarest": "rarest {percent}",
-      "empty": "No games in the database yet."
+      "empty": "No games in the database yet.",
+      "searchAchievements": "Search achievements for “{query}”"
     },
     "figures": {
       "total": "Games",
@@ -659,7 +660,8 @@
       "missed": "Easily missed",
       "mine": "What am I missing?",
       "rarest": "Rarest",
-      "recent": "Recently unlocked"
+      "recent": "Recently unlocked",
+      "search": "Search"
     },
     "missed": {
       "title": "Easily missed",
@@ -679,7 +681,21 @@
       "title": "Recently unlocked",
       "subtitle": "What our players unlocked lately",
       "groupSubtitle": "What these players unlocked lately"
+    },
+    "search": {
+      "title": "Search achievements",
+      "subtitle": "In all games, by name and description",
+      "groupSubtitle": "In all games. “Who has it” only counts these players."
     }
+  },
+  "achievementSearch": {
+    "placeholder": "Search achievements, typos allowed …",
+    "inDescriptions": "Also in descriptions",
+    "tooShort": "Enter at least three characters.",
+    "noMatch": "No achievement found.",
+    "count": "{achievements} in {games}",
+    "achievements": "{count} achievement | {count} achievements",
+    "games": "{count} game | {count} games"
   },
   "feed": {
     "count": "{count} achievement | {count} achievements",

@@ -6,11 +6,13 @@
  *
  * - The three views of the list are those of a profile's games (GameList), remembered for this page on its own.
  * - The numbers at the filters count the hits of the search, each filter with the other one applied.
- * - While searching, the best hits come first; a link shows hits hidden by the filters.
+ * - While searching, the best hits come first; a link shows hits hidden by the filters, another one searches for
+ *   achievements with the same text.
  */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
 import { computed, useId, useTemplateRef } from 'vue'
 
+import { searchText } from '@/achievementSearch'
 import type { AppType, GameSummary, StatsOverview } from '@/api/types'
 import AverageRate from '@/components/AverageRate.vue'
 import FilterPills from '@/components/FilterPills.vue'
@@ -104,6 +106,9 @@ function showAll(): void {
   params.set({ filter: undefined, type: undefined, page: undefined })
 }
 
+/** null while the text is too short for the search for achievements */
+const achievementQuery = computed(() => searchText(query.value))
+
 // --- Sorting ---
 
 const SORT_KEYS = ['name', 'achievements', 'players', 'average', 'rarest', 'mostCommon'] as const
@@ -195,9 +200,19 @@ const summaryText = (game: GameSummary) =>
 
     <GameCountLine :count="rows.length" :query="query" :hidden="hitsElsewhere" class="d-block mb-2" @show-all="showAll">
       <template v-if="pageText"> · {{ pageText }}</template>
+      <!-- The empty list has the link below its text -->
+      <template v-if="achievementQuery !== null && rows.length > 0">
+        ·
+        <RouterLink :to="{ name: 'achievements-search', query: { q: achievementQuery } }">{{ t('games.all.searchAchievements', { query: achievementQuery }) }}</RouterLink>
+      </template>
     </GameCountLine>
 
     <GameList :games="pageRows" :view="view" :link-to="(game) => gameLink(game.app_id)" :hit-of="hitOf">
+      <template #no-match>
+        <RouterLink v-if="achievementQuery !== null" :to="{ name: 'achievements-search', query: { q: achievementQuery } }">
+          {{ t('games.all.searchAchievements', { query: achievementQuery }) }}
+        </RouterLink>
+      </template>
       <template #name-extra="{ game }">
         <span v-if="game.app_type !== 'game'" class="badge text-bg-secondary fw-normal ms-1">{{ t(`appType.${game.app_type}`) }}</span>
       </template>

@@ -28,6 +28,7 @@ const sidebarItems = computed<SidebarItem[]>(() => [
   { key: 'mine', label: t('achievements.nav.mine'), icon: 'bi-person-check', to: { name: 'achievements-mine' } },
   { key: 'rarest', label: t('achievements.nav.rarest'), icon: 'bi-gem', to: listRoute('achievements-rarest') },
   { key: 'recent', label: t('achievements.nav.recent'), icon: 'bi-stars', to: listRoute('achievements-recent') },
+  { key: 'search', label: t('achievements.nav.search'), icon: 'bi-search', to: listRoute('achievements-search') },
 ])
 
 const title = computed(() => (route.meta.title ? t(route.meta.title) : t('nav.achievements')))

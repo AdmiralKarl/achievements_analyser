@@ -126,7 +126,8 @@
       "noAchievements": "keine Erfolge",
       "players": "{count} Spieler | {count} Spieler",
       "rarest": "seltenster {percent}",
-      "empty": "Noch keine Spiele in der Datenbank."
+      "empty": "Noch keine Spiele in der Datenbank.",
+      "searchAchievements": "Erfolge nach „{query}“ suchen"
     },
     "figures": {
       "total": "Spiele",
@@ -659,7 +660,8 @@
       "missed": "Leicht verpasst",
       "mine": "Was fehlt mir?",
       "rarest": "Seltenste",
-      "recent": "Neu freigeschaltet"
+      "recent": "Neu freigeschaltet",
+      "search": "Suche"
     },
     "missed": {
       "title": "Leicht verpasst",
@@ -679,7 +681,21 @@
       "title": "Neu freigeschaltet",
       "subtitle": "Was unsere Spieler zuletzt freigeschaltet haben",
       "groupSubtitle": "Was diese Spieler zuletzt freigeschaltet haben"
+    },
+    "search": {
+      "title": "Erfolge suchen",
+      "subtitle": "In allen Spielen, nach Name und Beschreibung",
+      "groupSubtitle": "In allen Spielen. „Wer hat ihn“ zählt nur diese Spieler."
     }
+  },
+  "achievementSearch": {
+    "placeholder": "Erfolg suchen, Tippfehler erlaubt …",
+    "inDescriptions": "Auch in Beschreibungen",
+    "tooShort": "Mindestens drei Zeichen eingeben. Gesucht wird im deutschen und im englischen Namen.",
+    "noMatch": "Kein Erfolg gefunden.",
+    "count": "{achievements} in {games}",
+    "achievements": "{count} Erfolg | {count} Erfolge",
+    "games": "{count} Spiel | {count} Spielen"
   },
   "feed": {
     "count": "{count} Erfolg | {count} Erfolge",

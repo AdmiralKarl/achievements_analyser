@@ -34,6 +34,22 @@ test('asks for the page in the URL, with the language and the list’s own param
   expect(asked()).toEqual({ lang: 'english', page: '2', page_size: '50', rare: '1' })
 })
 
+test('asks for nothing while there is no request', async () => {
+  const searched = ref<string | null>(null)
+  const { result: list } = await withRouter('/list', () =>
+    usePagedList<Answer>(() => (searched.value === null ? null : { path: '/api/list', query: { q: searched.value } }), ref(null)),
+  )
+  expect(requests).toEqual([])
+
+  searched.value = 'portal'
+  await settled()
+  expect(asked().q).toBe('portal')
+  await answer(1, 1)
+  searched.value = null
+  await settled()
+  expect([requests.length, list.url.value, list.result.value?.total]).toEqual([1, null, 1])
+})
+
 test.each([
   [0, 1, null],
   [50, 1, null],

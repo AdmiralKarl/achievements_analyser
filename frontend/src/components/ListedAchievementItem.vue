@@ -8,7 +8,7 @@
  *   (GET /api/games/<app_id>/achievements/<api_name>/accounts). On a page limited to a group only its members are in it.
  * - The page decides which row is open (only one at a time): `expanded` in, `toggle` out.
  * - A name in the panel opens the game page in that player's view (?account=).
- * - The slots `sub` and `extra` are passed on to AchievementRow; `extra` comes after the counter.
+ * - The slots `sub`, `below-name` and `extra` are passed on to AchievementRow; `extra` comes after the counter.
  */
 import { BSpinner } from 'bootstrap-vue-next'
 import { computed, watch } from 'vue'
@@ -31,6 +31,8 @@ const {
   forAccount = null,
   unlocked = false,
   showBar = true,
+  marked = '',
+  markDescription = false,
   expanded = false,
 } = defineProps<{
   achievement: ListedAchievement
@@ -44,6 +46,9 @@ const {
   /** As in AchievementRow: null colors the icon without marking the row */
   unlocked?: boolean | null
   showBar?: boolean
+  /** As in AchievementRow: the text of a search, and whether it is marked in the description too */
+  marked?: string
+  markDescription?: boolean
   expanded?: boolean
 }>()
 
@@ -76,12 +81,15 @@ const accountLink = (accountId: number) => linkTo(achievement.app_id, accountId)
     :for-account="forAccount"
     :unlocked="unlocked"
     :show-bar="showBar"
+    :marked="marked"
+    :mark-description="markDescription"
     :expandable="owners > 0"
     :expanded="expanded"
     :details-id="panelId"
     @toggle="emit('toggle')"
   >
     <template #sub><slot name="sub" /></template>
+    <template #below-name><slot name="below-name" /></template>
     <template #extra>
       <WhoCounter v-if="owners > 0" :have="have" :of="owners" :expanded="expanded" />
       <slot name="extra" />

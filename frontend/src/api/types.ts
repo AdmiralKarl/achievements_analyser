@@ -239,6 +239,24 @@ export interface AccountRarestPage {
   not_counted_games: number | null
 }
 
+/**
+ * GET /api/achievements/search (web/achievements.py), paged by the server, best hits first. total and games count the
+ * hits of all pages and the games they belong to; owners and have as in OpenAchievementPage.
+ */
+export interface AchievementSearchPage {
+  items: (ListedAchievement & {
+    name_english: string | null
+    /** The best hit. name_english: the English name, which is not the one shown */
+    found_in: 'name' | 'name_english' | 'description'
+    owners: number
+    have: number
+  })[]
+  total: number
+  games: number
+  page: number
+  page_size: number
+}
+
 /** An account that has an achievement */
 export interface UnlockingAccount {
   account_id: number

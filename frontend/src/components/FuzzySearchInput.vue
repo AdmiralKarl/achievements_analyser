@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Search field for lists searched in the browser with useFuzzySearch (Fuse.js, typos allowed). Only the input:
- * the page searches and shows the hits itself. A button empties the field; so does Escape.
+ * Search field for lists searched in the browser with useFuzzySearch (Fuse.js, typos allowed), and for the search for
+ * achievements on the server. Only the input: the page searches and shows the hits itself. A button empties the field; so does Escape.
  */
 import { useI18n } from '@/i18n'
 

@@ -17,10 +17,11 @@ export const pageCountOf = (answer: PagedAnswer | null): number => (answer ? Mat
 
 /**
  * A list the server pages, with the page in the URL (?page=), for PaginationBar. `request` gives the path of the API and
- * the list's own parameters; language and page are added here.
+ * the list's own parameters; language and page are added here. While it gives null, nothing is asked for and the last
+ * answer stays.
  */
 export function usePagedList<T extends PagedAnswer>(
-  request: () => { path: string; query: Record<string, string> },
+  request: () => { path: string; query: Record<string, string> } | null,
   /** Where to scroll to for another page; without it to the top of the window */
   top?: Readonly<Ref<HTMLElement | null>>,
 ) {
@@ -30,7 +31,9 @@ export function usePagedList<T extends PagedAnswer>(
   const page = useUrlPage(top)
 
   const url = computed(() => {
-    const { path, query } = request()
+    const asked = request()
+    if (asked === null) return null
+    const { path, query } = asked
     const all = { lang: languageOf(locale.value), page: String(page.value), page_size: String(PAGE_SIZE), ...query }
     return `${path}?${new URLSearchParams(all)}`
   })

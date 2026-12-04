@@ -6,7 +6,9 @@
  * - A hidden achievement keeps its description covered until clicked, as on Steam.
  * - A set with a DLC gets the badge "DLC: name"; any other named set (a category such as "Coop") a neutral badge
  *   with its name. The default set gets none.
- * - Slots: `extra` between text and percentage (e.g. avatars), `sub` below the description (e.g. who lacks it).
+ * - Slots: `extra` between text and percentage (e.g. avatars), `sub` below the description (e.g. who lacks it),
+ *   `below-name` right below the name (e.g. its English name).
+ * - A search marks what it looked for (`marked`), in the description only with `markDescription`.
  *
  * On the game page (T7) the row shows no game (`showGame`), and `unlocked` tells one player's state: true colors
  * the icon and marks the row with a green edge (a hidden description is shown then), null colors it without a mark
@@ -17,9 +19,11 @@
 import { BBadge } from 'bootstrap-vue-next'
 import { computed, ref } from 'vue'
 
+import { nameRanges, rangesOf } from '@/achievementSearch'
 import type { ListedAchievement } from '@/api/types'
 import AchievementIcon from '@/components/AchievementIcon.vue'
 import GameImage from '@/components/GameImage.vue'
+import HighlightedText from '@/components/HighlightedText.vue'
 import { useGameLink } from '@/composables/useGameLink'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useI18n } from '@/i18n'
@@ -33,6 +37,8 @@ const {
   unlocked = false,
   showBar = true,
   iconSize = 48,
+  marked = '',
+  markDescription = false,
   expandable = false,
   expanded = false,
   detailsId = undefined,
@@ -50,6 +56,10 @@ const {
   showBar?: boolean
   /** Edge length in px; smaller for a row inside a panel */
   iconSize?: number
+  /** Text of a search, marked in the name */
+  marked?: string
+  /** Also in the description */
+  markDescription?: boolean
   expandable?: boolean
   expanded?: boolean
   /** id of the panel, for aria-controls of the arrow */
@@ -97,16 +107,19 @@ const setBadge = computed(() => {
       <AchievementIcon :name="name" :url="achievement.icon_url" :gray-url="achievement.icon_gray_url" :unlocked="unlocked !== false" :size="iconSize" />
       <div class="flex-grow-1 text">
         <div class="fw-semibold">
-          {{ name }}
+          <HighlightedText :text="name" :ranges="nameRanges(name, marked)" />
           <BBadge v-if="achievement.hidden" variant="secondary" class="ms-1 align-text-top">
             <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ t('achievementRow.hidden') }}
           </BBadge>
           <BBadge v-if="setBadge" :variant="setBadge.dlc ? 'info' : 'secondary'" class="ms-1 align-text-top set-badge">{{ setBadge.text }}</BBadge>
         </div>
+        <slot name="below-name" />
         <button v-if="covered" type="button" class="covered small" @click="revealed = true">
           <i class="bi bi-eye-slash me-1" aria-hidden="true"></i>{{ t('achievementRow.reveal') }}
         </button>
-        <div v-else-if="achievement.description" class="small text-body-secondary">{{ achievement.description }}</div>
+        <div v-else-if="achievement.description" class="small text-body-secondary">
+          <HighlightedText :text="achievement.description" :ranges="markDescription ? rangesOf(achievement.description, marked) : undefined" />
+        </div>
         <div v-if="showGame" class="small text-body-secondary d-md-none">
           <RouterLink :to="gameLink" class="text-reset">{{ gameName }}</RouterLink>
         </div>
