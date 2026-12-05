@@ -14,7 +14,7 @@ declare module 'vue-router' {
     public?: boolean
     /** Only for user managers and admins; others are sent to the start page. The API checks the role itself. */
     managesUsers?: boolean
-    /** Message key of the page title, for pages that share a view (ComingSoonView, AchievementsView, GamesView) */
+    /** Message key of the page title, for pages that share a view (AchievementsView, GamesView) */
     title?: MessageKey
     /** Message key of the subtitle below it (AchievementsView, GamesView) */
     subtitle?: MessageKey

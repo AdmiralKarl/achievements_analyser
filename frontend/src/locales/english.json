@@ -18,9 +18,6 @@
   "footer": {
     "source": "Data from Steam. Not affiliated with Valve."
   },
-  "comingSoon": {
-    "text": "This page is coming soon."
-  },
   "notFound": {
     "title": "Page not found",
     "text": "There is no page at this address.",
