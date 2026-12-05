@@ -1,8 +1,11 @@
-"""What every request and response goes through: the login gate, security headers and JSON errors.
+"""What every request and response goes through: the login gate, the CSRF check, security headers and JSON errors.
 
 Guiding rule: without a login the server reveals as little as possible. Every path under /api answers 401
 until the user is logged in, so nobody can find out which API endpoints exist; only the login itself is open.
 The frontend (web/frontend.py) is open too: its login page must load before anyone is logged in.
+
+The CSRF token of every writing request (POST, PUT, PATCH, DELETE) is checked here too, after the login gate, so no
+endpoint can forget it. Only the login checks its own token (Flask-Security, SECURITY_CSRF_IGNORE_UNAUTH_ENDPOINTS).
 """
 
 import logging
@@ -13,6 +16,7 @@ from typing import Final, Optional
 
 from flask import Flask, Response, jsonify, request
 from flask_security import current_user, get_request_attr
+from flask_wtf import CSRFProtect
 from werkzeug.exceptions import HTTPException, InternalServerError
 from werkzeug.http import HTTP_STATUS_CODES
 
@@ -77,14 +81,23 @@ def route_access(app: Flask) -> list[RouteAccess]:
 
 
 def init_access(app: Flask, secure_cookies: bool) -> None:
-    """Register the login gate, the security headers and the JSON error handlers on the app."""
+    """Register the login gate, the CSRF check, the security headers and the JSON error handlers on the app.
+
+    Needs Flask-WTF's CSRFProtect on the app (web/security.py, init_security).
+    """
+    csrf: CSRFProtect = app.extensions["csrf"]
 
     @app.before_request
     def require_session_login() -> Response | None:
         # Runs before Flask raises the routing 404, so unknown API paths get the same 401 as known ones
-        if _is_public() or _logged_in_by_session():
+        if _is_public():
             return None
-        return error_response(401)
+        if not _logged_in_by_session():
+            return error_response(401)
+        # Only after the login gate: without a login a missing token must not tell that a path exists.
+        # Ignores reading methods; raises CSRFError (400) for a missing or wrong token.
+        csrf.protect()
+        return None
 
     @app.after_request
     def add_security_headers(response: Response) -> Response:

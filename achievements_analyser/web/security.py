@@ -79,6 +79,8 @@ def security_config(settings: WebSettings) -> dict[str, Any]:
         "SECURITY_CSRF_IGNORE_UNAUTH_ENDPOINTS": False,
         "SECURITY_CSRF_COOKIE_NAME": "XSRF-TOKEN",
         "SECURITY_CSRF_COOKIE": {"samesite": "Strict", "httponly": False, "secure": settings.secure_cookies},
+        # Not Flask-WTF's own check before every request: it would run before the login gate and answer 400 instead of
+        # 401 for paths that exist. web/access.py checks the token right after the login gate instead.
         "WTF_CSRF_CHECK_DEFAULT": False,
         # The token lives as long as the session instead of expiring after an hour
         "WTF_CSRF_TIME_LIMIT": None,

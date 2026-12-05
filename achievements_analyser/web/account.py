@@ -9,7 +9,7 @@
 A linked account: {"account_id", "platform", "external_id", "name", "display_name", "avatar_url", "is_main"}, in the order
 they were linked. A link proves nothing and grants no rights (linked_accounts.py has the rules).
 
-The writing endpoints need the CSRF token like every other one (web/security.py): @auth_required checks it.
+The writing endpoints need the CSRF token like every other one; web/access.py checks it for all.
 An unknown or unlinked account answers 404 not_found, a missing or invalid value 400 invalid_parameter.
 
 Login, logout, change password and change username are Flask-Security's endpoints under /api/auth (web/security.py).

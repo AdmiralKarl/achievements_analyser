@@ -25,7 +25,7 @@ are said to be left out; the other answers just do not count them.
 
 2 to 10 different members, else 400 invalid_parameter; that is also the answer to a member whose achievements are not
 visible, unless it is in the group already. An unknown group or account answers 404 not_found, a name another group has
-409 name_taken. The writing endpoints need the CSRF token (@auth_required checks it, see web/account.py).
+409 name_taken. The writing endpoints need the CSRF token (web/access.py checks it for all).
 """
 
 from collections.abc import Callable

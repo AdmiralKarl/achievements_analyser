@@ -1,5 +1,6 @@
 """Login gate, security headers and JSON errors. Tests marked db run against the PostgreSQL test container."""
 
+import re
 from dataclasses import replace
 
 import pytest
@@ -10,9 +11,12 @@ from sqlalchemy import Connection
 from sqlalchemy.orm import sessionmaker
 from werkzeug.test import TestResponse
 
+from achievements_analyser.web.access import Access, route_access
 from achievements_analyser.web.app import create_app
 from achievements_analyser.web.errors import ApiError, ErrorCode, code_for_status
-from tests.web.web_testing import LOGIN_URL, PASSWORD, TEST_SETTINGS, AddUser, Login
+from tests.web.web_testing import LOGIN_URL, PASSWORD, TEST_SETTINGS, AddUser, Login, csrf_token
+
+WRITING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
 
 def _assert_error(response: TestResponse, status: int, name: str, code: ErrorCode) -> None:
@@ -103,6 +107,35 @@ def test_logged_in_unknown_path_answers_404_as_json(add_user: AddUser, login: Lo
     login("alice", PASSWORD)
 
     _assert_error(client.get("/api/does-not-exist"), 404, "Not Found", ErrorCode.NOT_FOUND)
+
+
+@pytest.mark.db
+def test_every_writing_route_needs_the_csrf_token(app: Flask, add_user: AddUser, login: Login, client: FlaskClient) -> None:
+    """Checked before the view runs, so any id in the path will do. The login checks its own token (test_app.py)."""
+    add_user()
+    login("alice", PASSWORD)
+    writing = [route for route in route_access(app) if route.method in WRITING_METHODS and route.access is not Access.PUBLIC]
+    assert writing
+
+    for route in writing:
+        path = re.sub(r"<[^>]+>", "1", route.rule)
+        response = client.open(path, method=route.method, json={})
+        assert response.status_code == 400, f"{route.method} {route.rule}"
+        assert response.get_json()["response"]["code"] == ErrorCode.BAD_REQUEST
+
+    # Still logged in: logout was refused too
+    assert client.get("/api/me").status_code == 200
+
+
+@pytest.mark.db
+def test_csrf_token_is_checked_without_any_decorator(app: Flask, add_user: AddUser, login: Login, client: FlaskClient) -> None:
+    """A new writing endpoint is protected even if it forgets @auth_required."""
+    app.add_url_rule("/api/plain", view_func=lambda: {"done": True}, methods=["POST"])
+    add_user()
+    login("alice", PASSWORD)
+
+    assert client.post("/api/plain").status_code == 400
+    assert client.post("/api/plain", headers={"X-XSRF-Token": csrf_token(client)}).get_json() == {"done": True}
 
 
 @pytest.mark.db
