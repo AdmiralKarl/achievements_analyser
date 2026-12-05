@@ -7,15 +7,20 @@ import pytest
 from flask import Flask
 from flask.testing import FlaskClient
 from flask_security import SQLAlchemySessionUserDatastore
+from werkzeug.test import TestResponse
 
 from achievements_analyser.database.user_models import WebUser
 from achievements_analyser.web.login_lockout import LoginLockout
-from tests.web.web_testing import PASSWORD, AddUser, Login, logout
+from achievements_analyser.web.security import AUTH_URL_PREFIX
+from tests.web.web_testing import PASSWORD, AddUser, Login, csrf_token, logout
 
 pytestmark = pytest.mark.db
 
 WRONG = "wrong password, long enough"
 MAX_FAILURES = LoginLockout.DEFAULT_MAX_FAILURES
+VERIFY_URL = f"{AUTH_URL_PREFIX}/verify"
+CHANGE_URL = f"{AUTH_URL_PREFIX}/change"
+NEW_PASSWORD = "another password, long enough"
 
 
 @pytest.fixture
@@ -122,3 +127,69 @@ def test_unknown_usernames_lock_nothing(add_user: AddUser, login: Login, load_us
 
     assert load_user().failed_login_count == 0
     assert login("alice", PASSWORD).status_code == 200
+
+
+def _verify(client: FlaskClient, password: str) -> TestResponse:
+    return client.post(VERIFY_URL, json={"password": password}, headers={"X-XSRF-Token": csrf_token(client)})
+
+
+def _change(client: FlaskClient, password: str, new_password: str = NEW_PASSWORD) -> TestResponse:
+    body = {"password": password, "new_password": new_password, "new_password_confirm": new_password}
+    return client.post(CHANGE_URL, json=body, headers={"X-XSRF-Token": csrf_token(client)})
+
+
+def _assert_too_many_attempts(response: TestResponse) -> None:
+    assert response.status_code == 429
+    assert response.get_json()["response"]["code"] == "too_many_attempts"
+
+
+def test_wrong_passwords_at_verify_lock_like_at_the_login(
+    client: FlaskClient, add_user: AddUser, login: Login, load_user: Callable[[], WebUser]
+) -> None:
+    add_user()
+    login("alice", PASSWORD)
+
+    for _ in range(MAX_FAILURES):
+        assert _verify(client, WRONG).status_code == 400
+
+    assert load_user().locked_until is not None
+    # Now even the right password is refused, with its own answer: whoever gets here is logged in already
+    _assert_too_many_attempts(_verify(client, PASSWORD))
+    # The lock only keeps out new logins; this session goes on
+    assert client.get("/api/me").status_code == 200
+
+
+def test_wrong_current_password_at_change_counts(
+    client: FlaskClient, add_user: AddUser, login: Login, load_user: Callable[[], WebUser]
+) -> None:
+    add_user()
+    login("alice", PASSWORD)
+
+    for _ in range(MAX_FAILURES - 1):
+        assert _change(client, WRONG).status_code == 400
+    assert load_user().failed_login_count == MAX_FAILURES - 1
+
+    assert _change(client, WRONG).status_code == 400
+    assert load_user().locked_until is not None
+    _assert_too_many_attempts(_change(client, PASSWORD))
+
+
+def test_change_with_the_right_password_but_a_weak_new_one_counts_nothing(
+    client: FlaskClient, add_user: AddUser, login: Login, load_user: Callable[[], WebUser]
+) -> None:
+    add_user()
+    login("alice", PASSWORD)
+
+    assert _change(client, PASSWORD, new_password="short").status_code == 400
+
+    assert load_user().failed_login_count == 0
+
+
+def test_change_works_with_the_right_password(client: FlaskClient, add_user: AddUser, login: Login) -> None:
+    add_user()
+    login("alice", PASSWORD)
+
+    assert _change(client, PASSWORD).status_code == 200
+
+    assert logout(client).status_code == 200
+    assert login("alice", NEW_PASSWORD).status_code == 200

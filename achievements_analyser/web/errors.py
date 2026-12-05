@@ -20,6 +20,8 @@ class ErrorCode(StrEnum):
     # Specific errors
     INVALID_PARAMETER = "invalid_parameter"
     NAME_TAKEN = "name_taken"
+    # 429: too many wrong passwords, the account is locked for a while (web/login_lockout.py)
+    TOO_MANY_ATTEMPTS = "too_many_attempts"
 
 
 # For errors raised by Flask itself (e.g. the routing 404). Other 4xx count as bad_request, other 5xx as internal_error.

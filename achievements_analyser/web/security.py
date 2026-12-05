@@ -8,10 +8,20 @@ from datetime import timedelta
 from typing import Any, Final
 
 from flask import Flask, Request
-from flask_security import LoginForm, Security, SQLAlchemySessionUserDatastore, uia_username_mapper
+from flask_security import (
+    ChangePasswordForm,
+    LoginForm,
+    Security,
+    SQLAlchemySessionUserDatastore,
+    VerifyForm,
+    current_user,
+    uia_username_mapper,
+)
+from flask_security.utils import get_message
 from flask_wtf import CSRFProtect
 
 from achievements_analyser.settings import WebSettings
+from achievements_analyser.web.errors import ApiError, ErrorCode
 
 # Everything under it needs a login (except the login itself); everything else is the frontend (web/access.py)
 API_PREFIX: Final = "/api"
@@ -28,6 +38,42 @@ class SessionOnlyLoginForm(LoginForm):
     """
 
     remember = None  # pyright: ignore[reportIncompatibleVariableOverride, reportAssignmentType]
+
+
+class LockAwareVerifyForm(VerifyForm):
+    """Entering the password again (POST /api/auth/verify), refused while the user is locked.
+
+    Flask-Security counts wrong passwords here, but never checks the lock: with an open or stolen session the password
+    could be guessed on without limit.
+    """
+
+    def validate(self, **kwargs: Any) -> bool:
+        _refuse_if_locked(self.user.is_locked())
+        return super().validate(**kwargs)
+
+
+class LockAwareChangePasswordForm(ChangePasswordForm):
+    """Changing the own password (POST /api/auth/change): a wrong current password counts as at the login.
+
+    Flask-Security neither counts it nor checks the lock here.
+    """
+
+    def validate(self, **kwargs: Any) -> bool:
+        _refuse_if_locked(current_user.is_locked())
+        if super().validate(**kwargs):
+            return True
+        # The parent tells a wrong current password only by this message; empty fields or a weak new one count not.
+        # Called through the proxy, the method is still bound to the user itself, which then goes to the signal.
+        if get_message("INVALID_PASSWORD")[0] in self.password.errors:
+            current_user.track_failed_authn("password")
+        return False
+
+
+def _refuse_if_locked(locked: bool) -> None:
+    # Before the password is checked: during a lock nothing is counted anyway (web/login_lockout.py). Unlike the login
+    # this may tell that the account is locked: whoever gets here is logged in already.
+    if locked:
+        raise ApiError(429, ErrorCode.TOO_MANY_ATTEMPTS)
 
 
 def security_config(settings: WebSettings) -> dict[str, Any]:
@@ -90,7 +136,13 @@ def security_config(settings: WebSettings) -> dict[str, Any]:
 def init_security(app: Flask, datastore: SQLAlchemySessionUserDatastore) -> Security:
     """Set up Flask-Security on the app. app.config must already hold security_config()."""
     CSRFProtect(app)
-    security = Security(app, datastore, login_form=SessionOnlyLoginForm)
+    security = Security(
+        app,
+        datastore,
+        login_form=SessionOnlyLoginForm,
+        verify_form=LockAwareVerifyForm,
+        change_password_form=LockAwareChangePasswordForm,
+    )
     # Always answer in JSON, never with Flask-Security's HTML forms: the frontend is a separate JS app
     security.want_json(_always_json)
     return security

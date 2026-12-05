@@ -1,7 +1,8 @@
 """Lock an account for a while after too many wrong passwords.
 
 Flask-Security only offers the hooks: it calls track_failed_authn (→ the user_failed_authn signal) on a wrong
-password, and WebUser.is_locked() after a correct one. Counting and locking happen here.
+password, and WebUser.is_locked() after a correct one. Counting and locking happen here. Entering the password again
+(verify) and changing it count the same way and are refused while locked (web/security.py).
 
 While locked, even the right password gets the same generic failure as a wrong one (see WebUser.is_locked), so
 guessing on is pointless. Wrong passwords during a lock are not counted, so they cannot extend it.

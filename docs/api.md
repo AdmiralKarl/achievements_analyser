@@ -56,7 +56,7 @@ This file is maintained by hand. **If it disagrees with the code, the code is ri
 - `READ` is left out where an endpoint also writes.
 - Every request with a session also reads `web_user` and its roles to check the login.
 
-**Common status codes:** `400` invalid argument or CSRF token missing, `401` not logged in, `404` unknown id, `409` name taken, `413` body too large. The shape of an error is described in `web/access.py`.
+**Common status codes:** `400` invalid argument or CSRF token missing, `401` not logged in, `404` unknown id, `409` name taken, `413` body too large, `429` too many wrong passwords (`too_many_attempts`, the account is locked for a while). The shape of an error is described in `web/access.py`.
 
 ## Login (`web/security.py`, Flask-Security)
 
@@ -66,11 +66,11 @@ This file is maintained by hand. **If it disagrees with the code, the code is ri
 | `/api/auth/login` | POST | PUBLIC | Body: `username`, `password` | SESSION: starts the login<br>UPDATE `web_user`: counts wrong passwords, locks the user for 15 minutes after 5 of them, resets both after a successful login | Log in |
 | `/api/auth/logout` | POST | USER | – | SESSION: ends the login | Log out |
 | `/api/auth/change` | GET | USER | – | SESSION: stores a CSRF token | Form data of the password change, not used by the frontend |
-| `/api/auth/change` | POST | USER | Body: `password`, `new_password`, `new_password_confirm` | UPDATE `web_user`: new password hash<br>SESSION: ends all other sessions of the user, this one stays logged in | Change the own password |
+| `/api/auth/change` | POST | USER | Body: `password`, `new_password`, `new_password_confirm` | UPDATE `web_user`: new password hash; a wrong current password counts as at the login, while locked the answer is `429`<br>SESSION: ends all other sessions of the user, this one stays logged in | Change the own password |
 | `/api/auth/change-username` | GET | USER (fresh login) | – | SESSION: stores a CSRF token | Form data of the name change, not used by the frontend |
 | `/api/auth/change-username` | POST | USER (fresh login) | Body: `username` | UPDATE `web_user`: new username | Change the own username |
 | `/api/auth/verify` | GET | USER | – | SESSION: stores a CSRF token | Form data of the password check, not used by the frontend |
-| `/api/auth/verify` | POST | USER | Body: `password` | SESSION: the login counts as fresh again<br>UPDATE `web_user`: wrong passwords count as at the login | Enter the password again, not used by the frontend yet |
+| `/api/auth/verify` | POST | USER | Body: `password` | SESSION: the login counts as fresh again<br>UPDATE `web_user`: wrong passwords count as at the login, while locked the answer is `429` | Enter the password again, not used by the frontend yet |
 
 ## The logged-in user (`web/account.py`)
 

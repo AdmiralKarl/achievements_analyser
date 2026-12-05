@@ -88,6 +88,7 @@
     "internal_error": "Auf dem Server ist ein Fehler aufgetreten. Bitte später erneut versuchen.",
     "invalid_parameter": "Ungültiger Wert: {parameter}",
     "name_taken": "Eine Gruppe mit diesem Namen gibt es schon.",
+    "too_many_attempts": "Zu viele falsche Passwörter. Bitte später erneut versuchen.",
     "unreachable": "Der Server ist nicht erreichbar. Bitte später erneut versuchen."
   },
   "common": {
