@@ -548,3 +548,28 @@ export interface UnlocksSummary {
   /** The latest sync of an account (ISO 8601); null without accounts */
   last_fetched_at: string | null
 }
+
+/** RoleName in database/user_models.py */
+export type Role = 'admin' | 'user_manager'
+
+/** One entry of GET /api/admin/users (web/admin_users.py) */
+export interface ManagedUser {
+  user_id: number
+  username: string
+  roles: Role[]
+  active: boolean
+  /** null once the lock has ended */
+  locked_until: string | null
+  created_at: string
+  accounts: { account_id: number; name: string }[]
+  groups: { group_id: number; name: string }[]
+  /** Why the logged-in user may not manage this one; null if they may */
+  not_manageable: 'admin' | 'has_role' | null
+}
+
+/** GET /api/admin/users */
+export interface UserList {
+  users: ManagedUser[]
+  /** The roles the logged-in user may give */
+  grantable_roles: Role[]
+}

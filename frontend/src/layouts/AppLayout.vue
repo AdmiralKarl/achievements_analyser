@@ -46,7 +46,7 @@ function isActive(path: string): boolean {
           </BNavItem>
         </BNavbarNav>
         <BNavbarNav class="ms-lg-auto">
-          <BNavItem v-if="auth.isAdmin" to="/admin" :active="isActive('/admin')">
+          <BNavItem v-if="auth.managesUsers" to="/admin" :active="isActive('/admin')">
             <i class="bi bi-gear me-1" aria-hidden="true"></i>{{ t('nav.admin') }}
           </BNavItem>
           <UserMenu />

@@ -923,5 +923,47 @@
     "allPlayers": "All players",
     "comparison": "Comparison: {name}",
     "error": "The group cannot be shown: {error}"
+  },
+  "admin": {
+    "title": "User management",
+    "subtitle": "Who may log in",
+    "nav": {
+      "label": "Areas of the administration",
+      "users": "Users"
+    },
+    "users": {
+      "search": "Name or Steam account",
+      "filters": {
+        "label": "Filter users",
+        "all": "All",
+        "roles": "With a role",
+        "locked": "Locked",
+        "off": "Deactivated"
+      },
+      "columns": {
+        "name": "Name",
+        "role": "Role",
+        "status": "Status",
+        "accounts": "Steam accounts",
+        "created": "Created",
+        "actions": "Actions"
+      },
+      "you": "You",
+      "roles": {
+        "admin": "Admin",
+        "user_manager": "User manager"
+      },
+      "status": {
+        "active": "Active",
+        "off": "Deactivated",
+        "locked": "Locked until {time}",
+        "lockedTitle": "Locked after too many wrong passwords until {time}"
+      },
+      "notManageable": {
+        "admin": "Admins can only be managed on the console",
+        "has_role": "Only an admin manages users with a role"
+      },
+      "empty": "No user matches."
+    }
   }
 }

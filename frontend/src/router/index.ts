@@ -4,7 +4,6 @@ import { GROUP_PAGES, type GroupPage } from '@/groupChoice'
 import type { MessageKey } from '@/i18n'
 import { createScrollBehavior } from '@/router/scrollBehavior'
 import { useAuthStore } from '@/stores/auth'
-import ComingSoonView from '@/views/ComingSoonView.vue'
 import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
@@ -13,8 +12,8 @@ declare module 'vue-router' {
   interface RouteMeta {
     /** Shown without a login (only the login page itself); every other page needs one */
     public?: boolean
-    /** Only for admins; others are sent to the start page. The API checks the role itself. */
-    admin?: boolean
+    /** Only for user managers and admins; others are sent to the start page. The API checks the role itself. */
+    managesUsers?: boolean
     /** Message key of the page title, for pages that share a view (ComingSoonView, AchievementsView, GamesView) */
     title?: MessageKey
     /** Message key of the subtitle below it (AchievementsView, GamesView) */
@@ -177,12 +176,14 @@ const router = createRouter({
         },
       ],
     },
-    // Comes with a later sub-plan (PLAN_frontend/PLAN.md)
     {
       path: '/admin',
-      name: 'admin',
-      component: ComingSoonView,
-      meta: { title: 'nav.admin', admin: true },
+      component: () => import('@/views/AdminView.vue'),
+      meta: { managesUsers: true },
+      children: [
+        { path: '', name: 'admin', redirect: { name: 'admin-users' } },
+        { path: 'users', name: 'admin-users', component: () => import('@/views/admin/AdminUsersView.vue') },
+      ],
     },
     {
       path: '/login',
@@ -207,7 +208,7 @@ router.beforeEach(async (to): Promise<RouteLocationRaw | true> => {
   if (to.name === 'login' && auth.loggedIn) {
     return { name: 'home' }
   }
-  if (to.meta.admin && !auth.isAdmin) {
+  if (to.meta.managesUsers && !auth.managesUsers) {
     return { name: 'home' }
   }
   return true

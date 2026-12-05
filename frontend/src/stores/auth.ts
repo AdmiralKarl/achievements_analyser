@@ -2,12 +2,12 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 import { ApiError, deleteJson, freshCsrfToken, getJson, LOGIN_PATH, patchJson, postJson } from '@/api/client'
-import type { LinkedAccount } from '@/api/types'
+import type { LinkedAccount, Role } from '@/api/types'
 
 /** GET /api/me (web/account.py) */
 export interface User {
   username: string
-  roles: string[]
+  roles: Role[]
   /** Linked player accounts, in the order they were linked; may be empty */
   accounts: LinkedAccount[]
 }
@@ -17,8 +17,7 @@ const ACCOUNTS_PATH = '/api/me/accounts'
 const CHANGE_USERNAME_PATH = '/api/auth/change-username'
 const CHANGE_PASSWORD_PATH = '/api/auth/change'
 
-/** RoleName.ADMIN in database/user_models.py */
-const ADMIN_ROLE = 'admin'
+const USER_ADMIN_ROLES: readonly Role[] = ['admin', 'user_manager']
 
 /** Who is logged in. The session itself is the server's cookie; this only mirrors it for the interface. */
 export const useAuthStore = defineStore('auth', () => {
@@ -26,7 +25,7 @@ export const useAuthStore = defineStore('auth', () => {
   const checked = ref(false)
   const loggedIn = computed(() => user.value !== null)
   /** Only decides what the interface shows; the server checks the role itself on every /api/admin request */
-  const isAdmin = computed(() => user.value?.roles.includes(ADMIN_ROLE) ?? false)
+  const managesUsers = computed(() => user.value?.roles.some((role) => USER_ADMIN_ROLES.includes(role)) ?? false)
   const linkedAccounts = computed(() => user.value?.accounts ?? [])
   /** null without linked accounts, and after the main account was unlinked (no other one is promoted) */
   const mainAccount = computed(() => linkedAccounts.value.find((account) => account.is_main) ?? null)
@@ -102,7 +101,7 @@ export const useAuthStore = defineStore('auth', () => {
   return {
     user,
     loggedIn,
-    isAdmin,
+    managesUsers,
     linkedAccounts,
     mainAccount,
     load,

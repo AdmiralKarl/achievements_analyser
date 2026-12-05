@@ -923,5 +923,47 @@
     "allPlayers": "Alle Spieler",
     "comparison": "Vergleich: {name}",
     "error": "Die Gruppe lässt sich nicht zeigen: {error}"
+  },
+  "admin": {
+    "title": "Nutzerverwaltung",
+    "subtitle": "Wer sich anmelden darf",
+    "nav": {
+      "label": "Bereiche der Verwaltung",
+      "users": "Nutzer"
+    },
+    "users": {
+      "search": "Name oder Steam-Account",
+      "filters": {
+        "label": "Nutzer filtern",
+        "all": "Alle",
+        "roles": "Mit Rolle",
+        "locked": "Gesperrt",
+        "off": "Deaktiviert"
+      },
+      "columns": {
+        "name": "Name",
+        "role": "Rolle",
+        "status": "Status",
+        "accounts": "Steam-Accounts",
+        "created": "Angelegt",
+        "actions": "Aktionen"
+      },
+      "you": "Du",
+      "roles": {
+        "admin": "Admin",
+        "user_manager": "Nutzerverwalter"
+      },
+      "status": {
+        "active": "Aktiv",
+        "off": "Deaktiviert",
+        "locked": "Gesperrt bis {time}",
+        "lockedTitle": "Nach zu vielen falschen Passwörtern gesperrt bis {time}"
+      },
+      "notManageable": {
+        "admin": "Admins lassen sich nur über die Konsole verwalten",
+        "has_role": "Nur ein Admin verwaltet Nutzer mit einer Rolle"
+      },
+      "empty": "Kein Nutzer passt dazu."
+    }
   }
 }
