@@ -144,6 +144,19 @@ Every logged-in user may create, change and delete every group. `compare` stands
 | `/api/stats/unlocks/recent` | GET | USER | Query: `lang`, `tz`, `page`, `page_size`, `player`, `app_id`, `rare`, `group` or `members` | READ | Latest unlocks of all players |
 | `/api/stats/unlocks/summary` | GET | USER | Query: `group` or `members` | READ | Figures of the tiles "Rarity" and "Activity" |
 
+## User management (`web/admin_users.py`)
+
+Who may manage whom is decided in `user_admin.py`. `403 forbidden` for a user or role that is not the caller's to manage.
+
+| Endpoint | Method | Access | Arguments | Effect on the server | Purpose |
+|---|---|---|---|---|---|
+| `/api/admin/users` | GET | USER_MANAGER | – | READ | All web users, whether the caller may manage each, and the roles the caller may grant |
+| `/api/admin/users` | POST | USER_MANAGER (fresh login) | Body: `username`, `password`, `role` (`null` or `user_manager`) | CREATE `web_user`, `web_user_role` | Create a user with a start password |
+| `/api/admin/users/<user_id>` | PATCH | USER_MANAGER (fresh login) | Path: `user_id`<br>Body: `role` and/or `active` | UPDATE `web_user_role`, `web_user`; deactivating ends all sessions of the user | Change the role, deactivate or activate |
+| `/api/admin/users/<user_id>` | DELETE | USER_MANAGER (fresh login) | Path: `user_id` | DELETE `web_user`, with the groups the user created, their links and roles | Delete a user |
+| `/api/admin/users/<user_id>/password` | PUT | USER_MANAGER (fresh login) | Path: `user_id`<br>Body: `password` | UPDATE `web_user`: new hash, ends all sessions and the lock | Set a new start password |
+| `/api/admin/users/<user_id>/lock` | DELETE | USER_MANAGER (fresh login) | Path: `user_id` | UPDATE `web_user`: ends the lock after wrong passwords | Lift the lock |
+
 ## Frontend (`web/frontend.py`)
 
 | Endpoint | Method | Access | Arguments | Effect on the server | Purpose |

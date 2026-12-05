@@ -22,6 +22,7 @@ from achievements_analyser.settings import DatabaseSettings, WebSettings, load_e
 from achievements_analyser.web.access import init_access
 from achievements_analyser.web.account import account_blueprint
 from achievements_analyser.web.achievements import achievements_blueprint
+from achievements_analyser.web.admin_users import admin_users_blueprint
 from achievements_analyser.web.commands import register_commands
 from achievements_analyser.web.frontend import init_frontend
 from achievements_analyser.web.games import games_blueprint
@@ -66,6 +67,7 @@ def create_app(settings: Optional[WebSettings] = None, session_factory: Optional
     app.register_blueprint(games_blueprint(db_session))
     app.register_blueprint(achievements_blueprint(db_session))
     app.register_blueprint(groups_blueprint(db_session))
+    app.register_blueprint(admin_users_blueprint(db_session, security))
     init_frontend(app, settings.frontend_dir)
     register_commands(app, security)
     return app

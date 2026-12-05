@@ -1,11 +1,46 @@
-"""Database access for the web users beyond what Flask-Security's datastore does (database/user_models.py)."""
+"""Database access for the web users beyond what Flask-Security's datastore does. The caller commits."""
 
+import uuid
+from collections import defaultdict
 from datetime import timedelta
+from typing import Optional, Protocol
 
-from sqlalchemy import case, func, or_, update
+from sqlalchemy import case, delete, func, insert, or_, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from achievements_analyser.database.user_models import WebUser
+from achievements_analyser.database.group_models import AccountGroup
+from achievements_analyser.database.models import PlayerAccount
+from achievements_analyser.database.user_models import WEB_USER_ROLE, Role, RoleName, WebUser, WebUserLinkedAccount
+from achievements_analyser.user_admin_dto import StoredUser, UserAccount, UserGroup
+
+
+class WebUserStore(Protocol):
+    """What UserAdminService needs from the database. WebUserRepository is the implementation."""
+
+    def users(self) -> list[StoredUser]: ...
+
+    def user(self, user_id: int, lock: bool = False) -> Optional[StoredUser]: ...
+
+    def add(self, username: str, password_hash: str, role: Optional[RoleName]) -> Optional[int]:
+        """The id of the new, active user; None if the name is taken, whatever the case."""
+        ...
+
+    def set_role(self, user_id: int, role: Optional[RoleName]) -> None: ...
+
+    def set_active(self, user_id: int, active: bool) -> None:
+        """Deactivating also ends all sessions of the user."""
+        ...
+
+    def set_password(self, user_id: int, password_hash: str) -> None:
+        """Also ends all sessions and the lock of the user."""
+        ...
+
+    def unlock(self, user_id: int) -> None: ...
+
+    def remove(self, user_id: int) -> None:
+        """Their groups, linked accounts and roles go with them."""
+        ...
 
 
 class WebUserRepository:
@@ -33,3 +68,95 @@ class WebUserRepository:
         ).one_or_none()
         # None: locked already, nothing counted. Only a lock sets the count back to 0, every other failure counts up.
         return count == 0
+
+    def users(self) -> list[StoredUser]:
+        return self._stored()
+
+    def user(self, user_id: int, lock: bool = False) -> Optional[StoredUser]:
+        found = self._stored(user_id, lock)
+        return found[0] if found else None
+
+    def add(self, username: str, password_hash: str, role: Optional[RoleName]) -> Optional[int]:
+        try:
+            # A savepoint: after a taken name the caller's transaction goes on, and no error with the name is logged
+            with self._session.begin_nested():
+                user_id = self._session.scalars(
+                    insert(WebUser)
+                    .values(username=username, password=password_hash, active=True, fs_uniquifier=self._uniquifier())
+                    .returning(WebUser.id)
+                ).one()
+        except IntegrityError as error:
+            if "ix_web_user_username_lower" not in str(error.orig):
+                raise
+            return None
+        self.set_role(user_id, role)
+        return user_id
+
+    def set_role(self, user_id: int, role: Optional[RoleName]) -> None:
+        self._session.execute(delete(WEB_USER_ROLE).where(WEB_USER_ROLE.c.web_user_id == user_id))
+        if role is not None:
+            role_id = select(Role.id).where(Role.name == role).scalar_subquery()
+            self._session.execute(insert(WEB_USER_ROLE).values(web_user_id=user_id, role_id=role_id))
+
+    def set_active(self, user_id: int, active: bool) -> None:
+        values: dict[str, object] = {"active": active}
+        if not active:
+            values["fs_uniquifier"] = self._uniquifier()
+        self._update(user_id, **values)
+
+    def set_password(self, user_id: int, password_hash: str) -> None:
+        self._update(user_id, password=password_hash, fs_uniquifier=self._uniquifier(), failed_login_count=0, locked_until=None)
+
+    def unlock(self, user_id: int) -> None:
+        self._update(user_id, failed_login_count=0, locked_until=None)
+
+    def remove(self, user_id: int) -> None:
+        # Groups, linked accounts and roles: ON DELETE CASCADE
+        self._session.execute(delete(WebUser).where(WebUser.id == user_id))
+
+    def _update(self, user_id: int, **values: object) -> None:
+        self._session.execute(update(WebUser).where(WebUser.id == user_id).values(**values))
+
+    @staticmethod
+    def _uniquifier() -> str:
+        # Like Flask-Security's own; a new one ends every session of the user (it is part of the session cookie)
+        return uuid.uuid4().hex
+
+    def _stored(self, user_id: Optional[int] = None, lock: bool = False) -> list[StoredUser]:
+        users = select(
+            WebUser.id,
+            WebUser.username,
+            WebUser.active,
+            case((WebUser.locked_until > func.now(), WebUser.locked_until)).label("locked_until"),
+            WebUser.created_at,
+        ).order_by(func.lower(WebUser.username))
+        roles = select(WEB_USER_ROLE.c.web_user_id, Role.name).join(Role).order_by(Role.name)
+        accounts = (
+            select(WebUserLinkedAccount.web_user_id, PlayerAccount.id, PlayerAccount.name)
+            .join(PlayerAccount)
+            .order_by(WebUserLinkedAccount.linked_at, PlayerAccount.id)
+        )
+        groups = select(AccountGroup.created_by, AccountGroup.id, AccountGroup.name).order_by(func.lower(AccountGroup.name))
+        if user_id is not None:
+            users = users.where(WebUser.id == user_id)
+            roles = roles.where(WEB_USER_ROLE.c.web_user_id == user_id)
+            accounts = accounts.where(WebUserLinkedAccount.web_user_id == user_id)
+            groups = groups.where(AccountGroup.created_by == user_id)
+        if lock:
+            users = users.with_for_update()
+
+        rows = self._session.execute(users).all()
+        role_names: defaultdict[int, list[str]] = defaultdict(list)
+        for owner, name in self._session.execute(roles):
+            role_names[owner].append(name)
+        linked: defaultdict[int, list[UserAccount]] = defaultdict(list)
+        for owner, account_id, name in self._session.execute(accounts):
+            linked[owner].append(UserAccount(account_id, name))
+        created: defaultdict[int, list[UserGroup]] = defaultdict(list)
+        for owner, group_id, name in self._session.execute(groups):
+            created[owner].append(UserGroup(group_id, name))
+        return [
+            StoredUser(row.id, row.username, role_names[row.id], row.active, row.locked_until, row.created_at,
+                       linked[row.id], created[row.id])
+            for row in rows
+        ]

@@ -15,6 +15,7 @@ from flask_security import (
     Security,
     SQLAlchemySessionUserDatastore,
     VerifyForm,
+    check_and_update_authn_fresh,
     current_user,
     get_request_attr,
     uia_username_mapper,
@@ -166,6 +167,12 @@ def fresh_seconds() -> int:
     if not entered_at:
         return 0
     return max(0, int(entered_at + FRESHNESS.total_seconds() - time.time()))
+
+
+def require_fresh_login() -> None:
+    """For our own endpoints what Flask-Security's views check with SECURITY_FRESHNESS."""
+    if not check_and_update_authn_fresh(FRESHNESS, timedelta(0), "session"):
+        _reauth_required(FRESHNESS, timedelta(0))
 
 
 def _reauth_required(_within: timedelta, _grace: timedelta) -> NoReturn:

@@ -114,7 +114,7 @@ def test_logged_in_unknown_path_answers_404_as_json(add_user: AddUser, login: Lo
 @pytest.mark.db
 def test_every_writing_route_needs_the_csrf_token(app: Flask, add_user: AddUser, login: Login, client: FlaskClient) -> None:
     """Checked before the view runs, so any id in the path will do. The login checks its own token (test_app.py)."""
-    add_user()
+    add_user(roles=[RoleName.ADMIN])  # passes every role check, so each route gets to the token check
     login("alice", PASSWORD)
     writing = [route for route in route_access(app) if route.method in WRITING_METHODS and route.access is not Access.PUBLIC]
     assert writing
