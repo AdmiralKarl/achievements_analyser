@@ -3,31 +3,22 @@
  * Change username and password, with Flask-Security's endpoints (web/security.py). The rules are checked here
  * first, so the user gets a text in their language; what only the server knows (name taken, wrong current
  * password) comes back as field_errors, whose texts are English only: the field decides which text is shown.
- *
- * Rules as on the server: usernames 4–32 letters or digits (SECURITY_USERNAME_*), passwords at least
- * 15 characters (SECURITY_PASSWORD_LENGTH_MIN). Changing the username needs the password entered within the last
- * 10 minutes: otherwise it is asked for when saving (stores/reauth.ts), and the change is sent once more.
+ * Changing the username needs the password entered within the last 10 minutes: otherwise it is asked for when saving
+ * (stores/reauth.ts), and the change is sent once more.
  */
 import { BAlert, BButton, BCard, BFormGroup, BFormInput } from 'bootstrap-vue-next'
 import { computed, ref } from 'vue'
 
+import { PASSWORD_MIN, passwordTooShort, USERNAME_MAX, USERNAME_MIN, usernameProblem } from '@/accountRules'
 import { ApiError } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
 import { useI18n } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useReauthStore } from '@/stores/reauth'
 
-const USERNAME_MIN = 4
-const USERNAME_MAX = 32
-const USERNAME_CHARS = /^[\p{L}\p{N}]+$/u
-const PASSWORD_MIN = 15
-
 const { t } = useI18n()
 const auth = useAuthStore()
 const reauth = useReauthStore()
-
-/** Characters as the server counts them, not UTF-16 code units */
-const length = (text: string) => Array.from(text).length
 
 /** Text of a Flask-Security field error by field, or the general message of the error */
 function fieldMessages(error: unknown, texts: Record<string, string>): { fields: Record<string, string>; general: string | null } {
@@ -47,12 +38,8 @@ const usernameGeneralError = ref<string | null>(null)
 const usernameSaved = ref(false)
 
 const usernameRuleError = computed(() => {
-  const name = username.value.trim()
-  if (length(name) < USERNAME_MIN || length(name) > USERNAME_MAX) {
-    return t('settings.account.username.length', { min: USERNAME_MIN, max: USERNAME_MAX })
-  }
-  if (!USERNAME_CHARS.test(name)) return t('settings.account.username.chars')
-  return null
+  const problem = usernameProblem(username.value.trim())
+  return problem && t(`settings.account.username.${problem}`, { min: USERNAME_MIN, max: USERNAME_MAX })
 })
 const usernameUnchanged = computed(() => username.value.trim() === auth.user?.username)
 const usernameError = computed(() => usernameServerError.value ?? (usernameTouched.value ? usernameRuleError.value : null))
@@ -98,7 +85,7 @@ const passwordSaved = ref(false)
 const passwordRuleErrors = computed<Record<string, string>>(() => {
   const errors: Record<string, string> = {}
   if (currentPassword.value === '') errors.password = t('settings.account.password.currentMissing')
-  if (length(newPassword.value) < PASSWORD_MIN) {
+  if (passwordTooShort(newPassword.value)) {
     errors.new_password = t('settings.account.password.length', { min: PASSWORD_MIN })
   } else if (newPassword.value === currentPassword.value) {
     errors.new_password = t('settings.account.password.same')
