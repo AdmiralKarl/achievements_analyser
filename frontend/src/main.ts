@@ -12,6 +12,7 @@ import App from './App.vue'
 import { initColorMode } from './colorMode'
 import { i18n, initLanguage } from './i18n'
 import router from './router'
+import { createLoginRedirect } from './router/loginRedirect'
 import { useAuthStore } from './stores/auth'
 
 initColorMode()
@@ -25,9 +26,10 @@ app.use(i18n)
 app.use(createBootstrap())
 
 // The session ended on the server (e.g. after 12 hours): back to the login, then to where the user was
+const toLogin = createLoginRedirect(router)
 setUnauthorizedHandler(() => {
   useAuthStore().forget()
-  void router.push({ name: 'login', query: { next: router.currentRoute.value.fullPath } })
+  toLogin()
 })
 
 app.mount('#app')
