@@ -9,9 +9,10 @@ endpoint can forget it. Only the login checks its own token (Flask-Security, SEC
 """
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
+from types import MappingProxyType
 from typing import Final, Optional
 
 from flask import Flask, Response, jsonify, request
@@ -20,6 +21,7 @@ from flask_wtf import CSRFProtect
 from werkzeug.exceptions import HTTPException, InternalServerError
 from werkzeug.http import HTTP_STATUS_CODES
 
+from achievements_analyser.database.user_models import RoleName
 from achievements_analyser.web.errors import ApiError, ErrorCode, code_for_status
 from achievements_analyser.web.frontend import FRONTEND_ENDPOINTS
 from achievements_analyser.web.security import API_PREFIX
@@ -51,6 +53,14 @@ class Access(StrEnum):
 
     PUBLIC = "PUBLIC"  # no login
     USER = "USER"  # logged in, no role needed
+    USER_MANAGER = "USER_MANAGER"
+
+
+ROLE_BLUEPRINTS: Final[Mapping[str, Access]] = MappingProxyType({"admin_users": Access.USER_MANAGER})
+# admin passes every role check (CONVENTIONS.md §11)
+ROLES_FOR: Final[Mapping[Access, frozenset[RoleName]]] = MappingProxyType({
+    Access.USER_MANAGER: frozenset({RoleName.USER_MANAGER, RoleName.ADMIN}),
+})
 
 
 @dataclass(frozen=True)
@@ -67,7 +77,14 @@ def endpoint_access(endpoint: Optional[str]) -> Access:
     """
     if endpoint in PUBLIC_API_ENDPOINTS or endpoint in FRONTEND_ENDPOINTS:
         return Access.PUBLIC
-    return Access.USER
+    blueprint = endpoint.rpartition(".")[0] if endpoint else ""
+    return ROLE_BLUEPRINTS.get(blueprint, Access.USER)
+
+
+def has_access(access: Access, roles: Collection[str]) -> bool:
+    """Whether a logged-in user with these roles may call an endpoint with this access."""
+    needed = ROLES_FOR.get(access)
+    return needed is None or not needed.isdisjoint(roles)
 
 
 def route_access(app: Flask) -> list[RouteAccess]:
@@ -94,6 +111,8 @@ def init_access(app: Flask, secure_cookies: bool) -> None:
             return None
         if not _logged_in_by_session():
             return error_response(401)
+        if not has_access(endpoint_access(request.endpoint), {role.name for role in current_user.roles}):
+            return error_response(403)
         # Only after the login gate: without a login a missing token must not tell that a path exists.
         # Ignores reading methods; raises CSRFError (400) for a missing or wrong token.
         csrf.protect()

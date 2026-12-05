@@ -2,6 +2,7 @@
 
 import re
 from dataclasses import replace
+from typing import Optional
 
 import pytest
 from flask import Flask
@@ -11,7 +12,8 @@ from sqlalchemy import Connection
 from sqlalchemy.orm import sessionmaker
 from werkzeug.test import TestResponse
 
-from achievements_analyser.web.access import Access, route_access
+from achievements_analyser.database.user_models import RoleName
+from achievements_analyser.web.access import Access, endpoint_access, has_access, route_access
 from achievements_analyser.web.app import create_app
 from achievements_analyser.web.errors import ApiError, ErrorCode, code_for_status
 from tests.web.web_testing import LOGIN_URL, PASSWORD, TEST_SETTINGS, AddUser, Login, csrf_token
@@ -136,6 +138,44 @@ def test_csrf_token_is_checked_without_any_decorator(app: Flask, add_user: AddUs
 
     assert client.post("/api/plain").status_code == 400
     assert client.post("/api/plain", headers={"X-XSRF-Token": csrf_token(client)}).get_json() == {"done": True}
+
+
+@pytest.mark.parametrize(
+    ("endpoint", "access"),
+    [
+        ("security.login", Access.PUBLIC),
+        ("groups.create", Access.USER),
+        (None, Access.USER),
+        ("admin_users.users", Access.USER_MANAGER),
+    ],
+)
+def test_access_of_an_endpoint(endpoint: Optional[str], access: Access) -> None:
+    assert endpoint_access(endpoint) is access
+
+
+@pytest.mark.parametrize(
+    ("roles", "allowed"), [((), False), (("user_manager",), True), (("admin",), True), (("other",), False)]
+)
+def test_user_manager_endpoints_also_let_admins_in(roles: tuple[str, ...], allowed: bool) -> None:
+    assert has_access(Access.USER_MANAGER, roles) is allowed
+    assert has_access(Access.USER, roles)
+
+
+@pytest.mark.db
+@pytest.mark.parametrize(("roles", "status"), [((), 403), ((RoleName.USER_MANAGER,), 200), ((RoleName.ADMIN,), 200)])
+def test_role_is_checked_for_the_whole_blueprint(
+    app: Flask, add_user: AddUser, login: Login, client: FlaskClient, roles: tuple[RoleName, ...], status: int
+) -> None:
+    """The view itself checks nothing: the login gate finds the role by the blueprint of the endpoint."""
+    app.add_url_rule("/api/admin/users/probe", endpoint="admin_users.probe", view_func=lambda: {"done": True})
+    add_user(roles=roles)
+    login("alice", PASSWORD)
+
+    response = client.get("/api/admin/users/probe")
+
+    assert response.status_code == status
+    if status == 403:
+        _assert_error(response, 403, "Forbidden", ErrorCode.FORBIDDEN)
 
 
 @pytest.mark.db

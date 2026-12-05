@@ -17,7 +17,7 @@ This file is maintained by hand. **If it disagrees with the code, the code is ri
 |---|---|
 | `PUBLIC` | no login |
 | `USER` | logged in, no role needed |
-| `ADMIN` | logged in with the role `admin`. No endpoint needs it yet. |
+| `USER_MANAGER` | logged in with the role `user_manager` or `admin`, otherwise `403` |
 
 - The login is a session cookie. Without it every path under `/api` answers `401`, also paths that do not exist. Only `/api/auth/login` is open.
 - `fresh login` means that the password was entered within the last 10 minutes (at the login or with `POST /api/auth/verify`), otherwise the answer is `403` with the code `reauth_required`. Not `401`: that would mean the session has ended.

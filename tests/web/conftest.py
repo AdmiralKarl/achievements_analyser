@@ -1,6 +1,6 @@
 """Fixtures for the web app: an app on the test database and helpers to add users and log in."""
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 
 import pytest
 from flask import Flask
@@ -47,9 +47,9 @@ def datastore(app: Flask) -> SQLAlchemySessionUserDatastore:
 
 @pytest.fixture
 def add_user(app: Flask, datastore: SQLAlchemySessionUserDatastore) -> AddUser:
-    def _add(username: str = "alice", password: str = PASSWORD, active: bool = True) -> None:
+    def _add(username: str = "alice", password: str = PASSWORD, active: bool = True, roles: Sequence[str] = ()) -> None:
         with app.app_context():
-            datastore.create_user(username=username, password=hash_password(password), active=active)
+            datastore.create_user(username=username, password=hash_password(password), active=active, roles=list(roles))
             datastore.commit()
 
     return _add

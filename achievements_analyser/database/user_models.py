@@ -36,6 +36,7 @@ class RoleName(StrEnum):
     """Every role the code checks. Each member must be inserted by a migration (see module docstring)."""
 
     ADMIN = "admin"
+    USER_MANAGER = "user_manager"
 
 
 # Association table: which user has which role. Allowed at module level (CONVENTIONS.md §3) like the models.

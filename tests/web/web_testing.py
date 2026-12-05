@@ -1,5 +1,6 @@
 """Shared values, types and helpers for the web tests. The fixtures themselves live in conftest.py."""
 
+from collections.abc import Sequence
 from typing import Final, Protocol
 
 from flask.testing import FlaskClient
@@ -18,7 +19,7 @@ PASSWORD: Final = "correct horse battery staple"
 class AddUser(Protocol):
     """Type of the add_user fixture."""
 
-    def __call__(self, username: str = "alice", password: str = PASSWORD, active: bool = True) -> None: ...
+    def __call__(self, username: str = "alice", password: str = PASSWORD, active: bool = True, roles: Sequence[str] = ()) -> None: ...
 
 
 class Login(Protocol):

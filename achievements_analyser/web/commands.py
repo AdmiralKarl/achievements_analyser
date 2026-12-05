@@ -55,7 +55,7 @@ def register_commands(app: Flask, security: Security) -> None:
     def access_command() -> None:
         """List all routes and who may call them.
 
-        PUBLIC needs no login, USER needs one but no role. Unknown paths under /api need a login too.
+        Unknown paths under /api need a login too.
         """
         rows = [("Endpoint", "Method", "Access")]
         rows += [(route.rule, route.method, route.access) for route in route_access(app)]
