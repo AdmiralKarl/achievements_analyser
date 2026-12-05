@@ -69,6 +69,20 @@ def test_locked_account_rejects_even_the_right_password_with_the_generic_answer(
     assert right.get_json()["response"] == wrong.get_json()["response"]
 
 
+def test_wrong_passwords_during_a_lock_do_not_extend_it(
+    add_user: AddUser, login: Login, load_user: Callable[[], WebUser]
+) -> None:
+    add_user()
+    _fail(login, MAX_FAILURES)
+    locked_until = load_user().locked_until
+
+    _fail(login, MAX_FAILURES)
+
+    user = load_user()
+    assert user.locked_until == locked_until
+    assert user.failed_login_count == 0
+
+
 def test_login_works_again_once_the_lock_has_expired(
     app: Flask, datastore: SQLAlchemySessionUserDatastore, add_user: AddUser, login: Login, load_user: Callable[[], WebUser]
 ) -> None:

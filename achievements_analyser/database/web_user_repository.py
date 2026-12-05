@@ -2,7 +2,7 @@
 
 from datetime import timedelta
 
-from sqlalchemy import case, func, update
+from sqlalchemy import case, func, or_, update
 from sqlalchemy.orm import Session
 
 from achievements_analyser.database.user_models import WebUser
@@ -17,18 +17,19 @@ class WebUserRepository:
 
         Counted by the database in one statement: parallel attempts wait for each other's row lock, so none is lost.
         A count computed in Python would read the same value in all of them, because the slow password check lies
-        between reading and writing. Returns whether this failure locked the user. Not committed.
+        between reading and writing. While the user is locked nothing is counted, so guessing cannot extend the lock.
+        Returns whether this failure locked the user. Not committed.
         """
         reached = WebUser.failed_login_count + 1 >= max_failures
         count = self._session.scalars(
             update(WebUser)
-            .where(WebUser.id == user_id)
+            .where(WebUser.id == user_id, or_(WebUser.locked_until.is_(None), WebUser.locked_until <= func.now()))
             .values(
                 failed_login_count=case((reached, 0), else_=WebUser.failed_login_count + 1),
                 # The database clock, like every stored time (CONVENTIONS.md §11)
                 locked_until=case((reached, func.now() + lock_duration), else_=WebUser.locked_until),
             )
             .returning(WebUser.failed_login_count)
-        ).one()
-        # Only a lock sets it back to 0, since every other failure counts up from at least 0
+        ).one_or_none()
+        # None: locked already, nothing counted. Only a lock sets the count back to 0, every other failure counts up.
         return count == 0

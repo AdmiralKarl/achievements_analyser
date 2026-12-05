@@ -44,3 +44,30 @@ def test_the_failure_that_reaches_the_limit_locks_and_starts_over(session: Sessi
     assert results == [False, False, True]
     assert user.failed_login_count == 0
     assert user.locked_until == session.scalar(select(func.now() + LOCK))
+
+
+def test_nothing_is_counted_while_locked(session: Session) -> None:
+    """Otherwise every fifth wrong guess during a lock would start a new one."""
+    user = _add_user(session)
+    repository = WebUserRepository(session)
+    for _ in range(3):
+        repository.count_failed_login(user.id, max_failures=3, lock_duration=LOCK)
+    locked_until = user.locked_until
+
+    results = [repository.count_failed_login(user.id, max_failures=3, lock_duration=LOCK) for _ in range(3)]
+
+    assert results == [False, False, False]
+    assert user.failed_login_count == 0
+    assert user.locked_until == locked_until
+
+
+def test_counting_starts_again_once_the_lock_has_ended(session: Session) -> None:
+    user = _add_user(session)
+    session.execute(
+        update(WebUser).where(WebUser.id == user.id).values(locked_until=func.now() - timedelta(seconds=1))
+    )
+
+    locked = WebUserRepository(session).count_failed_login(user.id, max_failures=3, lock_duration=LOCK)
+
+    assert not locked
+    assert user.failed_login_count == 1
