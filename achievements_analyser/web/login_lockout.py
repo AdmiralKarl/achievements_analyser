@@ -9,14 +9,16 @@ A limit per IP address is left to the reverse proxy (TODO.md, Betrieb).
 """
 
 import logging
+from collections.abc import Callable
 from datetime import timedelta
 from typing import Any, Final
 
 from flask import Flask
-from flask_security import SQLAlchemySessionUserDatastore, user_authenticated, user_failed_authn
-from sqlalchemy import func
+from flask_security import user_authenticated, user_failed_authn
+from sqlalchemy.orm import Session
 
 from achievements_analyser.database.user_models import WebUser
+from achievements_analyser.database.web_user_repository import WebUserRepository
 
 logger = logging.getLogger(__name__)
 
@@ -25,9 +27,10 @@ class LoginLockout:
     DEFAULT_MAX_FAILURES: Final = 5
     DEFAULT_LOCK_DURATION: Final = timedelta(minutes=15)
 
-    def __init__(self, datastore: SQLAlchemySessionUserDatastore,
+    def __init__(self, session: Callable[[], Session],
                 max_failures: int = DEFAULT_MAX_FAILURES, lock_duration: timedelta = DEFAULT_LOCK_DURATION) -> None:
-        self._datastore = datastore
+        """`session` returns the database session of the current request (the app's scoped_session)."""
+        self._session = session
         self._max_failures = max_failures
         self._lock_duration = lock_duration
 
@@ -42,16 +45,11 @@ class LoginLockout:
         user_authenticated.connect(self._on_success, sender=app)
 
     def _on_failure(self, _sender: Flask, user: WebUser, **_kwargs: Any) -> None:
-        # Two parallel wrong attempts can both read the same count; one failure more or less does not matter here
-        user.failed_login_count += 1
-        if user.failed_login_count >= self._max_failures:
-            # The database clock, like every stored time (CONVENTIONS.md §11)
-            user.locked_until = func.now() + self._lock_duration
-            user.failed_login_count = 0
+        session = self._session()
+        if WebUserRepository(session).count_failed_login(user.id, self._max_failures, self._lock_duration):
             logger.info("Web user %s locked after %d failed logins", user.id, self._max_failures)
         # Flask-Security commits nothing after a failed login, so this must be committed here
-        self._datastore.put(user)
-        self._datastore.commit()
+        session.commit()
 
     def _on_success(self, _sender: Flask, user: WebUser, **_kwargs: Any) -> None:
         # Only reached after is_locked() said no, so an expired lock is cleared here too
@@ -59,5 +57,5 @@ class LoginLockout:
             return
         user.failed_login_count = 0
         user.locked_until = None
-        self._datastore.put(user)
-        self._datastore.commit()
+        # The user was loaded in this request's session, so committing it writes the change
+        self._session().commit()

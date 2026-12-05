@@ -1,0 +1,34 @@
+"""Database access for the web users beyond what Flask-Security's datastore does (database/user_models.py)."""
+
+from datetime import timedelta
+
+from sqlalchemy import case, func, update
+from sqlalchemy.orm import Session
+
+from achievements_analyser.database.user_models import WebUser
+
+
+class WebUserRepository:
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def count_failed_login(self, user_id: int, max_failures: int, lock_duration: timedelta) -> bool:
+        """Count one wrong password; the one that reaches max_failures locks the user and starts the count over.
+
+        Counted by the database in one statement: parallel attempts wait for each other's row lock, so none is lost.
+        A count computed in Python would read the same value in all of them, because the slow password check lies
+        between reading and writing. Returns whether this failure locked the user. Not committed.
+        """
+        reached = WebUser.failed_login_count + 1 >= max_failures
+        count = self._session.scalars(
+            update(WebUser)
+            .where(WebUser.id == user_id)
+            .values(
+                failed_login_count=case((reached, 0), else_=WebUser.failed_login_count + 1),
+                # The database clock, like every stored time (CONVENTIONS.md §11)
+                locked_until=case((reached, func.now() + lock_duration), else_=WebUser.locked_until),
+            )
+            .returning(WebUser.failed_login_count)
+        ).one()
+        # Only a lock sets it back to 0, since every other failure counts up from at least 0
+        return count == 0

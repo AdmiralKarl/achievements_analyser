@@ -58,7 +58,7 @@ def create_app(settings: Optional[WebSettings] = None, session_factory: Optional
 
     datastore = SQLAlchemySessionUserDatastore(db_session, WebUser, Role)
     security = init_security(app, datastore)
-    LoginLockout(datastore).connect(app)
+    LoginLockout(db_session).connect(app)
     init_access(app, settings.secure_cookies)
     app.register_blueprint(account_blueprint(db_session))
     app.register_blueprint(stats_blueprint(db_session))

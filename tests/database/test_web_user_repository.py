@@ -1,0 +1,46 @@
+"""WebUserRepository against the PostgreSQL test container."""
+
+from datetime import timedelta
+
+import pytest
+from sqlalchemy import func, select, update
+from sqlalchemy.orm import Session
+
+from achievements_analyser.database.user_models import WebUser
+from achievements_analyser.database.web_user_repository import WebUserRepository
+
+pytestmark = pytest.mark.db
+
+LOCK = timedelta(minutes=15)
+
+
+def _add_user(session: Session) -> WebUser:
+    user = WebUser(username="alice", password="argon2-hash", active=True, fs_uniquifier="u-alice")
+    session.add(user)
+    session.flush()
+    return user
+
+
+def test_counting_starts_from_the_stored_count(session: Session) -> None:
+    """Another request counted meanwhile: its failures are kept, not overwritten with a value computed earlier."""
+    user = _add_user(session)
+    session.execute(update(WebUser).where(WebUser.id == user.id).values(failed_login_count=2).execution_options(synchronize_session=False))
+    assert user.failed_login_count == 0  # what this request still holds in memory
+
+    locked = WebUserRepository(session).count_failed_login(user.id, max_failures=5, lock_duration=LOCK)
+
+    assert not locked
+    assert session.scalar(select(WebUser.failed_login_count).where(WebUser.id == user.id)) == 3
+    assert user.failed_login_count == 3  # the object in the session follows the database
+    assert user.locked_until is None
+
+
+def test_the_failure_that_reaches_the_limit_locks_and_starts_over(session: Session) -> None:
+    user = _add_user(session)
+    repository = WebUserRepository(session)
+
+    results = [repository.count_failed_login(user.id, max_failures=3, lock_duration=LOCK) for _ in range(3)]
+
+    assert results == [False, False, True]
+    assert user.failed_login_count == 0
+    assert user.locked_until == session.scalar(select(func.now() + LOCK))
