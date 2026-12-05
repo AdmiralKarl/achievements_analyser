@@ -80,6 +80,14 @@
     "failed": "Sign-in failed. Please check username and password.",
     "logout": "Sign out"
   },
+  "reauth": {
+    "title": "Confirm your password",
+    "text": "For your security, enter your password once more. We will not ask again for {minutes} minutes.",
+    "label": "Your password, {name}",
+    "missing": "Please enter your password.",
+    "wrong": "That password is not right.",
+    "confirm": "Confirm"
+  },
   "errors": {
     "bad_request": "The request could not be processed.",
     "unauthorized": "Please sign in.",
@@ -88,6 +96,7 @@
     "internal_error": "Something went wrong on the server. Please try again later.",
     "invalid_parameter": "Invalid value: {parameter}",
     "name_taken": "There is already a group with this name.",
+    "reauth_required": "Please confirm your password first.",
     "too_many_attempts": "Too many wrong passwords. Please try again later.",
     "unreachable": "The server cannot be reached. Please try again later."
   },

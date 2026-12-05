@@ -20,7 +20,7 @@ This file is maintained by hand. **If it disagrees with the code, the code is ri
 | `ADMIN` | logged in with the role `admin`. No endpoint needs it yet. |
 
 - The login is a session cookie. Without it every path under `/api` answers `401`, also paths that do not exist. Only `/api/auth/login` is open.
-- `fresh login` means that the password was entered within the last 24 hours, otherwise the answer is `401`.
+- `fresh login` means that the password was entered within the last 10 minutes (at the login or with `POST /api/auth/verify`), otherwise the answer is `403` with the code `reauth_required`. Not `401`: that would mean the session has ended.
 - Every `POST`, `PUT`, `PATCH` and `DELETE` also needs the CSRF token in the header `X-XSRF-Token`. `GET /api/auth/login` hands it out.
 
 **Arguments**
@@ -70,13 +70,14 @@ This file is maintained by hand. **If it disagrees with the code, the code is ri
 | `/api/auth/change-username` | GET | USER (fresh login) | – | SESSION: stores a CSRF token | Form data of the name change, not used by the frontend |
 | `/api/auth/change-username` | POST | USER (fresh login) | Body: `username` | UPDATE `web_user`: new username | Change the own username |
 | `/api/auth/verify` | GET | USER | – | SESSION: stores a CSRF token | Form data of the password check, not used by the frontend |
-| `/api/auth/verify` | POST | USER | Body: `password` | SESSION: the login counts as fresh again<br>UPDATE `web_user`: wrong passwords count as at the login, while locked the answer is `429` | Enter the password again, not used by the frontend yet |
+| `/api/auth/verify` | POST | USER | Body: `password` | SESSION: the login counts as fresh again<br>UPDATE `web_user`: wrong passwords count as at the login, while locked the answer is `429` | Enter the password again, before a change that needs a fresh login |
 
 ## The logged-in user (`web/account.py`)
 
 | Endpoint | Method | Access | Arguments | Effect on the server | Purpose |
 |---|---|---|---|---|---|
 | `/api/me` | GET | USER | – | READ | Own name, roles and linked Steam accounts |
+| `/api/me/freshness` | GET | USER | – | – | How many seconds the login still counts as fresh, so the frontend can ask for the password before a dialog opens |
 | `/api/me/accounts` | POST | USER | Body: `account_id` | CREATE `web_user_linked_account`, the first one becomes the main account. Nothing changes if it is linked already. | Link a Steam account |
 | `/api/me/accounts/<account_id>` | PATCH | USER | Path: `account_id`<br>Body: `is_main` | UPDATE `web_user_linked_account`, also the old main account | Choose the main account, or none |
 | `/api/me/accounts/<account_id>` | DELETE | USER | Path: `account_id` | DELETE `web_user_linked_account`, the account itself stays | Unlink a Steam account |

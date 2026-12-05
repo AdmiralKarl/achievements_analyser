@@ -80,6 +80,14 @@
     "failed": "Anmeldung fehlgeschlagen. Bitte Benutzername und Passwort prüfen.",
     "logout": "Abmelden"
   },
+  "reauth": {
+    "title": "Passwort bestätigen",
+    "text": "Gib zur Sicherheit dein Passwort noch einmal ein. Danach fragen wir {minutes} Minuten lang nicht mehr.",
+    "label": "Dein Passwort, {name}",
+    "missing": "Bitte das Passwort eingeben.",
+    "wrong": "Das Passwort stimmt nicht.",
+    "confirm": "Bestätigen"
+  },
   "errors": {
     "bad_request": "Die Anfrage konnte nicht verarbeitet werden.",
     "unauthorized": "Bitte anmelden.",
@@ -88,6 +96,7 @@
     "internal_error": "Auf dem Server ist ein Fehler aufgetreten. Bitte später erneut versuchen.",
     "invalid_parameter": "Ungültiger Wert: {parameter}",
     "name_taken": "Eine Gruppe mit diesem Namen gibt es schon.",
+    "reauth_required": "Bitte bestätige zuerst dein Passwort.",
     "too_many_attempts": "Zu viele falsche Passwörter. Bitte später erneut versuchen.",
     "unreachable": "Der Server ist nicht erreichbar. Bitte später erneut versuchen."
   },

@@ -20,6 +20,8 @@ class ErrorCode(StrEnum):
     # Specific errors
     INVALID_PARAMETER = "invalid_parameter"
     NAME_TAKEN = "name_taken"
+    # 403: the password must be entered again first (POST /api/auth/verify), see web/security.py
+    REAUTH_REQUIRED = "reauth_required"
     # 429: too many wrong passwords, the account is locked for a while (web/login_lockout.py)
     TOO_MANY_ATTEMPTS = "too_many_attempts"
 

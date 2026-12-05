@@ -1,6 +1,7 @@
 """The logged-in user's own account and the player accounts they linked (CONVENTIONS.md §12).
 
     GET    /api/me                       → {"username": "...", "roles": ["admin", ...], "accounts": [<linked>, ...]}
+    GET    /api/me/freshness             → {"fresh_seconds": 412}  how long sensitive changes need no password prompt
     POST   /api/me/accounts              {"account_id": 5}      link a player account (201, 200 if already linked)
     PATCH  /api/me/accounts/<id>         {"is_main": true}      make it the main account (false: no main account)
     DELETE /api/me/accounts/<id>                                unlink it
@@ -27,7 +28,7 @@ from achievements_analyser.linked_account_dto import LinkedAccount
 from achievements_analyser.linked_accounts import AccountNotLinkedError, LinkedAccountService, UnknownAccountError
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.params import MAX_ID, body_value
-from achievements_analyser.web.security import API_PREFIX
+from achievements_analyser.web.security import API_PREFIX, fresh_seconds
 
 
 def account_blueprint(session: Callable[[], Session]) -> Blueprint:
@@ -49,6 +50,15 @@ def account_blueprint(session: Callable[[], Session]) -> Blueprint:
             roles=sorted(role.name for role in current_user.roles),
             accounts=[_linked_json(account) for account in service().linked_accounts(_web_user_id())],
         )
+
+    @blueprint.get("/me/freshness")
+    @auth_required("session")
+    def freshness() -> Response:
+        """Asked before a dialog for a sensitive change opens: with 0 the frontend asks for the password first.
+
+        The server checks again when the change is sent (403 reauth_required), so this only spares a needless round.
+        """
+        return jsonify(fresh_seconds=fresh_seconds())
 
     @blueprint.post("/me/accounts")
     @auth_required("session")

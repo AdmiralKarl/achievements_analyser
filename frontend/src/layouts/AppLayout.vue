@@ -7,6 +7,7 @@
 import { BCollapse, BContainer, BNavbar, BNavbarBrand, BNavbarNav, BNavbarToggle, BNavItem } from 'bootstrap-vue-next'
 import { useRoute } from 'vue-router'
 
+import ReauthDialog from '@/components/ReauthDialog.vue'
 import UserMenu from '@/components/UserMenu.vue'
 import { useI18n } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
@@ -62,5 +63,8 @@ function isActive(path: string): boolean {
     <footer class="border-top py-4 mt-4 small text-body-secondary">
       <BContainer>{{ t('footer.source') }}</BContainer>
     </footer>
+
+    <!-- Asked for by sensitive changes on any page (stores/reauth.ts) -->
+    <ReauthDialog />
   </div>
 </template>

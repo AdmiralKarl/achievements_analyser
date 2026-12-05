@@ -184,6 +184,11 @@ export interface LinkedAccount {
   is_main: boolean
 }
 
+/** GET /api/me/freshness (web/account.py): how many seconds sensitive changes still need no password prompt; 0 = ask */
+export interface Freshness {
+  fresh_seconds: number
+}
+
 /**
  * The set of an achievement in a list, null for the default set (T6). With dlc_app_id it is a DLC, otherwise a
  * category of the base game (Portal 2: single player / coop).

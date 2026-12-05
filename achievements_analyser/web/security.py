@@ -4,8 +4,9 @@ Guiding rule: without a login the server reveals as little as possible. Only use
 session cookie; no registration, no password reset, no email, no auth tokens, no remember-me cookie.
 """
 
+import time
 from datetime import timedelta
-from typing import Any, Final
+from typing import Any, Final, NoReturn
 
 from flask import Flask, Request
 from flask_security import (
@@ -15,6 +16,7 @@ from flask_security import (
     SQLAlchemySessionUserDatastore,
     VerifyForm,
     current_user,
+    get_request_attr,
     uia_username_mapper,
 )
 from flask_security.utils import get_message
@@ -27,6 +29,8 @@ from achievements_analyser.web.errors import ApiError, ErrorCode
 API_PREFIX: Final = "/api"
 # URL prefix of all Flask-Security endpoints (login, logout, change password, change username)
 AUTH_URL_PREFIX: Final = f"{API_PREFIX}/auth"
+# How long after the password was entered (login or POST /api/auth/verify) sensitive changes need no new prompt
+FRESHNESS: Final = timedelta(minutes=10)
 
 
 class SessionOnlyLoginForm(LoginForm):
@@ -93,8 +97,8 @@ def security_config(settings: WebSettings) -> dict[str, Any]:
         "SECURITY_CONFIRMABLE": False,
         "SECURITY_CHANGEABLE": True,
         "SECURITY_SEND_PASSWORD_CHANGE_EMAIL": False,
-        # Change username asks for no password: it needs a fresh login (SECURITY_FRESHNESS, 24 hours by default),
-        # and every session ends after 12 hours anyway. Same rules as for new names (4–32 letters or digits).
+        # Change username needs a fresh login (SECURITY_FRESHNESS below). Same rules as for new names (4–32 letters
+        # or digits).
         "SECURITY_CHANGE_USERNAME": True,
         "SECURITY_SEND_USERNAME_CHANGE_EMAIL": False,
         # No IP addresses or login times stored
@@ -105,6 +109,12 @@ def security_config(settings: WebSettings) -> dict[str, Any]:
         # NIST SP 800-63B for logins with a password as the only factor. No check against "Pwned Passwords":
         # that would send (part of) a hash to an outside service
         "SECURITY_PASSWORD_LENGTH_MIN": 15,
+        # Sensitive changes (change username, the user management) need the password entered within FRESHNESS,
+        # otherwise the answer is 403 reauth_required and the frontend asks for it (POST /api/auth/verify).
+        "SECURITY_FRESHNESS": FRESHNESS,
+        # No grace period: it would be extended by every fresh request and hold for all endpoints together, so one
+        # change would keep the prompt away for far longer than FRESHNESS.
+        "SECURITY_FRESHNESS_GRACE_PERIOD": timedelta(0),
         # Session cookie only. Otherwise Flask-Security also accepts auth tokens from a header or the URL
         "SECURITY_API_ENABLED_METHODS": ["session"],
         "SECURITY_URL_PREFIX": AUTH_URL_PREFIX,
@@ -145,7 +155,22 @@ def init_security(app: Flask, datastore: SQLAlchemySessionUserDatastore) -> Secu
     )
     # Always answer in JSON, never with Flask-Security's HTML forms: the frontend is a separate JS app
     security.want_json(_always_json)
+    security.reauthn_handler(_reauth_required)
     return security
+
+
+def fresh_seconds() -> int:
+    """How many whole seconds the password entered last still counts as fresh (FRESHNESS); 0 if it does not."""
+    # Set by Flask-Security from the session: when the password was entered last, in seconds since the epoch
+    entered_at = get_request_attr("fs_paa") or 0
+    if not entered_at:
+        return 0
+    return max(0, int(entered_at + FRESHNESS.total_seconds() - time.time()))
+
+
+def _reauth_required(_within: timedelta, _grace: timedelta) -> NoReturn:
+    # Flask-Security would answer 401, and the frontend takes every 401 for an ended session and logs the user out
+    raise ApiError(403, ErrorCode.REAUTH_REQUIRED)
 
 
 def _always_json(_request: Request) -> bool:

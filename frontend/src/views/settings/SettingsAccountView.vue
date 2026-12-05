@@ -5,8 +5,8 @@
  * password) comes back as field_errors, whose texts are English only: the field decides which text is shown.
  *
  * Rules as on the server: usernames 4–32 letters or digits (SECURITY_USERNAME_*), passwords at least
- * 15 characters (SECURITY_PASSWORD_LENGTH_MIN). Changing the username asks for no password: the session is fresh
- * enough (at most 12 hours old).
+ * 15 characters (SECURITY_PASSWORD_LENGTH_MIN). Changing the username needs the password entered within the last
+ * 10 minutes: otherwise it is asked for when saving (stores/reauth.ts), and the change is sent once more.
  */
 import { BAlert, BButton, BCard, BFormGroup, BFormInput } from 'bootstrap-vue-next'
 import { computed, ref } from 'vue'
@@ -15,6 +15,7 @@ import { ApiError } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
 import { useI18n } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
+import { useReauthStore } from '@/stores/reauth'
 
 const USERNAME_MIN = 4
 const USERNAME_MAX = 32
@@ -23,6 +24,7 @@ const PASSWORD_MIN = 15
 
 const { t } = useI18n()
 const auth = useAuthStore()
+const reauth = useReauthStore()
 
 /** Characters as the server counts them, not UTF-16 code units */
 const length = (text: string) => Array.from(text).length
@@ -63,7 +65,8 @@ async function saveUsername(): Promise<void> {
   if (usernameRuleError.value !== null || usernameUnchanged.value) return
   usernameBusy.value = true
   try {
-    await auth.changeUsername(username.value.trim())
+    const name = username.value.trim()
+    await reauth.withFreshLogin(() => auth.changeUsername(name))
     username.value = auth.user?.username ?? username.value
     usernameTouched.value = false
     usernameSaved.value = true
