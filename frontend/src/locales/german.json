@@ -963,7 +963,68 @@
         "admin": "Admins lassen sich nur über die Konsole verwalten",
         "has_role": "Nur ein Admin verwaltet Nutzer mit einer Rolle"
       },
-      "empty": "Kein Nutzer passt dazu."
+      "empty": "Kein Nutzer passt dazu.",
+      "create": "Nutzer anlegen",
+      "actions": {
+        "label": "Aktionen für {name}",
+        "unlock": "Sperre aufheben",
+        "password": "Neues Startpasswort",
+        "role": "Rolle ändern",
+        "deactivate": "Deaktivieren",
+        "activate": "Wieder aktivieren",
+        "delete": "Löschen"
+      },
+      "done": {
+        "created": "{name} ist angelegt und kann sich anmelden.",
+        "password": "{name} hat ein neues Startpasswort und ist überall abgemeldet.",
+        "role": "{name} ist jetzt {role}.",
+        "noRole": "{name} hat keine Rolle mehr.",
+        "activated": "{name} kann sich wieder anmelden.",
+        "deactivated": "{name} ist deaktiviert und überall abgemeldet.",
+        "deleted": "{name} ist gelöscht.",
+        "unlocked": "Die Sperre von {name} ist aufgehoben."
+      }
+    },
+    "dialogs": {
+      "username": "Benutzername",
+      "usernameHelp": "{min} bis {max} Buchstaben oder Ziffern. Damit meldet sich der Nutzer an.",
+      "usernameRefused": "Dieser Benutzername wird nicht angenommen.",
+      "startPassword": "Startpasswort",
+      "newStartPassword": "Neues Startpasswort",
+      "passwordHelp": "Mindestens {min} Zeichen. Gib es selbst weiter, die Seite zeigt es später nicht mehr.",
+      "passwordShort": "Das Startpasswort braucht mindestens {min} Zeichen.",
+      "passwordRefused": "Dieses Passwort wird nicht angenommen.",
+      "showPassword": "Passwort zeigen",
+      "role": "Rolle",
+      "noRole": "Ohne Rolle",
+      "roleHelp": "Nutzerverwalter legen Nutzer ohne Rolle an und verwalten sie. Admins gibt es nur über die Konsole.",
+      "create": {
+        "title": "Nutzer anlegen",
+        "confirm": "Anlegen"
+      },
+      "password": {
+        "title": "Neues Startpasswort für {name}",
+        "text": "Das bisherige Passwort gilt danach nicht mehr, und {name} wird überall abgemeldet.",
+        "unlocks": "Die Sperre endet ebenfalls.",
+        "confirm": "Passwort setzen"
+      },
+      "roleDialog": {
+        "title": "Rolle von {name}",
+        "confirm": "Speichern"
+      },
+      "deactivate": {
+        "title": "{name} deaktivieren?",
+        "text": "{name} wird sofort überall abgemeldet und kann sich nicht mehr anmelden. Verknüpfte Accounts und Gruppen bleiben. Du kannst das jederzeit rückgängig machen.",
+        "confirm": "Deaktivieren"
+      },
+      "delete": {
+        "title": "{name} endgültig löschen?",
+        "groups": "Diese Gruppe wird mit gelöscht, auch für alle anderen: | Diese {count} Gruppen werden mit gelöscht, auch für alle anderen:",
+        "text": "Das lässt sich nicht rückgängig machen. Die Steam-Accounts und ihre Erfolge bleiben.",
+        "deactivateHint": "Soll sich der Nutzer nur nicht mehr anmelden können, reicht Deaktivieren.",
+        "deactivateInstead": "Lieber deaktivieren",
+        "confirm": "Endgültig löschen"
+      }
     }
   }
 }

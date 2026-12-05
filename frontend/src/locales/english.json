@@ -963,7 +963,68 @@
         "admin": "Admins can only be managed on the console",
         "has_role": "Only an admin manages users with a role"
       },
-      "empty": "No user matches."
+      "empty": "No user matches.",
+      "create": "Add user",
+      "actions": {
+        "label": "Actions for {name}",
+        "unlock": "Lift the lock",
+        "password": "New start password",
+        "role": "Change role",
+        "deactivate": "Deactivate",
+        "activate": "Activate again",
+        "delete": "Delete"
+      },
+      "done": {
+        "created": "{name} is added and can log in.",
+        "password": "{name} has a new start password and is logged out everywhere.",
+        "role": "{name} is now {role}.",
+        "noRole": "{name} has no role any more.",
+        "activated": "{name} can log in again.",
+        "deactivated": "{name} is deactivated and logged out everywhere.",
+        "deleted": "{name} is deleted.",
+        "unlocked": "The lock of {name} is lifted."
+      }
+    },
+    "dialogs": {
+      "username": "Username",
+      "usernameHelp": "{min} to {max} letters or digits. The user logs in with it.",
+      "usernameRefused": "This username is not accepted.",
+      "startPassword": "Start password",
+      "newStartPassword": "New start password",
+      "passwordHelp": "At least {min} characters. Pass it on yourself, the page will not show it again.",
+      "passwordShort": "The start password needs at least {min} characters.",
+      "passwordRefused": "This password is not accepted.",
+      "showPassword": "Show password",
+      "role": "Role",
+      "noRole": "No role",
+      "roleHelp": "User managers add and manage users without a role. Admins are only made on the console.",
+      "create": {
+        "title": "Add user",
+        "confirm": "Add"
+      },
+      "password": {
+        "title": "New start password for {name}",
+        "text": "The old password stops working, and {name} is logged out everywhere.",
+        "unlocks": "The lock ends too.",
+        "confirm": "Set password"
+      },
+      "roleDialog": {
+        "title": "Role of {name}",
+        "confirm": "Save"
+      },
+      "deactivate": {
+        "title": "Deactivate {name}?",
+        "text": "{name} is logged out everywhere at once and cannot log in any more. Linked accounts and groups stay. You can undo this at any time.",
+        "confirm": "Deactivate"
+      },
+      "delete": {
+        "title": "Delete {name} for good?",
+        "groups": "This group is deleted too, also for everyone else: | These {count} groups are deleted too, also for everyone else:",
+        "text": "This cannot be undone. The Steam accounts and their achievements stay.",
+        "deactivateHint": "If the user should only no longer log in, deactivating is enough.",
+        "deactivateInstead": "Deactivate instead",
+        "confirm": "Delete for good"
+      }
     }
   }
 }
