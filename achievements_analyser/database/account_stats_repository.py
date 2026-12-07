@@ -9,7 +9,6 @@
 
 from collections import defaultdict
 from collections.abc import Collection, Sequence
-from types import MappingProxyType
 from typing import Final, Optional
 
 from sqlalchemy import ColumnElement, Float, Integer, Subquery, and_, cast, exists, func, select, true
@@ -40,7 +39,7 @@ class AccountStatsRepository:
         total=0,
         with_achievements=0,
         without_achievements=0,
-        by_status=MappingProxyType(dict.fromkeys(AchievementsStatus, 0)),
+        by_status=dict.fromkeys(AchievementsStatus, 0),
         counted=0,
         not_counted=0,
     )
@@ -62,8 +61,8 @@ class AccountStatsRepository:
         return [
             AccountSummary(
                 account,
-                games.get(account.id, self.NO_GAMES),
-                progress.get(account.id, self.NO_PROGRESS),
+                games.get(account.account_id, self.NO_GAMES),
+                progress.get(account.account_id, self.NO_PROGRESS),
             )
             if account.is_public
             else AccountSummary(account, None, None)

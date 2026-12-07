@@ -95,7 +95,7 @@ def test_list_answer(client: FlaskClient, connection: Connection) -> None:
 
     [first, second] = client.get("/api/accounts").get_json()
 
-    assert first.pop("last_fetched_at").endswith("+00:00")
+    assert first.pop("last_fetched_at").endswith("Z")
     assert first == {
         "account_id": public,
         "platform": "steam",
@@ -151,7 +151,7 @@ def test_overview_answer(client: FlaskClient, connection: Connection) -> None:
         "perfect_games": 0,
         "rarest": {"global_percent": 2.5, "count": 1, "achievement": rare},
         "average_rarity": 2.5,
-        "last_unlock": {"unlocked_at": "2026-10-03T12:30:00+00:00", "count": 1, "achievement": rare},
+        "last_unlock": {"unlocked_at": "2026-10-03T12:30:00Z", "count": 1, "achievement": rare},
     }
 
 
@@ -209,7 +209,7 @@ def test_games_answer(client: FlaskClient, connection: Connection) -> None:
             "achievements_status": "fetched",
             "achievements": 2,
             "unlocked": 1,
-            "last_unlocked_at": "2026-10-03T12:30:00+00:00",
+            "last_unlocked_at": "2026-10-03T12:30:00Z",
         },
     ]
 

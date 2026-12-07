@@ -86,18 +86,18 @@ The column Answer names the class in `achievements_analyser/dto/` that describes
 
 ## Player accounts (`web/player_accounts.py`)
 
-| Endpoint | Method | Access | Arguments | Effect on the server | Purpose |
-|---|---|---|---|---|---|
-| `/api/accounts` | GET | USER | – | READ | All accounts, without figures |
-| `/api/accounts/<account_id>` | GET | USER | Path: `account_id` | READ | One account, without figures |
-| `/api/accounts/<account_id>/games` | GET | USER | Path: `account_id`<br>Query: `lang` | READ | Its games with progress |
-| `/api/accounts/<account_id>/stats/overview` | GET | USER | Path: `account_id`<br>Query: `lang` | READ | Key figures of the profile |
-| `/api/accounts/<account_id>/stats/achievements/open` | GET | USER | Path: `account_id`<br>Query: `lang`, `page`, `page_size`, `games` (`started` or `all`, default `started`), `per_game` (default `all`), `app_id` | READ | Its open achievements, most common first |
-| `/api/accounts/<account_id>/stats/achievements/rarest` | GET | USER | Path: `account_id`<br>Query: `lang`, `page`, `page_size`, `per_game` (default `all`), `app_id`, `hide_dlc` | READ | Its unlocked achievements, rarest first |
-| `/api/accounts/<account_id>/stats/achievements/global-percentage-distribution` | GET | USER | Path: `account_id`<br>Query: `games` (`started` or `all`, default `started`) | READ | Its achievements by global percentage, for the histogram |
-| `/api/accounts/<account_id>/stats/unlocks/recent` | GET | USER | Path: `account_id`<br>Query: `lang`, `tz`, `page`, `page_size`, `app_id`, `rare` and at most one period: `year`, `day` (`2026-12-01`) or `week` with `weekday` (1 = Monday) | READ | Its latest unlocks |
-| `/api/accounts/<account_id>/stats/unlocks/per-day` | GET | USER | Path: `account_id`<br>Query: `tz` | READ | Its unlocks per day, for the calendar |
-| `/api/accounts/<account_id>/stats/unlocks/undated` | GET | USER | Path: `account_id`<br>Query: `lang`, `page`, `page_size`, `app_id`, `rare` | READ | Its unlocks without a date |
+| Endpoint | Method | Access | Arguments | Effect on the server | Purpose | Answer |
+|---|---|---|---|---|---|---|
+| `/api/accounts` | GET | USER | – | READ | All accounts, without figures | `[AccountInfo]`, by id |
+| `/api/accounts/<account_id>` | GET | USER | Path: `account_id` | READ | One account, without figures | `AccountInfo` |
+| `/api/accounts/<account_id>/games` | GET | USER | Path: `account_id`<br>Query: `lang` | READ | Its games with progress | `[AccountGame]`, by app id; empty for a private profile |
+| `/api/accounts/<account_id>/stats/overview` | GET | USER | Path: `account_id`<br>Query: `lang` | READ | Key figures of the profile | `AccountOverview` |
+| `/api/accounts/<account_id>/stats/achievements/open` | GET | USER | Path: `account_id`<br>Query: `lang`, `page`, `page_size`, `games` (`started` or `all`, default `started`), `per_game` (default `all`), `app_id` | READ | Its open achievements, most common first | see the module docstring |
+| `/api/accounts/<account_id>/stats/achievements/rarest` | GET | USER | Path: `account_id`<br>Query: `lang`, `page`, `page_size`, `per_game` (default `all`), `app_id`, `hide_dlc` | READ | Its unlocked achievements, rarest first | see the module docstring |
+| `/api/accounts/<account_id>/stats/achievements/global-percentage-distribution` | GET | USER | Path: `account_id`<br>Query: `games` (`started` or `all`, default `started`) | READ | Its achievements by global percentage, for the histogram | `AccountPercentageHistogram`; `games` only changes `open`. Empty lists for a private profile. |
+| `/api/accounts/<account_id>/stats/unlocks/recent` | GET | USER | Path: `account_id`<br>Query: `lang`, `tz`, `page`, `page_size`, `app_id`, `rare` and at most one period: `year`, `day` (`2026-12-01`) or `week` with `weekday` (1 = Monday) | READ | Its latest unlocks | see the module docstring |
+| `/api/accounts/<account_id>/stats/unlocks/per-day` | GET | USER | Path: `account_id`<br>Query: `tz` | READ | Its unlocks per day, for the calendar | see the module docstring |
+| `/api/accounts/<account_id>/stats/unlocks/undated` | GET | USER | Path: `account_id`<br>Query: `lang`, `page`, `page_size`, `app_id`, `rare` | READ | Its unlocks without a date | see the module docstring |
 
 ## Games (`web/games.py`)
 

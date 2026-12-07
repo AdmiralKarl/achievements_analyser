@@ -86,7 +86,7 @@ def test_account_is_the_one_of_its_summary(session: Session):
 
     assert account is not None
     assert summary is not None
-    assert (account.id, account.external_id, account.is_public) == (private, "2", False)
+    assert (account.account_id, account.external_id, account.is_public) == (private, "2", False)
     assert account == summary.account
 
 
@@ -119,7 +119,7 @@ def test_account_without_games(session: Session):
 
     [summary] = AccountStatsRepository(session).summaries()
 
-    assert summary.account.id == account_id
+    assert summary.account.account_id == account_id
     assert (summary.account.name, summary.account.display_name, summary.account.external_id) == ("name 1", "steam 1", "1")
     assert summary.account.avatar_url == "https://avatars.example/a.jpg"
     assert summary.games == AccountStatsRepository.NO_GAMES
@@ -198,8 +198,8 @@ def test_private_account_has_no_figures(session: Session):
 
     first, second = AccountStatsRepository(session).summaries()
 
-    assert (first.account.id, first.account.is_public, first.games, first.progress) == (private, False, None, None)
-    assert second.account.id == public
+    assert (first.account.account_id, first.account.is_public, first.games, first.progress) == (private, False, None, None)
+    assert second.account.account_id == public
     assert second.progress is not None
     assert second.progress.unlocked == 1
 
@@ -213,7 +213,7 @@ def test_summaries_keep_accounts_apart(session: Session):
 
     summaries = AccountStatsRepository(session).summaries()
 
-    assert [summary.account.id for summary in summaries] == [first, second]
+    assert [summary.account.account_id for summary in summaries] == [first, second]
     assert [summary.progress.unlocked if summary.progress else None for summary in summaries] == [2, 1]
     assert AccountStatsRepository(session).summaries([second]) == summaries[1:]
     assert AccountStatsRepository(session).summaries([]) == []

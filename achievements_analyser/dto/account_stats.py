@@ -1,48 +1,58 @@
-"""Data classes for the statistics of single player accounts, from the repository to the web layer (CONVENTIONS.md §4).
+"""The statistics of single player accounts.
 
-Percentages are 0–100, like Steam's global unlock percentages.
+Percentages are 0–100, like Steam's global unlock percentages. Texts are in the requested language, else English; null
+only if the database has neither.
 """
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Optional
+from typing import Annotated, Optional
 
+from msgspec import Meta
+
+from achievements_analyser.dto.base import ApiDto
 from achievements_analyser.game_enums import AchievementsStatus, Platform
 
 
-@dataclass(slots=True, frozen=True)
-class AccountInfo:
-    """The account itself, as stored by the last sync."""
+class AccountInfo(ApiDto, frozen=True):
+    """The account itself, as stored by the last sync, without figures."""
 
-    id: int
+    account_id: int
     platform: Platform
-    external_id: str  # for Steam the SteamID64 as text
-    name: str  # chosen by whoever added the account
-    display_name: str  # chosen by the player on the platform
+    external_id: Annotated[
+        str, Meta(description="the platform's id, for Steam the SteamID64; the settings page searches by it too")
+    ]
+    name: Annotated[str, Meta(description="chosen by whoever added the account")]
+    display_name: Annotated[str, Meta(description="chosen by the player on the platform")]
     avatar_url: Optional[str]
-    is_public: bool
-    # The platform shows the profile, but no achievement of any game (on Steam: game details private). False for a
-    # private profile, and for an account without games with achievements: it has nothing to hide.
-    hides_achievements: bool
+    is_public: Annotated[bool, Meta(description="only says whether the profile page is public")]
+    hides_achievements: Annotated[
+        bool,
+        Meta(
+            description="public, but the platform shows no achievement of any game (Steam: game details private); "
+            "false without games with achievements: nothing to hide"
+        ),
+    ]
     last_fetched_at: datetime
 
 
-@dataclass(slots=True, frozen=True)
-class AccountGames:
-    """The games of an account and how far their unlocks are known (CONVENTIONS.md §12).
-
-    "With achievements" means at least one that is not archived. by_status and both counts below only cover games
-    with achievements: a game without any has nothing to fetch.
-    """
+class AccountGames(ApiDto, frozen=True):
+    """The games of an account and how far their unlocks are known (CONVENTIONS.md §12)."""
 
     total: int
-    with_achievements: int
+    with_achievements: Annotated[int, Meta(description="at least one not archived achievement")]
     without_achievements: int
-    by_status: Mapping[AchievementsStatus, int]  # every AchievementsStatus, also those with 0
-    # Unlocks fetched at least once: they count towards the figures, even if the last attempt failed (hidden, schema_outdated)
-    counted: int
-    not_counted: int  # never fetched: their unlocks are unknown and left out of every figure
+    by_status: Annotated[
+        dict[AchievementsStatus, int], Meta(description="games with achievements; every status, also those with 0")
+    ]
+    counted: Annotated[
+        int,
+        Meta(
+            description="games with achievements whose unlocks were fetched at least once: they count towards the "
+            "figures, even if the last attempt failed (hidden, schema_outdated)"
+        ),
+    ]
+    not_counted: Annotated[int, Meta(description="never fetched: left out of every figure")]
 
 
 @dataclass(slots=True, frozen=True)
@@ -69,36 +79,34 @@ class AccountSummary:
     progress: Optional[AccountProgress]
 
 
-@dataclass(slots=True, frozen=True)
-class AccountGame:
-    """One owned game with the account's progress in it. Archived achievements count nowhere.
-
-    unlocked and last_unlocked_at are None while the unlocks were never fetched (CONVENTIONS.md §12): unknown, not 0.
-    With HIDDEN or SCHEMA_OUTDATED after an earlier fetch they hold that fetch's state.
-    """
+class AccountGame(ApiDto, frozen=True):
+    """One owned game with the account's progress in it. Archived achievements count nowhere."""
 
     app_id: int
-    name: Optional[str]  # in the requested language, else English; None only if the database has neither
+    name: Optional[str]
     name_english: Optional[str]
     header_url: Optional[str]
     playtime_minutes: int
     achievements_status: AchievementsStatus
-    achievements: int  # not archived achievements of the game; 0 for a game without any
-    unlocked: Optional[int]
-    last_unlocked_at: Optional[datetime]  # also None if the platform gave no time for any unlock
+    achievements: Annotated[int, Meta(description="not archived achievements; 0 for a game without any")]
+    unlocked: Annotated[
+        Optional[int],
+        Meta(description="null while the unlocks were never fetched: unknown, not 0. After an earlier fetch its state."),
+    ]
+    last_unlocked_at: Annotated[
+        Optional[datetime], Meta(description="like unlocked; also null if the platform gave no time for any unlock")
+    ]
 
 
-@dataclass(slots=True, frozen=True)
-class UnlockedAchievementName:
+class UnlockedAchievementName(ApiDto, frozen=True):
     app_id: int
     api_name: str
-    name: Optional[str]  # in the requested language, else English; None only if the database has neither
-    game_name: Optional[str]  # likewise
+    name: Optional[str]
+    game_name: Optional[str]
     icon_url: str
 
 
-@dataclass(slots=True, frozen=True)
-class RarestUnlock:
+class RarestUnlock(ApiDto, frozen=True):
     """The lowest global percentage among the account's unlocks and how many unlocks share it.
 
     Steam rounds to one decimal, so ties are common. Only a single one is named; the sub-page "Rarity" lists them all.
@@ -106,11 +114,10 @@ class RarestUnlock:
 
     global_percent: float
     count: int
-    achievement: Optional[UnlockedAchievementName]  # None if count > 1
+    achievement: Annotated[Optional[UnlockedAchievementName], Meta(description="null if count > 1")]
 
 
-@dataclass(slots=True, frozen=True)
-class LastUnlock:
+class LastUnlock(ApiDto, frozen=True):
     """The account's latest unlock with a known time, for the tile "Last unlocked" of the profile.
 
     Several unlocks can share that time (Steam gives seconds; a game may unlock several at once). Then the rarest of
@@ -134,8 +141,54 @@ class AccountRarity:
     last_unlock: Optional[LastUnlock]  # None if the platform gave no time for any unlock
 
 
-@dataclass(slots=True, frozen=True)
-class AccountPercentageHistogram:
+class AccountCompletion(ApiDto, frozen=True):
+    average: Annotated[
+        Optional[float],
+        Meta(description="mean completion per game over the started games, as Steam computes it; null without any"),
+    ]
+    started_games: Annotated[int, Meta(description="games with at least one unlock")]
+    average_all: Annotated[
+        Optional[float], Meta(description="over all counted games, also those without an unlock; null without any")
+    ]
+
+
+class AccountAchievements(ApiDto, frozen=True):
+    unlocked: int
+    total: Annotated[int, Meta(description="all achievements of the counted games")]
+
+
+class AccountOverview(ApiDto, frozen=True):
+    """The key figures of a profile over the counted games. Every field is null for a private profile."""
+
+    games: Optional[AccountGames]
+    completion: Optional[AccountCompletion]
+    achievements: Optional[AccountAchievements]
+    perfect_games: Optional[int]
+    rarest: Annotated[Optional[RarestUnlock], Meta(description="null without any unlock")]
+    average_rarity: Annotated[
+        Optional[float], Meta(description="mean global percentage of all unlocks, smaller is rarer; null without any")
+    ]
+    last_unlock: Annotated[Optional[LastUnlock], Meta(description="null without an unlock with a known time")]
+
+    @classmethod
+    def of(cls, games: AccountGames, progress: AccountProgress, rarity: Optional[AccountRarity]) -> AccountOverview:
+        """The figures of a public account; rarity is None without any unlock."""
+        return cls(
+            games=games,
+            completion=AccountCompletion(
+                average=progress.average_completion,
+                started_games=progress.started_games,
+                average_all=progress.average_completion_all,
+            ),
+            achievements=AccountAchievements(unlocked=progress.unlocked, total=progress.achievements),
+            perfect_games=progress.perfect_games,
+            rarest=None if rarity is None else rarity.rarest,
+            average_rarity=None if rarity is None else rarity.average_percent,
+            last_unlock=None if rarity is None else rarity.last_unlock,
+        )
+
+
+class AccountPercentageHistogram(ApiDto, frozen=True):
     """The account's not archived achievements by global unlock percentage, in two series over the same bins.
 
     Bins as in PercentageHistogram (dto/stats.py): bin i starts at i * bin_width percent, 100 % is in the last one.
@@ -143,4 +196,4 @@ class AccountPercentageHistogram:
 
     bin_width: float
     unlocked: tuple[int, ...]
-    open: tuple[int, ...]  # not unlocked, in the games the caller asked for
+    open: Annotated[tuple[int, ...], Meta(description="not unlocked, in the games the caller asked for")]

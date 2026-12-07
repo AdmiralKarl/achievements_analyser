@@ -215,7 +215,7 @@ def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
     def account_progress() -> Response:
         return jsonify([
             {
-                "account_id": summary.account.id,
+                "account_id": summary.account.account_id,
                 "games_with_achievements": summary.games.with_achievements,
                 "unlocked_achievements": summary.progress.unlocked,
                 "average_completion": summary.progress.average_completion,

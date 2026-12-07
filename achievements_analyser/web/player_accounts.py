@@ -1,48 +1,33 @@
-"""The tracked player accounts and their own statistics (CONVENTIONS.md §12). Every logged-in user sees them.
+"""The tracked player accounts and their own statistics. Plain reading without logic, so the views use the repositories
+directly (CONVENTIONS.md §4). Not to be confused with web/account.py, the logged-in web user.
 
-    GET /api/accounts
-        every account without figures: names, platform id, avatar, whether it is public or hides its achievements.
-        For lists to choose from and for the list of players, whose figures come from /api/stats/accounts/progress.
-    GET /api/accounts/<id>
-        the same for one account, for the head of a profile
-    GET /api/accounts/<id>/stats/overview?lang=<Language value>
-        the key figures of a profile and how far its unlocks are known
-    GET /api/accounts/<id>/games?lang=<Language value>
-        every owned game with its progress; the frontend searches, filters and sorts (CONVENTIONS.md §12)
-    GET /api/accounts/<id>/stats/achievements/open?lang=&page=1&page_size=50&games=started&per_game=all&app_id=
-        the account's open achievements, most common (by Steam's global percentage) first, paged by the server
-        (an account can have over 10,000). games=started (default): only games with at least one unlock, games=all:
-        every counted game. per_game=N (1–1000, or all): only a game's N most common. app_id: only this game
-        (404 if unknown), per_game does not apply then. Each row also has owners (our public accounts that started the game) and have (how many
-        of them have it), for the counter "k of n". Answer: {items, total, page, page_size, not_counted_games}.
-    GET /api/accounts/<id>/stats/achievements/rarest?lang=&page=1&page_size=50&per_game=all&app_id=&hide_dlc=0
-        the account's unlocks, rarest first (order: AchievementListRepository._rarest_order), paged like "open".
-        Each row has unlocked_at (null if Steam gave no time), owners and have. hide_dlc=1: without achievements of DLCs.
-    GET /api/accounts/<id>/stats/achievements/global-percentage-distribution?games=started
-        the account's achievements by Steam's global percentage, per 0.1 %: {bin_width, unlocked, open}, both lists as
-        in /api/stats/achievements/global-percentage-distribution. games as for "open"; it only changes `open`.
-    GET /api/accounts/<id>/stats/unlocks/recent?lang=&tz=&page=1&page_size=50&app_id=&rare=0
+The answers not yet described by a DTO (docs/api.md):
+    GET /api/accounts/<id>/stats/achievements/open
+        most common (by Steam's global percentage) first, paged by the server (an account can have over 10,000).
+        games=all: every counted game. per_game=N (1–1000, or all): only a game's N most common. app_id: only this
+        game (404 if unknown), per_game does not apply then. Each row also has owners (our public accounts that started
+        the game) and have (how many of them have it), for the counter "k of n".
+        Answer: {items, total, page, page_size, not_counted_games}.
+    GET /api/accounts/<id>/stats/achievements/rarest
+        rarest first (order: AchievementListRepository._rarest_order), paged like "open". Each row has unlocked_at
+        (null if Steam gave no time), owners and have. hide_dlc=1: without achievements of DLCs.
+    GET /api/accounts/<id>/stats/unlocks/recent
         the feed of /api/stats/unlocks/recent (web/stats.py) for this account: same answer, the groups without `account`.
         One of three periods narrows it: year=2026, day=2026-12-01, or week=52&weekday=6 for one weekday (1 = Monday) in
         one of the 52 fixed weeks of every year (UnlockFeedRepository.fixed_week). Several of them, or only half of the
         last one: 400. `undated` does not depend on the period.
-    GET /api/accounts/<id>/stats/unlocks/per-day?tz=
+    GET /api/accounts/<id>/stats/unlocks/per-day
         {days: [{day, count}], undated, not_counted_games}: unlocks per day in the time zone tz, only days with some.
         The browser computes the calendar, the years and the key figures from it.
-    GET /api/accounts/<id>/stats/unlocks/undated?lang=&page=1&page_size=50&app_id=&rare=0
+    GET /api/accounts/<id>/stats/unlocks/undated
         the unlocks Steam gave no time for, paged, ordered and answered like "rarest"; unlocked_at is always null
 
-Only games with fetched unlocks count (CONVENTIONS.md §12); `games.not_counted` says how many are left out.
-A private profile has its account data, but every list is empty and every figure null, also those next to a list; only
-`total` is 0, the length of the empty list. An unknown id answers 404 not_found.
-Percentages are 0–100. Plain reading without logic, so the views use the repository directly (CONVENTIONS.md §4).
-
-Not to be confused with web/account.py: that one is about the logged-in web user.
+A private profile: the lists are empty, every figure null, `total` is 0.
 """
 
 from collections.abc import Callable
 from datetime import date
-from typing import Final, Optional
+from typing import Any, Final, Optional
 
 from flask import Blueprint, Response, jsonify
 from sqlalchemy.orm import Session
@@ -51,13 +36,7 @@ from achievements_analyser.database.account_stats_repository import AccountStats
 from achievements_analyser.database.achievement_list_repository import AchievementListRepository
 from achievements_analyser.database.percentage_bins import BIN_WIDTH
 from achievements_analyser.database.unlock_feed_repository import UnlockFeedRepository
-from achievements_analyser.dto.account_stats import (
-    AccountGame,
-    AccountGames,
-    AccountInfo,
-    AccountRarity,
-    UnlockedAchievementName,
-)
+from achievements_analyser.dto.account_stats import AccountInfo, AccountOverview, AccountPercentageHistogram
 from achievements_analyser.dto.achievement_list import (
     AccountRarestPage,
     AccountRarestQuery,
@@ -89,6 +68,9 @@ LIST_PAGE_SIZE: Final = 50
 LIST_MAX_PAGE_SIZE: Final = 100
 # More than any game has achievements; only there to keep the number sane
 MAX_PER_GAME: Final = 1000
+PRIVATE_OVERVIEW: Final = AccountOverview(
+    games=None, completion=None, achievements=None, perfect_games=None, rarest=None, average_rarity=None, last_unlock=None
+)
 
 
 def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
@@ -96,48 +78,32 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
     blueprint = Blueprint("player_accounts", __name__, url_prefix=f"{API_PREFIX}/accounts")
 
     @blueprint.get("")
-    def accounts() -> Response:
+    def accounts() -> list[dict[str, Any]]:
         # The whole list: it grows with the accounts someone adds by hand, not with the database (CONVENTIONS.md §12)
-        return jsonify([_account_json(info) for info in AccountStatsRepository(session()).accounts()])
+        return [info.to_json() for info in AccountStatsRepository(session()).accounts()]
 
     @blueprint.get("/<int:account_id>")
-    def account(account_id: int) -> Response:
-        return jsonify(_account_json(_account_or_404(AccountStatsRepository(session()), account_id)))
+    def account(account_id: int) -> dict[str, Any]:
+        return _account_or_404(AccountStatsRepository(session()), account_id).to_json()
 
     @blueprint.get("/<int:account_id>/stats/overview")
-    def overview(account_id: int) -> Response:
+    def overview(account_id: int) -> dict[str, Any]:
         # Parameters first: an invalid lang answers 400 before the account is looked up
         language = language_param()
         repository = AccountStatsRepository(session())
         summary = _found(repository.summary, account_id)
-        games, progress = summary.games, summary.progress
-        if games is None or progress is None:
-            return jsonify(
-                games=None, completion=None, achievements=None, perfect_games=None, rarest=None, average_rarity=None, last_unlock=None
-            )
-        rarity = repository.rarity(account_id, language)
-        return jsonify(
-            games=_games_json(games),
-            completion={
-                "average": progress.average_completion,
-                "started_games": progress.started_games,
-                "average_all": progress.average_completion_all,
-            },
-            achievements={"unlocked": progress.unlocked, "total": progress.achievements},
-            perfect_games=progress.perfect_games,
-            rarest=_rarest_json(rarity),
-            average_rarity=None if rarity is None else rarity.average_percent,
-            last_unlock=_last_unlock_json(rarity),
-        )
+        if summary.games is None or summary.progress is None:
+            return PRIVATE_OVERVIEW.to_json()
+        return AccountOverview.of(summary.games, summary.progress, repository.rarity(account_id, language)).to_json()
 
     @blueprint.get("/<int:account_id>/games")
-    def games(account_id: int) -> Response:
+    def games(account_id: int) -> list[dict[str, Any]]:
         language = language_param()
         repository = AccountStatsRepository(session())
         if not _account_or_404(repository, account_id).is_public:
-            return jsonify([])
+            return []
         # The whole list: limited by the account's library (CONVENTIONS.md §12, sorting in the browser)
-        return jsonify([_game_json(game) for game in repository.games(account_id, language)])
+        return [game.to_json() for game in repository.games(account_id, language)]
 
     @blueprint.get("/<int:account_id>/stats/achievements/open")
     def open_achievements(account_id: int) -> Response:
@@ -172,13 +138,12 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
         return _account_rarest(account_id, language, query)
 
     @blueprint.get("/<int:account_id>/stats/achievements/global-percentage-distribution")
-    def global_percentage_distribution(account_id: int) -> Response:
+    def global_percentage_distribution(account_id: int) -> dict[str, Any]:
         started_only = _started_only_param()
         repository = AccountStatsRepository(session())
         if not _account_or_404(repository, account_id).is_public:
-            return jsonify(bin_width=BIN_WIDTH, unlocked=[], open=[])
-        histogram = repository.global_percentage_distribution(account_id, started_only=started_only)
-        return jsonify(bin_width=histogram.bin_width, unlocked=histogram.unlocked, open=histogram.open)
+            return AccountPercentageHistogram(bin_width=BIN_WIDTH, unlocked=(), open=()).to_json()
+        return repository.global_percentage_distribution(account_id, started_only=started_only).to_json()
 
     @blueprint.get("/<int:account_id>/stats/unlocks/recent")
     def recent_unlocks(account_id: int) -> Response:
@@ -290,20 +255,6 @@ def _rarest_page_json(result: AccountRarestPage) -> Response:
     )
 
 
-def _game_json(game: AccountGame) -> dict[str, object]:
-    return {
-        "app_id": game.app_id,
-        "name": game.name,
-        "name_english": game.name_english,
-        "header_url": game.header_url,
-        "playtime_minutes": game.playtime_minutes,
-        "achievements_status": game.achievements_status.value,
-        "achievements": game.achievements,
-        "unlocked": game.unlocked,
-        "last_unlocked_at": utc_iso(game.last_unlocked_at),
-    }
-
-
 def _account_or_404(repository: AccountStatsRepository, account_id: int) -> AccountInfo:
     return _found(repository.account, account_id)
 
@@ -314,58 +265,3 @@ def _found[T](find: Callable[[int], Optional[T]], account_id: int) -> T:
     if found is None:
         raise ApiError(404, ErrorCode.NOT_FOUND)
     return found
-
-
-def _account_json(info: AccountInfo) -> dict[str, object]:
-    return {
-        "account_id": info.id,
-        "platform": info.platform.value,
-        # The settings page searches the list by platform id too, when a user links their account
-        "external_id": info.external_id,
-        "name": info.name,
-        "display_name": info.display_name,
-        "avatar_url": info.avatar_url,
-        "is_public": info.is_public,
-        "hides_achievements": info.hides_achievements,
-        "last_fetched_at": utc_iso(info.last_fetched_at),
-    }
-
-
-def _games_json(games: AccountGames) -> dict[str, object]:
-    return {
-        "total": games.total,
-        "with_achievements": games.with_achievements,
-        "without_achievements": games.without_achievements,
-        "by_status": {status.value: count for status, count in games.by_status.items()},
-        "counted": games.counted,
-        "not_counted": games.not_counted,
-    }
-
-
-def _last_unlock_json(rarity: Optional[AccountRarity]) -> Optional[dict[str, object]]:
-    """The latest unlock; of several at the same time the rarest (LastUnlock), count says how many share it."""
-    if rarity is None or rarity.last_unlock is None:
-        return None
-    last = rarity.last_unlock
-    return {"unlocked_at": utc_iso(last.unlocked_at), "count": last.count, "achievement": _unlocked_name_json(last.achievement)}
-
-
-def _rarest_json(rarity: Optional[AccountRarity]) -> Optional[dict[str, object]]:
-    if rarity is None:
-        return None
-    rarest = rarity.rarest
-    return {
-        "global_percent": rarest.global_percent,
-        "count": rarest.count,
-        "achievement": None if rarest.achievement is None else _unlocked_name_json(rarest.achievement),
-    }
-
-
-def _unlocked_name_json(achievement: UnlockedAchievementName) -> dict[str, object]:
-    return {
-        "app_id": achievement.app_id,
-        "api_name": achievement.api_name,
-        "name": achievement.name,
-        "game_name": achievement.game_name,
-        "icon_url": achievement.icon_url,
-    }
