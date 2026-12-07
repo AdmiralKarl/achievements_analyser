@@ -1,9 +1,9 @@
 """Read-only data of the games for the web layer (CONVENTIONS.md §4: reading without logic): their names, and one game
-for its page (T7).
+for its page.
 
 Everything of a game comes at once, without pages: even a game with 5000 achievements stays small enough, and the
-browser filters and sorts (CONVENTIONS.md §12, decided in PLAN.md T7).
-- Archived achievements count nowhere, neither as achievement nor as unlock (as in AccountStatsRepository).
+browser filters and sorts (CONVENTIONS.md §12, decided in PLAN.md).
+- Archived achievements count nowhere, neither as achievement nor as unlock.
 - Owners are public accounts only: a private profile's stored games and unlocks may be long outdated.
 - Unlocks count only once fetched (CONVENTIONS.md §12).
 """

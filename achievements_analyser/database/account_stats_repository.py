@@ -1,8 +1,7 @@
 """Read-only statistics per player account, for the web layer (CONVENTIONS.md §4: reading without logic).
 
-- Only games whose unlocks were fetched at least once count towards the figures (CONVENTIONS.md §12). How many
-  games are left out, AccountGames says.
-- Archived achievements count nowhere, as in StatsRepository: neither as achievement of a game nor as unlock.
+- Only games whose unlocks were fetched at least once count towards the figures (CONVENTIONS.md §12).
+- Archived achievements count nowhere: neither as achievement of a game nor as unlock.
 - A private profile gets no figures (None), even if the database still holds data from when it was public.
   Its games and unlocks are not visible on the platform, so whatever is stored may be long outdated.
 """

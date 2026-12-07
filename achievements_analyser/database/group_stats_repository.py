@@ -1,5 +1,5 @@
-"""Read-only: what groups of accounts have reached together (T12), for the web layer (CONVENTIONS.md §4: reading without
-logic). What counts is described in dto/group.py (GroupOverview, GroupGame).
+"""Read-only: what groups of accounts have reached together, for the web layer (CONVENTIONS.md §4: reading without
+logic).
 
 The caller names the accounts that count (Group.counted_accounts); nothing here checks whether they are public.
 """

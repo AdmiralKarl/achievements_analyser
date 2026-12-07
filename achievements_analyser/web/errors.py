@@ -1,7 +1,7 @@
 """Machine-readable error codes of the API (CONVENTIONS.md §12).
 
 Every error answer carries one of them, so the frontend can show a translated text (errors.<code> in
-frontend/src/locales/). tests/test_frontend_locales.py checks that every code has a text in every language.
+frontend/src/locales/).
 """
 
 from collections.abc import Mapping

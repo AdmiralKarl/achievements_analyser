@@ -9,7 +9,7 @@ from typing import Any, Final
 
 from sqlalchemy import ColumnElement, Integer, cast, func
 
-# Fixed: Steam sends one decimal, and the frontend (PercentageHistogram.vue) merges whole tenths of a percent
+# Fixed: Steam sends one decimal, and the frontend merges whole tenths of a percent
 BIN_WIDTH: Final = 0.1
 BIN_COUNT: Final = 1000
 

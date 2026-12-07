@@ -1,8 +1,6 @@
-"""Settings from environment variables, read once at an entry point (CONVENTIONS.md §5).
+"""Settings from environment variables, read once at an entry point and passed on (CONVENTIONS.md §5).
 
-This is the only module that reads the environment. Each entry point builds the settings objects it needs
-and passes them on: the CLI and the migrations need the database, `sync-account` also needs Steam,
-the web app needs the database and WebSettings.
+This is the only module that reads the environment.
 """
 
 import os

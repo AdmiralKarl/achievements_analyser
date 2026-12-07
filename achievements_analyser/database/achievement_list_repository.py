@@ -1,20 +1,18 @@
-"""Read-only lists of single achievements (T6, T9), for the web layer (CONVENTIONS.md §4: reading without logic).
+"""Read-only lists of single achievements, for the web layer (CONVENTIONS.md §4: reading without logic).
 
 The database filters, limits and sorts; Python only shapes the rows. Common rules:
 - Only unlocks of games fetched at least once count (CONVENTIONS.md §12); the answers say how many games are left out.
-- Archived achievements count nowhere, neither as open nor as unlock (as in AccountStatsRepository).
+- Archived achievements count nowhere, neither as open nor as unlock.
 - "Started" means at least one unlock of a not archived achievement in the game.
-- "Who of us has it" (the counter "k of n" and its panel) only looks at public accounts that started the game, as the
-  game page does (T7).
-- The rules up to here and the columns of a row are in listed_achievements.py.
-- "Our players" are the public accounts. With `members` (a group, T12) they are only these of them, in every respect: who
+- "Who of us has it" (the counter "k of n" and its panel) only looks at public accounts that started the game.
+- "Our players" are the public accounts. With `members` (a group) they are only these of them, in every respect: who
   a row is about, "k of n", the limits and the games that are not counted.
 - The limits per_game and per_player keep one game or account from filling a list. Whoever filters by a game or an account
   wants its whole list, so they do not apply then (_limit_unless): per_game not with a game; per_player neither with
   an account nor with a game.
 - Order of open and missed achievements: global percentage, most common first; ties by app id and api name, so pages
   do not overlap.
-- Order of the rarest unlocks: as Steam's showcase "rarest achievements" (PLAN.md T9), see _rarest_order.
+- Order of the rarest unlocks: as Steam's showcase "rarest achievements", see _rarest_order.
 """
 
 from collections import defaultdict

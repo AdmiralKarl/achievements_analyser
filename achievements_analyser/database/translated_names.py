@@ -1,7 +1,7 @@
 """Names and texts of games, achievements and sets in a language, for the read-only repositories.
 
 A missing translation falls back to English (decided in PROJEKTWISSEN.md, Analysen). Scalar subqueries instead of joins:
-one value per row and language, missing means NULL. Shared by the read-only repositories.
+one value per row and language, missing means NULL.
 """
 
 from typing import Any

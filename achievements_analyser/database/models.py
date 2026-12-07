@@ -214,7 +214,7 @@ class PlayerAccount(Base):
     external_id: Mapped[str]
     name: Mapped[str]  # chosen by whoever adds the account
     display_name: Mapped[str]  # chosen by the player on the platform, updated on every sync
-    is_public: Mapped[bool]  # profile and game details visible
+    is_public: Mapped[bool]  # the profile as the API key's owner sees it: also true for their friends' friends-only profiles
     # From the platform: when the player last went offline (still the previous one while online), None if hidden
     last_logoff: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     # Full URL on the platform's CDN, updated on every sync. None until the first sync after this column was added.

@@ -1,6 +1,5 @@
-"""Read-only unlocks over time (T10), for the web layer (CONVENTIONS.md §4: reading without logic).
+"""Read-only unlocks over time, for the web layer (CONVENTIONS.md §4: reading without logic).
 
-- Which unlocks count is in listed_achievements.py (CONVENTIONS.md §12).
 - The database stores points in time; a day exists only in a time zone. Feed and calendar form the days with the same
   expression (_dated), so a day of the calendar always has exactly the unlocks the feed shows for it.
 - The feed is grouped by account, game and day. A page counts groups, so no group is torn apart by the end of a page.

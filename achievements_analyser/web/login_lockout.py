@@ -1,15 +1,13 @@
 """Lock an account for a while after too many wrong passwords.
 
 Flask-Security only offers the hooks: it calls track_failed_authn (→ the user_failed_authn signal) on a wrong
-password, and WebUser.is_locked() after a correct one. Counting and locking happen here. Entering the password again
-(verify) and changing it count the same way and are refused while locked (web/security.py).
+password, and WebUser.is_locked() after a correct one. Counting and locking happen here.
 
 While locked, even the right password gets the same generic failure as a wrong one (see WebUser.is_locked), so
 guessing on is pointless. Wrong passwords during a lock are not counted, so they cannot extend it.
 
 Still, whoever knows a username can lock that account again every 15 minutes with 5 wrong passwords; sessions that
-are logged in already go on. Growing wait times per account and IP address are to be decided before a public version,
-a limit per IP address is left to the reverse proxy (both in TODO.md, Docker und Betrieb).
+are logged in already go on.
 """
 
 import logging

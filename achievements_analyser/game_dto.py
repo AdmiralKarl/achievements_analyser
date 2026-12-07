@@ -43,8 +43,7 @@ class SkippedApp:
     reason: SkipReason
     # Steam's name of the unsupported type (e.g. "advertising"), or the name a hidden store item still has
     detail: Optional[str]
-    # From the achievement schema, fetched before the store. What to do with apps that have achievements is
-    # still undecided, see "Apps mit Erfolgen, die der Import überspringt" in TODO.md
+    # From the achievement schema, fetched before the store
     achievement_count: int
 
 

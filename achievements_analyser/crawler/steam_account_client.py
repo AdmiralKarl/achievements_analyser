@@ -39,7 +39,7 @@ class CommunityVisibility(IntEnum):
 
 
 class SteamAccountClient(SteamHttp):
-    """Implements PlayerAccountApi (account_sync.py) for Steam."""
+    """PlayerAccountApi for Steam."""
 
     RESOLVE_VANITY_URL: Final = "https://api.steampowered.com/ISteamUser/ResolveVanityURL/v1/"
     PLAYER_SUMMARIES_URL: Final = "https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/"
@@ -154,5 +154,5 @@ class SteamAccountClient(SteamHttp):
 
     @staticmethod
     def _timestamp(value: int) -> Optional[datetime]:
-        # Steam sends Unix time; 0 for very old unlocks it has no time for
+        # Steam sends Unix time, or 0 without one; why some unlocks have none is unknown
         return datetime.fromtimestamp(value, UTC) if value else None

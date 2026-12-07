@@ -54,11 +54,7 @@ class GameLink:
 
 @dataclass(slots=True, frozen=True)
 class AccountSyncPlan:
-    """Result of sync_profile: the work the follow-up tasks have to do.
-
-    games_to_import and games_to_update go to the game import (in parallel), then every entry of
-    games_to_link becomes one link_game task.
-    """
+    """Result of sync_profile: the work the follow-up tasks have to do."""
 
     account_id: int
     games_hidden: bool  # the platform does not show the games; then all lists are empty

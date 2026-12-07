@@ -20,7 +20,7 @@ from achievements_analyser.game_enums import AppType, Language
 
 logger = logging.getLogger(__name__)
 
-# SteamApiError lives in steam_http (shared by all clients); re-exported so callers keep importing it from here
+# Re-exported: callers import SteamApiError from here
 __all__ = ["GameDataApi", "SteamApiError", "SteamGameClient", "StoreItemUnavailableError", "UnsupportedAppTypeError"]
 
 

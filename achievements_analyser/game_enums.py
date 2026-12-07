@@ -25,7 +25,7 @@ class AppType(StrEnum):
     """Kinds of Steam apps (Steam's EStoreAppType) this project stores: only those that can have achievements.
 
     The database type has exactly these values, so other kinds (music, video, DLC, tools, ...) cannot end up
-    in the database at all; the Steam client rejects them already with UnsupportedAppTypeError.
+    in the database at all.
     DLC achievements are not lost: Steam lists them with the base game, in a DLC set or in set 0.
 
     Adding a member is a deliberate change in two places:
@@ -68,7 +68,7 @@ class AchievementsStatus(StrEnum):
     """Outcome of the last attempt to fetch the unlocked achievements of an owned game (owned_game).
 
     The last successful fetch is achievements_fetched_at: with HIDDEN or SCHEMA_OUTDATED, the unlocks of an
-    earlier fetch stay in the database. Analyses count only games fetched at least once (CONVENTIONS.md §12).
+    earlier fetch stay in the database.
     Adding a member needs a migration with: op.execute("ALTER TYPE achievements_status ADD VALUE '<value>'")
     test_achievements_status_enum_in_database_matches_python_enum fails if it is missing.
     """
