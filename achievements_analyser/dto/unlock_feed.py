@@ -1,4 +1,4 @@
-"""The unlocks over time (T10).
+"""The unlocks over time.
 
 A day is a calendar day in the time zone the caller asks for; the points in time themselves stay in UTC. An unlock
 without a time (the platform gives none for some) belongs to no day and is only counted, as `undated`.
@@ -11,7 +11,7 @@ from typing import Annotated, Optional
 
 from msgspec import Meta
 
-from achievements_analyser.dto.achievement_list import ListedAchievement
+from achievements_analyser.dto.achievement_list import AchievementWithoutGame, ListedAchievement
 from achievements_analyser.dto.base import ApiDto
 
 
@@ -49,12 +49,15 @@ class UnlockFeedQuery:
     page_size: int
 
 
-class FeedAchievement(ListedAchievement, frozen=True):
+class FeedAchievement(AchievementWithoutGame, frozen=True):
+    """An achievement of a group; the group names its game."""
+
     unlocked_at: datetime
 
     @classmethod
     def of(cls, achievement: ListedAchievement, unlocked_at: datetime) -> FeedAchievement:
-        return cls(**achievement.fields(), unlocked_at=unlocked_at)
+        own = {name: getattr(achievement, name) for name in AchievementWithoutGame.__struct_fields__}
+        return cls(**own, unlocked_at=unlocked_at)
 
 
 class FeedAccount(ApiDto, frozen=True):

@@ -40,6 +40,13 @@ def _group(account: FeedAccount | None) -> UnlockGroup:
     )
 
 
+def test_the_achievements_of_a_group_leave_their_game_to_the_group() -> None:
+    [achievement] = _group(None).to_json()["achievements"]
+
+    game = {"app_id", "game_name", "header_url"}
+    assert achievement == {key: value for key, value in LISTED.to_json().items() if key not in game} | {"unlocked_at": "2026-12-07T10:00:00Z"}
+
+
 def test_a_group_without_account_leaves_the_field_out() -> None:
     assert "account" not in _group(None).to_json()
     assert _group(FeedAccount(7, "alice", None)).to_json()["account"] == {"account_id": 7, "name": "alice", "avatar_url": None}

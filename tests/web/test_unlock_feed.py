@@ -89,10 +89,8 @@ def test_needs_a_login(offline_app: Flask, path: str) -> None:
     assert offline_app.test_client().get(path).status_code == 401
 
 
+# The group names the game
 ACHIEVEMENT: Final = {
-    "app_id": 620,
-    "game_name": "Portal 2",
-    "header_url": None,
     "api_name": "dated",
     "name": "Weckruf",
     "description": "Wach auf",

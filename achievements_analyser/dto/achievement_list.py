@@ -22,12 +22,9 @@ class SetLabel(ApiDto, frozen=True):
     dlc_app_id: Optional[int]
 
 
-class ListedAchievement(ApiDto, frozen=True):
-    """One achievement with what a row of a list shows."""
+class AchievementWithoutGame(ApiDto, frozen=True):
+    """An achievement as a row shows it, where its game stands beside the rows (the groups of the unlock feed)."""
 
-    app_id: int
-    game_name: Optional[str]
-    header_url: Optional[str]
     api_name: str
     name: Optional[str]
     description: Optional[str]
@@ -36,6 +33,14 @@ class ListedAchievement(ApiDto, frozen=True):
     icon_gray_url: str
     global_percent: float
     achievement_set: Annotated[Optional[SetLabel], Meta(description="null for the default set")]
+
+
+class ListedAchievement(AchievementWithoutGame, frozen=True):
+    """One achievement with what a row of a list shows."""
+
+    app_id: int
+    game_name: Optional[str]
+    header_url: Optional[str]
 
     def fields(self) -> dict[str, Any]:
         """The fields of the achievement, for a row that adds its own."""

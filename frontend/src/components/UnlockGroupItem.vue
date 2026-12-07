@@ -17,6 +17,7 @@ import { useGameLink } from '@/composables/useGameLink'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useI18n, type MessageKey } from '@/i18n'
 import { isRowClick } from '@/rowClick'
+import { withGame } from '@/unlockGroup'
 
 const {
   group,
@@ -39,7 +40,9 @@ const panelId = useId()
 
 const MAX_ICONS = 8
 
-const single = computed(() => (group.count === 1 ? (group.achievements[0] ?? null) : null))
+// The server names the game only once, at the group
+const achievements = computed(() => group.achievements.map((achievement) => withGame(group, achievement)))
+const single = computed(() => (group.count === 1 ? (achievements.value[0] ?? null) : null))
 const icons = computed(() => group.achievements.slice(0, MAX_ICONS))
 const gameName = computed(() => group.game_name ?? t('player.unnamedGame', { appId: group.app_id }))
 const gameLink = computed(() => linkTo(group.app_id, forAccount))
@@ -109,7 +112,7 @@ function onRowClick(event: MouseEvent): void {
     </div>
     <div v-if="expanded" :id="panelId" class="details p-2 d-flex flex-column gap-1">
       <AchievementRow
-        v-for="item in group.achievements"
+        v-for="item in achievements"
         :key="item.api_name"
         :achievement="item"
         :show-game="false"

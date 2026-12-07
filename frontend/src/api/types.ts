@@ -199,11 +199,8 @@ export interface AchievementSetLabel {
   dlc_app_id: number | null
 }
 
-/** One achievement in a list (ListedAchievement in dto/achievement_list.py). Texts in the requested language, else English. */
-export interface ListedAchievement {
-  app_id: number
-  game_name: string | null
-  header_url: string | null
+/** An achievement without its game, where the game stands beside it (AchievementWithoutGame in dto/achievement_list.py) */
+export interface AchievementWithoutGame {
   api_name: string
   name: string | null
   description: string | null
@@ -215,6 +212,16 @@ export interface ListedAchievement {
   global_percent: number
   achievement_set: AchievementSetLabel | null
 }
+
+/** One achievement in a list (ListedAchievement in dto/achievement_list.py). Texts in the requested language, else English. */
+export interface ListedAchievement extends AchievementWithoutGame {
+  app_id: number
+  game_name: string | null
+  header_url: string | null
+}
+
+/** An achievement of a group in the unlock feed; the group names its game */
+export type FeedAchievement = AchievementWithoutGame & { unlocked_at: string }
 
 /**
  * GET /api/accounts/<id>/stats/achievements/open (web/player_accounts.py), paged by the server, most common first.
@@ -441,7 +448,7 @@ export interface UnlockGroup {
   /** ISO 8601 */
   last_unlocked_at: string
   /** Latest first, at most 100: a larger group only names its latest ones */
-  achievements: (ListedAchievement & { unlocked_at: string })[]
+  achievements: FeedAchievement[]
 }
 
 /**
