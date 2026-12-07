@@ -6,7 +6,7 @@ The caller names the accounts that count (Group.counted_accounts); nothing here 
 
 from collections import defaultdict
 from collections.abc import Collection, Mapping, Sequence
-from typing import Final, Optional
+from typing import Final
 
 from sqlalchemy import CTE, Integer, Subquery, and_, cast, column, func, select, values
 from sqlalchemy.orm import Session
@@ -20,23 +20,24 @@ from achievements_analyser.game_enums import Language
 class GroupStatsRepository:
     # With fewer counted members there is no "together", and a game is a group game from two owners on
     MIN_ACCOUNTS: Final = 2
-    NO_GAMES: Final = GroupOverview(
+    NOT_TOGETHER: Final = GroupOverview(games=None, achievements=None, perfect_games=None, not_counted_games=None)
+    NO_GAMES: Final = GroupOverview.of_figures(
         games=0, owned_by_all=0, complemented=0, unlocked=0, achievements=0, perfect_games=0, only_together=0, not_counted_games=0
     )
 
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def overview(self, account_ids: Collection[int]) -> Optional[GroupOverview]:
-        """None for fewer than two accounts."""
+    def overview(self, account_ids: Collection[int]) -> GroupOverview:
+        """NOT_TOGETHER for fewer than two accounts."""
         return self.overviews([account_ids])[0]
 
-    def overviews(self, groups: Sequence[Collection[int]]) -> list[Optional[GroupOverview]]:
+    def overviews(self, groups: Sequence[Collection[int]]) -> list[GroupOverview]:
         """The same for several groups at once, each given as its accounts, in the same order."""
         # `key`: the position of the group, to tell the rows of the groups apart
         counted = {key: account_ids for key, account_ids in enumerate(groups) if len(account_ids) >= self.MIN_ACCOUNTS}
         if not counted:
-            return [None] * len(groups)
+            return [self.NOT_TOGETHER] * len(groups)
         owned = self._owned(counted)
         games = self._games(owned)
         unlocks = self._unlocks(owned)
@@ -71,19 +72,23 @@ class GroupStatsRepository:
         rows = self._session.execute(
             select(
                 per_game.c.key,
-                func.count(),
-                func.count().filter(per_game.c.owners == per_game.c.accounts),
-                func.count().filter(per_game.c.together > per_game.c.best),
+                func.count().label("games"),
+                func.count().filter(per_game.c.owners == per_game.c.accounts).label("owned_by_all"),
+                func.count().filter(per_game.c.together > per_game.c.best).label("complemented"),
                 # sum() of a count is numeric in PostgreSQL, which would arrive as Decimal
-                cast(func.sum(per_game.c.together), Integer),
-                cast(func.coalesce(func.sum(per_game.c.achievements).filter(known), 0), Integer),
-                func.count().filter(perfect),
-                func.count().filter(perfect, per_game.c.best < per_game.c.achievements),
-                func.count().filter(~known),
+                cast(func.sum(per_game.c.together), Integer).label("unlocked"),
+                cast(func.coalesce(func.sum(per_game.c.achievements).filter(known), 0), Integer).label("achievements"),
+                func.count().filter(perfect).label("perfect_games"),
+                func.count().filter(perfect, per_game.c.best < per_game.c.achievements).label("only_together"),
+                func.count().filter(~known).label("not_counted_games"),
             ).group_by(per_game.c.key)
         ).all()
-        found = {key: GroupOverview(*figures) for key, *figures in rows}
-        return [found.get(key, self.NO_GAMES) if key in counted else None for key in range(len(groups))]
+        found: dict[int, GroupOverview] = {}
+        for row in rows:
+            figures = row._asdict()
+            key = figures.pop("key")
+            found[key] = GroupOverview.of_figures(**figures)
+        return [found.get(key, self.NO_GAMES) if key in counted else self.NOT_TOGETHER for key in range(len(groups))]
 
     def games(self, account_ids: Collection[int], language: Language) -> list[GroupGame]:
         """Every group game, by app id. Empty for fewer than two accounts."""

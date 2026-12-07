@@ -24,6 +24,7 @@ dependencies = [
     # (for invitations once there is SMTP); its bcrypt stays unused while SECURITY_PASSWORD_HASH is argon2.
     "flask-security[common]>=5.9",
     "flask-wtf",
+    "msgspec",
 ]
 
 [project.optional-dependencies]

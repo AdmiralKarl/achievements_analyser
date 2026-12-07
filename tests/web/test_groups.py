@@ -64,7 +64,7 @@ def _error(response: TestResponse) -> tuple[int, str, dict[str, str]]:
 
 def _without_times(answer: dict[str, list[dict[str, str]]]) -> dict[str, list[dict[str, str]]]:
     for member in answer["members"]:
-        assert member.pop("last_fetched_at").endswith("+00:00")
+        assert member.pop("last_fetched_at").endswith("Z")
     return answer
 
 

@@ -1,49 +1,21 @@
-"""Groups of player accounts and comparisons that are not stored (T12, CONVENTIONS.md §12). Every logged-in user sees,
-changes and deletes every group; the rules are in groups.py.
-
-    GET    /api/groups                         [{group_id, name, members: [{account_id, name, avatar_url}], and the
-                                               figures of stats/overview}], by name
-    POST   /api/groups                         {"name": "...", "members": [7, 8]}   create a group (201)
-    GET    /api/groups/<id>                    one group
-    PUT    /api/groups/<id>                    {"name": "...", "members": [7, 8]}   its new name and all its members
-    DELETE /api/groups/<id>                    delete it for everyone; answers {group_id}
-    GET    /api/groups/<id>/stats/overview     what its members reached together: {games: {total, owned_by_all,
-                                               complemented}, achievements: {unlocked, total}, perfect_games: {total,
-                                               only_together}, not_counted_games}; what that means is in
-                                               dto.group.GroupOverview. Every field is null if fewer than two members count.
-    GET    /api/groups/<id>/games?lang=        the games at least two counted members own, with the progress of each
-                                               owner: [{app_id, name, name_english, header_url, achievements, unlocked,
-                                               members: [{account_id, unlocked}]}]. unlocked: reached together, or by the
-                                               member; null while unknown. Whoever does not own the game is not in members.
-
-In all of these /api/groups/compare?members=7,8 may stand for /api/groups/<id>: accounts that are no stored group.
-
-One group, also the answer to POST and PUT: {group_id, name, members: [{account_id, name, display_name, avatar_url,
-last_fetched_at, left_out}]}, members by name. group_id and name are null for a comparison. left_out says why a member
-counts nowhere in the group: "private" or "hidden" (dto.group.LeftOut), null for everyone who counts. Only here members
-are said to be left out; the other answers just do not count them.
-
-2 to 10 different members, else 400 invalid_parameter; that is also the answer to a member whose achievements are not
-visible, unless it is in the group already. An unknown group or account answers 404 not_found, a name another group has
-409 name_taken. The writing endpoints need the CSRF token (web/access.py checks it for all).
-"""
+"""Groups of player accounts and comparisons that are not stored. Every logged-in user sees, changes and deletes
+every group; the rules are in groups.py."""
 
 from collections.abc import Callable
-from typing import Optional
+from typing import Any, Optional
 
-from flask import Blueprint, Response, jsonify
+from flask import Blueprint
 from flask_security import auth_required, current_user
 from sqlalchemy.orm import Session
 
 from achievements_analyser.database.group_repository import GroupRepository
 from achievements_analyser.database.group_stats_repository import GroupStatsRepository
-from achievements_analyser.dto.group import Group, GroupGame, GroupOverview
+from achievements_analyser.dto.group import DeletedGroup, Group, GroupListEntry
 from achievements_analyser.groups import GroupService, UnknownGroupError
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.group_param import group_errors
 from achievements_analyser.web.params import MAX_ID, body_value, ids_param, language_param
 from achievements_analyser.web.security import API_PREFIX
-from achievements_analyser.web.timestamps import utc_iso
 
 
 def groups_blueprint(session: Callable[[], Session]) -> Blueprint:
@@ -54,59 +26,57 @@ def groups_blueprint(session: Callable[[], Session]) -> Blueprint:
         return GroupService(GroupRepository(session()))
 
     @blueprint.get("")
-    def groups() -> Response:
+    def groups() -> list[dict[str, Any]]:
         # The whole list: it grows with the groups someone creates by hand (CONVENTIONS.md §12)
         found = service().groups()
         overviews = GroupStatsRepository(session()).overviews([group.counted_accounts for group in found])
-        return jsonify(
-            [_list_entry_json(group) | _overview_json(overview) for group, overview in zip(found, overviews, strict=True)]
-        )
+        return [GroupListEntry.of(group, overview).to_json() for group, overview in zip(found, overviews, strict=True)]
 
     @blueprint.post("")
     @auth_required("session")
-    def create() -> tuple[Response, int]:
+    def create() -> tuple[dict[str, Any], int]:
         name, members = body_value("name", str), _members_value()
         with group_errors():
             group = service().create(current_user.id, name, members)
         session().commit()
-        return _group_json(group), 201
+        return group.to_json(), 201
 
     @blueprint.get("/compare")
     @blueprint.get("/<int:group_id>")
-    def group(group_id: Optional[int] = None) -> Response:
-        return _group_json(_group_or_comparison(group_id))
+    def group(group_id: Optional[int] = None) -> dict[str, Any]:
+        return _group_or_comparison(group_id).to_json()
 
     @blueprint.put("/<int:group_id>")
     @auth_required("session")
-    def change(group_id: int) -> Response:
+    def change(group_id: int) -> dict[str, Any]:
         name, members = body_value("name", str), _members_value()
         with group_errors():
             group = service().change(_group_id(group_id), name, members)
         session().commit()
-        return _group_json(group)
+        return group.to_json()
 
     @blueprint.delete("/<int:group_id>")
     @auth_required("session")
-    def delete(group_id: int) -> Response:
+    def delete(group_id: int) -> dict[str, Any]:
         with group_errors():
             service().delete(_group_id(group_id))
         session().commit()
-        return jsonify(group_id=group_id)
+        return DeletedGroup(group_id).to_json()
 
     @blueprint.get("/compare/stats/overview")
     @blueprint.get("/<int:group_id>/stats/overview")
-    def overview(group_id: Optional[int] = None) -> Response:
+    def overview(group_id: Optional[int] = None) -> dict[str, Any]:
         accounts = _group_or_comparison(group_id).counted_accounts
-        return jsonify(_overview_json(GroupStatsRepository(session()).overview(accounts)))
+        return GroupStatsRepository(session()).overview(accounts).to_json()
 
     @blueprint.get("/compare/games")
     @blueprint.get("/<int:group_id>/games")
-    def games(group_id: Optional[int] = None) -> Response:
+    def games(group_id: Optional[int] = None) -> list[dict[str, Any]]:
         # Parameters first: an invalid lang answers 400 before the group is looked up
         language = language_param()
         accounts = _group_or_comparison(group_id).counted_accounts
         # The whole list: limited by the members' libraries (CONVENTIONS.md §12, sorting in the browser)
-        return jsonify([_game_json(game) for game in GroupStatsRepository(session()).games(accounts, language)])
+        return [game.to_json() for game in GroupStatsRepository(session()).games(accounts, language)]
 
     def _group_or_comparison(group_id: Optional[int]) -> Group:
         """The stored group, or without an id the accounts in ?members=."""
@@ -130,53 +100,3 @@ def _members_value() -> list[int]:
         raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": "members"})
     return members
 
-
-def _list_entry_json(group: Group) -> dict[str, object]:
-    return {
-        "group_id": group.group_id,
-        "name": group.name,
-        "members": [
-            {"account_id": member.account_id, "name": member.name, "avatar_url": member.avatar_url} for member in group.members
-        ],
-    }
-
-
-def _overview_json(overview: Optional[GroupOverview]) -> dict[str, object]:
-    if overview is None:
-        return {"games": None, "achievements": None, "perfect_games": None, "not_counted_games": None}
-    return {
-        "games": {"total": overview.games, "owned_by_all": overview.owned_by_all, "complemented": overview.complemented},
-        "achievements": {"unlocked": overview.unlocked, "total": overview.achievements},
-        "perfect_games": {"total": overview.perfect_games, "only_together": overview.only_together},
-        "not_counted_games": overview.not_counted_games,
-    }
-
-
-def _game_json(game: GroupGame) -> dict[str, object]:
-    return {
-        "app_id": game.app_id,
-        "name": game.name,
-        "name_english": game.name_english,
-        "header_url": game.header_url,
-        "achievements": game.achievements,
-        "unlocked": game.unlocked,
-        "members": [{"account_id": member.account_id, "unlocked": member.unlocked} for member in game.members],
-    }
-
-
-def _group_json(group: Group) -> Response:
-    return jsonify(
-        group_id=group.group_id,
-        name=group.name,
-        members=[
-            {
-                "account_id": member.account_id,
-                "name": member.name,
-                "display_name": member.display_name,
-                "avatar_url": member.avatar_url,
-                "last_fetched_at": utc_iso(member.last_fetched_at),
-                "left_out": None if member.left_out is None else member.left_out.value,
-            }
-            for member in group.members
-        ],
-    )

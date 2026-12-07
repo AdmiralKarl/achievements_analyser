@@ -7,7 +7,9 @@ This file is maintained by hand. **If it disagrees with the code, the code is ri
 - **Checked by a test** (`tests/web/test_api_docs.py`): the columns Endpoint, Method and Access, and that without a login only the `PUBLIC` endpoints answer.
 - **Not checked:** everything else, in particular Arguments, Effect on the server and additions such as `fresh login`. Read the code before you rely on them.
 
-`flask --app achievements_analyser.web.app access` lists the endpoints with their access straight from the code. The answers and the details of each parameter are described in the docstrings of the modules named below.
+`flask --app achievements_analyser.web.app access` lists the endpoints with their access straight from the code.
+
+The column Answer names the class in `achievements_analyser/dto/` that describes the JSON of a successful answer, `[X]` for a list of them. What is special about a field is noted at the field. Sections without that column still describe their answers and the details of each parameter in the docstrings of the modules named below.
 
 ## How to read the tables
 
@@ -111,18 +113,18 @@ This file is maintained by hand. **If it disagrees with the code, the code is ri
 
 Every logged-in user may create, change and delete every group. `compare` stands for a group that is not stored.
 
-| Endpoint | Method | Access | Arguments | Effect on the server | Purpose |
-|---|---|---|---|---|---|
-| `/api/groups` | GET | USER | – | READ | All groups with their figures |
-| `/api/groups` | POST | USER | Body: `name`, `members` (list of 2 to 10 account ids) | CREATE `account_group`, `account_group_member` | Create a group |
-| `/api/groups/<group_id>` | GET | USER | Path: `group_id` | READ | One group with its members |
-| `/api/groups/<group_id>` | PUT | USER | Path: `group_id`<br>Body: `name`, `members` (the complete new list) | UPDATE `account_group`<br>DELETE and CREATE `account_group_member`: all members are written anew | Change a group |
-| `/api/groups/<group_id>` | DELETE | USER | Path: `group_id` | DELETE `account_group`, its `account_group_member` rows go with it. The accounts stay. | Delete a group for everyone |
-| `/api/groups/<group_id>/games` | GET | USER | Path: `group_id`<br>Query: `lang` | READ | Games of the group with the progress of each member |
-| `/api/groups/<group_id>/stats/overview` | GET | USER | Path: `group_id` | READ | What the group reached together |
-| `/api/groups/compare` | GET | USER | Query: `members` (required) | READ | The compared accounts |
-| `/api/groups/compare/games` | GET | USER | Query: `members` (required), `lang` | READ | As for a group |
-| `/api/groups/compare/stats/overview` | GET | USER | Query: `members` (required) | READ | As for a group |
+| Endpoint | Method | Access | Arguments | Effect on the server | Purpose | Answer |
+|---|---|---|---|---|---|---|
+| `/api/groups` | GET | USER | – | READ | All groups with their figures | `[GroupListEntry]`, by name |
+| `/api/groups` | POST | USER | Body: `name`, `members` (list of 2 to 10 account ids) | CREATE `account_group`, `account_group_member` | Create a group | `Group`, status `201` |
+| `/api/groups/<group_id>` | GET | USER | Path: `group_id` | READ | One group with its members | `Group` |
+| `/api/groups/<group_id>` | PUT | USER | Path: `group_id`<br>Body: `name`, `members` (the complete new list) | UPDATE `account_group`<br>DELETE and CREATE `account_group_member`: all members are written anew | Change a group | `Group` |
+| `/api/groups/<group_id>` | DELETE | USER | Path: `group_id` | DELETE `account_group`, its `account_group_member` rows go with it. The accounts stay. | Delete a group for everyone | `DeletedGroup` |
+| `/api/groups/<group_id>/games` | GET | USER | Path: `group_id`<br>Query: `lang` | READ | Games of the group with the progress of each member | `[GroupGame]` |
+| `/api/groups/<group_id>/stats/overview` | GET | USER | Path: `group_id` | READ | What the group reached together | `GroupOverview` |
+| `/api/groups/compare` | GET | USER | Query: `members` (required) | READ | The compared accounts | `Group` |
+| `/api/groups/compare/games` | GET | USER | Query: `members` (required), `lang` | READ | As for a group | `[GroupGame]` |
+| `/api/groups/compare/stats/overview` | GET | USER | Query: `members` (required) | READ | As for a group | `GroupOverview` |
 
 ## Achievements of all games (`web/achievements.py`)
 

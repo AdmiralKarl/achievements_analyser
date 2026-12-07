@@ -475,7 +475,7 @@ export interface UnlocksPerDay {
   not_counted_games: number | null
 }
 
-/** LeftOut in group_dto.py: why a member of a group counts in no figure and no list */
+/** LeftOut in dto/group.py: why a member of a group counts in no figure and no list */
 export type LeftOut = 'private' | 'hidden'
 
 /** GET /api/groups/<id> and /api/groups/compare?members=7,8 (web/groups.py), also the answer to creating and changing one */

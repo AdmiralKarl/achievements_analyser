@@ -8,7 +8,13 @@ from sqlalchemy.orm import Session
 
 from achievements_analyser.database.group_stats_repository import GroupStatsRepository
 from achievements_analyser.database.models import OwnedGame, PlayerAccount, UnlockedAchievement
-from achievements_analyser.dto.group import GroupGameMember, GroupOverview
+from achievements_analyser.dto.group import (
+    AchievementsTogether,
+    GamesTogether,
+    GroupGameMember,
+    GroupOverview,
+    PerfectGames,
+)
 from achievements_analyser.game_enums import Language, Platform
 from tests.factories import make_achievement, make_game, make_set
 
@@ -45,8 +51,8 @@ def _own(session: Session, account_id: int, app_id: int, unlocked: str = "", *, 
 def test_fewer_than_two_accounts_have_nothing_together(session: Session, accounts: tuple[int, int, int]) -> None:
     repository = GroupStatsRepository(session)
 
-    assert repository.overview([]) is None
-    assert repository.overview(accounts[:1]) is None
+    assert repository.overview([]) == GroupStatsRepository.NOT_TOGETHER
+    assert repository.overview(accounts[:1]) == GroupStatsRepository.NOT_TOGETHER
     assert repository.overviews([]) == []
     assert repository.games(accounts[:1], Language.ENGLISH) == []
 
@@ -75,7 +81,10 @@ def test_achievements_reached_together(session: Session, accounts: tuple[int, in
     assert (game.app_id, game.achievements, game.unlocked) == (10, 4, 3)
     assert game.members == [GroupGameMember(first, 2), GroupGameMember(second, 2), GroupGameMember(third, None)]
     assert GroupStatsRepository(session).overview(accounts) == GroupOverview(
-        games=1, owned_by_all=1, complemented=1, unlocked=3, achievements=4, perfect_games=0, only_together=0, not_counted_games=0
+        games=GamesTogether(total=1, owned_by_all=1, complemented=1),
+        achievements=AchievementsTogether(unlocked=3, total=4),
+        perfect_games=PerfectGames(total=0, only_together=0),
+        not_counted_games=0,
     )
 
 
@@ -97,7 +106,10 @@ def test_overview_over_all_group_games(session: Session, accounts: tuple[int, in
     repository = GroupStatsRepository(session)
 
     assert repository.overview(accounts) == GroupOverview(
-        games=4, owned_by_all=1, complemented=1, unlocked=4, achievements=6, perfect_games=2, only_together=1, not_counted_games=1
+        games=GamesTogether(total=4, owned_by_all=1, complemented=1),
+        achievements=AchievementsTogether(unlocked=4, total=6),
+        perfect_games=PerfectGames(total=2, only_together=1),
+        not_counted_games=1,
     )
     games = repository.games(accounts, Language.ENGLISH)
     assert [(game.app_id, game.unlocked) for game in games] == [(10, 2), (20, 2), (30, None), (40, 0)]
@@ -118,9 +130,9 @@ def test_several_groups_at_once(session: Session, accounts: tuple[int, int, int]
     overviews = repository.overviews(groups)
 
     assert overviews == [repository.overview(group) for group in groups]
-    assert [overview and (overview.unlocked, overview.perfect_games, overview.only_together) for overview in overviews] == [
-        (2, 0, 0),
-        None,
-        (3, 1, 0),
-        (3, 1, 0),
+    assert [(overview.achievements, overview.perfect_games) for overview in overviews] == [
+        (AchievementsTogether(unlocked=2, total=3), PerfectGames(total=0, only_together=0)),
+        (None, None),
+        (AchievementsTogether(unlocked=3, total=3), PerfectGames(total=1, only_together=0)),
+        (AchievementsTogether(unlocked=3, total=3), PerfectGames(total=1, only_together=0)),
     ]
