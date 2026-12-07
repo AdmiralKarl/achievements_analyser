@@ -105,7 +105,7 @@ def test_a_user_entry(login: Login, client: FlaskClient, connection: Connection)
     assert (user["roles"], user["active"], user["locked_until"]) == ([], True, None)
     assert user["accounts"] == [{"account_id": account_id, "name": "Ada"}]
     assert [group["name"] for group in user["groups"]] == ["Koop"]
-    assert user["created_at"].endswith("+00:00")
+    assert user["created_at"].endswith("Z")
 
 
 @pytest.mark.usefixtures("team")

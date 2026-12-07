@@ -1,29 +1,16 @@
-"""User management (T14). Who may manage whom: user_admin.py.
-
-    GET    /api/admin/users                    {"users": [<user>, ...], "grantable_roles": ["user_manager"]}, by name
-    POST   /api/admin/users                    {"username", "password", "role": null | "user_manager"} → <user> (201)
-    PATCH  /api/admin/users/<id>               {"role": ...} and/or {"active": false} → <user>
-    PUT    /api/admin/users/<id>/password      {"password"} → <user>
-    DELETE /api/admin/users/<id>/lock          → <user>
-    DELETE /api/admin/users/<id>               → {"user_id"}
-
-<user>: {user_id, username, roles, active, locked_until, created_at, accounts: [{account_id, name}],
-groups: [{group_id, name}], not_manageable: null | "admin" | "has_role"}. locked_until is null once the lock has ended.
-
-Every change needs a fresh login (403 reauth_required). 403 forbidden: this user or role is not yours to manage.
-"""
+"""User management. Who may manage whom: user_admin.py."""
 
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from typing import Optional
+from typing import Any, Optional
 
-from flask import Blueprint, Response, jsonify, request
+from flask import Blueprint, request
 from flask_security import Security, current_user, hash_password
 from sqlalchemy.orm import Session
 
 from achievements_analyser.database.user_models import RoleName
 from achievements_analyser.database.web_user_repository import WebUserRepository
-from achievements_analyser.dto.user_admin import ManagedUser
+from achievements_analyser.dto.user_admin import DeletedUser, UserList
 from achievements_analyser.user_admin import (
     Actor,
     NotAllowedError,
@@ -35,7 +22,6 @@ from achievements_analyser.user_admin import (
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.params import MAX_ID, body_value
 from achievements_analyser.web.security import API_PREFIX, require_fresh_login
-from achievements_analyser.web.timestamps import utc_iso
 
 
 def admin_users_blueprint(session: Callable[[], Session], security: Security) -> Blueprint:
@@ -44,9 +30,9 @@ def admin_users_blueprint(session: Callable[[], Session], security: Security) ->
     def service() -> UserAdminService:
         return UserAdminService(WebUserRepository(session()))
 
-    def changed(user_id: int) -> Response:
+    def changed(user_id: int) -> dict[str, Any]:
         session().commit()
-        return jsonify(_user_json(service().user(_actor(), user_id)))
+        return service().user(_actor(), user_id).to_json()
 
     @blueprint.before_request
     def changes_need_a_fresh_login() -> None:
@@ -54,15 +40,12 @@ def admin_users_blueprint(session: Callable[[], Session], security: Security) ->
             require_fresh_login()
 
     @blueprint.get("")
-    def users() -> Response:
+    def users() -> dict[str, Any]:
         actor = _actor()
-        return jsonify(
-            users=[_user_json(user) for user in service().users(actor)],
-            grantable_roles=grantable_roles(actor.roles),
-        )
+        return UserList(users=service().users(actor), grantable_roles=list(grantable_roles(actor.roles))).to_json()
 
     @blueprint.post("")
-    def create() -> tuple[Response, int]:
+    def create() -> tuple[dict[str, Any], int]:
         message, username = security.username_util.validate(body_value("username", str))
         if message is not None or username is None:
             raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": "username"})
@@ -71,10 +54,10 @@ def admin_users_blueprint(session: Callable[[], Session], security: Security) ->
         with _errors():
             user = service().create(_actor(), username, password_hash, role)
         session().commit()
-        return jsonify(_user_json(user)), 201
+        return user.to_json(), 201
 
     @blueprint.patch("/<int:user_id>")
-    def change(user_id: int) -> Response:
+    def change(user_id: int) -> dict[str, Any]:
         body = _body()
         if not body.keys() & {"role", "active"}:
             raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": "role"})
@@ -86,24 +69,24 @@ def admin_users_blueprint(session: Callable[[], Session], security: Security) ->
         return changed(user_id)
 
     @blueprint.put("/<int:user_id>/password")
-    def set_password(user_id: int) -> Response:
+    def set_password(user_id: int) -> dict[str, Any]:
         with _errors():
             target = service().user(_actor(), _user_id(user_id))
-            service().set_password(_actor(), user_id, _password_hash(security, target.user.username))
+            service().set_password(_actor(), user_id, _password_hash(security, target.username))
         return changed(user_id)
 
     @blueprint.delete("/<int:user_id>/lock")
-    def unlock(user_id: int) -> Response:
+    def unlock(user_id: int) -> dict[str, Any]:
         with _errors():
             service().unlock(_actor(), _user_id(user_id))
         return changed(user_id)
 
     @blueprint.delete("/<int:user_id>")
-    def delete(user_id: int) -> Response:
+    def delete(user_id: int) -> dict[str, Any]:
         with _errors():
             service().delete(_actor(), _user_id(user_id))
         session().commit()
-        return jsonify(user_id=user_id)
+        return DeletedUser(user_id).to_json()
 
     return blueprint
 
@@ -155,17 +138,3 @@ def _errors() -> Iterator[None]:
     except UsernameTakenError:
         raise ApiError(409, ErrorCode.NAME_TAKEN, {"parameter": "username"}) from None
 
-
-def _user_json(managed: ManagedUser) -> dict[str, object]:
-    user = managed.user
-    return {
-        "user_id": user.user_id,
-        "username": user.username,
-        "roles": user.roles,
-        "active": user.active,
-        "locked_until": utc_iso(user.locked_until),
-        "created_at": utc_iso(user.created_at),
-        "accounts": [{"account_id": account.account_id, "name": account.name} for account in user.accounts],
-        "groups": [{"group_id": group.group_id, "name": group.name} for group in user.groups],
-        "not_manageable": managed.refusal,
-    }

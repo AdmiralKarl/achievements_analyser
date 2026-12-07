@@ -100,4 +100,4 @@ class UserAdminService:
 
     @staticmethod
     def _managed(actor: Actor, user: StoredUser) -> ManagedUser:
-        return ManagedUser(user, refusal(actor.roles, user.roles))
+        return ManagedUser.of(user, refusal(actor.roles, user.roles))

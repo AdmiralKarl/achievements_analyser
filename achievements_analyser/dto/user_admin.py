@@ -1,9 +1,12 @@
-"""Data classes for the user management (T14), from the repository to the web layer (CONVENTIONS.md §4)."""
+"""The user management (T14)."""
 
-from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
-from typing import Optional
+from typing import Annotated, Optional
+
+from msgspec import Meta, structs
+
+from achievements_analyser.dto.base import ApiDto
 
 
 class Refusal(StrEnum):
@@ -13,31 +16,43 @@ class Refusal(StrEnum):
     HAS_ROLE = "has_role"
 
 
-@dataclass(slots=True, frozen=True)
-class UserAccount:
+class UserAccount(ApiDto, frozen=True):
     account_id: int
     name: str
 
 
-@dataclass(slots=True, frozen=True)
-class UserGroup:
+class UserGroup(ApiDto, frozen=True):
     group_id: int
     name: str
 
 
-@dataclass(slots=True, frozen=True)
-class StoredUser:
+class StoredUser(ApiDto, frozen=True):
+    """A web user as stored."""
+
     user_id: int
     username: str
-    roles: list[str]  # by name
+    roles: Annotated[list[str], Meta(description="by name")]
     active: bool
-    locked_until: Optional[datetime]  # None also once the lock has ended
+    locked_until: Annotated[Optional[datetime], Meta(description="null also once the lock has ended")]
     created_at: datetime
-    accounts: list[UserAccount]  # the linked ones, in the order they were linked
-    groups: list[UserGroup]  # created by the user, deleted with them; by name
+    accounts: Annotated[list[UserAccount], Meta(description="the linked ones, in the order they were linked")]
+    groups: Annotated[list[UserGroup], Meta(description="created by the user, deleted with them; by name")]
 
 
-@dataclass(slots=True, frozen=True)
-class ManagedUser:
-    user: StoredUser
-    refusal: Optional[Refusal]  # None: the logged-in user may manage them
+class ManagedUser(StoredUser, frozen=True):
+    """A web user as the logged-in user sees them in the user management."""
+
+    not_manageable: Annotated[Optional[Refusal], Meta(description="null: the logged-in user may manage them")]
+
+    @classmethod
+    def of(cls, user: StoredUser, not_manageable: Optional[Refusal]) -> ManagedUser:
+        return cls(**structs.asdict(user), not_manageable=not_manageable)
+
+
+class UserList(ApiDto, frozen=True):
+    users: Annotated[list[ManagedUser], Meta(description="by name")]
+    grantable_roles: Annotated[list[str], Meta(description="the roles the logged-in user may give")]
+
+
+class DeletedUser(ApiDto, frozen=True):
+    user_id: int
