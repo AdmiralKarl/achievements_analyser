@@ -218,4 +218,5 @@ class AccountPercentageHistogram(ApiDto, frozen=True):
 
     bin_width: float
     unlocked: tuple[int, ...]
-    open: Annotated[tuple[int, ...], Meta(description="not unlocked, in the games the caller asked for")]
+    open_started: Annotated[tuple[int, ...], Meta(description="not unlocked, in the games with at least one unlock")]
+    open_all: Annotated[tuple[int, ...], Meta(description="not unlocked, in every counted game")]

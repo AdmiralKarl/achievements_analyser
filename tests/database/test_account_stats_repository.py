@@ -358,16 +358,15 @@ def test_distribution_keeps_unlocked_and_open_apart(session: Session):
     _own(session, other, 620, "a1", "a2")  # must not count for the first account
     repository = AccountStatsRepository(session)
 
-    started = repository.global_percentage_distribution(account, started_only=True)
-    every = repository.global_percentage_distribution(account, started_only=False)
+    histogram = repository.global_percentage_distribution(account)
 
-    assert (started.bin_width, len(started.unlocked), len(started.open)) == (0.1, 1000, 1000)
-    assert _filled(started.unlocked) == _filled(every.unlocked) == {3: 1, 999: 1}
-    assert _filled(started.open) == {3: 1, 579: 1}
-    assert _filled(every.open) == {3: 2, 200: 1, 300: 1, 579: 1}
+    assert (histogram.bin_width, len(histogram.unlocked), len(histogram.open_started), len(histogram.open_all)) == (0.1, 1000, 1000, 1000)
+    assert _filled(histogram.unlocked) == {3: 1, 999: 1}
+    assert _filled(histogram.open_started) == {3: 1, 579: 1}
+    assert _filled(histogram.open_all) == {3: 2, 200: 1, 300: 1, 579: 1}
 
 
 def test_distribution_of_an_account_without_games(session: Session):
-    histogram = AccountStatsRepository(session).global_percentage_distribution(_add_account(session), started_only=False)
+    histogram = AccountStatsRepository(session).global_percentage_distribution(_add_account(session))
 
-    assert histogram.unlocked == histogram.open == (0,) * 1000
+    assert histogram.unlocked == histogram.open_started == histogram.open_all == (0,) * 1000

@@ -27,14 +27,15 @@ export interface PercentageDistribution {
 }
 
 /**
- * GET /api/accounts/<id>/stats/achievements/global-percentage-distribution?games=started|all (web/player_accounts.py)
- * Bins as in PercentageDistribution, unlocked and open achievements apart; `games` only changes the open ones. The
- * lists are empty for a private profile.
+ * GET /api/accounts/<id>/stats/achievements/global-percentage-distribution (web/player_accounts.py)
+ * Bins as in PercentageDistribution, unlocked and open achievements apart, the open ones in the started games and in
+ * all of them. The lists are empty for a private profile.
  */
 export interface AccountPercentageDistribution {
   bin_width: number
   unlocked: number[]
-  open: number[]
+  open_started: number[]
+  open_all: number[]
 }
 
 /** One achievement in GET /api/stats/games/summary; name in the requested language, else English */

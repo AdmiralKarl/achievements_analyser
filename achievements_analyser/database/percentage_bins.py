@@ -24,8 +24,8 @@ def percentage_bin(global_percent: ColumnElement[Any]) -> ColumnElement[int]:
 
 
 def bin_counts(rows: Iterable[tuple[int, int]]) -> tuple[int, ...]:
-    """Every bin from (bin, count) rows, also those without a row."""
+    """Every bin from (bin, count) rows, also those without a row. Rows of the same bin add up."""
     counts = [0] * BIN_COUNT
     for index, count in rows:
-        counts[index] = count
+        counts[index] += count
     return tuple(counts)

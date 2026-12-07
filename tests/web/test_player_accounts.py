@@ -319,11 +319,11 @@ def test_distribution_answer(client: FlaskClient, connection: Connection) -> Non
 
     assert response.status_code == 200
     answer = response.get_json()
-    assert answer.keys() == {"bin_width", "unlocked", "open"}
+    assert answer.keys() == {"bin_width", "unlocked", "open_started", "open_all"}
     assert answer["bin_width"] == 0.1
     assert (len(answer["unlocked"]), sum(answer["unlocked"]), answer["unlocked"][25]) == (1000, 1, 1)
-    assert (len(answer["open"]), sum(answer["open"]), answer["open"][800]) == (1000, 1, 1)
-    assert client.get(DISTRIBUTION.format(id=public), query_string={"games": "all"}).get_json() == answer
+    assert (len(answer["open_started"]), sum(answer["open_started"]), answer["open_started"][800]) == (1000, 1, 1)
+    assert answer["open_all"] == answer["open_started"]
 
 
 @pytest.mark.db
@@ -331,13 +331,10 @@ def test_distribution_answer(client: FlaskClient, connection: Connection) -> Non
 def test_distribution_of_a_private_account_is_empty(client: FlaskClient, connection: Connection) -> None:
     _, private = _add_world(connection)
 
-    assert client.get(DISTRIBUTION.format(id=private)).get_json() == {"bin_width": 0.1, "unlocked": [], "open": []}
+    assert client.get(DISTRIBUTION.format(id=private)).get_json() == {"bin_width": 0.1, "unlocked": [], "open_started": [], "open_all": []}
 
 
 @pytest.mark.db
 @pytest.mark.usefixtures("logged_in")
-def test_distribution_rejects_bad_requests(client: FlaskClient) -> None:
+def test_distribution_of_an_unknown_account_is_not_found(client: FlaskClient) -> None:
     assert client.get(DISTRIBUTION.format(id=424242)).status_code == 404
-    response = client.get(DISTRIBUTION.format(id=424242), query_string={"games": "some"})
-    assert response.status_code == 400
-    assert response.get_json()["response"]["details"] == {"parameter": "games"}

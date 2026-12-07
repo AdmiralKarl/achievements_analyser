@@ -122,11 +122,10 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
 
     @blueprint.get("/<int:account_id>/stats/achievements/global-percentage-distribution")
     def global_percentage_distribution(account_id: int) -> dict[str, Any]:
-        started_only = _started_only_param()
         repository = AccountStatsRepository(session())
         if not _account_or_404(repository, account_id).is_public:
-            return AccountPercentageHistogram(bin_width=BIN_WIDTH, unlocked=(), open=()).to_json()
-        return repository.global_percentage_distribution(account_id, started_only=started_only).to_json()
+            return AccountPercentageHistogram(bin_width=BIN_WIDTH, unlocked=(), open_started=(), open_all=()).to_json()
+        return repository.global_percentage_distribution(account_id).to_json()
 
     @blueprint.get("/<int:account_id>/stats/unlocks/recent")
     def recent_unlocks(account_id: int) -> dict[str, Any]:

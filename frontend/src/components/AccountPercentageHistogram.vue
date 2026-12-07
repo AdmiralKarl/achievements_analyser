@@ -26,15 +26,17 @@ const STORAGE_KEY = 'profile-histogram'
 const kind = useStoredChoice(`${STORAGE_KEY}-kind`, KINDS, 'unlocked')
 const scope = useStoredChoice(`${STORAGE_KEY}-games`, SCOPES, 'started')
 
+// Both kinds of games come in one answer: switching needs no new request
 const { data, loading, error } = useAnswer<AccountPercentageDistribution>(
-  () => `/api/accounts/${accountId}/stats/achievements/global-percentage-distribution?games=${scope.value}`,
+  () => `/api/accounts/${accountId}/stats/achievements/global-percentage-distribution`,
 )
 
+const open = computed(() => (data.value === null ? null : scope.value === 'started' ? data.value.open_started : data.value.open_all))
 const distribution = computed<PercentageDistribution | null>(() => {
-  if (data.value === null) return null
-  return { bin_width: data.value.bin_width, counts: kind.value === 'open' ? data.value.open : data.value.unlocked }
+  if (data.value === null || open.value === null) return null
+  return { bin_width: data.value.bin_width, counts: kind.value === 'open' ? open.value : data.value.unlocked }
 })
-const stacked = computed(() => (kind.value === 'both' ? (data.value?.open ?? null) : null))
+const stacked = computed(() => (kind.value === 'both' ? open.value : null))
 
 const summary = computed(() => {
   const total = [...(distribution.value?.counts ?? []), ...(stacked.value ?? [])].reduce((sum, count) => sum + count, 0)
