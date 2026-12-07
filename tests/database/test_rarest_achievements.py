@@ -74,7 +74,7 @@ def _of_account(
 ) -> list[tuple[int, str]]:
     query = _account_query(per_game=per_game, app_id=app_id, hide_dlc=hide_dlc)
     page = AchievementListRepository(session).account_rarest_achievements(account_id, Language.ENGLISH, query)
-    return [(item.achievement.app_id, item.achievement.api_name) for item in page.items]
+    return [(item.app_id, item.api_name) for item in page.items]
 
 
 def _query(
@@ -94,7 +94,7 @@ def _query(
 
 def _of_all(session: Session, query: RarestAchievementQuery) -> list[tuple[int, str]]:
     result = AchievementListRepository(session).rarest_achievements(Language.ENGLISH, query)
-    return [(item.achievement.app_id, item.achievement.api_name) for item in result.items]
+    return [(item.app_id, item.api_name) for item in result.items]
 
 
 # --- The rarest unlocks of one account ---
@@ -114,7 +114,7 @@ def test_account_rarest_first_with_date_and_who_of_us_has_it(session: Session):
 
     page = AchievementListRepository(session).account_rarest_achievements(alice, Language.ENGLISH, _account_query())
 
-    assert [(item.achievement.app_id, item.achievement.api_name, item.unlocked_at, item.owners, item.have) for item in page.items] == [
+    assert [(item.app_id, item.api_name, item.unlocked_at, item.owners, item.have) for item in page.items] == [
         (1, "a1", EARLY, 2, 1),
         (2, "a0", None, 1, 1),
         (1, "a0", EARLY, 2, 2),
@@ -132,7 +132,7 @@ def test_account_rarest_only_counted_unlocks(session: Session):
 
     page = AchievementListRepository(session).account_rarest_achievements(alice, Language.ENGLISH, _account_query())
 
-    assert [(item.achievement.app_id, item.achievement.api_name) for item in page.items] == [(1, "a0")]
+    assert [(item.app_id, item.api_name) for item in page.items] == [(1, "a0")]
     assert page.not_counted_games == 1
 
 
@@ -161,7 +161,7 @@ def test_ties_are_in_the_order_of_steams_showcase(session: Session):
     # Pages continue where the one before ended, also within a tie
     repository = AchievementListRepository(session)
     pages = [repository.account_rarest_achievements(alice, Language.ENGLISH, _account_query(page=page, page_size=2)) for page in (1, 2, 3, 4)]
-    assert [(item.achievement.app_id, item.achievement.api_name) for page in pages for item in page.items] == expected
+    assert [(item.app_id, item.api_name) for page in pages for item in page.items] == expected
     assert [page.total for page in pages] == [6, 6, 6, 6]
 
 
@@ -196,7 +196,7 @@ def test_rarest_one_row_per_achievement_with_everyone_who_has_it(session: Sessio
 
     result = AchievementListRepository(session).rarest_achievements(Language.ENGLISH, _query())
 
-    assert [(item.achievement.api_name, item.unlocked_by, item.owners) for item in result.items] == [
+    assert [(item.api_name, item.unlocked_by, item.owners) for item in result.items] == [
         ("a0", [UnlockingAccount(alice, "alice", None, None)], 3),
         # Earliest first, an unknown time last
         (
@@ -320,7 +320,7 @@ def test_rarest_achievements_of_a_group(session: Session):
     result = repository.rarest_achievements(Language.ENGLISH, _query(members=[alice, bob]))
 
     # Only Carol has the rarest one, and she is not in the group; nor does she count in "k of n"
-    assert [(item.achievement.api_name, [account.account_id for account in item.unlocked_by], item.owners) for item in result.items] == [
+    assert [(item.api_name, [account.account_id for account in item.unlocked_by], item.owners) for item in result.items] == [
         ("a1", [alice], 2),
         ("a2", [alice, bob], 2),
         ("a3", [alice], 2),

@@ -100,7 +100,7 @@ def test_rarest_answer(client: FlaskClient, connection: Connection) -> None:
     response = client.get(RAREST, query_string={"lang": "german", "limit": "1"})
 
     assert response.status_code == 200
-    unlocked_by = [{"account_id": world.alice, "name": "Alice", "avatar_url": "a.jpg", "unlocked_at": "2026-10-03T12:30:00+00:00"}]
+    unlocked_by = [{"account_id": world.alice, "name": "Alice", "avatar_url": "a.jpg", "unlocked_at": "2026-10-03T12:30:00Z"}]
     assert response.get_json() == {"items": [RARE_ROW | {"unlocked_by": unlocked_by}], "has_more": True, "not_counted_games": 0}
     [_, dlc] = client.get(RAREST).get_json()["items"]
     assert dlc["achievement_set"] == {"set_id": 1, "name": "Peer Review", "dlc_app_id": 621}
@@ -156,7 +156,7 @@ def test_account_rarest_answer(client: FlaskClient, connection: Connection) -> N
 
     assert response.status_code == 200
     assert response.get_json() == {
-        "items": [RARE_ROW | {"unlocked_at": "2026-10-03T12:30:00+00:00", "have": 1}],
+        "items": [RARE_ROW | {"unlocked_at": "2026-10-03T12:30:00Z", "have": 1}],
         "total": 2,
         "page": 1,
         "page_size": 1,

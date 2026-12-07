@@ -1,32 +1,29 @@
-"""Data classes for lists of single achievements, from the repository to the web layer (CONVENTIONS.md §4).
+"""Lists of single achievements: open, easily missed, rarest, and who of us has one.
 
-Used by the open achievements of an account and by "easily missed" over all accounts (T6), by the panel "who of us has
-it" below a row of these lists (Nachbesserungen vor T9), and by the rarest unlocks of an account and over all accounts
-(T9). Percentages are 0–100, like Steam's global unlock percentages.
+A row of these lists is an achievement (ListedAchievement) with what the list adds. Percentages are 0–100, like Steam's
+global unlock percentages. Texts are in the requested language, else English; null only if the database has neither.
 """
 
 from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Annotated, Optional
+from typing import Annotated, Any, Optional
 
-from msgspec import Meta
+from msgspec import Meta, structs
 
 from achievements_analyser.dto.base import ApiDto
 
 
-@dataclass(slots=True, frozen=True)
-class SetLabel:
+class SetLabel(ApiDto, frozen=True):
     """The set of an achievement unless it is the default set: either a DLC (dlc_app_id) or a category of the base game."""
 
     set_id: int
-    name: Optional[str]  # in the requested language, else English; None (or "") if the database has none
+    name: Optional[str]
     dlc_app_id: Optional[int]
 
 
-@dataclass(slots=True, frozen=True)
-class ListedAchievement:
-    """One achievement with what a row of a list shows. Texts in the requested language, else English."""
+class ListedAchievement(ApiDto, frozen=True):
+    """One achievement with what a row of a list shows."""
 
     app_id: int
     game_name: Optional[str]
@@ -34,11 +31,15 @@ class ListedAchievement:
     api_name: str
     name: Optional[str]
     description: Optional[str]
-    hidden: bool  # Steam hides the description until unlocked; the frontend covers it until clicked
+    hidden: Annotated[bool, Meta(description="Steam hides the description until unlocked; the frontend covers it until clicked")]
     icon_url: str
     icon_gray_url: str
     global_percent: float
-    achievement_set: Optional[SetLabel]  # None for the default set
+    achievement_set: Annotated[Optional[SetLabel], Meta(description="null for the default set")]
+
+    def fields(self) -> dict[str, Any]:
+        """The fields of the achievement, for a row that adds its own."""
+        return structs.asdict(self)
 
 
 @dataclass(slots=True, frozen=True)
@@ -52,21 +53,26 @@ class OpenAchievementQuery:
     page_size: int
 
 
-@dataclass(slots=True, frozen=True)
-class OpenAchievement:
-    achievement: ListedAchievement
-    owners: int  # public accounts that started the game: the "n" of "k of n"
-    have: int  # of those, how many have the achievement
+class OpenAchievement(ListedAchievement, frozen=True):
+    owners: Annotated[int, Meta(description='public accounts that started the game: the "n" of "k of n"')]
+    have: Annotated[int, Meta(description="of those, how many have the achievement")]
+
+    @classmethod
+    def of(cls, achievement: ListedAchievement, owners: int, have: int) -> OpenAchievement:
+        return cls(**achievement.fields(), owners=owners, have=have)
 
 
-@dataclass(slots=True, frozen=True)
-class OpenAchievementPage:
+class OpenAchievementPage(ApiDto, frozen=True):
+    """An account's open achievements, most common first. Empty for a private account."""
+
     items: list[OpenAchievement]
-    total: int  # rows over all pages, after per_game
+    total: Annotated[int, Meta(description="rows over all pages, after per_game")]
     page: int
     page_size: int
-    # Games with achievements whose unlocks were never fetched (CONVENTIONS.md §12); None for a private account
-    not_counted_games: Optional[int]
+    not_counted_games: Annotated[
+        Optional[int],
+        Meta(description="games with achievements whose unlocks were never fetched (CONVENTIONS.md §12); null for a private account"),
+    ]
 
 
 @dataclass(slots=True, frozen=True)
@@ -83,26 +89,34 @@ class MissedAchievementQuery:
     limit: int
 
 
-@dataclass(slots=True, frozen=True)
-class MissingAccount:
+class MissingAccount(ApiDto, frozen=True):
+    """An account lacking an achievement in a game it started."""
+
     account_id: int
     name: str
     avatar_url: Optional[str]
     playtime_minutes: int
 
 
-@dataclass(slots=True, frozen=True)
-class MissedAchievement:
-    achievement: ListedAchievement
-    missing: list[MissingAccount]  # most playtime first
-    owners: int  # public accounts that started the game; owners - len(missing) have the achievement
+class MissedAchievement(ListedAchievement, frozen=True):
+    missing: Annotated[list[MissingAccount], Meta(description="most playtime first")]
+    owners: Annotated[
+        int, Meta(description="public accounts that started the game; owners - len(missing) have the achievement")
+    ]
+
+    @classmethod
+    def of(cls, achievement: ListedAchievement, missing: list[MissingAccount], owners: int) -> MissedAchievement:
+        return cls(**achievement.fields(), missing=missing, owners=owners)
 
 
-@dataclass(slots=True, frozen=True)
-class MissedAchievementList:
+class MissedAchievementList(ApiDto, frozen=True):
+    """ "Easily missed": achievements most players have, but some of ours lack in a game they started. A top list."""
+
     items: list[MissedAchievement]
-    has_more: bool  # more rows than the limit
-    not_counted_games: int  # owned games of public accounts whose unlocks were never fetched (CONVENTIONS.md §12)
+    has_more: Annotated[bool, Meta(description="more rows than the limit")]
+    not_counted_games: Annotated[
+        int, Meta(description="owned games of public accounts whose unlocks were never fetched (CONVENTIONS.md §12)")
+    ]
 
 
 class AchievementAccount(ApiDto, frozen=True):
@@ -129,22 +143,26 @@ class AccountRarestQuery:
     page_size: int
 
 
-@dataclass(slots=True, frozen=True)
-class AccountRarestAchievement:
-    achievement: ListedAchievement
-    unlocked_at: Optional[datetime]  # None if the platform gave no time
-    owners: int  # public accounts that started the game: the "n" of "k of n"
-    have: int  # of those, how many have the achievement
+class AccountRarestAchievement(ListedAchievement, frozen=True):
+    unlocked_at: Annotated[Optional[datetime], Meta(description="null if the platform gave no time")]
+    owners: Annotated[int, Meta(description="as in OpenAchievement")]
+    have: Annotated[int, Meta(description="as in OpenAchievement")]
+
+    @classmethod
+    def of(
+        cls, achievement: ListedAchievement, unlocked_at: Optional[datetime], owners: int, have: int
+    ) -> AccountRarestAchievement:
+        return cls(**achievement.fields(), unlocked_at=unlocked_at, owners=owners, have=have)
 
 
-@dataclass(slots=True, frozen=True)
-class AccountRarestPage:
+class AccountRarestPage(ApiDto, frozen=True):
+    """An account's unlocks, rarest first (AchievementListRepository._rarest_order). Empty for a private account."""
+
     items: list[AccountRarestAchievement]
-    total: int  # rows over all pages, after per_game
+    total: Annotated[int, Meta(description="rows over all pages, after per_game")]
     page: int
     page_size: int
-    # Games with achievements whose unlocks were never fetched (CONVENTIONS.md §12); None for a private account
-    not_counted_games: Optional[int]
+    not_counted_games: Annotated[Optional[int], Meta(description="as in OpenAchievementPage")]
 
 
 @dataclass(slots=True, frozen=True)
@@ -160,26 +178,30 @@ class RarestAchievementQuery:
     limit: int
 
 
-@dataclass(slots=True, frozen=True)
-class UnlockingAccount:
+class UnlockingAccount(ApiDto, frozen=True):
+    """An account that has an achievement."""
+
     account_id: int
     name: str
     avatar_url: Optional[str]
-    unlocked_at: Optional[datetime]  # None if the platform gave no time
+    unlocked_at: Annotated[Optional[datetime], Meta(description="null if the platform gave no time")]
 
 
-@dataclass(slots=True, frozen=True)
-class RarestAchievement:
-    achievement: ListedAchievement
-    unlocked_by: list[UnlockingAccount]  # earliest first, unknown times last
-    owners: int  # public accounts that started the game
+class RarestAchievement(ListedAchievement, frozen=True):
+    unlocked_by: Annotated[list[UnlockingAccount], Meta(description="earliest first, unknown times last")]
+    owners: Annotated[int, Meta(description="public accounts that started the game")]
+
+    @classmethod
+    def of(cls, achievement: ListedAchievement, unlocked_by: list[UnlockingAccount], owners: int) -> RarestAchievement:
+        return cls(**achievement.fields(), unlocked_by=unlocked_by, owners=owners)
 
 
-@dataclass(slots=True, frozen=True)
-class RarestAchievementList:
+class RarestAchievementList(ApiDto, frozen=True):
+    """The rarest achievements our public accounts have, as a top list like MissedAchievementList."""
+
     items: list[RarestAchievement]
-    has_more: bool  # more rows than the limit
-    not_counted_games: int  # owned games of public accounts whose unlocks were never fetched (CONVENTIONS.md §12)
+    has_more: Annotated[bool, Meta(description="more rows than the limit")]
+    not_counted_games: Annotated[int, Meta(description="as in MissedAchievementList")]
 
 
 class AccountRareUnlocks(ApiDto, frozen=True):

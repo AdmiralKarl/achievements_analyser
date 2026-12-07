@@ -109,9 +109,9 @@ GROUP: Final = {
     "day": "2026-10-04",
     "count": 1,
     "rarest_percent": 0.5,
-    "first_unlocked_at": "2026-10-03T22:30:00+00:00",
-    "last_unlocked_at": "2026-10-03T22:30:00+00:00",
-    "achievements": [ACHIEVEMENT | {"unlocked_at": "2026-10-03T22:30:00+00:00"}],
+    "first_unlocked_at": "2026-10-03T22:30:00Z",
+    "last_unlocked_at": "2026-10-03T22:30:00Z",
+    "achievements": [ACHIEVEMENT | {"unlocked_at": "2026-10-03T22:30:00Z"}],
 }
 PAGE: Final = {
     "days": [{"day": "2026-10-04", "count": 1}],

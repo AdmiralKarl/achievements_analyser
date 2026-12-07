@@ -3,33 +3,12 @@
 
 ?account=<id> only changes which games are counted. With ?group=<id> or ?members=7,8 (web/group_param.py) "our
 accounts" are only the members of this group or comparison, in every respect.
-
-The answers not yet described by a DTO (docs/api.md):
-    GET /api/stats/achievements/missed
-        "easily missed": achievements most players have, but some of ours lack in a game they started. A top list,
-        not pages: at most TOP_MAX_LIMIT rows. One row per achievement with every account lacking it; the rules
-        of the limits are in AchievementListRepository.missed_achievements. per_game and per_player take a number
-        or "all". player=<id>: only what this account lacks; app_id: only this game (both 404 if unknown).
-        With player per_player does not apply, with app_id neither limit does.
-        most_of_us=1 (beta): only achievements most of our players with a start in the game have.
-        Answer: {items, has_more, not_counted_games}.
-    GET /api/stats/achievements/rarest
-        the rarest achievements our public accounts have, as a top list like "missed" and with the same parameters
-        (no most_of_us). One row per achievement with every account that has it (unlocked_by, with the date). Order and
-        limits: AchievementListRepository.rarest_achievements. Answer: {items, has_more, not_counted_games}.
-    GET /api/stats/unlocks/recent
-        what our public accounts unlocked, latest first, grouped by account, game and day in the time zone tz. A page
-        counts groups. Each group: account, app_id, game_name, header_url, day, count, rarest_percent,
-        first_unlocked_at, last_unlocked_at and its latest achievements (at most UnlockFeedRepository.MAX_PER_GROUP,
-        so count can be higher). rare=1: only achievements below 10 %. Answer: {items, days, total, page, page_size,
-        unlocks, undated, not_counted_games}. days: all unlocks of the days on this page, also those on other pages;
-        unlocks: over all pages; undated: those that match the filters, but have no time and are not in the list.
 """
 
 from collections.abc import Callable
 from typing import Any, Final, Optional
 
-from flask import Blueprint, Response, jsonify
+from flask import Blueprint
 from sqlalchemy.orm import Session
 
 from achievements_analyser.database.account_stats_repository import AccountStatsRepository
@@ -39,7 +18,6 @@ from achievements_analyser.database.unlock_feed_repository import UnlockFeedRepo
 from achievements_analyser.dto.account_stats import AccountFigures
 from achievements_analyser.dto.achievement_list import MissedAchievementQuery, RarestAchievementQuery
 from achievements_analyser.dto.unlock_feed import UnlockFeedQuery
-from achievements_analyser.web.achievement_json import listed_achievement_json
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.group_param import members_param
 from achievements_analyser.web.params import (
@@ -53,8 +31,6 @@ from achievements_analyser.web.params import (
     time_zone_param,
 )
 from achievements_analyser.web.security import API_PREFIX
-from achievements_analyser.web.timestamps import utc_iso
-from achievements_analyser.web.unlock_feed_json import unlock_feed_json
 
 # Defaults of the top lists "missed" and "rarest", decided at the prototypes (PLAN.md T6, T9)
 TOP_PER_GAME: Final = 3
@@ -92,7 +68,7 @@ def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
         return [summary.to_json() for summary in summaries]
 
     @blueprint.get("/achievements/missed")
-    def missed_achievements() -> Response:
+    def missed_achievements() -> dict[str, Any]:
         language = language_param()
         query = MissedAchievementQuery(
             per_game=cap_param("per_game", TOP_PER_GAME, MAX_CAP),
@@ -107,30 +83,10 @@ def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
         )
         lists = AchievementListRepository(session())
         _check_filters(lists, query.player, query.app_id)
-        result = lists.missed_achievements(language, query)
-        return jsonify(
-            items=[
-                listed_achievement_json(item.achievement)
-                | {
-                    "missing": [
-                        {
-                            "account_id": account.account_id,
-                            "name": account.name,
-                            "avatar_url": account.avatar_url,
-                            "playtime_minutes": account.playtime_minutes,
-                        }
-                        for account in item.missing
-                    ],
-                    "owners": item.owners,
-                }
-                for item in result.items
-            ],
-            has_more=result.has_more,
-            not_counted_games=result.not_counted_games,
-        )
+        return lists.missed_achievements(language, query).to_json()
 
     @blueprint.get("/achievements/rarest")
-    def rarest_achievements() -> Response:
+    def rarest_achievements() -> dict[str, Any]:
         language = language_param()
         query = RarestAchievementQuery(
             per_game=cap_param("per_game", TOP_PER_GAME, MAX_CAP),
@@ -144,27 +100,7 @@ def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
         )
         lists = AchievementListRepository(session())
         _check_filters(lists, query.player, query.app_id)
-        result = lists.rarest_achievements(language, query)
-        return jsonify(
-            items=[
-                listed_achievement_json(item.achievement)
-                | {
-                    "unlocked_by": [
-                        {
-                            "account_id": account.account_id,
-                            "name": account.name,
-                            "avatar_url": account.avatar_url,
-                            "unlocked_at": utc_iso(account.unlocked_at),
-                        }
-                        for account in item.unlocked_by
-                    ],
-                    "owners": item.owners,
-                }
-                for item in result.items
-            ],
-            has_more=result.has_more,
-            not_counted_games=result.not_counted_games,
-        )
+        return lists.rarest_achievements(language, query).to_json()
 
     @blueprint.get("/accounts/progress")
     def account_progress() -> list[dict[str, Any]]:
@@ -180,7 +116,7 @@ def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
         return AchievementListRepository(session()).rare_unlocks(members_param(session())).to_json()
 
     @blueprint.get("/unlocks/recent")
-    def recent_unlocks() -> Response:
+    def recent_unlocks() -> dict[str, Any]:
         language = language_param()
         page, page_size = page_params(FEED_PAGE_SIZE, FEED_MAX_PAGE_SIZE)
         player, app_id = id_param("player"), id_param("app_id")
@@ -191,12 +127,13 @@ def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
             period=None,
             app_id=app_id,
             rare_only=flag_param("rare"),
+            with_account=True,
             page=page,
             page_size=page_size,
             members=members_param(session()),
         )
         _check_filters(AchievementListRepository(session()), player, app_id)
-        return unlock_feed_json(feed.feed(language, query), with_account=True)
+        return feed.feed(language, query).to_json()
 
     @blueprint.get("/unlocks/summary")
     def unlocks_summary() -> dict[str, Any]:

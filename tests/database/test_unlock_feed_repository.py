@@ -14,10 +14,12 @@ from achievements_analyser.dto.achievement_list import AccountRarestQuery
 from achievements_analyser.dto.unlock_feed import (
     DayCount,
     DayRange,
+    FeedAccount,
     RareAchievementCount,
     RecentUnlocks,
     UnlockFeedPage,
     UnlockFeedQuery,
+    UnlockGroup,
     UnlockPeriod,
     UnlocksSummary,
     WeekdayOfWeek,
@@ -74,6 +76,7 @@ def _feed(
     period: Optional[UnlockPeriod] = None,
     app_id: Optional[int] = None,
     rare_only: bool = False,
+    with_account: bool = True,
     page: int = 1,
     page_size: int = 50,
 ) -> UnlockFeedPage:
@@ -84,6 +87,7 @@ def _feed(
         period=period,
         app_id=app_id,
         rare_only=rare_only,
+        with_account=with_account,
         page=page,
         page_size=page_size,
     )
@@ -91,7 +95,12 @@ def _feed(
 
 
 def _keys(page: UnlockFeedPage) -> list[tuple[int, int, date, int]]:
-    return [(group.account_id, group.app_id, group.day, group.count) for group in page.groups]
+    return [(_account(group).account_id, group.app_id, group.day, group.count) for group in page.items]
+
+
+def _account(group: UnlockGroup) -> FeedAccount:
+    assert group.account is not None
+    return group.account
 
 
 # --- The fixed weeks ---
@@ -124,13 +133,25 @@ def test_feed_groups_by_account_game_and_day(session: Session) -> None:
     page = _feed(session)
 
     assert _keys(page) == [(alice, 1, date(2026, 5, 2), 1), (bob, 1, date(2026, 5, 1), 1), (alice, 1, date(2026, 5, 1), 2), (alice, 2, date(2026, 5, 1), 1)]
-    group = page.groups[2]
-    assert (group.account_name, group.game_name, group.rarest_percent) == ("alice", "Game 1", 0.3)
+    group = page.items[2]
+    assert (_account(group).name, group.game_name, group.rarest_percent) == ("alice", "Game 1", 0.3)
     assert (group.first_unlocked_at, group.last_unlocked_at) == (_at(5, 1, 10), _at(5, 1, 12))
-    assert [(item.achievement.api_name, item.unlocked_at) for item in group.achievements] == [("a1", _at(5, 1, 12)), ("a0", _at(5, 1, 10))]
+    assert [(item.api_name, item.unlocked_at) for item in group.achievements] == [("a1", _at(5, 1, 12)), ("a0", _at(5, 1, 10))]
+
     assert page.days == [DayCount(date(2026, 5, 2), 1), DayCount(date(2026, 5, 1), 4)]
     assert (page.total, page.unlocks, page.undated, page.not_counted_games) == (4, 5, 0, 0)
     assert _keys(_feed(session, bob)) == [(bob, 1, date(2026, 5, 1), 1)]
+
+
+@pytest.mark.db
+def test_feed_without_account_names_none(session: Session) -> None:
+    _add_game(session, 1, 10.0)
+    alice = _add_account(session, "alice")
+    _own(session, alice, 1, {"a0": _at(5, 1, 10)})
+
+    [group] = _feed(session, alice, with_account=False).items
+
+    assert (group.account, group.count) == (None, 1)
 
 
 @pytest.mark.db
@@ -149,7 +170,7 @@ def test_feed_counts_only_what_is_known_and_public(session: Session) -> None:
     # The unlock without a time is in no group, but the answer says so
     assert (page.unlocks, page.undated, page.not_counted_games) == (1, 1, 1)
     empty = _feed(session, private)
-    assert (empty.groups, empty.days, empty.total, empty.unlocks, empty.undated, empty.not_counted_games) == ([], [], 0, 0, 0, 0)
+    assert (empty.items, empty.days, empty.total, empty.unlocks, empty.undated, empty.not_counted_games) == ([], [], 0, 0, 0, 0)
 
 
 @pytest.mark.db
@@ -168,8 +189,8 @@ def test_pages_count_groups_and_tear_none_apart(session: Session) -> None:
     day = date(2026, 5, 1)
     expected = [(alice, 1, day, 3), (alice, 2, day, 3), (alice, 3, day, 3), (bob, 1, day, 3), (bob, 2, day, 3)]
     assert [key for page in pages for key in _keys(page)] == expected
-    assert [len(page.groups) for page in pages] == [2, 2, 1, 0]
-    assert all(len(group.achievements) == 3 for page in pages for group in page.groups)
+    assert [len(page.items) for page in pages] == [2, 2, 1, 0]
+    assert all(len(group.achievements) == 3 for page in pages for group in page.items)
     assert {(page.total, page.unlocks) for page in pages} == {(5, 15)}
     # The heading of a day counts all of it on every page
     assert [page.days for page in pages] == [[DayCount(day, 15)]] * 3 + [[]]
@@ -183,10 +204,10 @@ def test_a_large_group_names_only_the_latest(session: Session) -> None:
     start = _at(5, 1, 8)
     _own(session, alice, 1, {f"a{index}": start + timedelta(minutes=index) for index in range(limit + 5)})
 
-    [group] = _feed(session).groups
+    [group] = _feed(session).items
 
     assert (group.count, len(group.achievements)) == (limit + 5, limit)
-    assert [group.achievements[0].achievement.api_name, group.achievements[-1].achievement.api_name] == [f"a{limit + 4}", "a5"]
+    assert [group.achievements[0].api_name, group.achievements[-1].api_name] == [f"a{limit + 4}", "a5"]
 
 
 @pytest.mark.db
@@ -207,7 +228,7 @@ def test_feed_filters_apply_to_the_undated_too(session: Session) -> None:
     assert (_keys(game), game.unlocks, game.undated) == ([(alice, 1, date(2026, 5, 1), 2)], 2, 2)
     # The period says nothing about unlocks without a time
     nothing = _feed(session, period=DayRange(date(2020, 1, 1), date(2020, 12, 31)))
-    assert (nothing.groups, nothing.unlocks, nothing.undated) == ([], 0, 3)
+    assert (nothing.items, nothing.unlocks, nothing.undated) == ([], 0, 3)
 
 
 # --- Days ---
@@ -300,7 +321,7 @@ def test_fixed_week_finds_christmas_in_every_year(session: Session) -> None:
 
     page = _feed(session, period=WeekdayOfWeek(week=52, weekday=6))
 
-    assert [group.day for group in page.groups] == [date(2023, 12, 30), date(2023, 12, 23), date(2022, 12, 24)]
+    assert [group.day for group in page.items] == [date(2023, 12, 30), date(2023, 12, 23), date(2022, 12, 24)]
 
 
 # --- The other answers ---
@@ -334,7 +355,7 @@ def test_undated_unlocks_as_a_list(session: Session) -> None:
         )
         page = AchievementListRepository(session).account_rarest_achievements(alice, Language.ENGLISH, query)
         assert all(item.unlocked_at is None for item in page.items)
-        return [item.achievement.api_name for item in page.items]
+        return [item.api_name for item in page.items]
 
     assert listed(rare_only=False) == ["a1", "a0", "a2"]
     assert listed(rare_only=True) == ["a1", "a0"]
@@ -373,9 +394,9 @@ def test_feed_and_summary_of_a_group(session: Session) -> None:
 
     page = _feed(session, members=[alice, bob])
 
-    assert ([group.account_id for group in page.groups], page.total, page.unlocks, page.undated) == ([alice], 1, 1, 1)
-    assert _feed(session, carol, members=[alice, bob]).groups == []
-    assert _feed(session, alice, members=[alice, bob]).groups == page.groups
+    assert ([_account(group).account_id for group in page.items], page.total, page.unlocks, page.undated) == ([alice], 1, 1, 1)
+    assert _feed(session, carol, members=[alice, bob]).items == []
+    assert _feed(session, alice, members=[alice, bob]).items == page.items
     summary = UnlockFeedRepository(session).summary([alice, bob])
     assert (summary.recent.unlocks, summary.rare.achievements, summary.last_fetched_at) == (1, 0, FETCHED_AT)
     assert UnlockFeedRepository(session).summary([]).last_fetched_at is None

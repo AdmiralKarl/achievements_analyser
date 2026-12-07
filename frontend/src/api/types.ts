@@ -199,7 +199,7 @@ export interface AchievementSetLabel {
   dlc_app_id: number | null
 }
 
-/** One achievement in a list (web/achievement_json.py). Texts in the requested language, else English. */
+/** One achievement in a list (ListedAchievement in dto/achievement_list.py). Texts in the requested language, else English. */
 export interface ListedAchievement {
   app_id: number
   game_name: string | null
@@ -425,7 +425,7 @@ export interface DayCount {
   count: number
 }
 
-/** What one account unlocked in one game on one day (web/unlock_feed_json.py); count and the others cover all of it */
+/** What one account unlocked in one game on one day (UnlockGroup in dto/unlock_feed.py); count and the others cover all of it */
 export interface UnlockGroup {
   /** Only in the feed over all accounts */
   account?: { account_id: number; name: string; avatar_url: string | null }

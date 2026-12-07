@@ -121,7 +121,7 @@ class AchievementListRepository:
         ).all()
         counts = who_counts(self._session, [(row.app_id, row.api_name) for row in rows], public_accounts())
         return OpenAchievementPage(
-            items=[OpenAchievement(listed_achievement(row), *counts.get((row.app_id, row.api_name), (0, 0))) for row in rows],
+            items=[OpenAchievement.of(listed_achievement(row), *counts.get((row.app_id, row.api_name), (0, 0))) for row in rows],
             total=total,
             page=query.page,
             page_size=query.page_size,
@@ -207,7 +207,7 @@ class AchievementListRepository:
         rows, has_more = rows[: query.limit], len(rows) > query.limit
         missing = self._missing_accounts([(row.app_id, row.api_name) for row in rows], accounts)
         return MissedAchievementList(
-            items=[MissedAchievement(listed_achievement(row), missing[row.app_id, row.api_name], row.owners) for row in rows],
+            items=[MissedAchievement.of(listed_achievement(row), missing[row.app_id, row.api_name], row.owners) for row in rows],
             has_more=has_more,
             not_counted_games=not_counted_games(self._session, accounts),
         )
@@ -247,7 +247,7 @@ class AchievementListRepository:
         counts = who_counts(self._session, [(row.app_id, row.api_name) for row in rows], public_accounts())
         return AccountRarestPage(
             items=[
-                AccountRarestAchievement(listed_achievement(row), row.unlocked_at, *counts.get((row.app_id, row.api_name), (0, 0)))
+                AccountRarestAchievement.of(listed_achievement(row), row.unlocked_at, *counts.get((row.app_id, row.api_name), (0, 0)))
                 for row in rows
             ],
             total=total,
@@ -300,7 +300,7 @@ class AchievementListRepository:
         return RarestAchievementList(
             items=[
                 # Whoever has it started the game, so every row has a count
-                RarestAchievement(listed_achievement(row), unlocked_by[row.app_id, row.api_name], counts[row.app_id, row.api_name][0])
+                RarestAchievement.of(listed_achievement(row), unlocked_by[row.app_id, row.api_name], counts[row.app_id, row.api_name][0])
                 for row in rows
             ],
             has_more=has_more,

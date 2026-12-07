@@ -65,7 +65,7 @@ def _open(
 ) -> list[tuple[int, str]]:
     query = _open_query(started_only=started_only, per_game=per_game, app_id=app_id)
     page = AchievementListRepository(session).open_achievements(account_id, Language.ENGLISH, query)
-    return [(item.achievement.app_id, item.achievement.api_name) for item in page.items]
+    return [(item.app_id, item.api_name) for item in page.items]
 
 
 def _missed_query(
@@ -106,7 +106,7 @@ def _missed(
         per_game=per_game, per_player=per_player, player=player, app_id=app_id, most_of_us=most_of_us, hide_dlc=hide_dlc, limit=limit
     )
     result = AchievementListRepository(session).missed_achievements(Language.ENGLISH, query)
-    return [(item.achievement.app_id, item.achievement.api_name) for item in result.items]
+    return [(item.app_id, item.api_name) for item in result.items]
 
 
 # --- Open achievements of one account ---
@@ -148,12 +148,12 @@ def test_open_achievements_per_game_and_pages(session: Session):
 
     capped = repository.open_achievements(alice, Language.ENGLISH, _open_query(per_game=2))
 
-    assert [(item.achievement.app_id, item.achievement.api_name) for item in capped.items] == [(1, "a0"), (2, "a0"), (1, "a1")]
+    assert [(item.app_id, item.api_name) for item in capped.items] == [(1, "a0"), (2, "a0"), (1, "a1")]
     assert capped.total == 3
     # The limit does not apply to a filtered game
     assert _open(session, alice, per_game=2, app_id=1) == [(1, "a0"), (1, "a1"), (1, "a2")]
     second = repository.open_achievements(alice, Language.ENGLISH, _open_query(page=2, page_size=2))
-    assert [(item.achievement.app_id, item.achievement.api_name) for item in second.items] == [(1, "a1"), (1, "a2")]
+    assert [(item.app_id, item.api_name) for item in second.items] == [(1, "a1"), (1, "a2")]
     assert (second.total, second.page, second.page_size) == (4, 2, 2)
     assert _open(session, alice, app_id=2) == [(2, "a0")]
 
@@ -175,7 +175,7 @@ def test_open_achievements_count_who_of_us_has_them(session: Session):
 
     page = AchievementListRepository(session).open_achievements(alice, Language.ENGLISH, _open_query(started_only=False))
 
-    assert [(item.achievement.app_id, item.achievement.api_name, item.owners, item.have) for item in page.items] == [
+    assert [(item.app_id, item.api_name, item.owners, item.have) for item in page.items] == [
         (1, "a0", 2, 1),
         (1, "a1", 2, 0),
         (2, "a0", 0, 0),
@@ -230,7 +230,7 @@ def test_open_achievement_texts_and_sets(session: Session):
 
     page = AchievementListRepository(session).open_achievements(alice, Language.GERMAN, _open_query())
 
-    base, dlc, coop = (item.achievement for item in page.items)
+    base, dlc, coop = page.items
     assert (base.game_name, base.name, base.description, base.achievement_set) == ("Portal 2", "Kollege", "", None)
     assert (base.icon_url, base.icon_gray_url, base.hidden) == ("base.jpg", "base_gray.jpg", False)
     assert dlc.achievement_set == SetLabel(1, "Peer Review", 621)
@@ -254,7 +254,7 @@ def test_missed_one_row_per_achievement(session: Session):
 
     result = AchievementListRepository(session).missed_achievements(Language.ENGLISH, _missed_query())
 
-    rows = [(item.achievement.api_name, [account.name for account in item.missing], item.owners) for item in result.items]
+    rows = [(item.api_name, [account.name for account in item.missing], item.owners) for item in result.items]
     assert rows == [("a0", ["bob"], 2), ("a1", ["bob", "alice"], 2), ("a2", ["alice"], 2)]
     assert result.items[1].missing[0].playtime_minutes == 500
     assert result.has_more is False
@@ -358,7 +358,7 @@ def test_missed_achievements_of_a_group(session: Session):
     group = repository.missed_achievements(Language.ENGLISH, _missed_query(members=[alice, bob]))
 
     # Both have a0, and Carol, who lacks it, counts nowhere: neither as missing nor in "k of n" nor with her unknown game
-    assert [(item.achievement.api_name, [account.account_id for account in item.missing], item.owners) for item in group.items] == [
+    assert [(item.api_name, [account.account_id for account in item.missing], item.owners) for item in group.items] == [
         ("a1", [alice], 2),
         ("a2", [alice, bob], 2),
     ]

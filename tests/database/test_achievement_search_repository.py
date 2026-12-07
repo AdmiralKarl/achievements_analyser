@@ -62,7 +62,7 @@ def _search(
 
 
 def _found(page: AchievementSearchPage) -> list[str]:
-    return [item.achievement.api_name for item in page.items]
+    return [item.api_name for item in page.items]
 
 
 # --- The words of the text ---
@@ -163,7 +163,7 @@ def test_search_in_the_names_of_both_languages(session: Session):
     )
 
     def found_in(text: str, language: Language = Language.GERMAN) -> list[tuple[str, FoundIn]]:
-        return [(item.achievement.api_name, item.found_in) for item in _search(session, text, language=language).items]
+        return [(item.api_name, item.found_in) for item in _search(session, text, language=language).items]
 
     assert found_in("drache") == [("both", FoundIn.NAME)]
     assert found_in("dragon") == [("both", FoundIn.NAME_ENGLISH)]
@@ -173,7 +173,7 @@ def test_search_in_the_names_of_both_languages(session: Session):
     assert found_in("dragon", Language.ENGLISH) == [("both", FoundIn.NAME)]
     assert found_in("drache", Language.ENGLISH) == []
     [item] = _search(session, "dragon").items
-    assert (item.achievement.name, item.name_english) == ("Drache", "Dragon")
+    assert (item.name, item.name_english) == ("Drache", "Dragon")
 
 
 @pytest.mark.db
@@ -237,7 +237,7 @@ def test_search_counts_an_achievement_once_with_its_best_hit(session: Session):
 
     page = _search(session, "portal", in_descriptions=True)
 
-    assert [(item.achievement.api_name, item.found_in) for item in page.items] == [
+    assert [(item.api_name, item.found_in) for item in page.items] == [
         ("english", FoundIn.NAME_ENGLISH),
         ("german", FoundIn.NAME),
     ]
@@ -302,7 +302,7 @@ def test_search_counts_public_accounts_that_started_the_game(session: Session):
     session.flush()
 
     def counts(members: Optional[Collection[int]] = None) -> list[tuple[str, int, int]]:
-        return [(item.achievement.api_name, item.owners, item.have) for item in _search(session, "portal", members=members).items]
+        return [(item.api_name, item.owners, item.have) for item in _search(session, "portal", members=members).items]
 
     assert counts() == [("portal", 2, 1), ("nobody", 0, 0)]
     # A group does not change the hits

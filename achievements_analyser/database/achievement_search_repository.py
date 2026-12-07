@@ -125,8 +125,8 @@ class AchievementSearchRepository:
         by_key = {(row.app_id, row.api_name): row for row in rows}
         counts = who_counts(self._session, list(places), public_accounts(query.members))
         return [
-            AchievementHit(
-                achievement=listed_achievement(row),
+            AchievementHit.of(
+                listed_achievement(row),
                 name_english=row.name_english,
                 # Without a name in the requested language the English one is shown
                 found_in=FoundIn.NAME if place is FoundIn.NAME_ENGLISH and row.name == row.name_english else place,

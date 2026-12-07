@@ -1,11 +1,14 @@
-"""Data classes of the achievement search (T13), from the repository to the web layer (CONVENTIONS.md §4)."""
+"""The achievement search (T13)."""
 
 from collections.abc import Collection
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Optional
+from typing import Annotated, Optional
+
+from msgspec import Meta
 
 from achievements_analyser.dto.achievement_list import ListedAchievement
+from achievements_analyser.dto.base import ApiDto
 
 
 class FoundIn(StrEnum):
@@ -28,19 +31,26 @@ class AchievementSearchQuery:
     page_size: int
 
 
-@dataclass(slots=True, frozen=True)
-class AchievementHit:
-    achievement: ListedAchievement
+class AchievementHit(ListedAchievement, frozen=True):
+    """A hit. A hidden description is searched too; as everywhere it is in the answer, and the frontend covers it."""
+
     name_english: Optional[str]
     found_in: FoundIn
-    owners: int  # public accounts that started the game: the "n" of "k of n"
-    have: int  # of those, how many have the achievement
+    owners: Annotated[int, Meta(description="as in OpenAchievement; with a group only its members")]
+    have: Annotated[int, Meta(description="as in OpenAchievement; with a group only its members")]
+
+    @classmethod
+    def of(
+        cls, achievement: ListedAchievement, name_english: Optional[str], found_in: FoundIn, owners: int, have: int
+    ) -> AchievementHit:
+        return cls(**achievement.fields(), name_english=name_english, found_in=found_in, owners=owners, have=have)
 
 
-@dataclass(slots=True, frozen=True)
-class AchievementSearchPage:
+class AchievementSearchPage(ApiDto, frozen=True):
+    """Best hits first (AchievementSearchRepository)."""
+
     items: list[AchievementHit]
-    total: int  # hits over all pages
-    games: int  # games these hits belong to
+    total: Annotated[int, Meta(description="hits over all pages")]
+    games: Annotated[int, Meta(description="games the hits of all pages belong to")]
     page: int
     page_size: int

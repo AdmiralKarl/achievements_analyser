@@ -43,6 +43,7 @@ from achievements_analyser.database.translated_names import game_name
 from achievements_analyser.dto.unlock_feed import (
     DayCount,
     DayRange,
+    FeedAccount,
     FeedAchievement,
     RareAchievementCount,
     RecentUnlocks,
@@ -115,11 +116,8 @@ class UnlockFeedRepository:
         ).all()
         achievements = self._achievements(unlocks, [(row.account_id, row.app_id, row.day) for row in rows], language)
         return UnlockFeedPage(
-            groups=[
+            items=[
                 UnlockGroup(
-                    account_id=row.account_id,
-                    account_name=row.account_name,
-                    avatar_url=row.avatar_url,
                     app_id=row.app_id,
                     game_name=row.game_name,
                     header_url=row.header_url,
@@ -129,6 +127,7 @@ class UnlockFeedRepository:
                     first_unlocked_at=row.first_unlocked_at,
                     last_unlocked_at=row.last_unlocked_at,
                     achievements=achievements[row.account_id, row.app_id, row.day],
+                    account=FeedAccount(row.account_id, row.account_name, row.avatar_url) if query.with_account else None,
                 )
                 for row in rows
             ],
@@ -245,7 +244,7 @@ class UnlockFeedRepository:
             .order_by(ranked.c.rank)
         ).all()
         for row in rows:
-            result[row.account_id, row.app_id, row.day].append(FeedAchievement(listed_achievement(row), row.unlocked_at))
+            result[row.account_id, row.app_id, row.day].append(FeedAchievement.of(listed_achievement(row), row.unlocked_at))
         return result
 
     def _day_counts(self, unlocks: CTE, days: set[date]) -> list[DayCount]:

@@ -1,4 +1,4 @@
-"""Data classes for the unlocks over time (T10), from the repository to the web layer (CONVENTIONS.md §4).
+"""The unlocks over time (T10).
 
 A day is a calendar day in the time zone the caller asks for; the points in time themselves stay in UTC. An unlock
 without a time (the platform gives none for some) belongs to no day and is only counted, as `undated`.
@@ -44,23 +44,28 @@ class UnlockFeedQuery:
     period: Optional[UnlockPeriod]
     app_id: Optional[int]  # only this game
     rare_only: bool  # only achievements below RARE_BELOW
+    with_account: bool  # name the account of each group
     page: int  # from 1
     page_size: int
 
 
-@dataclass(slots=True, frozen=True)
-class FeedAchievement:
-    achievement: ListedAchievement
+class FeedAchievement(ListedAchievement, frozen=True):
     unlocked_at: datetime
 
+    @classmethod
+    def of(cls, achievement: ListedAchievement, unlocked_at: datetime) -> FeedAchievement:
+        return cls(**achievement.fields(), unlocked_at=unlocked_at)
 
-@dataclass(slots=True, frozen=True)
-class UnlockGroup:
+
+class FeedAccount(ApiDto, frozen=True):
+    account_id: int
+    name: str
+    avatar_url: Optional[str]
+
+
+class UnlockGroup(ApiDto, frozen=True, omit_defaults=True):
     """What one account unlocked in one game on one day. The counts cover the whole group."""
 
-    account_id: int
-    account_name: str
-    avatar_url: Optional[str]
     app_id: int
     game_name: Optional[str]
     header_url: Optional[str]
@@ -69,34 +74,46 @@ class UnlockGroup:
     rarest_percent: float
     first_unlocked_at: datetime
     last_unlocked_at: datetime
-    achievements: list[FeedAchievement]  # latest first, at most UnlockFeedRepository.MAX_PER_GROUP
+    achievements: Annotated[
+        list[FeedAchievement],
+        Meta(description="latest first, at most UnlockFeedRepository.MAX_PER_GROUP, so count can be higher"),
+    ]
+    account: Annotated[
+        Optional[FeedAccount], Meta(description="only in the feed over all accounts; left out, not null, in the others")
+    ] = None
 
 
-@dataclass(slots=True, frozen=True)
-class DayCount:
+class DayCount(ApiDto, frozen=True):
     day: date
-    count: int  # unlocks, at least 1
+    count: Annotated[int, Meta(description="unlocks, at least 1")]
 
 
-@dataclass(slots=True, frozen=True)
-class UnlockFeedPage:
-    """The last three are None for the feed of one private account."""
+class UnlockFeedPage(ApiDto, frozen=True):
+    """A page counts groups, not achievements. The last three are null for the feed of a private account."""
 
-    groups: list[UnlockGroup]  # latest first
-    days: list[DayCount]  # the days of `groups`, latest first, with all their unlocks, also those on other pages
-    total: int  # groups over all pages
+    items: Annotated[list[UnlockGroup], Meta(description="latest first")]
+    days: Annotated[
+        list[DayCount],
+        Meta(description="the days of `items`, latest first, with all their unlocks, also those on other pages"),
+    ]
+    total: Annotated[int, Meta(description="groups over all pages")]
     page: int
     page_size: int
-    unlocks: Optional[int]  # unlocks with a time over all pages
-    undated: Optional[int]  # unlocks without one that match the filters except the period
-    not_counted_games: Optional[int]  # games with achievements whose unlocks were never fetched (CONVENTIONS.md §12)
+    unlocks: Annotated[Optional[int], Meta(description="unlocks with a time over all pages")]
+    undated: Annotated[
+        Optional[int], Meta(description="unlocks without one that match the filters except the period; not in the list")
+    ]
+    not_counted_games: Annotated[
+        Optional[int], Meta(description="games with achievements whose unlocks were never fetched (CONVENTIONS.md §12)")
+    ]
 
 
-@dataclass(slots=True, frozen=True)
-class UnlocksPerDay:
-    days: list[DayCount]  # only days with unlocks, earliest first
-    undated: int  # unlocks without a time
-    not_counted_games: int  # games with achievements whose unlocks were never fetched (CONVENTIONS.md §12)
+class UnlocksPerDay(ApiDto, frozen=True):
+    """An account's unlocks per day; the browser computes the calendar, the years and the key figures from it."""
+
+    days: Annotated[list[DayCount], Meta(description="only days with unlocks, earliest first")]
+    undated: Annotated[Optional[int], Meta(description="unlocks without a time; null for a private account")]
+    not_counted_games: Annotated[Optional[int], Meta(description="as in UnlockFeedPage; null for a private account")]
 
 
 class RecentUnlocks(ApiDto, frozen=True):
