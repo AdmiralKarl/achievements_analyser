@@ -9,9 +9,7 @@ from achievements_analyser.database.models import OwnedGame, PlayerAccount
 from achievements_analyser.database.percentage_bins import BIN_COUNT
 from achievements_analyser.database.stats_repository import StatsRepository
 from achievements_analyser.database.user_models import WebUser
-from achievements_analyser.game_dto import AchievementText
-from achievements_analyser.game_enums import AchievementsStatus, AppType, Language, Platform
-from achievements_analyser.stats_dto import (
+from achievements_analyser.dto.stats import (
     AchievementCounts,
     AchievementPercent,
     GameCounts,
@@ -19,6 +17,8 @@ from achievements_analyser.stats_dto import (
     GamePercentages,
     GameSummary,
 )
+from achievements_analyser.game_dto import AchievementText
+from achievements_analyser.game_enums import AchievementsStatus, AppType, Language, Platform
 from tests.factories import make_achievement, make_game, make_set
 
 pytestmark = pytest.mark.db

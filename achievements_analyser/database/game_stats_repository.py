@@ -31,8 +31,7 @@ from achievements_analyser.database.translated_names import (
     game_name,
     set_name,
 )
-from achievements_analyser.game_enums import Language
-from achievements_analyser.game_stats_dto import (
+from achievements_analyser.dto.game_stats import (
     GameAchievement,
     GameAchievementFigures,
     GameAchievementSet,
@@ -42,6 +41,7 @@ from achievements_analyser.game_stats_dto import (
     NamedAchievement,
     RarestAchievement,
 )
+from achievements_analyser.game_enums import Language
 
 
 class GameStatsRepository:

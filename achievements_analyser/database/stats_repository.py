@@ -17,8 +17,7 @@ from achievements_analyser.database.listed_achievements import RARE_BELOW
 from achievements_analyser.database.models import Achievement, Game, OwnedGame, PlayerAccount
 from achievements_analyser.database.percentage_bins import BIN_WIDTH, bin_counts, percentage_bin
 from achievements_analyser.database.translated_names import achievement_name, game_name
-from achievements_analyser.game_enums import Language
-from achievements_analyser.stats_dto import (
+from achievements_analyser.dto.stats import (
     AchievementCounts,
     AchievementPercent,
     GameCounts,
@@ -28,6 +27,7 @@ from achievements_analyser.stats_dto import (
     PercentageHistogram,
     StatsOverview,
 )
+from achievements_analyser.game_enums import Language
 
 
 class StatsRepository:

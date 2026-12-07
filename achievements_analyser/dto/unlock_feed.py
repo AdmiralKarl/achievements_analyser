@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Optional
 
-from achievements_analyser.achievement_list_dto import ListedAchievement
+from achievements_analyser.dto.achievement_list import ListedAchievement
 
 
 @dataclass(slots=True, frozen=True)

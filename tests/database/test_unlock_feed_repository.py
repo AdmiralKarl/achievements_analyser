@@ -7,12 +7,11 @@ from typing import Final, Optional
 import pytest
 from sqlalchemy.orm import Session
 
-from achievements_analyser.achievement_list_dto import AccountRarestQuery
 from achievements_analyser.database.achievement_list_repository import AchievementListRepository
 from achievements_analyser.database.models import OwnedGame, PlayerAccount, UnlockedAchievement
 from achievements_analyser.database.unlock_feed_repository import UnlockFeedRepository
-from achievements_analyser.game_enums import Language, Platform
-from achievements_analyser.unlock_feed_dto import (
+from achievements_analyser.dto.achievement_list import AccountRarestQuery
+from achievements_analyser.dto.unlock_feed import (
     DayCount,
     DayRange,
     UnlockFeedPage,
@@ -21,6 +20,7 @@ from achievements_analyser.unlock_feed_dto import (
     UnlocksSummary,
     WeekdayOfWeek,
 )
+from achievements_analyser.game_enums import Language, Platform
 from tests.factories import make_achievement, make_game, make_set
 
 FETCHED_AT: Final = datetime(2026, 11, 1, tzinfo=UTC)

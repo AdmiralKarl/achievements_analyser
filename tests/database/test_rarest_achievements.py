@@ -7,15 +7,15 @@ from typing import Final, Optional
 import pytest
 from sqlalchemy.orm import Session
 
-from achievements_analyser.achievement_list_dto import (
+from achievements_analyser.database.achievement_list_repository import AchievementListRepository
+from achievements_analyser.database.models import OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.dto.achievement_list import (
     AccountRarestQuery,
     AccountRareUnlocks,
     RarestAchievementQuery,
     RareUnlocks,
     UnlockingAccount,
 )
-from achievements_analyser.database.achievement_list_repository import AchievementListRepository
-from achievements_analyser.database.models import OwnedGame, PlayerAccount, UnlockedAchievement
 from achievements_analyser.game_enums import Language, Platform
 from tests.factories import make_achievement, make_game, make_set
 

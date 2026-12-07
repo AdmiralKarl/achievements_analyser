@@ -2,8 +2,8 @@
 
 import pytest
 
+from achievements_analyser.dto.linked_account import LinkedAccount
 from achievements_analyser.game_enums import Platform
-from achievements_analyser.linked_account_dto import LinkedAccount
 from achievements_analyser.linked_accounts import AccountNotLinkedError, LinkedAccountService, UnknownAccountError
 
 USER, OTHER_USER = 1, 2

@@ -24,25 +24,6 @@ from typing import Any, Final, Optional
 from sqlalchemy import ColumnElement, Subquery, and_, case, exists, func, or_, select, tuple_
 from sqlalchemy.orm import Session, aliased
 
-from achievements_analyser.achievement_list_dto import (
-    AccountRarestAchievement,
-    AccountRarestPage,
-    AccountRarestQuery,
-    AccountRareUnlocks,
-    AchievementAccount,
-    MissedAchievement,
-    MissedAchievementList,
-    MissedAchievementQuery,
-    MissingAccount,
-    OpenAchievement,
-    OpenAchievementPage,
-    OpenAchievementQuery,
-    RarestAchievement,
-    RarestAchievementList,
-    RarestAchievementQuery,
-    RareUnlocks,
-    UnlockingAccount,
-)
 from achievements_analyser.database.account_visibility import public_accounts
 from achievements_analyser.database.listed_achievements import (
     RARE_BELOW,
@@ -60,6 +41,25 @@ from achievements_analyser.database.models import (
     OwnedGame,
     PlayerAccount,
     UnlockedAchievement,
+)
+from achievements_analyser.dto.achievement_list import (
+    AccountRarestAchievement,
+    AccountRarestPage,
+    AccountRarestQuery,
+    AccountRareUnlocks,
+    AchievementAccount,
+    MissedAchievement,
+    MissedAchievementList,
+    MissedAchievementQuery,
+    MissingAccount,
+    OpenAchievement,
+    OpenAchievementPage,
+    OpenAchievementQuery,
+    RarestAchievement,
+    RarestAchievementList,
+    RarestAchievementQuery,
+    RareUnlocks,
+    UnlockingAccount,
 )
 from achievements_analyser.game_enums import Language
 

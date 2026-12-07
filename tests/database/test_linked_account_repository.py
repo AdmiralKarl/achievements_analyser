@@ -8,8 +8,8 @@ from sqlalchemy.orm import Session
 from achievements_analyser.database.linked_account_repository import LinkedAccountRepository
 from achievements_analyser.database.models import PlayerAccount
 from achievements_analyser.database.user_models import WebUser, WebUserLinkedAccount
+from achievements_analyser.dto.linked_account import LinkedAccount
 from achievements_analyser.game_enums import Platform
-from achievements_analyser.linked_account_dto import LinkedAccount
 
 pytestmark = pytest.mark.db
 

@@ -1,5 +1,5 @@
 """Read-only: what groups of accounts have reached together (T12), for the web layer (CONVENTIONS.md §4: reading without
-logic). What counts is described in group_dto.py (GroupOverview, GroupGame).
+logic). What counts is described in dto/group.py (GroupOverview, GroupGame).
 
 The caller names the accounts that count (Group.counted_accounts); nothing here checks whether they are public.
 """
@@ -13,8 +13,8 @@ from sqlalchemy.orm import Session
 
 from achievements_analyser.database.models import Achievement, Game, OwnedGame, UnlockedAchievement
 from achievements_analyser.database.translated_names import game_name
+from achievements_analyser.dto.group import GroupGame, GroupGameMember, GroupOverview
 from achievements_analyser.game_enums import Language
-from achievements_analyser.group_dto import GroupGame, GroupGameMember, GroupOverview
 
 
 class GroupStatsRepository:

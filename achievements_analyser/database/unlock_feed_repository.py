@@ -40,8 +40,7 @@ from achievements_analyser.database.listed_achievements import (
 )
 from achievements_analyser.database.models import Achievement, Game, PlayerAccount, UnlockedAchievement
 from achievements_analyser.database.translated_names import game_name
-from achievements_analyser.game_enums import Language
-from achievements_analyser.unlock_feed_dto import (
+from achievements_analyser.dto.unlock_feed import (
     DayCount,
     DayRange,
     FeedAchievement,
@@ -52,6 +51,7 @@ from achievements_analyser.unlock_feed_dto import (
     UnlocksPerDay,
     UnlocksSummary,
 )
+from achievements_analyser.game_enums import Language
 
 type _GroupKey = tuple[int, int, date]  # account id, app id, day
 

@@ -4,7 +4,7 @@ from collections.abc import Iterable
 
 from flask import Response, jsonify
 
-from achievements_analyser.unlock_feed_dto import DayCount, UnlockFeedPage, UnlockGroup
+from achievements_analyser.dto.unlock_feed import DayCount, UnlockFeedPage, UnlockGroup
 from achievements_analyser.web.achievement_json import listed_achievement_json
 from achievements_analyser.web.timestamps import utc_iso
 

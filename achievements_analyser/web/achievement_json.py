@@ -1,7 +1,7 @@
 """The JSON of one achievement in a list (T6), shared by the endpoints in web/player_accounts.py,
 web/stats.py and web/achievements.py."""
 
-from achievements_analyser.achievement_list_dto import ListedAchievement
+from achievements_analyser.dto.achievement_list import ListedAchievement
 
 
 def listed_achievement_json(achievement: ListedAchievement) -> dict[str, object]:

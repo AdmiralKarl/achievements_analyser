@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from achievements_analyser.database.account_visibility import hides_achievements
 from achievements_analyser.database.group_models import AccountGroup, AccountGroupMember
 from achievements_analyser.database.models import PlayerAccount
-from achievements_analyser.group_dto import Group, GroupMember, LeftOut
+from achievements_analyser.dto.group import Group, GroupMember, LeftOut
 
 
 class GroupStore(Protocol):

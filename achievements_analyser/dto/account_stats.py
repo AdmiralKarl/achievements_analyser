@@ -138,7 +138,7 @@ class AccountRarity:
 class AccountPercentageHistogram:
     """The account's not archived achievements by global unlock percentage, in two series over the same bins.
 
-    Bins as in PercentageHistogram (stats_dto.py): bin i starts at i * bin_width percent, 100 % is in the last one.
+    Bins as in PercentageHistogram (dto/stats.py): bin i starts at i * bin_width percent, 100 % is in the last one.
     """
 
     bin_width: float

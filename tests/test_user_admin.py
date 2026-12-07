@@ -5,8 +5,8 @@ from typing import Optional
 import pytest
 
 from achievements_analyser.database.user_models import RoleName
+from achievements_analyser.dto.user_admin import Refusal
 from achievements_analyser.user_admin import grantable_roles, refusal
-from achievements_analyser.user_admin_dto import Refusal
 
 ADMIN = (RoleName.ADMIN,)
 MANAGER = (RoleName.USER_MANAGER,)

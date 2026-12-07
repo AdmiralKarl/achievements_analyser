@@ -10,7 +10,7 @@ changes and deletes every group; the rules are in groups.py.
     GET    /api/groups/<id>/stats/overview     what its members reached together: {games: {total, owned_by_all,
                                                complemented}, achievements: {unlocked, total}, perfect_games: {total,
                                                only_together}, not_counted_games}; what that means is in
-                                               group_dto.GroupOverview. Every field is null if fewer than two members count.
+                                               dto.group.GroupOverview. Every field is null if fewer than two members count.
     GET    /api/groups/<id>/games?lang=        the games at least two counted members own, with the progress of each
                                                owner: [{app_id, name, name_english, header_url, achievements, unlocked,
                                                members: [{account_id, unlocked}]}]. unlocked: reached together, or by the
@@ -20,7 +20,7 @@ In all of these /api/groups/compare?members=7,8 may stand for /api/groups/<id>: 
 
 One group, also the answer to POST and PUT: {group_id, name, members: [{account_id, name, display_name, avatar_url,
 last_fetched_at, left_out}]}, members by name. group_id and name are null for a comparison. left_out says why a member
-counts nowhere in the group: "private" or "hidden" (group_dto.LeftOut), null for everyone who counts. Only here members
+counts nowhere in the group: "private" or "hidden" (dto.group.LeftOut), null for everyone who counts. Only here members
 are said to be left out; the other answers just do not count them.
 
 2 to 10 different members, else 400 invalid_parameter; that is also the answer to a member whose achievements are not
@@ -37,7 +37,7 @@ from sqlalchemy.orm import Session
 
 from achievements_analyser.database.group_repository import GroupRepository
 from achievements_analyser.database.group_stats_repository import GroupStatsRepository
-from achievements_analyser.group_dto import Group, GroupGame, GroupOverview
+from achievements_analyser.dto.group import Group, GroupGame, GroupOverview
 from achievements_analyser.groups import GroupService, UnknownGroupError
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.group_param import group_errors

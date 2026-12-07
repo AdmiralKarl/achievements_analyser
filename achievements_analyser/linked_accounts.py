@@ -8,7 +8,7 @@ Rules (PLAN_frontend/PLAN.md, T4, decided 2026-11-27):
 """
 
 from achievements_analyser.database.linked_account_repository import LinkedAccountStore
-from achievements_analyser.linked_account_dto import LinkedAccount
+from achievements_analyser.dto.linked_account import LinkedAccount
 
 
 class UnknownAccountError(LookupError):

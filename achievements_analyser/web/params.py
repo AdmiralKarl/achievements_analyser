@@ -17,8 +17,8 @@ from zoneinfo import available_timezones
 from flask import request
 
 from achievements_analyser.database.stats_repository import StatsRepository
+from achievements_analyser.dto.stats import GameFilter
 from achievements_analyser.game_enums import Language
-from achievements_analyser.stats_dto import GameFilter
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.time_zones import CURRENT_NAMES
 

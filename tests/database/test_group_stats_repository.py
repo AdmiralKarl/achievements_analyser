@@ -8,8 +8,8 @@ from sqlalchemy.orm import Session
 
 from achievements_analyser.database.group_stats_repository import GroupStatsRepository
 from achievements_analyser.database.models import OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.dto.group import GroupGameMember, GroupOverview
 from achievements_analyser.game_enums import Language, Platform
-from achievements_analyser.group_dto import GroupGameMember, GroupOverview
 from tests.factories import make_achievement, make_game, make_set
 
 pytestmark = pytest.mark.db

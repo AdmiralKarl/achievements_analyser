@@ -25,12 +25,6 @@ from sqlalchemy import ColumnElement, Integer, Select, and_, case, func, literal
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session, aliased
 
-from achievements_analyser.achievement_search_dto import (
-    AchievementHit,
-    AchievementSearchPage,
-    AchievementSearchQuery,
-    FoundIn,
-)
 from achievements_analyser.database.account_visibility import public_accounts
 from achievements_analyser.database.listed_achievements import (
     listed_achievement,
@@ -39,6 +33,12 @@ from achievements_analyser.database.listed_achievements import (
 )
 from achievements_analyser.database.models import Achievement, AchievementTranslation
 from achievements_analyser.database.translated_names import achievement_description, achievement_name
+from achievements_analyser.dto.achievement_search import (
+    AchievementHit,
+    AchievementSearchPage,
+    AchievementSearchQuery,
+    FoundIn,
+)
 from achievements_analyser.game_enums import Language
 
 # Quality of a hit, smaller is better

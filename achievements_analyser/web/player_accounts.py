@@ -47,25 +47,25 @@ from typing import Final, Optional
 from flask import Blueprint, Response, jsonify
 from sqlalchemy.orm import Session
 
-from achievements_analyser.account_stats_dto import (
+from achievements_analyser.database.account_stats_repository import AccountStatsRepository
+from achievements_analyser.database.achievement_list_repository import AchievementListRepository
+from achievements_analyser.database.percentage_bins import BIN_WIDTH
+from achievements_analyser.database.unlock_feed_repository import UnlockFeedRepository
+from achievements_analyser.dto.account_stats import (
     AccountGame,
     AccountGames,
     AccountInfo,
     AccountRarity,
     UnlockedAchievementName,
 )
-from achievements_analyser.achievement_list_dto import (
+from achievements_analyser.dto.achievement_list import (
     AccountRarestPage,
     AccountRarestQuery,
     OpenAchievementPage,
     OpenAchievementQuery,
 )
-from achievements_analyser.database.account_stats_repository import AccountStatsRepository
-from achievements_analyser.database.achievement_list_repository import AchievementListRepository
-from achievements_analyser.database.percentage_bins import BIN_WIDTH
-from achievements_analyser.database.unlock_feed_repository import UnlockFeedRepository
+from achievements_analyser.dto.unlock_feed import DayRange, UnlockFeedPage, UnlockFeedQuery, UnlockPeriod, WeekdayOfWeek
 from achievements_analyser.game_enums import Language
-from achievements_analyser.unlock_feed_dto import DayRange, UnlockFeedPage, UnlockFeedQuery, UnlockPeriod, WeekdayOfWeek
 from achievements_analyser.web.achievement_json import listed_achievement_json
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.params import (

@@ -11,7 +11,7 @@ from typing import Optional
 
 from achievements_analyser.database.user_models import RoleName
 from achievements_analyser.database.web_user_repository import WebUserStore
-from achievements_analyser.user_admin_dto import ManagedUser, Refusal, StoredUser
+from achievements_analyser.dto.user_admin import ManagedUser, Refusal, StoredUser
 
 
 class UnknownUserError(LookupError):

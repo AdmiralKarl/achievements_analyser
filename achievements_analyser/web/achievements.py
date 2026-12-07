@@ -19,9 +19,9 @@ from typing import Final
 from flask import Blueprint, Response, jsonify
 from sqlalchemy.orm import Session
 
-from achievements_analyser.achievement_search_dto import AchievementSearchQuery
 from achievements_analyser.database.achievement_list_repository import AchievementListRepository
 from achievements_analyser.database.achievement_search_repository import AchievementSearchRepository
+from achievements_analyser.dto.achievement_search import AchievementSearchQuery
 from achievements_analyser.web.achievement_json import listed_achievement_json
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.group_param import members_param

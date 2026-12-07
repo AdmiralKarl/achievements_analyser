@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from achievements_analyser.database.group_models import AccountGroup
 from achievements_analyser.database.models import PlayerAccount
 from achievements_analyser.database.user_models import WEB_USER_ROLE, Role, RoleName, WebUser, WebUserLinkedAccount
-from achievements_analyser.user_admin_dto import StoredUser, UserAccount, UserGroup
+from achievements_analyser.dto.user_admin import StoredUser, UserAccount, UserGroup
 
 
 class WebUserStore(Protocol):

@@ -13,7 +13,7 @@ from collections.abc import Collection
 from typing import Final
 
 from achievements_analyser.database.group_repository import GroupStore
-from achievements_analyser.group_dto import Group
+from achievements_analyser.dto.group import Group
 
 
 class UnknownGroupError(LookupError):

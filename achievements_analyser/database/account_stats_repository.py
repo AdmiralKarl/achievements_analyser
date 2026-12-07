@@ -15,7 +15,11 @@ from typing import Final, Optional
 from sqlalchemy import ColumnElement, Float, Integer, Subquery, and_, cast, exists, func, select, true
 from sqlalchemy.orm import InstrumentedAttribute, Session, aliased
 
-from achievements_analyser.account_stats_dto import (
+from achievements_analyser.database.account_visibility import hides_achievements
+from achievements_analyser.database.models import Achievement, Game, OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.database.percentage_bins import BIN_WIDTH, bin_counts, percentage_bin
+from achievements_analyser.database.translated_names import achievement_name, game_name
+from achievements_analyser.dto.account_stats import (
     AccountGame,
     AccountGames,
     AccountInfo,
@@ -27,10 +31,6 @@ from achievements_analyser.account_stats_dto import (
     RarestUnlock,
     UnlockedAchievementName,
 )
-from achievements_analyser.database.account_visibility import hides_achievements
-from achievements_analyser.database.models import Achievement, Game, OwnedGame, PlayerAccount, UnlockedAchievement
-from achievements_analyser.database.percentage_bins import BIN_WIDTH, bin_counts, percentage_bin
-from achievements_analyser.database.translated_names import achievement_name, game_name
 from achievements_analyser.game_enums import AchievementsStatus, Language
 
 

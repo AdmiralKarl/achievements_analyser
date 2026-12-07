@@ -52,13 +52,13 @@ from typing import Final, Optional
 from flask import Blueprint, Response, jsonify
 from sqlalchemy.orm import Session
 
-from achievements_analyser.achievement_list_dto import MissedAchievementQuery, RarestAchievementQuery
 from achievements_analyser.database.account_stats_repository import AccountStatsRepository
 from achievements_analyser.database.achievement_list_repository import AchievementListRepository
 from achievements_analyser.database.stats_repository import StatsRepository
 from achievements_analyser.database.unlock_feed_repository import UnlockFeedRepository
-from achievements_analyser.stats_dto import AchievementPercent
-from achievements_analyser.unlock_feed_dto import UnlockFeedQuery
+from achievements_analyser.dto.achievement_list import MissedAchievementQuery, RarestAchievementQuery
+from achievements_analyser.dto.stats import AchievementPercent
+from achievements_analyser.dto.unlock_feed import UnlockFeedQuery
 from achievements_analyser.web.achievement_json import listed_achievement_json
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.group_param import members_param

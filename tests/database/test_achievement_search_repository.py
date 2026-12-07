@@ -7,9 +7,9 @@ from typing import Final, Optional
 import pytest
 from sqlalchemy.orm import Session
 
-from achievements_analyser.achievement_search_dto import AchievementSearchPage, AchievementSearchQuery, FoundIn
 from achievements_analyser.database.achievement_search_repository import AchievementSearchRepository, search_words
 from achievements_analyser.database.models import Achievement, OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.dto.achievement_search import AchievementSearchPage, AchievementSearchQuery, FoundIn
 from achievements_analyser.game_dto import AchievementText
 from achievements_analyser.game_enums import Language, Platform
 from tests.factories import make_achievement, make_game, make_set

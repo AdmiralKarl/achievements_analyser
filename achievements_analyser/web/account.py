@@ -24,7 +24,7 @@ from flask_security import auth_required, current_user
 from sqlalchemy.orm import Session
 
 from achievements_analyser.database.linked_account_repository import LinkedAccountRepository
-from achievements_analyser.linked_account_dto import LinkedAccount
+from achievements_analyser.dto.linked_account import LinkedAccount
 from achievements_analyser.linked_accounts import AccountNotLinkedError, LinkedAccountService, UnknownAccountError
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.params import MAX_ID, body_value

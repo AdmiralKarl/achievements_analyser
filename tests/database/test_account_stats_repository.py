@@ -6,9 +6,9 @@ from typing import Final, Optional
 import pytest
 from sqlalchemy.orm import Session
 
-from achievements_analyser.account_stats_dto import LastUnlock, UnlockedAchievementName
 from achievements_analyser.database.account_stats_repository import AccountStatsRepository
 from achievements_analyser.database.models import OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.dto.account_stats import LastUnlock, UnlockedAchievementName
 from achievements_analyser.game_dto import AchievementText
 from achievements_analyser.game_enums import AchievementsStatus, Language, Platform
 from tests.factories import make_achievement, make_game, make_set

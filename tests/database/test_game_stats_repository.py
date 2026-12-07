@@ -8,9 +8,9 @@ from sqlalchemy.orm import Session
 
 from achievements_analyser.database.game_stats_repository import GameStatsRepository
 from achievements_analyser.database.models import Achievement, OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.dto.game_stats import GameNames, NamedAchievement, RarestAchievement
 from achievements_analyser.game_dto import AchievementText
 from achievements_analyser.game_enums import AchievementsStatus, Language, Platform
-from achievements_analyser.game_stats_dto import GameNames, NamedAchievement, RarestAchievement
 from tests.factories import make_achievement, make_game, make_set
 
 pytestmark = pytest.mark.db

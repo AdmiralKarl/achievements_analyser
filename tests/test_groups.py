@@ -6,7 +6,7 @@ from typing import Final, Optional
 
 import pytest
 
-from achievements_analyser.group_dto import Group, GroupMember, LeftOut
+from achievements_analyser.dto.group import Group, GroupMember, LeftOut
 from achievements_analyser.groups import (
     GroupNameTakenError,
     GroupService,

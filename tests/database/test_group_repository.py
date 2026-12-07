@@ -11,8 +11,8 @@ from achievements_analyser.database.group_models import AccountGroup
 from achievements_analyser.database.group_repository import GroupRepository
 from achievements_analyser.database.models import OwnedGame, PlayerAccount
 from achievements_analyser.database.user_models import WebUser
+from achievements_analyser.dto.group import Group, LeftOut
 from achievements_analyser.game_enums import AchievementsStatus, Platform
-from achievements_analyser.group_dto import Group, LeftOut
 from tests.factories import make_achievement, make_game, make_set
 
 pytestmark = pytest.mark.db

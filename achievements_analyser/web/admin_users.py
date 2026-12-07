@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from achievements_analyser.database.user_models import RoleName
 from achievements_analyser.database.web_user_repository import WebUserRepository
+from achievements_analyser.dto.user_admin import ManagedUser
 from achievements_analyser.user_admin import (
     Actor,
     NotAllowedError,
@@ -31,7 +32,6 @@ from achievements_analyser.user_admin import (
     UsernameTakenError,
     grantable_roles,
 )
-from achievements_analyser.user_admin_dto import ManagedUser
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.params import MAX_ID, body_value
 from achievements_analyser.web.security import API_PREFIX, require_fresh_login

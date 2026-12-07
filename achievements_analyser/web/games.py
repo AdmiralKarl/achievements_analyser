@@ -29,10 +29,10 @@ from collections.abc import Callable
 from flask import Blueprint, Response, jsonify
 from sqlalchemy.orm import Session
 
-from achievements_analyser.achievement_list_dto import AchievementAccount
 from achievements_analyser.database.achievement_list_repository import AchievementListRepository
 from achievements_analyser.database.game_stats_repository import GameStatsRepository
-from achievements_analyser.game_stats_dto import GameAchievementFigures, GameAchievementSet, GameHead, GameOwner
+from achievements_analyser.dto.achievement_list import AchievementAccount
+from achievements_analyser.dto.game_stats import GameAchievementFigures, GameAchievementSet, GameHead, GameOwner
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.group_param import members_param
 from achievements_analyser.web.params import MAX_ID, language_param
