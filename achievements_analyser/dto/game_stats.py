@@ -1,51 +1,49 @@
-"""Data classes for the page of one game (T7), from the repository to the web layer (CONVENTIONS.md §4).
+"""The page of one game.
 
 Archived achievements count nowhere; only their number is given. Percentages are 0–100, like Steam's global unlock
-percentages. Texts are in the requested language, else English; None only if the database has neither.
+percentages. Texts are in the requested language, else English; null only if the database has neither.
 """
 
-from collections.abc import Mapping
-from dataclasses import dataclass
 from datetime import datetime
-from typing import Optional
+from typing import Annotated, Optional
 
+from msgspec import Meta
+
+from achievements_analyser.dto.base import ApiDto
 from achievements_analyser.game_enums import AchievementsStatus, AppType
 
 
-@dataclass(slots=True, frozen=True)
-class GameNames:
+class GameNames(ApiDto, frozen=True):
+    """A game with achievements, for choosing one in a filter."""
+
     app_id: int
-    name: Optional[str]  # in the requested language, else English; None only if the database has neither
+    name: Optional[str]
     name_english: Optional[str]
 
 
-@dataclass(slots=True, frozen=True)
-class NamedAchievement:
+class NamedAchievement(ApiDto, frozen=True):
     api_name: str
     name: Optional[str]
     icon_url: str
 
 
-@dataclass(slots=True, frozen=True)
-class RarestAchievement:
+class RarestAchievement(ApiDto, frozen=True):
     """The lowest global percentage of the game and how many achievements share it (Steam rounds to one decimal)."""
 
     global_percent: float
     count: int
-    achievement: Optional[NamedAchievement]  # None if count > 1
+    achievement: Annotated[Optional[NamedAchievement], Meta(description="null if count > 1")]
 
 
-@dataclass(slots=True, frozen=True)
-class GameAchievementFigures:
-    total: int  # not archived achievements
-    archived: int  # removed by the developer, hidden on the page
-    sets: int  # sets with at least one not archived achievement
-    average_percent: Optional[float]  # mean global percentage; None without achievements
-    rarest: Optional[RarestAchievement]  # None without achievements
+class GameAchievementFigures(ApiDto, frozen=True):
+    total: Annotated[int, Meta(description="not archived achievements")]
+    archived: Annotated[int, Meta(description="removed by the developer, hidden on the page")]
+    sets: Annotated[int, Meta(description="sets with at least one not archived achievement")]
+    average_percent: Annotated[Optional[float], Meta(description="mean global percentage; null without achievements")]
+    rarest: Annotated[Optional[RarestAchievement], Meta(description="null without achievements")]
 
 
-@dataclass(slots=True, frozen=True)
-class GameHead:
+class GameHead(ApiDto, frozen=True):
     """The head of the game page. Release dates as in StoreItem (game_dto.py)."""
 
     app_id: int
@@ -58,39 +56,37 @@ class GameHead:
     achievements: GameAchievementFigures
 
 
-@dataclass(slots=True, frozen=True)
-class GameAchievement:
+class GameAchievement(ApiDto, frozen=True):
     api_name: str
     name: Optional[str]
     description: Optional[str]
-    hidden: bool  # Steam hides the description until unlocked; the frontend covers it until clicked
+    hidden: Annotated[bool, Meta(description="Steam hides the description until unlocked; the frontend covers it until clicked")]
     icon_url: str
     icon_gray_url: str
     global_percent: float
 
 
-@dataclass(slots=True, frozen=True)
-class GameAchievementSet:
+class GameAchievementSet(ApiDto, frozen=True):
     """A set with its not archived achievements in Steam's order. set_id 0 is the default set (name "")."""
 
     set_id: int
     name: Optional[str]
-    dlc_app_id: Optional[int]  # a DLC; None for the default set and categories of the base game
+    dlc_app_id: Annotated[Optional[int], Meta(description="a DLC; null for the default set and categories of the base game")]
     achievements: list[GameAchievement]
 
 
-@dataclass(slots=True, frozen=True)
-class GameOwner:
-    """A public account owning the game, with its unlocks of not archived achievements.
-
-    unlocks is None while the unlocks were never fetched (CONVENTIONS.md §12): unknown, not none. With HIDDEN or
-    SCHEMA_OUTDATED after an earlier fetch it holds that fetch's state. The time of an unlock is None if the platform
-    gave none.
-    """
+class GameOwner(ApiDto, frozen=True):
+    """A public account owning the game, with its unlocks of not archived achievements."""
 
     account_id: int
     name: str
     avatar_url: Optional[str]
     playtime_minutes: int
     achievements_status: AchievementsStatus
-    unlocks: Optional[Mapping[str, Optional[datetime]]]  # by api_name
+    unlocks: Annotated[
+        Optional[dict[str, Optional[datetime]]],
+        Meta(
+            description="by api_name; null while never fetched (CONVENTIONS.md §12), with hidden or schema_outdated the "
+            "state of an earlier fetch. The time is null if the platform gave none."
+        ),
+    ]

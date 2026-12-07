@@ -98,7 +98,7 @@ def test_game_answer(client: FlaskClient, connection: Connection) -> None:
         "name": "Portal 2",
         "header_url": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/620/header.jpg",
         "app_type": "game",
-        "release_date": "2011-04-19T00:00:00+00:00",
+        "release_date": "2011-04-19T00:00:00Z",
         "original_release_date": None,
         "is_early_access": False,
         "achievements": {
@@ -170,7 +170,7 @@ def test_accounts_answer(client: FlaskClient, connection: Connection) -> None:
             "avatar_url": "a.jpg",
             "playtime_minutes": 90,
             "achievements_status": "fetched",
-            "unlocks": {"wake": "2026-10-03T12:30:00+00:00"},
+            "unlocks": {"wake": "2026-10-03T12:30:00Z"},
         }
     ]
 
@@ -185,7 +185,7 @@ def test_achievement_accounts_answer(client: FlaskClient, connection: Connection
 
     assert have.status_code == 200
     alice = {"account_id": account_id, "name": "Alice", "avatar_url": "a.jpg", "playtime_minutes": 90}
-    assert have.get_json() == [alice | {"unlocked": True, "unlocked_at": "2026-10-03T12:30:00+00:00"}]
+    assert have.get_json() == [alice | {"unlocked": True, "unlocked_at": "2026-10-03T12:30:00Z"}]
     assert lack.get_json() == [alice | {"unlocked": False, "unlocked_at": None}]
 
 

@@ -8,7 +8,11 @@ it" below a row of these lists (Nachbesserungen vor T9), and by the rarest unloc
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Optional
+from typing import Annotated, Optional
+
+from msgspec import Meta
+
+from achievements_analyser.dto.base import ApiDto
 
 
 @dataclass(slots=True, frozen=True)
@@ -101,8 +105,7 @@ class MissedAchievementList:
     not_counted_games: int  # owned games of public accounts whose unlocks were never fetched (CONVENTIONS.md §12)
 
 
-@dataclass(slots=True, frozen=True)
-class AchievementAccount:
+class AchievementAccount(ApiDto, frozen=True):
     """A public account that started the achievement's game, and whether it has the achievement."""
 
     account_id: int
@@ -110,7 +113,7 @@ class AchievementAccount:
     avatar_url: Optional[str]
     playtime_minutes: int
     unlocked: bool
-    unlocked_at: Optional[datetime]  # None if not unlocked, or if the platform gave no time
+    unlocked_at: Annotated[Optional[datetime], Meta(description="null if not unlocked, or if the platform gave no time")]
 
 
 @dataclass(slots=True, frozen=True)
