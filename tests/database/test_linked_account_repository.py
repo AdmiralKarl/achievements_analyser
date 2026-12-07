@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from achievements_analyser.database.linked_account_repository import LinkedAccountRepository
 from achievements_analyser.database.models import PlayerAccount
 from achievements_analyser.database.user_models import WebUser, WebUserLinkedAccount
-from achievements_analyser.dto.linked_account import LinkedAccount
+from achievements_analyser.dto.me import LinkedAccount
 from achievements_analyser.game_enums import Platform
 
 pytestmark = pytest.mark.db
@@ -29,7 +29,7 @@ def _add_account(session: Session, name: str, external_id: str) -> int:
 
 
 def _main_ids(repository: LinkedAccountRepository, web_user_id: int) -> list[int]:
-    return [account.id for account in repository.linked_accounts(web_user_id) if account.is_main]
+    return [account.account_id for account in repository.linked_accounts(web_user_id) if account.is_main]
 
 
 def test_links_are_read_with_the_account_data(session: Session) -> None:

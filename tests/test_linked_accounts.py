@@ -2,7 +2,7 @@
 
 import pytest
 
-from achievements_analyser.dto.linked_account import LinkedAccount
+from achievements_analyser.dto.me import LinkedAccount
 from achievements_analyser.game_enums import Platform
 from achievements_analyser.linked_accounts import AccountNotLinkedError, LinkedAccountService, UnknownAccountError
 
@@ -56,14 +56,14 @@ def service(store: FakeStore) -> LinkedAccountService:
 
 
 def _main_ids(service: LinkedAccountService, web_user_id: int = USER) -> list[int]:
-    return [account.id for account in service.linked_accounts(web_user_id) if account.is_main]
+    return [account.account_id for account in service.linked_accounts(web_user_id) if account.is_main]
 
 
 def test_the_first_linked_account_becomes_the_main_account(service: LinkedAccountService) -> None:
     assert service.link(USER, 10) is True
     assert service.link(USER, 11) is True
 
-    assert [account.id for account in service.linked_accounts(USER)] == [10, 11]
+    assert [account.account_id for account in service.linked_accounts(USER)] == [10, 11]
     assert _main_ids(service) == [10]
 
 
@@ -96,7 +96,7 @@ def test_unlinking_the_main_account_promotes_no_other(service: LinkedAccountServ
 
     service.unlink(USER, 10)
 
-    assert [account.id for account in service.linked_accounts(USER)] == [11]
+    assert [account.account_id for account in service.linked_accounts(USER)] == [11]
     assert _main_ids(service) == []
 
 

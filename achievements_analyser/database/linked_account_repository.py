@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from achievements_analyser.database.models import PlayerAccount
 from achievements_analyser.database.user_models import WebUserLinkedAccount
-from achievements_analyser.dto.linked_account import LinkedAccount
+from achievements_analyser.dto.me import LinkedAccount
 
 
 class LinkedAccountStore(Protocol):
@@ -49,7 +49,7 @@ class LinkedAccountRepository:
         ).all()
         return [
             LinkedAccount(
-                id=account.id,
+                account_id=account.id,
                 platform=account.platform,
                 external_id=account.external_id,
                 name=account.name,

@@ -1,30 +1,18 @@
-"""The logged-in user's own account and the player accounts they linked (CONVENTIONS.md §12).
-
-    GET    /api/me                       → {"username": "...", "roles": ["admin", ...], "accounts": [<linked>, ...]}
-    GET    /api/me/freshness             → {"fresh_seconds": 412}  how long sensitive changes need no password prompt
-    POST   /api/me/accounts              {"account_id": 5}      link a player account (201, 200 if already linked)
-    PATCH  /api/me/accounts/<id>         {"is_main": true}      make it the main account (false: no main account)
-    DELETE /api/me/accounts/<id>                                unlink it
-        each answers with the linked accounts afterwards, like "accounts" in GET /api/me
-
-A linked account: {"account_id", "platform", "external_id", "name", "display_name", "avatar_url", "is_main"}, in the order
-they were linked. A link proves nothing and grants no rights (linked_accounts.py has the rules).
-
-The writing endpoints need the CSRF token like every other one; web/access.py checks it for all.
-An unknown or unlinked account answers 404 not_found, a missing or invalid value 400 invalid_parameter.
+"""The logged-in user's own account and the player accounts they linked; the rules are in linked_accounts.py.
 
 Login, logout, change password and change username are Flask-Security's endpoints under /api/auth (web/security.py).
-Not to be confused with web/player_accounts.py: that one is about the tracked player accounts themselves.
+Not to be confused with web/player_accounts.py, the tracked player accounts themselves.
 """
 
 from collections.abc import Callable
+from typing import Any
 
-from flask import Blueprint, Response, jsonify
+from flask import Blueprint
 from flask_security import auth_required, current_user
 from sqlalchemy.orm import Session
 
 from achievements_analyser.database.linked_account_repository import LinkedAccountRepository
-from achievements_analyser.dto.linked_account import LinkedAccount
+from achievements_analyser.dto.me import Freshness, Me
 from achievements_analyser.linked_accounts import AccountNotLinkedError, LinkedAccountService, UnknownAccountError
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.params import MAX_ID, body_value
@@ -38,31 +26,27 @@ def account_blueprint(session: Callable[[], Session]) -> Blueprint:
     def service() -> LinkedAccountService:
         return LinkedAccountService(LinkedAccountRepository(session()))
 
-    def linked_json() -> Response:
-        return jsonify([_linked_json(account) for account in service().linked_accounts(_web_user_id())])
+    def linked_json() -> list[dict[str, Any]]:
+        """The linked accounts, as every write answers."""
+        return [account.to_json() for account in service().linked_accounts(_web_user_id())]
 
     @blueprint.get("/me")
     @auth_required("session")
-    def me() -> Response:
-        """Who is logged in. The frontend uses it to find out whether its session is still valid."""
-        return jsonify(
+    def me() -> dict[str, Any]:
+        return Me(
             username=current_user.username,
             roles=sorted(role.name for role in current_user.roles),
-            accounts=[_linked_json(account) for account in service().linked_accounts(_web_user_id())],
-        )
+            accounts=service().linked_accounts(_web_user_id()),
+        ).to_json()
 
     @blueprint.get("/me/freshness")
     @auth_required("session")
-    def freshness() -> Response:
-        """Asked before a dialog for a sensitive change opens: with 0 the frontend asks for the password first.
-
-        The server checks again when the change is sent (403 reauth_required), so this only spares a needless round.
-        """
-        return jsonify(fresh_seconds=fresh_seconds())
+    def freshness() -> dict[str, Any]:
+        return Freshness(fresh_seconds()).to_json()
 
     @blueprint.post("/me/accounts")
     @auth_required("session")
-    def link() -> tuple[Response, int]:
+    def link() -> tuple[list[dict[str, Any]], int]:
         account_id = body_value("account_id", int)
         if not 0 < account_id <= MAX_ID:
             raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": "account_id"})
@@ -75,7 +59,7 @@ def account_blueprint(session: Callable[[], Session]) -> Blueprint:
 
     @blueprint.patch("/me/accounts/<int:account_id>")
     @auth_required("session")
-    def update(account_id: int) -> Response:
+    def update(account_id: int) -> list[dict[str, Any]]:
         is_main = body_value("is_main", bool)
         try:
             service().set_main(_web_user_id(), _linked_id(account_id), is_main)
@@ -86,7 +70,7 @@ def account_blueprint(session: Callable[[], Session]) -> Blueprint:
 
     @blueprint.delete("/me/accounts/<int:account_id>")
     @auth_required("session")
-    def unlink(account_id: int) -> Response:
+    def unlink(account_id: int) -> list[dict[str, Any]]:
         try:
             service().unlink(_web_user_id(), _linked_id(account_id))
         except AccountNotLinkedError:
@@ -107,14 +91,3 @@ def _linked_id(account_id: int) -> int:
         raise ApiError(404, ErrorCode.NOT_FOUND)
     return account_id
 
-
-def _linked_json(account: LinkedAccount) -> dict[str, object]:
-    return {
-        "account_id": account.id,
-        "platform": account.platform.value,
-        "external_id": account.external_id,
-        "name": account.name,
-        "display_name": account.display_name,
-        "avatar_url": account.avatar_url,
-        "is_main": account.is_main,
-    }
