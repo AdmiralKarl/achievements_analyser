@@ -44,6 +44,8 @@ from achievements_analyser.dto.unlock_feed import (
     DayCount,
     DayRange,
     FeedAchievement,
+    RareAchievementCount,
+    RecentUnlocks,
     UnlockFeedPage,
     UnlockFeedQuery,
     UnlockGroup,
@@ -169,10 +171,8 @@ class UnlockFeedRepository:
             )
         ).one()
         return UnlocksSummary(
-            recent_days=self.RECENT_DAYS,
-            recent_unlocks=recent,
-            rare_below=self.SUMMARY_RARE_BELOW,
-            rare_achievements=rare,
+            recent=RecentUnlocks(days=self.RECENT_DAYS, unlocks=recent),
+            rare=RareAchievementCount(below=self.SUMMARY_RARE_BELOW, achievements=rare),
             last_fetched_at=self._session.scalar(select(func.max(PlayerAccount.last_fetched_at)).where(accounts)),
         )
 

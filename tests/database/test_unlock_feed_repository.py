@@ -14,6 +14,8 @@ from achievements_analyser.dto.achievement_list import AccountRarestQuery
 from achievements_analyser.dto.unlock_feed import (
     DayCount,
     DayRange,
+    RareAchievementCount,
+    RecentUnlocks,
     UnlockFeedPage,
     UnlockFeedQuery,
     UnlockPeriod,
@@ -342,7 +344,7 @@ def test_undated_unlocks_as_a_list(session: Session) -> None:
 def test_summary(session: Session) -> None:
     repository = UnlockFeedRepository(session)
     assert repository.summary() == UnlocksSummary(
-        recent_days=30, recent_unlocks=0, rare_below=1, rare_achievements=0, last_fetched_at=None
+        recent=RecentUnlocks(days=30, unlocks=0), rare=RareAchievementCount(below=1, achievements=0), last_fetched_at=None
     )
 
     _add_game(session, 1, 0.9, 1.0, 0.1, 30.0)
@@ -357,7 +359,7 @@ def test_summary(session: Session) -> None:
     summary = repository.summary()
 
     # Recent: a0 of both and a3. Rare: a0 (once, though both have it) and a2, which has no time; 1.0 is not below 1 %
-    assert (summary.recent_unlocks, summary.rare_achievements, summary.last_fetched_at) == (3, 2, FETCHED_AT)
+    assert (summary.recent.unlocks, summary.rare.achievements, summary.last_fetched_at) == (3, 2, FETCHED_AT)
 
 
 @pytest.mark.db
@@ -375,5 +377,5 @@ def test_feed_and_summary_of_a_group(session: Session) -> None:
     assert _feed(session, carol, members=[alice, bob]).groups == []
     assert _feed(session, alice, members=[alice, bob]).groups == page.groups
     summary = UnlockFeedRepository(session).summary([alice, bob])
-    assert (summary.recent_unlocks, summary.rare_achievements, summary.last_fetched_at) == (1, 0, FETCHED_AT)
+    assert (summary.recent.unlocks, summary.rare.achievements, summary.last_fetched_at) == (1, 0, FETCHED_AT)
     assert UnlockFeedRepository(session).summary([]).last_fetched_at is None

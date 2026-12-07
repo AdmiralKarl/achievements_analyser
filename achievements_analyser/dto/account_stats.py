@@ -188,6 +188,28 @@ class AccountOverview(ApiDto, frozen=True):
         )
 
 
+class AccountFigures(ApiDto, frozen=True):
+    """A public account in the list of players, over the counted games. Names and avatars come from AccountInfo."""
+
+    account_id: int
+    games_with_achievements: int
+    unlocked_achievements: int
+    average_completion: Annotated[Optional[float], Meta(description="as in AccountCompletion.average")]
+    perfect_games: int
+    not_counted_games: Annotated[int, Meta(description="games with achievements whose unlocks were never fetched")]
+
+    @classmethod
+    def of(cls, account_id: int, games: AccountGames, progress: AccountProgress) -> AccountFigures:
+        return cls(
+            account_id=account_id,
+            games_with_achievements=games.with_achievements,
+            unlocked_achievements=progress.unlocked,
+            average_completion=progress.average_completion,
+            perfect_games=progress.perfect_games,
+            not_counted_games=games.not_counted,
+        )
+
+
 class AccountPercentageHistogram(ApiDto, frozen=True):
     """The account's not archived achievements by global unlock percentage, in two series over the same bins.
 

@@ -1,8 +1,15 @@
-"""Data classes for the statistics, passed from the repository to the web layer (CONVENTIONS.md §4)."""
+"""The statistics over the database.
+
+Percentages are 0–100, like Steam's global unlock percentages. Texts are in the requested language, else English; null
+only if the database has neither.
+"""
 
 from dataclasses import dataclass
-from typing import Optional
+from typing import Annotated, Optional
 
+from msgspec import Meta
+
+from achievements_analyser.dto.base import ApiDto
 from achievements_analyser.game_enums import AppType
 
 
@@ -16,39 +23,40 @@ class GameFilter:
     account_ids: Optional[frozenset[int]] = None
 
 
-@dataclass(slots=True, frozen=True)
-class GameCounts:
-    """Games of every app type. "With achievements" means at least one that is not archived."""
+class GameCounts(ApiDto, frozen=True):
+    """Games of every app type."""
 
     total: int
-    with_achievements: int
+    with_achievements: Annotated[int, Meta(description="at least one not archived achievement")]
 
 
-@dataclass(slots=True, frozen=True)
-class AchievementCounts:
+class AchievementCounts(ApiDto, frozen=True):
     """Not archived achievements."""
 
     total: int
-    rare: int  # below RARE_BELOW (database/listed_achievements.py)
+    rare: Annotated[int, Meta(description="below RARE_BELOW (database/listed_achievements.py)")]
 
 
-@dataclass(slots=True, frozen=True)
-class StatsOverview:
+class TotalCount(ApiDto, frozen=True):
+    total: int
+
+
+class StatsOverview(ApiDto, frozen=True):
+    """The figures of the start page. Filtered by games, only games and achievements change."""
+
     games: GameCounts
     achievements: AchievementCounts
-    accounts: int  # always all accounts, also when the games are filtered
-    groups: int  # stored groups of accounts, always all as well
+    accounts: Annotated[TotalCount, Meta(description="always all accounts")]
+    groups: Annotated[TotalCount, Meta(description="stored groups, always all")]
 
 
-@dataclass(slots=True, frozen=True)
-class AchievementPercent:
+class AchievementPercent(ApiDto, frozen=True):
     api_name: str
-    name: Optional[str]  # in the requested language, else English; None only if the database has neither
+    name: Optional[str]
     global_percent: float
 
 
-@dataclass(slots=True, frozen=True)
-class GamePercentages:
+class GamePercentages(ApiDto, frozen=True):
     """Global unlock percentages of one game's not archived achievements: their mean, the rarest and the most common.
 
     Ties (Steam rounds to one decimal) are broken by api_name, so the same achievement is picked every time.
@@ -59,22 +67,20 @@ class GamePercentages:
     most_common: AchievementPercent
 
 
-@dataclass(slots=True, frozen=True)
-class GameSummary:
+class GameSummary(ApiDto, frozen=True):
     """A game in the list of all games."""
 
     app_id: int
-    name: Optional[str]  # in the requested language, else English; None only if the database has neither
+    name: Optional[str]
     name_english: Optional[str]
     header_url: Optional[str]
     app_type: AppType
-    achievements: int  # not archived
-    owners: int  # public accounts that own the game
-    percentages: Optional[GamePercentages]  # None without achievements
+    achievements: Annotated[int, Meta(description="not archived")]
+    owners: Annotated[int, Meta(description="public accounts that own the game")]
+    percentages: Annotated[Optional[GamePercentages], Meta(description="null without achievements")]
 
 
-@dataclass(slots=True, frozen=True)
-class PercentageHistogram:
+class PercentageHistogram(ApiDto, frozen=True):
     """Not archived achievements by global unlock percentage, in bins of bin_width percent (database/percentage_bins.py).
 
     counts[i] holds the achievements with i * bin_width percent, rounded to a bin as Steam rounds its values;

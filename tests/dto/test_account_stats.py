@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 from achievements_analyser.dto.account_stats import (
     AccountAchievements,
     AccountCompletion,
+    AccountFigures,
     AccountGames,
     AccountOverview,
     AccountProgress,
@@ -49,3 +50,14 @@ def test_overview_without_unlocks_has_no_rarity() -> None:
 
 def test_games_by_status_are_keyed_by_value() -> None:
     assert GAMES.to_json()["by_status"] == {"pending": 0, "fetched": 2, "hidden": 0, "schema_outdated": 0}
+
+
+def test_figures_of_put_each_figure_in_its_place() -> None:
+    assert AccountFigures.of(7, GAMES, PROGRESS) == AccountFigures(
+        account_id=7,
+        games_with_achievements=2,
+        unlocked_achievements=4,
+        average_completion=50.0,
+        perfect_games=0,
+        not_counted_games=0,
+    )

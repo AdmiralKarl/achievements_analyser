@@ -134,17 +134,17 @@ Every logged-in user may create, change and delete every group. `compare` stands
 
 ## Statistics over all accounts (`web/stats.py`)
 
-| Endpoint | Method | Access | Arguments | Effect on the server | Purpose |
-|---|---|---|---|---|---|
-| `/api/stats/overview` | GET | USER | Query: `account` | READ | Number of games, achievements (also the rare ones), accounts and groups |
-| `/api/stats/achievements/global-percentage-distribution` | GET | USER | Query: `account` | READ | All achievements by global percentage, for the histogram |
-| `/api/stats/games/summary` | GET | USER | Query: `lang`, `account` | READ | All games with their number of achievements and of public owners, and their average, rarest and most common achievement |
-| `/api/stats/achievements/missed` | GET | USER | Query: `lang`, `per_game` (default `3`), `per_player` (default `10`), `player`, `app_id`, `most_of_us`, `hide_dlc`, `limit`, `group` or `members` | READ | Common achievements some of our players lack |
-| `/api/stats/achievements/rarest` | GET | USER | Query: `lang`, `per_game` (default `3`), `per_player` (default `10`), `player`, `app_id`, `hide_dlc`, `limit`, `group` or `members` | READ | The rarest achievements our players have |
-| `/api/stats/accounts/progress` | GET | USER | Query: `group` or `members` | READ | Figures of the list of players |
-| `/api/stats/accounts/rare-unlocks` | GET | USER | Query: `group` or `members` | READ | Number of rare achievements per player |
-| `/api/stats/unlocks/recent` | GET | USER | Query: `lang`, `tz`, `page`, `page_size`, `player`, `app_id`, `rare`, `group` or `members` | READ | Latest unlocks of all players |
-| `/api/stats/unlocks/summary` | GET | USER | Query: `group` or `members` | READ | Figures of the tiles "Rarity" and "Activity" |
+| Endpoint | Method | Access | Arguments | Effect on the server | Purpose | Answer |
+|---|---|---|---|---|---|---|
+| `/api/stats/overview` | GET | USER | Query: `account` | READ | Number of games, achievements (also the rare ones), accounts and groups | `StatsOverview` |
+| `/api/stats/achievements/global-percentage-distribution` | GET | USER | Query: `account` | READ | All achievements by global percentage, for the histogram | `PercentageHistogram` |
+| `/api/stats/games/summary` | GET | USER | Query: `lang`, `account` | READ | All games with their number of achievements and of public owners, and their average, rarest and most common achievement | `[GameSummary]`, by app id |
+| `/api/stats/achievements/missed` | GET | USER | Query: `lang`, `per_game` (default `3`), `per_player` (default `10`), `player`, `app_id`, `most_of_us`, `hide_dlc`, `limit`, `group` or `members` | READ | Common achievements some of our players lack | see the module docstring |
+| `/api/stats/achievements/rarest` | GET | USER | Query: `lang`, `per_game` (default `3`), `per_player` (default `10`), `player`, `app_id`, `hide_dlc`, `limit`, `group` or `members` | READ | The rarest achievements our players have | see the module docstring |
+| `/api/stats/accounts/progress` | GET | USER | Query: `group` or `members` | READ | Figures of the list of players | `[AccountFigures]`, by id; without private profiles |
+| `/api/stats/accounts/rare-unlocks` | GET | USER | Query: `group` or `members` | READ | Number of rare achievements per player | `RareUnlocks` |
+| `/api/stats/unlocks/recent` | GET | USER | Query: `lang`, `tz`, `page`, `page_size`, `player`, `app_id`, `rare`, `group` or `members` | READ | Latest unlocks of all players | see the module docstring |
+| `/api/stats/unlocks/summary` | GET | USER | Query: `group` or `members` | READ | Figures of the tiles "Rarity" and "Activity" | `UnlocksSummary` |
 
 ## User management (`web/admin_users.py`)
 

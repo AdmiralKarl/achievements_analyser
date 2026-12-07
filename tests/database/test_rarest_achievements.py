@@ -12,6 +12,7 @@ from achievements_analyser.database.models import OwnedGame, PlayerAccount, Unlo
 from achievements_analyser.dto.achievement_list import (
     AccountRarestQuery,
     AccountRareUnlocks,
+    AchievementsBelow,
     RarestAchievementQuery,
     RareUnlocks,
     UnlockingAccount,
@@ -301,7 +302,7 @@ def test_rare_unlocks(session: Session):
             AccountRareUnlocks(bob, "bob", None, 0.3, {1: 1, 5: 1, 10: 1}),
         ],
         # Alice and Bob share a0: it counts once
-        achievements_below={1: 2, 5: 4, 10: 6},
+        achievements=AchievementsBelow({1: 2, 5: 4, 10: 6}),
         not_counted_games=1,
     )
 
@@ -342,10 +343,10 @@ def test_rare_unlocks_of_a_group(session: Session):
             AccountRareUnlocks(alice, "alice", None, 5.0, {1: 0, 5: 0, 10: 1}),
             AccountRareUnlocks(bob, "bob", None, 5.0, {1: 0, 5: 0, 10: 1}),
         ],
-        achievements_below={1: 0, 5: 0, 10: 1},
+        achievements=AchievementsBelow({1: 0, 5: 0, 10: 1}),
         not_counted_games=0,
     )
 
 
 def test_rare_unlocks_without_accounts(session: Session):
-    assert AchievementListRepository(session).rare_unlocks() == RareUnlocks([], {1: 0, 5: 0, 10: 0}, 0)
+    assert AchievementListRepository(session).rare_unlocks() == RareUnlocks([], AchievementsBelow({1: 0, 5: 0, 10: 0}), 0)

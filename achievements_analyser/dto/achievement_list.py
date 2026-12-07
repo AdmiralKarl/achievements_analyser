@@ -5,7 +5,7 @@ it" below a row of these lists (Nachbesserungen vor T9), and by the rarest unloc
 (T9). Percentages are 0–100, like Steam's global unlock percentages.
 """
 
-from collections.abc import Collection, Mapping
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Annotated, Optional
@@ -182,19 +182,27 @@ class RarestAchievementList:
     not_counted_games: int  # owned games of public accounts whose unlocks were never fetched (CONVENTIONS.md §12)
 
 
-@dataclass(slots=True, frozen=True)
-class AccountRareUnlocks:
+class AccountRareUnlocks(ApiDto, frozen=True):
     """How many rare achievements a public account has."""
 
     account_id: int
     name: str
     avatar_url: Optional[str]
-    lowest_percent: Optional[float]  # of its rarest unlock; None without any unlock
-    below: Mapping[int, int]  # limit in percent -> unlocks below it, every limit of RARE_LIMITS
+    lowest_percent: Annotated[Optional[float], Meta(description="of its rarest unlock; null without any unlock")]
+    below: Annotated[
+        dict[int, int], Meta(description="limit in percent -> unlocks below it, every limit of RARE_LIMITS")
+    ]
 
 
-@dataclass(slots=True, frozen=True)
-class RareUnlocks:
-    accounts: list[AccountRareUnlocks]  # public accounts with known unlocks, by name
-    achievements_below: Mapping[int, int]  # different achievements at least one of the accounts has, like `below`
-    not_counted_games: int  # owned games of public accounts whose unlocks were never fetched (CONVENTIONS.md §12)
+class AchievementsBelow(ApiDto, frozen=True):
+    below: Annotated[dict[int, int], Meta(description="different achievements at least one of the accounts has")]
+
+
+class RareUnlocks(ApiDto, frozen=True):
+    """Every limit at once, so switching between them needs no new request."""
+
+    accounts: Annotated[list[AccountRareUnlocks], Meta(description="public accounts with known unlocks, by name")]
+    achievements: AchievementsBelow
+    not_counted_games: Annotated[
+        int, Meta(description="owned games of public accounts whose unlocks were never fetched (CONVENTIONS.md §12)")
+    ]

@@ -233,7 +233,7 @@ def test_summary_answer(client: FlaskClient, connection: Connection) -> None:
 
     assert response.status_code == 200
     # How many are recent depends on today; the repository's test covers that
-    assert response.get_json()["last_fetched_at"] == "2026-10-20T08:00:00+00:00"
+    assert response.get_json()["last_fetched_at"] == "2026-10-20T08:00:00Z"
 
 
 @pytest.mark.db

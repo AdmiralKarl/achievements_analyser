@@ -50,7 +50,7 @@ def test_empty_database(session: Session):
     overview = StatsRepository(session).overview()
 
     assert overview.games == GameCounts(total=0, with_achievements=0)
-    assert (overview.achievements, overview.accounts, overview.groups) == (AchievementCounts(total=0, rare=0), 0, 0)
+    assert (overview.achievements, overview.accounts.total, overview.groups.total) == (AchievementCounts(total=0, rare=0), 0, 0)
     assert StatsRepository(session).global_percentage_distribution().counts == (0,) * BIN_COUNT
 
 
@@ -61,7 +61,7 @@ def test_accounts_and_groups_are_counted_without_any_game(session: Session):
 
     overview = StatsRepository(session).overview()
 
-    assert (overview.accounts, overview.groups) == (1, 2)
+    assert (overview.accounts.total, overview.groups.total) == (1, 2)
 
 
 def test_overview_counts_games_achievements_accounts_and_groups(session: Session):
@@ -78,7 +78,7 @@ def test_overview_counts_games_achievements_accounts_and_groups(session: Session
 
     assert overview.games == GameCounts(total=4, with_achievements=2)
     assert overview.achievements.total == 3  # the archived one is left out
-    assert (overview.accounts, overview.groups) == (2, 1)
+    assert (overview.accounts.total, overview.groups.total) == (2, 1)
 
 
 def test_overview_counts_rare_achievements_below_ten_percent(session: Session):
@@ -127,7 +127,7 @@ def test_overview_counts_only_games_the_accounts_own_but_every_account(session: 
     repository = StatsRepository(session)
 
     one = repository.overview(GameFilter(frozenset({first})))
-    assert (one.games.total, one.achievements.total, one.accounts) == (2, 3, 3)
+    assert (one.games.total, one.achievements.total, one.accounts.total) == (2, 3, 3)
 
     # Several accounts: the union of their games, a game owned by both counts once
     both = repository.overview(GameFilter(frozenset({first, second})))
@@ -139,7 +139,7 @@ def test_overview_of_an_account_without_games(session: Session):
 
     overview = StatsRepository(session).overview(GameFilter(frozenset({empty})))
 
-    assert (overview.games.total, overview.achievements, overview.accounts) == (0, AchievementCounts(total=0, rare=0), 3)
+    assert (overview.games.total, overview.achievements, overview.accounts.total) == (0, AchievementCounts(total=0, rare=0), 3)
 
 
 def test_distribution_counts_only_achievements_of_owned_games(session: Session):

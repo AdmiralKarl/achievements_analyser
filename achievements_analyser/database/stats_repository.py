@@ -26,6 +26,7 @@ from achievements_analyser.dto.stats import (
     GameSummary,
     PercentageHistogram,
     StatsOverview,
+    TotalCount,
 )
 from achievements_analyser.game_enums import Language
 
@@ -62,8 +63,8 @@ class StatsRepository:
         return StatsOverview(
             games=GameCounts(total=row.games, with_achievements=row.games_with_achievements),
             achievements=AchievementCounts(total=row.achievements, rare=row.rare_achievements),
-            accounts=row.accounts,
-            groups=row.groups,
+            accounts=TotalCount(row.accounts),
+            groups=TotalCount(row.groups),
         )
 
     def global_percentage_distribution(self, games: GameFilter = ALL_GAMES) -> PercentageHistogram:

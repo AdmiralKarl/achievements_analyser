@@ -7,9 +7,12 @@ without a time (the platform gives none for some) belongs to no day and is only 
 from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Optional
+from typing import Annotated, Optional
+
+from msgspec import Meta
 
 from achievements_analyser.dto.achievement_list import ListedAchievement
+from achievements_analyser.dto.base import ApiDto
 
 
 @dataclass(slots=True, frozen=True)
@@ -96,12 +99,19 @@ class UnlocksPerDay:
     not_counted_games: int  # games with achievements whose unlocks were never fetched (CONVENTIONS.md §12)
 
 
-@dataclass(slots=True, frozen=True)
-class UnlocksSummary:
-    """How much and how rare: the figures of the tiles "Rarity" and "Activity", over all public accounts."""
+class RecentUnlocks(ApiDto, frozen=True):
+    days: int
+    unlocks: Annotated[int, Meta(description="of the last `days` days")]
 
-    recent_days: int  # how far back recent_unlocks counts
-    recent_unlocks: int
-    rare_below: int  # percent
-    rare_achievements: int  # different achievements below that global percentage at least one of the accounts has
-    last_fetched_at: Optional[datetime]  # latest sync of a public account; None without one
+
+class RareAchievementCount(ApiDto, frozen=True):
+    below: Annotated[int, Meta(description="a global percentage")]
+    achievements: Annotated[int, Meta(description="different achievements below it that at least one account has")]
+
+
+class UnlocksSummary(ApiDto, frozen=True):
+    """How much and how rare: the figures of the tiles "Rarity" and "Activity", over the public accounts."""
+
+    recent: RecentUnlocks
+    rare: RareAchievementCount
+    last_fetched_at: Annotated[Optional[datetime], Meta(description="latest sync of a public account; null without one")]
