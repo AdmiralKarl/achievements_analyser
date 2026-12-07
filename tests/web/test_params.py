@@ -85,12 +85,12 @@ def test_limit_param(offline_app: Flask) -> None:
 
 @pytest.mark.parametrize(("query", "default", "expected"), [("", 3, 3), ("", None, None), ("per_game=all", 3, None), ("per_game=5", None, 5)])
 def test_cap_param(offline_app: Flask, query: str, default: Optional[int], expected: Optional[int]) -> None:
-    assert _read(offline_app, query, lambda: cap_param("per_game", default, 1000)) == expected
+    assert _read(offline_app, query, lambda: cap_param("per_game", default)) == expected
 
 
 @pytest.mark.parametrize("value", ["0", "1001", "ALL", "-3", ""])
 def test_cap_param_rejects(offline_app: Flask, value: str) -> None:
-    assert _rejected(offline_app, f"per_game={value}", lambda: cap_param("per_game", 3, 1000)) == "per_game"
+    assert _rejected(offline_app, f"per_game={value}", lambda: cap_param("per_game", 3)) == "per_game"
 
 
 def test_choice_param(offline_app: Flask) -> None:

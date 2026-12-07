@@ -49,8 +49,6 @@ from achievements_analyser.web.security import API_PREFIX
 # Of all paged lists
 LIST_PAGE_SIZE: Final = 50
 LIST_MAX_PAGE_SIZE: Final = 100
-# More than any game has achievements; only there to keep the number sane
-MAX_PER_GAME: Final = 1000
 PRIVATE_OVERVIEW: Final = AccountOverview(
     games=None, completion=None, achievements=None, perfect_games=None, rarest=None, average_rarity=None, last_unlock=None
 )
@@ -94,7 +92,7 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
         page, page_size = page_params(LIST_PAGE_SIZE, LIST_MAX_PAGE_SIZE)
         query = OpenAchievementQuery(
             started_only=_started_only_param(),
-            per_game=cap_param("per_game", None, MAX_PER_GAME),
+            per_game=cap_param("per_game", None),
             app_id=id_param("app_id"),
             page=page,
             page_size=page_size,
@@ -110,7 +108,7 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
         language = language_param()
         page, page_size = page_params(LIST_PAGE_SIZE, LIST_MAX_PAGE_SIZE)
         query = AccountRarestQuery(
-            per_game=cap_param("per_game", None, MAX_PER_GAME),
+            per_game=cap_param("per_game", None),
             app_id=id_param("app_id"),
             hide_dlc=flag_param("hide_dlc"),
             rare_only=False,

@@ -26,6 +26,8 @@ from achievements_analyser.web.time_zones import CURRENT_NAMES
 MAX_ID: Final = 2**31 - 1
 DEFAULT_LANGUAGE: Final = Language.ENGLISH
 DEFAULT_TIME_ZONE: Final = "UTC"
+# For cap_param. Only keeps the number sane: a game can have more achievements (Payday 2: 1342); "all" lists them.
+MAX_CAP: Final = 1000
 
 
 def language_param() -> Language:
@@ -117,15 +119,15 @@ def limit_param(default: int, maximum: int) -> int:
     return _int_param("limit", default, 1, maximum)
 
 
-def cap_param(name: str, default: Optional[int], maximum: int) -> Optional[int]:
-    """At most N rows of something (e.g. per game): a whole number from 1 to maximum, or "all" for no limit (None)."""
+def cap_param(name: str, default: Optional[int]) -> Optional[int]:
+    """At most N rows of something (e.g. per game): a whole number from 1 to MAX_CAP, or "all" for no limit (None)."""
     value = request.args.get(name)
     if value is None:
         return default
     if value == "all":
         return None
     number = _whole_number(value)
-    if number is None or not 1 <= number <= maximum:
+    if number is None or not 1 <= number <= MAX_CAP:
         raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": name})
     return number
 

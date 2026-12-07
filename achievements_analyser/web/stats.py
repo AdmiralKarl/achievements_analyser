@@ -37,8 +37,6 @@ TOP_PER_GAME: Final = 3
 TOP_PER_PLAYER: Final = 10
 TOP_LIMIT: Final = 100
 TOP_MAX_LIMIT: Final = 200
-# Only there to keep the numbers sane
-MAX_CAP: Final = 1000
 # Groups per page of the feed
 FEED_PAGE_SIZE: Final = 50
 FEED_MAX_PAGE_SIZE: Final = 100
@@ -71,8 +69,8 @@ def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
     def missed_achievements() -> dict[str, Any]:
         language = language_param()
         query = MissedAchievementQuery(
-            per_game=cap_param("per_game", TOP_PER_GAME, MAX_CAP),
-            per_player=cap_param("per_player", TOP_PER_PLAYER, MAX_CAP),
+            per_game=cap_param("per_game", TOP_PER_GAME),
+            per_player=cap_param("per_player", TOP_PER_PLAYER),
             player=id_param("player"),
             app_id=id_param("app_id"),
             most_of_us=flag_param("most_of_us"),
@@ -89,8 +87,8 @@ def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
     def rarest_achievements() -> dict[str, Any]:
         language = language_param()
         query = RarestAchievementQuery(
-            per_game=cap_param("per_game", TOP_PER_GAME, MAX_CAP),
-            per_player=cap_param("per_player", TOP_PER_PLAYER, MAX_CAP),
+            per_game=cap_param("per_game", TOP_PER_GAME),
+            per_player=cap_param("per_player", TOP_PER_PLAYER),
             player=id_param("player"),
             app_id=id_param("app_id"),
             hide_dlc=flag_param("hide_dlc"),
