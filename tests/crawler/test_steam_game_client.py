@@ -138,6 +138,12 @@ def test_empty_achievements_response_is_a_game_without_schema():
     assert (result.app_id, result.schema_version, result.schema_hash, result.sets, result.achievements) == (294100, None, None, (), ())
 
 
+@pytest.mark.parametrize("data", [{}, {"response": None}, {"response": []}])
+def test_achievements_answer_without_response_object_raises(data):
+    with pytest.raises(SteamApiError, match="no response object"):
+        SteamGameClient(FakeSession(data=data).as_session()).fetch_game_achievements(294100, Language.ENGLISH)
+
+
 def test_achievements_response_without_schema_version_raises():
     # Not empty, but incomplete: a format change, not a game without schema
     data = deepcopy(GAME_ACHIEVEMENTS_RESPONSE)

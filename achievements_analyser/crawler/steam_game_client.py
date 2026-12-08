@@ -102,7 +102,10 @@ class SteamGameClient(SteamHttp):
         Uses IPlayerService/GetGameAchievements, which needs no API key. The texts contain only `language`.
         """
         data = self._get_json(self.GAME_ACHIEVEMENTS_URL, {"appid": app_id, "language": language})
-        response = data.get("response", {})
+        response = data.get("response")
+        if not isinstance(response, dict):
+            # A game without schema has an empty response; none at all is a format change
+            raise SteamApiError(f"Unexpected response format for app {app_id}: no response object")
         if not response:
             # No schema: many games without achievements (e.g. RimWorld), and apps that do not exist
             return GameSchema(app_id=app_id, schema_version=None, schema_hash=None, sets=(), achievements=())
