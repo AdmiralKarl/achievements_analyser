@@ -1,13 +1,13 @@
 """Login gate, security headers and JSON errors. Tests marked db run against the PostgreSQL test container."""
 
 import re
-from dataclasses import replace
 from typing import Optional
 
 import pytest
 from flask import Flask
 from flask.testing import FlaskClient
 from flask_security import SQLAlchemySessionUserDatastore
+from msgspec.structs import replace
 from sqlalchemy import Connection
 from sqlalchemy.orm import sessionmaker
 from werkzeug.test import TestResponse

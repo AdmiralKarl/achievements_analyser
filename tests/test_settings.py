@@ -37,7 +37,7 @@ def test_empty_variable_counts_as_missing() -> None:
         DatabaseSettings.from_env({**DB_ENV, "DB_PASSWORD": ""})
 
 
-@pytest.mark.parametrize("port", ["abc", "0", "70000", "-1"])
+@pytest.mark.parametrize("port", ["abc", "0", "70000", "-1", "²"])
 def test_invalid_port_is_rejected(port: str) -> None:
     with pytest.raises(ConfigError, match="DB_PORT"):
         DatabaseSettings.from_env({**DB_ENV, "DB_PORT": port})

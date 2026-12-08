@@ -5,17 +5,21 @@ This is the only module that reads the environment.
 
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass, field
 from pathlib import Path
-from typing import ClassVar, Final, Optional, Self
+from typing import Annotated, Any, ClassVar, Final, Optional, Self
 
+import msgspec
 from dotenv import load_dotenv
+from msgspec import Meta, Struct
 from sqlalchemy import URL
 
 # .env next to compose.yaml, i.e. the repository root
 ENV_FILE: Final = Path(__file__).resolve().parents[1] / ".env"
 # Output of `npm run build` / `npm run watch` in the repository; FRONTEND_DIST overrides it (e.g. in Docker)
 DEFAULT_FRONTEND_DIR: Final = Path(__file__).resolve().parents[1] / "frontend" / "dist"
+
+# Shorter values are too easy to guess; secrets.token_urlsafe(48) gives 64 characters
+type Secret = Annotated[str, Meta(min_length=32)]
 
 
 class ConfigError(Exception):
@@ -35,85 +39,92 @@ def _environment(env: Optional[Mapping[str, str]]) -> Mapping[str, str]:
     return os.environ if env is None else env
 
 
-def _require(env: Mapping[str, str], name: str) -> str:
-    value = env.get(name)
-    if not value:
-        raise ConfigError(f"Environment variable {name} is not set")
-    return value
+def _decode_path(type_: type, value: Any) -> Any:
+    if type_ is Path and isinstance(value, str):
+        # Absolute: send_from_directory would resolve a relative path against the package, not the current folder
+        return Path(value).resolve()
+    # msgspec's signal for "type not handled here": only a new field of another type gets here
+    raise NotImplementedError
 
 
-@dataclass(frozen=True, slots=True)
-class DatabaseSettings:
-    # URL hides the password in repr() and str(), so the settings can show up in logs safely
-    url: URL
+class _EnvSettings(Struct, frozen=True):
+    """A group of environment variables; the field names map to the variables with `rename`."""
+
+    # Left out of repr(), so the settings can show up in logs and tracebacks (CONVENTIONS.md §7)
+    SECRETS: ClassVar[frozenset[str]] = frozenset()
 
     @classmethod
     def from_env(cls, env: Optional[Mapping[str, str]] = None) -> Self:
         env = _environment(env)
-        # URL.create escapes special characters in the password, unlike an f-string
-        return cls(
-            url=URL.create(
-                drivername="postgresql+psycopg",
-                username=_require(env, "DB_USER"),
-                password=_require(env, "DB_PASSWORD"),
-                host=_require(env, "DB_HOST"),
-                port=cls._port(_require(env, "DB_PORT")),
-                database=_require(env, "DB_NAME"),
-            )
+        values: dict[str, str] = {}
+        for field in msgspec.structs.fields(cls):
+            value = env.get(field.encode_name)
+            # An empty variable counts as missing
+            if not value:
+                continue
+            # msgspec would also take True, 1 or 0; only these two, so no other spelling switches secure cookies off
+            if field.type is bool and value not in ("true", "false"):
+                raise ConfigError(f"Environment variable {field.encode_name} must be true or false")
+            values[field.encode_name] = value
+        try:
+            # strict=False turns the strings into numbers and booleans
+            return msgspec.convert(values, cls, strict=False, dec_hook=_decode_path)
+        except msgspec.ValidationError as error:
+            raise ConfigError(f"Invalid environment: {error}") from error
+
+    def __repr__(self) -> str:
+        shown = (f"{name}={getattr(self, name)!r}" for name in self.__struct_fields__ if name not in self.SECRETS)
+        return f"{type(self).__name__}({', '.join(shown)})"
+
+
+class DatabaseSettings(
+    _EnvSettings,
+    frozen=True,
+    rename={"host": "DB_HOST", "port": "DB_PORT", "user": "DB_USER", "password": "DB_PASSWORD", "name": "DB_NAME"},
+):
+    host: str
+    port: Annotated[int, Meta(ge=1, le=65535)]
+    user: str
+    password: str
+    name: str
+
+    SECRETS: ClassVar[frozenset[str]] = frozenset({"password"})
+
+    @property
+    def url(self) -> URL:
+        # URL.create escapes special characters in the password, unlike an f-string; repr() and str() hide it
+        return URL.create(
+            drivername="postgresql+psycopg",
+            username=self.user,
+            password=self.password,
+            host=self.host,
+            port=self.port,
+            database=self.name,
         )
 
-    @staticmethod
-    def _port(value: str) -> int:
-        if not value.isdigit() or not 0 < int(value) < 65536:
-            raise ConfigError("Environment variable DB_PORT is not a port number")
-        return int(value)
+
+class SteamSettings(_EnvSettings, frozen=True, rename={"api_key": "STEAM_API_KEY"}):
+    api_key: str
+
+    SECRETS: ClassVar[frozenset[str]] = frozenset({"api_key"})
 
 
-@dataclass(frozen=True, slots=True)
-class SteamSettings:
-    # repr=False: the key must never end up in logs or tracebacks (CONVENTIONS.md §7)
-    api_key: str = field(repr=False)
-
-    @classmethod
-    def from_env(cls, env: Optional[Mapping[str, str]] = None) -> Self:
-        return cls(api_key=_require(_environment(env), "STEAM_API_KEY"))
-
-
-@dataclass(frozen=True, slots=True)
-class WebSettings:
-    # repr=False: both sign the session cookies; whoever knows them can forge a login (CONVENTIONS.md §7)
-    secret_key: str = field(repr=False)
-    password_salt: str = field(repr=False)
+class WebSettings(
+    _EnvSettings,
+    frozen=True,
+    rename={
+        "secret_key": "SECRET_KEY",
+        "password_salt": "SECURITY_PASSWORD_SALT",
+        "secure_cookies": "SECURE_COOKIES",
+        "frontend_dir": "FRONTEND_DIST",
+    },
+):
+    # Both sign the session cookies; whoever knows them can forge a login
+    secret_key: Secret
+    password_salt: Secret
     # False only for local development without HTTPS; then the browser sends cookies over plain HTTP
     secure_cookies: bool
     # The built frontend (index.html and assets/) that Flask serves
     frontend_dir: Path = DEFAULT_FRONTEND_DIR
 
-    # Shorter values are too easy to guess; secrets.token_urlsafe(48) gives 64 characters
-    MIN_SECRET_LENGTH: ClassVar[Final] = 32
-
-    @classmethod
-    def from_env(cls, env: Optional[Mapping[str, str]] = None) -> Self:
-        env = _environment(env)
-        return cls(
-            secret_key=cls._secret(env, "SECRET_KEY"),
-            password_salt=cls._secret(env, "SECURITY_PASSWORD_SALT"),
-            secure_cookies=cls._bool(env, "SECURE_COOKIES"),
-            # Absolute: send_from_directory would resolve a relative path against the package, not the current folder
-            frontend_dir=Path(env.get("FRONTEND_DIST") or DEFAULT_FRONTEND_DIR).resolve(),
-        )
-
-    @classmethod
-    def _secret(cls, env: Mapping[str, str], name: str) -> str:
-        value = _require(env, name)
-        if len(value) < cls.MIN_SECRET_LENGTH:
-            raise ConfigError(f"Environment variable {name} must be at least {cls.MIN_SECRET_LENGTH} characters long")
-        return value
-
-    @staticmethod
-    def _bool(env: Mapping[str, str], name: str) -> bool:
-        # Only these two spellings: a typo must not silently switch secure cookies off
-        value = _require(env, name)
-        if value not in ("true", "false"):
-            raise ConfigError(f"Environment variable {name} must be true or false")
-        return value == "true"
+    SECRETS: ClassVar[frozenset[str]] = frozenset({"secret_key", "password_salt"})

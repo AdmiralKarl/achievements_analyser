@@ -1,10 +1,10 @@
 """Serving the built frontend: index.html for app paths, hashed assets, own CSP and caching. No database needed."""
 
-from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from flask.testing import FlaskClient
+from msgspec.structs import replace
 from sqlalchemy.orm import sessionmaker
 
 from achievements_analyser.web.app import create_app
