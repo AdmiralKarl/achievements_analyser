@@ -25,7 +25,12 @@ dependencies = [
     "flask-security[common]>=5.9",
     "flask-wtf",
     "msgspec",
+    # writes the config file and keeps the operator's comments and values (achievements-config)
+    "tomlkit",
 ]
+
+[project.scripts]
+achievements-config = "achievements_analyser.config_command:main"
 
 [project.optional-dependencies]
 test = [
