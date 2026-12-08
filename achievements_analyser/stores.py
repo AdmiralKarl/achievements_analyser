@@ -69,19 +69,11 @@ class GameStore(Protocol):
 class AccountStore(Protocol):
     """What the account sync needs from the database."""
 
-    def find_account(self, platform: Platform, external_id: str) -> Optional[int]:
-        """The account id, or None if the account is not in the database yet."""
-        ...
-
     def save_account(self, platform: Platform, profile: AccountProfile, name: Optional[str]) -> int:
         """Create or update the account and return its id. `name` None keeps the stored name.
 
         Raises ValueError if the account is new and `name` is None.
         """
-        ...
-
-    def get_external_id(self, account_id: int) -> str:
-        """Raises AccountNotInDatabaseError if there is no such account."""
         ...
 
     def get_owned_games(self, account_id: int) -> Mapping[int, OwnedGameState]:
@@ -100,15 +92,14 @@ class AccountStore(Protocol):
         """api_names of the game's achievements, or None if the game is not in the database."""
         ...
 
-    def get_owned_game(self, account_id: int, app_id: int) -> Optional[OwnedGameState]:
-        ...
-
     def save_owned_game(self, account_id: int, app_id: int, playtime_minutes: int) -> None:
-        """Create or update the link between account and game. The game must be in the database."""
+        """Create or update the link between account and game (upsert). The game must be in the database."""
         ...
 
     def save_unlocks(self, account_id: int, app_id: int, unlocks: Collection[AchievementUnlock], playtime_minutes: int) -> None:
         """Add new unlocks, update the time of known ones (never to None), and note that the unlocks are current for this playtime.
+
+        Upserts, so two overlapping runs do not fail on each other's rows.
 
         The owned game must exist (save_owned_game). Every api_name must belong to the game.
         Sets achievements_status to FETCHED.

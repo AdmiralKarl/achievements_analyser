@@ -161,6 +161,34 @@ def test_achievements_status_keeps_the_unlocks_of_an_earlier_fetch(session: Sess
     assert session.scalars(select(UnlockedAchievement.api_name)).all() == ["ACH_A"]
 
 
+def test_writing_the_same_link_twice_is_an_upsert(session: Session):
+    """A repeated link_game, or two overlapping ones, must not fail on rows that already exist."""
+    _add_game(session)
+    repository = AccountRepository(session)
+    account_id = repository.save_account(Platform.STEAM, PROFILE, "Dave")
+    unlocks = [AchievementUnlock("ACH_A", UNLOCKED_AT), AchievementUnlock("ACH_B", None)]
+
+    for playtime in (100, 100, 120):
+        repository.save_owned_game(account_id, APP_ID, playtime)
+        repository.save_unlocks(account_id, APP_ID, unlocks, playtime)
+
+    now = session.scalar(select(func.now()))
+    assert repository.get_owned_game(account_id, APP_ID) == OwnedGameState(120, 120, AchievementsStatus.FETCHED, now)
+    unlocked = session.scalars(select(UnlockedAchievement).order_by(UnlockedAchievement.api_name)).all()
+    assert [(u.api_name, u.unlocked_at) for u in unlocked] == [("ACH_A", UNLOCKED_AT), ("ACH_B", None)]
+
+
+def test_unlocks_and_status_need_the_owned_game(session: Session):
+    _add_game(session)
+    repository = AccountRepository(session)
+    account_id = repository.save_account(Platform.STEAM, PROFILE, "Dave")
+
+    with pytest.raises(LookupError, match="does not own game"):
+        repository.save_unlocks(account_id, APP_ID, [], 100)
+    with pytest.raises(LookupError, match="does not own game"):
+        repository.save_achievements_status(account_id, APP_ID, AchievementsStatus.HIDDEN)
+
+
 def test_achievements_status_fetched_only_comes_with_unlocks(session: Session):
     with pytest.raises(ValueError, match="save_unlocks"):
         AccountRepository(session).save_achievements_status(1, APP_ID, AchievementsStatus.FETCHED)

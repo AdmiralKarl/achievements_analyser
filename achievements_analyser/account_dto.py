@@ -1,6 +1,6 @@
 """Data classes for player accounts, passed between the layers (CONVENTIONS.md §4).
 
-Everything a task of the account sync returns is built from ints, strings and booleans only,
+Everything a step of the account sync takes or returns is built from simple values (and datetimes),
 so a task queue can serialize it.
 """
 
@@ -45,18 +45,28 @@ class OwnedGameState:
 
 
 @dataclass(slots=True, frozen=True)
+class FetchedAccount:
+    """Result of fetch_account: what the platform tells about the account."""
+
+    profile: AccountProfile
+    games: Optional[tuple[OwnedGameEntry, ...]]  # None if the account hides its games
+
+
+@dataclass(slots=True, frozen=True)
 class GameLink:
     """Input of one link_game task."""
 
     app_id: int
     playtime_minutes: int
+    fetch_unlocks: bool  # the stored unlocks are not current (or there are none yet)
 
 
 @dataclass(slots=True, frozen=True)
 class AccountSyncPlan:
-    """Result of sync_profile: the work the follow-up tasks have to do."""
+    """Result of plan_sync: the work the follow-up tasks have to do."""
 
     account_id: int
+    external_id: str  # for link_game, which asks the platform without reading the account
     games_hidden: bool  # the platform does not show the games; then all lists are empty
     games_to_import: tuple[int, ...]  # owned, not in the database yet (and not skipped recently)
     games_to_update: tuple[int, ...]  # owned, game data older than the allowed age (and not skipped recently)

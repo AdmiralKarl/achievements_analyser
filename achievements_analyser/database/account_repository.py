@@ -4,8 +4,9 @@ from collections.abc import Collection, Mapping
 from datetime import datetime
 from typing import Any, Optional
 
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy import func, select, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
 
 from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameState
 from achievements_analyser.database.models import (
@@ -103,50 +104,75 @@ class AccountRepository:
         return frozenset(self._db_session.scalars(select(Achievement.api_name).where(Achievement.app_id == app_id)))
 
     def get_owned_game(self, account_id: int, app_id: int) -> Optional[OwnedGameState]:
-        owned = self._db_session.get(OwnedGame, (account_id, app_id))
-        if owned is None:
+        # Read with a query, not session.get: the writes below are Core statements and leave loaded objects stale
+        row = self._db_session.execute(
+            select(
+                OwnedGame.playtime_minutes,
+                OwnedGame.achievements_playtime,
+                OwnedGame.achievements_status,
+                OwnedGame.achievements_fetched_at,
+            ).where(OwnedGame.account_id == account_id, OwnedGame.app_id == app_id)
+        ).one_or_none()
+        if row is None:
             return None
         return OwnedGameState(
-            playtime_minutes=owned.playtime_minutes,
-            achievements_playtime=owned.achievements_playtime,
-            achievements_status=owned.achievements_status,
-            achievements_fetched_at=owned.achievements_fetched_at,
+            playtime_minutes=row.playtime_minutes,
+            achievements_playtime=row.achievements_playtime,
+            achievements_status=row.achievements_status,
+            achievements_fetched_at=row.achievements_fetched_at,
         )
 
     def save_owned_game(self, account_id: int, app_id: int, playtime_minutes: int) -> None:
-        owned = self._db_session.get(OwnedGame, (account_id, app_id))
-        if owned is None:
-            self._db_session.add(OwnedGame(account_id=account_id, app_id=app_id, playtime_minutes=playtime_minutes))
-        else:
-            self._assign(owned, playtime_minutes=playtime_minutes)
-        self._db_session.flush()
+        values = insert(OwnedGame).values(account_id=account_id, app_id=app_id, playtime_minutes=playtime_minutes)
+        self._db_session.execute(
+            values.on_conflict_do_update(
+                index_elements=[OwnedGame.account_id, OwnedGame.app_id],
+                set_={OwnedGame.playtime_minutes: values.excluded.playtime_minutes},
+                where=OwnedGame.playtime_minutes != values.excluded.playtime_minutes,
+            )
+        )
 
     def save_unlocks(self, account_id: int, app_id: int, unlocks: Collection[AchievementUnlock], playtime_minutes: int) -> None:
-        owned = self._db_session.get(
-            OwnedGame, (account_id, app_id), options=[selectinload(OwnedGame.unlocked_achievements)]
+        # The owned game first: the unlocks reference it
+        self._update_owned_game(
+            account_id,
+            app_id,
+            achievements_playtime=playtime_minutes,
+            achievements_status=AchievementsStatus.FETCHED,
+            achievements_fetched_at=func.now(),
         )
-        if owned is None:
-            raise LookupError(f"Account {account_id} does not own game {app_id} in the database")
-        existing = {unlock.api_name: unlock for unlock in owned.unlocked_achievements}
-        for unlock in unlocks:
-            row = existing.get(unlock.api_name)
-            if row is None:
-                owned.unlocked_achievements.append(UnlockedAchievement(api_name=unlock.api_name, unlocked_at=unlock.unlocked_at))
-            elif unlock.unlocked_at is not None:
+        if not unlocks:
+            return
+        values = insert(UnlockedAchievement).values(
+            [
+                {"account_id": account_id, "app_id": app_id, "api_name": unlock.api_name, "unlocked_at": unlock.unlocked_at}
+                for unlock in unlocks
+            ]
+        )
+        self._db_session.execute(
+            values.on_conflict_do_update(
+                index_elements=[UnlockedAchievement.account_id, UnlockedAchievement.app_id, UnlockedAchievement.api_name],
+                set_={UnlockedAchievement.unlocked_at: values.excluded.unlocked_at},
                 # Steam sometimes reports no time (0); a time known from an earlier fetch stays
-                self._assign(row, unlocked_at=unlock.unlocked_at)
-        self._assign(owned, achievements_playtime=playtime_minutes, achievements_status=AchievementsStatus.FETCHED)
-        owned.achievements_fetched_at = func.now()
-        self._db_session.flush()
+                where=values.excluded.unlocked_at.is_not(None)
+                & UnlockedAchievement.unlocked_at.is_distinct_from(values.excluded.unlocked_at),
+            )
+        )
 
     def save_achievements_status(self, account_id: int, app_id: int, status: AchievementsStatus) -> None:
         if status is AchievementsStatus.FETCHED:
             raise ValueError("FETCHED is set by save_unlocks, together with the unlocks")
-        owned = self._db_session.get(OwnedGame, (account_id, app_id))
-        if owned is None:
+        self._update_owned_game(account_id, app_id, achievements_status=status)
+
+    def _update_owned_game(self, account_id: int, app_id: int, **values: Any) -> None:
+        updated = self._db_session.scalar(
+            update(OwnedGame)
+            .where(OwnedGame.account_id == account_id, OwnedGame.app_id == app_id)
+            .values(**values)
+            .returning(OwnedGame.app_id)
+        )
+        if updated is None:
             raise LookupError(f"Account {account_id} does not own game {app_id} in the database")
-        self._assign(owned, achievements_status=status)
-        self._db_session.flush()
 
     @staticmethod
     def _assign(row: Any, **values: Any) -> None:
