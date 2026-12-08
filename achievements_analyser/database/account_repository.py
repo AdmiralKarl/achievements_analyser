@@ -18,7 +18,6 @@ from achievements_analyser.database.models import (
     UnlockedAchievement,
 )
 from achievements_analyser.game_enums import AchievementsStatus, Platform
-from achievements_analyser.stores import AccountNotInDatabaseError
 
 
 class AccountRepository:
@@ -26,11 +25,6 @@ class AccountRepository:
 
     def __init__(self, db_session: Session) -> None:
         self._db_session = db_session
-
-    def find_account(self, platform: Platform, external_id: str) -> Optional[int]:
-        return self._db_session.scalar(
-            select(PlayerAccount.id).where(PlayerAccount.platform == platform, PlayerAccount.external_id == external_id)
-        )
 
     def save_account(self, platform: Platform, profile: AccountProfile, name: Optional[str]) -> int:
         account = self._db_session.scalars(
@@ -64,12 +58,6 @@ class AccountRepository:
         self._db_session.flush()
         return account.id
 
-    def get_external_id(self, account_id: int) -> str:
-        external_id = self._db_session.scalar(select(PlayerAccount.external_id).where(PlayerAccount.id == account_id))
-        if external_id is None:
-            raise AccountNotInDatabaseError(f"Account {account_id} is not in the database")
-        return external_id
-
     def get_owned_games(self, account_id: int) -> Mapping[int, OwnedGameState]:
         rows = self._db_session.execute(
             select(
@@ -102,25 +90,6 @@ class AccountRepository:
         if self._db_session.get(Game, app_id) is None:
             return None
         return frozenset(self._db_session.scalars(select(Achievement.api_name).where(Achievement.app_id == app_id)))
-
-    def get_owned_game(self, account_id: int, app_id: int) -> Optional[OwnedGameState]:
-        # Read with a query, not session.get: the writes below are Core statements and leave loaded objects stale
-        row = self._db_session.execute(
-            select(
-                OwnedGame.playtime_minutes,
-                OwnedGame.achievements_playtime,
-                OwnedGame.achievements_status,
-                OwnedGame.achievements_fetched_at,
-            ).where(OwnedGame.account_id == account_id, OwnedGame.app_id == app_id)
-        ).one_or_none()
-        if row is None:
-            return None
-        return OwnedGameState(
-            playtime_minutes=row.playtime_minutes,
-            achievements_playtime=row.achievements_playtime,
-            achievements_status=row.achievements_status,
-            achievements_fetched_at=row.achievements_fetched_at,
-        )
 
     def save_owned_game(self, account_id: int, app_id: int, playtime_minutes: int) -> None:
         values = insert(OwnedGame).values(account_id=account_id, app_id=app_id, playtime_minutes=playtime_minutes)

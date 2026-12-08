@@ -25,10 +25,6 @@ class GameNotFoundError(LookupError):
     """The game is not in the database."""
 
 
-class AccountNotInDatabaseError(LookupError):
-    """The player account is not in the database."""
-
-
 class GameStore(Protocol):
     """What the game import needs from the database."""
 

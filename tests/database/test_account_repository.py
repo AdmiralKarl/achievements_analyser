@@ -12,7 +12,6 @@ from achievements_analyser.account_dto import AccountProfile, AchievementUnlock,
 from achievements_analyser.database.account_repository import AccountRepository
 from achievements_analyser.database.models import Game, OwnedGame, PlayerAccount, UnlockedAchievement
 from achievements_analyser.game_enums import AchievementsStatus, Platform
-from achievements_analyser.stores import AccountNotInDatabaseError
 from tests.factories import make_achievement, make_game, make_set
 
 pytestmark = pytest.mark.db
@@ -47,15 +46,11 @@ def _writes(statements: list[str]) -> list[str]:
     return [s for s in statements if s.upper().startswith(("UPDATE", "INSERT", "DELETE"))]
 
 
-def test_new_account_is_created_and_found(session: Session):
-    repository = AccountRepository(session)
-    assert repository.find_account(Platform.STEAM, STEAM_ID) is None
+def test_new_account_is_created(session: Session):
+    account_id = AccountRepository(session).save_account(Platform.STEAM, PROFILE, "Dave")
 
-    account_id = repository.save_account(Platform.STEAM, PROFILE, "Dave")
-
-    assert repository.find_account(Platform.STEAM, STEAM_ID) == account_id
-    assert repository.get_external_id(account_id) == STEAM_ID
     account = session.get_one(PlayerAccount, account_id)
+    assert (account.platform, account.external_id) == (Platform.STEAM, STEAM_ID)
     assert (account.name, account.display_name, account.is_public, account.last_logoff, account.avatar_url) == (
         "Dave", "Dave6767", True, LAST_LOGOFF, AVATAR_URL
     )
@@ -91,11 +86,6 @@ def test_same_external_id_on_one_platform_is_unique(session: Session):
         session.flush()
 
 
-def test_unknown_account_id_raises(session: Session):
-    with pytest.raises(AccountNotInDatabaseError):
-        AccountRepository(session).get_external_id(999)
-
-
 def test_game_ages_and_achievement_names(session: Session):
     _add_game(session)
     repository = AccountRepository(session)
@@ -111,7 +101,7 @@ def test_owned_game_and_unlocks(session: Session, statements: list[str]):
     account_id = repository.save_account(Platform.STEAM, PROFILE, "Dave")
 
     repository.save_owned_game(account_id, APP_ID, 100)
-    assert repository.get_owned_game(account_id, APP_ID) == OwnedGameState(100, None, AchievementsStatus.PENDING, None)
+    assert repository.get_owned_games(account_id)[APP_ID] == OwnedGameState(100, None, AchievementsStatus.PENDING, None)
 
     repository.save_unlocks(account_id, APP_ID, [AchievementUnlock("ACH_A", UNLOCKED_AT)], 100)
     now = session.scalar(select(func.now()))
@@ -157,7 +147,7 @@ def test_achievements_status_keeps_the_unlocks_of_an_earlier_fetch(session: Sess
     repository.save_owned_game(account_id, APP_ID, 150)
     repository.save_achievements_status(account_id, APP_ID, AchievementsStatus.HIDDEN)
 
-    assert repository.get_owned_game(account_id, APP_ID) == OwnedGameState(150, 100, AchievementsStatus.HIDDEN, fetched_at)
+    assert repository.get_owned_games(account_id)[APP_ID] == OwnedGameState(150, 100, AchievementsStatus.HIDDEN, fetched_at)
     assert session.scalars(select(UnlockedAchievement.api_name)).all() == ["ACH_A"]
 
 
@@ -173,7 +163,7 @@ def test_writing_the_same_link_twice_is_an_upsert(session: Session):
         repository.save_unlocks(account_id, APP_ID, unlocks, playtime)
 
     now = session.scalar(select(func.now()))
-    assert repository.get_owned_game(account_id, APP_ID) == OwnedGameState(120, 120, AchievementsStatus.FETCHED, now)
+    assert repository.get_owned_games(account_id)[APP_ID] == OwnedGameState(120, 120, AchievementsStatus.FETCHED, now)
     unlocked = session.scalars(select(UnlockedAchievement).order_by(UnlockedAchievement.api_name)).all()
     assert [(u.api_name, u.unlocked_at) for u in unlocked] == [("ACH_A", UNLOCKED_AT), ("ACH_B", None)]
 
