@@ -99,7 +99,8 @@ class WebSettings:
             secret_key=cls._secret(env, "SECRET_KEY"),
             password_salt=cls._secret(env, "SECURITY_PASSWORD_SALT"),
             secure_cookies=cls._bool(env, "SECURE_COOKIES"),
-            frontend_dir=Path(env.get("FRONTEND_DIST") or DEFAULT_FRONTEND_DIR),
+            # Absolute: send_from_directory would resolve a relative path against the package, not the current folder
+            frontend_dir=Path(env.get("FRONTEND_DIST") or DEFAULT_FRONTEND_DIR).resolve(),
         )
 
     @classmethod

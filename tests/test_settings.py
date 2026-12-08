@@ -76,6 +76,12 @@ def test_frontend_dir_defaults_to_the_build_in_the_repository() -> None:
     assert WebSettings.from_env({**WEB_ENV, "FRONTEND_DIST": "/srv/frontend"}).frontend_dir == Path("/srv/frontend")
 
 
+def test_relative_frontend_dir_becomes_absolute(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    assert WebSettings.from_env({**WEB_ENV, "FRONTEND_DIST": "build/dist"}).frontend_dir == tmp_path / "build" / "dist"
+
+
 @pytest.mark.parametrize("name", ["SECRET_KEY", "SECURITY_PASSWORD_SALT", "SECURE_COOKIES"])
 def test_missing_web_variable_is_named(name: str) -> None:
     env = {key: value for key, value in WEB_ENV.items() if key != name}
