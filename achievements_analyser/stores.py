@@ -4,12 +4,21 @@ Imports no SQLAlchemy, so the services do not load it.
 """
 
 from collections.abc import Collection, Mapping
+from contextlib import AbstractContextManager
 from datetime import datetime
 from typing import Optional, Protocol
 
 from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameState
 from achievements_analyser.game_dto import GameSchema, SchemaState, SkippedApp, StoreItem
 from achievements_analyser.game_enums import AchievementsStatus, Platform
+
+
+class Transactions[StoreT](Protocol):
+    """Opens a short transaction: `with self._db() as store:`. Never ask the platform while one is open."""
+
+    def __call__(self) -> AbstractContextManager[StoreT]:
+        """Commits when the block ends without an exception, rolls back otherwise."""
+        ...
 
 
 class GameNotFoundError(LookupError):
