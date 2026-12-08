@@ -131,6 +131,20 @@ def test_owned_game_and_unlocks(session: Session, statements: list[str]):
     assert [(u.api_name, u.unlocked_at) for u in unlocked] == [("ACH_A", UNLOCKED_AT), ("ACH_B", None)]
 
 
+def test_unlock_time_is_never_replaced_by_none(session: Session):
+    _add_game(session)
+    repository = AccountRepository(session)
+    account_id = repository.save_account(Platform.STEAM, PROFILE, "Dave")
+    repository.save_owned_game(account_id, APP_ID, 100)
+    repository.save_unlocks(account_id, APP_ID, [AchievementUnlock("ACH_A", UNLOCKED_AT), AchievementUnlock("ACH_B", None)], 100)
+    later = UNLOCKED_AT + timedelta(days=1)
+
+    repository.save_unlocks(account_id, APP_ID, [AchievementUnlock("ACH_A", None), AchievementUnlock("ACH_B", later)], 100)
+
+    unlocked = session.scalars(select(UnlockedAchievement).order_by(UnlockedAchievement.api_name)).all()
+    assert [(u.api_name, u.unlocked_at) for u in unlocked] == [("ACH_A", UNLOCKED_AT), ("ACH_B", later)]
+
+
 def test_achievements_status_keeps_the_unlocks_of_an_earlier_fetch(session: Session):
     _add_game(session)
     repository = AccountRepository(session)

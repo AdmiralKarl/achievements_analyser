@@ -65,7 +65,7 @@ class AccountStore(Protocol):
         ...
 
     def save_unlocks(self, account_id: int, app_id: int, unlocks: Collection[AchievementUnlock], playtime_minutes: int) -> None:
-        """Add new unlocks, update the time of known ones, and note that the unlocks are current for this playtime.
+        """Add new unlocks, update the time of known ones (never to None), and note that the unlocks are current for this playtime.
 
         The owned game must exist (save_owned_game). Every api_name must belong to the game.
         Sets achievements_status to FETCHED.
@@ -192,7 +192,8 @@ class AccountRepository:
             row = existing.get(unlock.api_name)
             if row is None:
                 owned.unlocked_achievements.append(UnlockedAchievement(api_name=unlock.api_name, unlocked_at=unlock.unlocked_at))
-            else:
+            elif unlock.unlocked_at is not None:
+                # Steam sometimes reports no time (0); a time known from an earlier fetch stays
                 self._assign(row, unlocked_at=unlock.unlocked_at)
         self._assign(owned, achievements_playtime=playtime_minutes, achievements_status=AchievementsStatus.FETCHED)
         owned.achievements_fetched_at = func.now()
