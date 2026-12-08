@@ -39,3 +39,19 @@ def test_times_arrive_in_utc_whatever_the_server_says(engine: Engine) -> None:
 
     assert plain_now.utcoffset() != timedelta(0)
     assert db_now.utcoffset() == timedelta(0)
+
+
+@pytest.mark.db
+def test_a_dead_pooled_connection_is_replaced(engine: Engine) -> None:
+    """As after a restart of the database: the pool must not hand out the killed connection."""
+    db_engine = create_db_engine(engine.url)
+    with db_engine.connect() as connection:
+        pid = connection.execute(text("SELECT pg_backend_pid()")).scalar_one()
+    with engine.begin() as connection:
+        connection.execute(text("SELECT pg_terminate_backend(:pid)"), {"pid": pid})
+
+    with db_engine.connect() as connection:
+        new_pid = connection.execute(text("SELECT pg_backend_pid()")).scalar_one()
+    db_engine.dispose()
+
+    assert new_pid != pid
