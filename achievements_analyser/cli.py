@@ -20,12 +20,12 @@ from achievements_analyser.database.account_repository import AccountRepository
 from achievements_analyser.database.connection import create_db_engine, create_session_factory
 from achievements_analyser.database.game_repository import GameRepository
 from achievements_analyser.game_import import GameImportService, ImportResult
-from achievements_analyser.settings import ConfigError, DatabaseSettings, SteamSettings, load_env_file
+from achievements_analyser.settings import ConfigError, DatabaseEnv, SteamEnv, load_env_file
 
 logger = logging.getLogger(__name__)
 
 
-def import_games(database: DatabaseSettings, app_ids: Sequence[int]) -> None:
+def import_games(database: DatabaseEnv, app_ids: Sequence[int]) -> None:
     engine = create_db_engine(database.url)
     session_factory = create_session_factory(engine)
     try:
@@ -41,7 +41,7 @@ def import_games(database: DatabaseSettings, app_ids: Sequence[int]) -> None:
         engine.dispose()
 
 
-def sync_account(database: DatabaseSettings, steam: SteamSettings, ref: str, name: Optional[str]) -> None:
+def sync_account(database: DatabaseEnv, steam: SteamEnv, ref: str, name: Optional[str]) -> None:
     """Runs the steps of AccountSyncService one after another, the way a task queue would run them."""
     engine = create_db_engine(database.url)
     session_factory = create_session_factory(engine)
@@ -128,12 +128,12 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
 
     logging.basicConfig(level=logging.INFO)
     load_env_file()
-    database = _load_settings(DatabaseSettings.from_env)
+    database = _load_settings(DatabaseEnv.from_env)
     if args.command == "import-game":
         import_games(database, args.app_ids)
     elif args.command == "sync-account":
         # Only sync-account talks to the keyed Steam API; import-game works without a key
-        steam = _load_settings(SteamSettings.from_env)
+        steam = _load_settings(SteamEnv.from_env)
         try:
             sync_account(database, steam, args.ref, args.name)
         except (ValueError, AccountNotFoundError) as error:

@@ -16,7 +16,7 @@ from achievements_analyser.database.user_models import RoleName
 from achievements_analyser.web.access import Access, endpoint_access, has_access, route_access
 from achievements_analyser.web.app import create_app
 from achievements_analyser.web.errors import ApiError, ErrorCode, code_for_status
-from tests.web.web_testing import LOGIN_URL, PASSWORD, TEST_CONFIG, TEST_SETTINGS, AddUser, Login, csrf_token
+from tests.web.web_testing import LOGIN_URL, PASSWORD, TEST_CONFIG, TEST_WEB_ENV, AddUser, Login, csrf_token
 
 WRITING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
@@ -54,8 +54,8 @@ def test_security_headers_are_on_every_response(offline_app: Flask) -> None:
 
 
 def test_hsts_only_with_secure_cookies() -> None:
-    settings = replace(TEST_SETTINGS, secure_cookies=True)
-    response = create_app(settings, sessionmaker(), TEST_CONFIG).test_client().get("/api/auth/login")
+    web_env = replace(TEST_WEB_ENV, secure_cookies=True)
+    response = create_app(web_env, sessionmaker(), TEST_CONFIG).test_client().get("/api/auth/login")
 
     assert response.headers["Strict-Transport-Security"] == "max-age=31536000; includeSubDomains"
 
@@ -65,7 +65,7 @@ def test_login_over_https(connection: Connection, add_user: AddUser) -> None:
     """Over HTTPS the CSRF check also wants a referrer, and our own header decides whether the browser sends one."""
     add_user()
     https_app = create_app(
-        replace(TEST_SETTINGS, secure_cookies=True),
+        replace(TEST_WEB_ENV, secure_cookies=True),
         sessionmaker(bind=connection, join_transaction_mode="create_savepoint"),
         TEST_CONFIG,
     )

@@ -7,7 +7,7 @@ from sqlalchemy import URL, Connection, make_url
 
 from achievements_analyser.database.all_models import ALL_METADATA
 from achievements_analyser.database.connection import create_db_engine
-from achievements_analyser.settings import AppConfig, DatabaseSettings, load_env_file
+from achievements_analyser.settings import AppConfig, DatabaseEnv, load_env_file
 
 # DB_* settings from the .env next to compose.yaml; variables already set in the shell win
 load_env_file()
@@ -28,7 +28,7 @@ def _database_url() -> URL:
         return make_url(override)
     # Not used here, but every entry point checks the whole file, so a broken one shows up at once
     AppConfig.from_env()
-    return DatabaseSettings.from_env().url
+    return DatabaseEnv.from_env().url
 
 
 def run_migrations_offline() -> None:

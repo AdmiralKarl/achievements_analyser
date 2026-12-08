@@ -1,4 +1,4 @@
-"""Database connection. The URL comes from DatabaseSettings (settings.py), built at the entry point."""
+"""Database connection. The URL comes from DatabaseEnv (settings.py), built at the entry point."""
 
 from sqlalchemy import URL, Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker

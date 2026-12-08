@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session, scoped_session, sessionmaker
 
 from achievements_analyser.database.connection import create_db_engine, create_session_factory
 from achievements_analyser.database.user_models import Role, WebUser
-from achievements_analyser.settings import AppConfig, DatabaseSettings, WebSettings, load_env_file
+from achievements_analyser.settings import AppConfig, DatabaseEnv, WebEnv, load_env_file
 from achievements_analyser.web.access import init_access
 from achievements_analyser.web.account import account_blueprint
 from achievements_analyser.web.achievements import achievements_blueprint
@@ -36,26 +36,26 @@ from achievements_analyser.web.stats import stats_blueprint
 
 
 def create_app(
-    settings: Optional[WebSettings] = None,
+    web_env: Optional[WebEnv] = None,
     session_factory: Optional[sessionmaker[Session]] = None,
     config: Optional[AppConfig] = None,
 ) -> Flask:
     """Build the app. Without arguments (as `flask --app` calls it) everything is read from the environment.
 
-    Tests pass their own settings, config and a session factory bound to their test database.
+    Tests pass their own environment, config and a session factory bound to their test database.
     """
-    if settings is None or session_factory is None or config is None:
+    if web_env is None or session_factory is None or config is None:
         load_env_file()
     if config is None:
         config = AppConfig.from_env()
-    if settings is None:
-        settings = WebSettings.from_env()
+    if web_env is None:
+        web_env = WebEnv.from_env()
     if session_factory is None:
-        session_factory = create_session_factory(create_db_engine(DatabaseSettings.from_env().url))
+        session_factory = create_session_factory(create_db_engine(DatabaseEnv.from_env().url))
 
     # No static route of Flask's own: web/frontend.py serves the built frontend
     app = Flask(__name__, static_folder=None)
-    app.config.update(security_config(settings, timedelta(minutes=config.login.reauth_minutes)))
+    app.config.update(security_config(web_env, timedelta(minutes=config.login.reauth_minutes)))
 
     # The "declarative" pattern from the Flask docs (patterns/sqlalchemy), but built here instead of at import
     # time (CONVENTIONS.md §3): one session per thread and request, removed when the app context ends
@@ -68,7 +68,7 @@ def create_app(
     datastore = SQLAlchemySessionUserDatastore(db_session, WebUser, Role)
     security = init_security(app, datastore)
     LoginLockout(db_session, config.login.max_failures, timedelta(minutes=config.login.lock_minutes)).connect(app)
-    init_access(app, settings.secure_cookies)
+    init_access(app, web_env.secure_cookies)
     app.register_blueprint(account_blueprint(db_session))
     app.register_blueprint(stats_blueprint(db_session))
     app.register_blueprint(player_accounts_blueprint(db_session))
@@ -76,6 +76,6 @@ def create_app(
     app.register_blueprint(achievements_blueprint(db_session))
     app.register_blueprint(groups_blueprint(db_session))
     app.register_blueprint(admin_users_blueprint(db_session, security))
-    init_frontend(app, settings.frontend_dir)
+    init_frontend(app, web_env.frontend_dir)
     register_commands(app, security)
     return app

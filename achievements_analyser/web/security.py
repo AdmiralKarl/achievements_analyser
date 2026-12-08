@@ -23,7 +23,7 @@ from flask_security import (
 from flask_security.utils import get_message
 from flask_wtf import CSRFProtect
 
-from achievements_analyser.settings import WebSettings
+from achievements_analyser.settings import WebEnv
 from achievements_analyser.web.errors import ApiError, ErrorCode
 
 # Everything under it needs a login (except the login itself); everything else is the frontend (web/access.py)
@@ -79,15 +79,15 @@ def _refuse_if_locked(locked: bool) -> None:
         raise ApiError(429, ErrorCode.TOO_MANY_ATTEMPTS)
 
 
-def security_config(settings: WebSettings, freshness: timedelta) -> dict[str, Any]:
+def security_config(web_env: WebEnv, freshness: timedelta) -> dict[str, Any]:
     """Flask and Flask-Security settings. Read by Flask-Security when Security(app) is set up.
 
     `freshness`: how long after the password was entered (login or POST /api/auth/verify) sensitive changes need
     no new prompt.
     """
     return {
-        "SECRET_KEY": settings.secret_key,
-        "SECURITY_PASSWORD_SALT": settings.password_salt,
+        "SECRET_KEY": web_env.secret_key,
+        "SECURITY_PASSWORD_SALT": web_env.password_salt,
         # Nobody needs to send more than a small JSON object. Without a limit Flask reads any body into memory, even
         # at the login. A view that needs more one day can raise it for itself (request.max_content_length).
         "MAX_CONTENT_LENGTH": 64 * 1024,
@@ -127,17 +127,17 @@ def security_config(settings: WebSettings, freshness: timedelta) -> dict[str, An
         "SECURITY_DEFAULT_REMEMBER_ME": False,
         # Session cookie. The __Host- prefix makes browsers refuse it unless Secure, without a Domain, on path /
         "PERMANENT_SESSION_LIFETIME": timedelta(hours=12),
-        "SESSION_COOKIE_NAME": "__Host-session" if settings.secure_cookies else "session",
+        "SESSION_COOKIE_NAME": "__Host-session" if web_env.secure_cookies else "session",
         "SESSION_COOKIE_HTTPONLY": True,
         "SESSION_COOKIE_SAMESITE": "Strict",
-        "SESSION_COOKIE_SECURE": settings.secure_cookies,
+        "SESSION_COOKIE_SECURE": web_env.secure_cookies,
         # CSRF for a single-page app: the token comes in the XSRF-TOKEN cookie (GET /api/auth/login sets it),
         # the frontend sends it back in the X-XSRF-Token header.
         "SECURITY_CSRF_PROTECT_MECHANISMS": ["session"],
         # The login needs the token too: otherwise another site could log the browser into an attacker's account
         "SECURITY_CSRF_IGNORE_UNAUTH_ENDPOINTS": False,
         "SECURITY_CSRF_COOKIE_NAME": "XSRF-TOKEN",
-        "SECURITY_CSRF_COOKIE": {"samesite": "Strict", "httponly": False, "secure": settings.secure_cookies},
+        "SECURITY_CSRF_COOKIE": {"samesite": "Strict", "httponly": False, "secure": web_env.secure_cookies},
         # Not Flask-WTF's own check before every request: it would run before the login gate and answer 400 instead of
         # 401 for paths that exist. web/access.py checks the token right after the login gate instead.
         "WTF_CSRF_CHECK_DEFAULT": False,

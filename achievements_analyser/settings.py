@@ -55,7 +55,7 @@ def _decode_path(type_: type, value: Any) -> Any:
     raise NotImplementedError
 
 
-class _EnvSettings(Struct, frozen=True):
+class _EnvGroup(Struct, frozen=True):
     """A group of environment variables; the field names map to the variables with `rename`."""
 
     # Left out of repr(), so the settings can show up in logs and tracebacks (CONVENTIONS.md §7)
@@ -85,8 +85,8 @@ class _EnvSettings(Struct, frozen=True):
         return f"{type(self).__name__}({', '.join(shown)})"
 
 
-class DatabaseSettings(
-    _EnvSettings,
+class DatabaseEnv(
+    _EnvGroup,
     frozen=True,
     rename={"host": "DB_HOST", "port": "DB_PORT", "user": "DB_USER", "password": "DB_PASSWORD", "name": "DB_NAME"},
 ):
@@ -111,14 +111,14 @@ class DatabaseSettings(
         )
 
 
-class SteamSettings(_EnvSettings, frozen=True, rename={"api_key": "STEAM_API_KEY"}):
+class SteamEnv(_EnvGroup, frozen=True, rename={"api_key": "STEAM_API_KEY"}):
     api_key: str
 
     SECRETS: ClassVar[frozenset[str]] = frozenset({"api_key"})
 
 
-class WebSettings(
-    _EnvSettings,
+class WebEnv(
+    _EnvGroup,
     frozen=True,
     rename={
         "secret_key": "SECRET_KEY",

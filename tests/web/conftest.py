@@ -11,13 +11,13 @@ from sqlalchemy.orm import sessionmaker
 from werkzeug.test import TestResponse
 
 from achievements_analyser.web.app import create_app
-from tests.web.web_testing import LOGIN_URL, PASSWORD, TEST_CONFIG, TEST_SETTINGS, AddUser, Login, csrf_token
+from tests.web.web_testing import LOGIN_URL, PASSWORD, TEST_CONFIG, TEST_WEB_ENV, AddUser, Login, csrf_token
 
 
 @pytest.fixture
 def offline_app() -> Flask:
     """An app without a database, for everything that never touches it."""
-    return create_app(TEST_SETTINGS, sessionmaker(), TEST_CONFIG)
+    return create_app(TEST_WEB_ENV, sessionmaker(), TEST_CONFIG)
 
 
 @pytest.fixture
@@ -32,7 +32,7 @@ def connection(engine: Engine) -> Iterator[Connection]:
 @pytest.fixture
 def app(connection: Connection) -> Flask:
     # A commit by the app only releases a savepoint, the outer transaction stays open
-    return create_app(TEST_SETTINGS, sessionmaker(bind=connection, join_transaction_mode="create_savepoint"), TEST_CONFIG)
+    return create_app(TEST_WEB_ENV, sessionmaker(bind=connection, join_transaction_mode="create_savepoint"), TEST_CONFIG)
 
 
 @pytest.fixture
