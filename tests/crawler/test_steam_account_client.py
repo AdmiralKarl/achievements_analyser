@@ -79,7 +79,8 @@ class FakeSession:
         self.responses = {**RESPONSES, **(overrides or {})}
         self.calls: list[tuple[str, dict[str, Any]]] = []
 
-    def get(self, url: str, params: dict[str, Any], timeout: float) -> FakeResponse:
+    def get(self, url: str, params: dict[str, Any], headers: dict[str, str], timeout: float) -> FakeResponse:
+        assert headers == {"x-webapi-key": API_KEY}
         self.calls.append((url, params))
         return FakeResponse(self.responses[url])
 
@@ -109,7 +110,7 @@ def test_custom_url_is_resolved_with_the_key():
     session = FakeSession()
 
     assert _client(session).resolve_account_id("https://steamcommunity.com/id/dave_6767/") == STEAM_ID
-    assert session.calls == [(SteamAccountClient.RESOLVE_VANITY_URL, {"key": API_KEY, "vanityurl": "dave_6767"})]
+    assert session.calls == [(SteamAccountClient.RESOLVE_VANITY_URL, {"vanityurl": "dave_6767"})]
 
 
 def test_unknown_custom_url_raises():
@@ -140,7 +141,7 @@ def test_fetch_profile(visibility: int, is_public: bool):
     session = FakeSession({SteamAccountClient.PLAYER_SUMMARIES_URL: {"response": {"players": [player]}}})
 
     assert _client(session).fetch_profile(STEAM_ID) == AccountProfile(STEAM_ID, "Dave6767", is_public, None, AVATAR_URL)
-    assert session.calls == [(SteamAccountClient.PLAYER_SUMMARIES_URL, {"key": API_KEY, "steamids": STEAM_ID})]
+    assert session.calls == [(SteamAccountClient.PLAYER_SUMMARIES_URL, {"steamids": STEAM_ID})]
 
 
 @pytest.mark.parametrize("avatar", [{}, {"avatarfull": ""}])
@@ -190,7 +191,7 @@ def test_fetch_unlocked_achievements_returns_only_unlocked_ones():
         AchievementUnlock("ACH.SURVIVE_CONTAINER_RIDE", datetime(2017, 6, 24, 16, 11, 21, tzinfo=UTC)),
         AchievementUnlock("ACH.OLD", None),  # Steam has no time for it
     )
-    assert session.calls == [(SteamAccountClient.PLAYER_ACHIEVEMENTS_URL, {"key": API_KEY, "steamid": STEAM_ID, "appid": 620})]
+    assert session.calls == [(SteamAccountClient.PLAYER_ACHIEVEMENTS_URL, {"steamid": STEAM_ID, "appid": 620})]
 
 
 def test_game_without_achievements_has_no_unlocks():
@@ -226,25 +227,25 @@ def test_unexpected_format_raises(url: str, data: dict[str, Any]):
 
 
 class FailingSession(FakeSession):
-    """Raises like requests does: with the status in the response and the full URL, key included, in the message."""
+    """Raises like requests does: with the status in the response and the full URL in the message."""
 
     def __init__(self, status: int = 400) -> None:
         super().__init__()
         self.status = status
 
-    def get(self, url: str, params: dict[str, Any], timeout: float) -> FakeResponse:
+    def get(self, url: str, params: dict[str, Any], headers: dict[str, str], timeout: float) -> FakeResponse:
         query = "&".join(f"{name}={value}" for name, value in params.items())
         response = requests.Response()
         response.status_code = self.status
         raise requests.HTTPError(f"{self.status} Client Error for url: {url}?{query}", response=response)
 
 
-def test_request_errors_do_not_leak_the_key():
+def test_request_errors_do_not_contain_the_key():
     with pytest.raises(SteamApiError) as excinfo:
         _client(FailingSession()).fetch_unlocked_achievements(STEAM_ID, 1222670)
 
     assert API_KEY not in str(excinfo.value)
-    assert "key=***" in str(excinfo.value)
+    assert API_KEY not in str(excinfo.value.__cause__)
     assert excinfo.value.status_code == 400
 
 
@@ -254,9 +255,6 @@ def test_forbidden_achievements_are_hidden():
         _client(FailingSession(403)).fetch_unlocked_achievements(STEAM_ID, 220)
 
     assert excinfo.value.status_code == 403
-    assert API_KEY not in str(excinfo.value)
-    # The cause is kept, with the key masked as well
-    assert API_KEY not in str(excinfo.value.__cause__)
 
 
 @pytest.mark.parametrize("status", [400, 429, 500])

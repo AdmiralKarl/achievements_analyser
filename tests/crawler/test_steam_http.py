@@ -37,7 +37,7 @@ class FakeSteam(BaseAdapter):
 
 class Client(SteamHttp):
     def fetch(self) -> dict[str, Any]:
-        return self._get_json(URL, {"key": API_KEY, "appid": 620})
+        return self._get_json(URL, {"appid": 620}, {"x-webapi-key": API_KEY})
 
 
 def _client(body: Optional[bytes], status: int = 200) -> Client:
@@ -62,18 +62,19 @@ def test_anything_but_a_json_object_is_a_steam_api_error(body: bytes) -> None:
 
 
 @pytest.mark.parametrize(("body", "status", "expected_status"), [(b"{}", 403, 403), (b"<html>", 502, 502), (None, 0, None)])
-def test_failed_requests_keep_the_status_but_not_the_key(body: Optional[bytes], status: int, expected_status: Optional[int]) -> None:
-    with pytest.raises(SteamApiError, match=r"key=\*\*\*") as caught:
-        _client(body, status).fetch()
-
-    assert caught.value.status_code == expected_status
-    assert API_KEY not in str(caught.value)
-
-
-@pytest.mark.parametrize(("body", "status"), [(b"<html>", 200), (b"{}", 500), (None, 0)])
-def test_the_error_of_requests_is_not_attached(body: Optional[bytes], status: int) -> None:
-    """It contains the URL with the key, and a traceback would print it."""
+def test_failed_requests_keep_the_status(body: Optional[bytes], status: int, expected_status: Optional[int]) -> None:
     with pytest.raises(SteamApiError) as caught:
         _client(body, status).fetch()
 
-    assert (caught.value.__cause__, caught.value.__context__) == (None, None)
+    assert caught.value.status_code == expected_status
+
+
+@pytest.mark.parametrize(("body", "status"), [(b"<html>", 200), (b"{}", 500), (None, 0)])
+def test_the_key_in_the_header_is_in_no_message(body: Optional[bytes], status: int) -> None:
+    """Neither in ours nor in the error of requests, which a traceback prints too."""
+    with pytest.raises(SteamApiError) as caught:
+        _client(body, status).fetch()
+
+    assert caught.value.__cause__ is not None
+    assert API_KEY not in str(caught.value)
+    assert API_KEY not in str(caught.value.__cause__)

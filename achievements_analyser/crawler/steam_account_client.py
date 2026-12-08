@@ -45,6 +45,8 @@ class SteamAccountClient(SteamHttp):
     PLAYER_SUMMARIES_URL: Final = "https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/"
     OWNED_GAMES_URL: Final = "https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/"
     PLAYER_ACHIEVEMENTS_URL: Final = "https://api.steampowered.com/ISteamUserStats/GetPlayerAchievements/v1/"
+    # Steam takes the key as header too, so it never is part of a URL
+    API_KEY_HEADER: Final = "x-webapi-key"
     HIDDEN_STATUS: Final = 403  # GetPlayerAchievements for achievements Steam does not show
 
     STEAM_ID: Final = re.compile(r"7656119\d{10}")
@@ -150,7 +152,7 @@ class SteamAccountClient(SteamHttp):
             raise SteamApiError(f"Unexpected vanity response format for {vanity!r}: {error!r}") from error
 
     def _get_keyed(self, url: str, params: dict[str, Any]) -> dict[str, Any]:
-        return self._get_json(url, {"key": self._api_key, **params})
+        return self._get_json(url, params, {self.API_KEY_HEADER: self._api_key})
 
     @staticmethod
     def _timestamp(value: int) -> Optional[datetime]:

@@ -101,7 +101,7 @@ class FakeSession:
     """Stands in for requests.Session.
 
     Without error_type it returns `data` (by default the canned response above). With error_type it raises
-    that error, with the full URL in the message (incl. the key, if one was sent), just like requests does.
+    that error, with the full URL in the message, just like requests does.
     """
 
     def __init__(
@@ -115,7 +115,8 @@ class FakeSession:
         self.store_data = STORE_ITEMS_RESPONSE if store_data is None else store_data
         self.calls: list[tuple[str, dict]] = []
 
-    def get(self, url: str, params: dict, timeout: float) -> FakeResponse:
+    def get(self, url: str, params: dict, headers: Optional[dict], timeout: float) -> FakeResponse:
+        assert headers is None, "game data needs no API key"
         self.calls.append((url, params))
         if self.error_type is not None:
             query = "&".join(f"{name}={value}" for name, value in params.items())
@@ -215,16 +216,13 @@ def test_achievement_in_unlisted_set_raises():
 
 
 @pytest.mark.parametrize("error_type", [requests.HTTPError, requests.ConnectionError, requests.Timeout])
-def test_request_errors_do_not_leak_api_key(error_type):
+def test_request_errors_become_steam_api_errors(error_type):
     session = FakeSession(error_type).as_session()
 
     with pytest.raises(SteamApiError) as excinfo:
-        SteamGameClient(session)._get_json(SteamGameClient.GAME_ACHIEVEMENTS_URL, {"key": "SECRET123", "appid": 1})
+        SteamGameClient(session).fetch_game_achievements(1, Language.ENGLISH)
 
-    assert "SECRET123" not in str(excinfo.value)
-    assert "key=***" in str(excinfo.value)
-    assert excinfo.value.__context__ is None
-    assert excinfo.value.__cause__ is None
+    assert isinstance(excinfo.value.__cause__, error_type)
 
 
 def _fetch_store_item(store_data: Optional[dict] = None, app_id: int = 1623730):

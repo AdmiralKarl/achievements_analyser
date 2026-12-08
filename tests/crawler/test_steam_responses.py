@@ -42,7 +42,7 @@ class _ReplaySession:
     def __init__(self, kind: str, app_id: int) -> None:
         self._data = load_case(kind, app_id)["response"]
 
-    def get(self, url: str, params: dict[str, Any], timeout: float) -> _SavedResponse:
+    def get(self, url: str, params: dict[str, Any], headers: Optional[dict[str, str]], timeout: float) -> _SavedResponse:
         return _SavedResponse(self._data)
 
 
