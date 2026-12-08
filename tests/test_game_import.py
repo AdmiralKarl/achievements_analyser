@@ -177,6 +177,17 @@ def test_game_still_without_schema_only_updates_store_data():
     assert len(store.store_items) == 1
 
 
+def test_game_that_loses_its_schema_keeps_the_stored_one(caplog: pytest.LogCaptureFixture):
+    steam, store = FakeSteam(has_schema=False), FakeStore(state=SchemaState(schema_version=34, schema_hash=123))
+
+    assert _service(steam, store).import_game(1158310) is ImportResult.UPDATED
+
+    assert steam.requested == [(1158310, Language.ENGLISH)]
+    assert (store.saved, store.percentages) == ([], [])
+    assert len(store.store_items) == 1
+    assert "kept the stored schema" in caplog.text
+
+
 def test_game_that_gets_a_schema_does_a_full_import():
     steam, store = FakeSteam(), FakeStore(state=SchemaState(schema_version=None, schema_hash=None))
 

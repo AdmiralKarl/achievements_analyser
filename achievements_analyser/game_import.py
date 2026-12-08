@@ -17,7 +17,7 @@ class ImportResult(StrEnum):
     """Outcome of import_game. Every other failure (network, format change) raises PlatformApiError and is worth retrying."""
 
     IMPORTED = "imported"  # new game, or schema changed: everything saved
-    UPDATED = "updated"  # schema unchanged: percentages and store data updated
+    UPDATED = "updated"  # schema unchanged: percentages and store data updated (only store data if Steam sent none)
     SKIPPED = "skipped"  # the app is not stored (see SkipReason); noted in skipped_app, retrying makes no sense
 
 
@@ -65,6 +65,15 @@ class GameImportService:
                 store.update_percentages(app_id, percentages, display_orders)
                 store.save_store_item(store_item)
             logger.info("Game %s: schema unchanged, updated percentages and store data", app_id)
+            return ImportResult.UPDATED
+
+        if first.schema_version is None and stored_state is not None and stored_state.schema_version is not None:
+            # Rather a hiccup at Steam than a game losing its achievements. last_fetched_at stays, so the next sync
+            # tries again; until then the stored schema is kept.
+            logger.warning("Game %s: Steam sent no schema for a game that has one, kept the stored schema", app_id)
+            with self._db() as store:
+                store.delete_skipped_app(app_id)
+                store.save_store_item(store_item)
             return ImportResult.UPDATED
 
         # Without a schema there are no texts to fetch in the other languages
