@@ -6,14 +6,10 @@ from typing import Optional
 
 import pytest
 
-from achievements_analyser.crawler.steam_game_client import (
-    SteamApiError,
-    StoreItemUnavailableError,
-    UnsupportedAppTypeError,
-)
 from achievements_analyser.game_dto import AchievementText, GameSchema, GameText, SchemaState, SkippedApp, StoreItem
 from achievements_analyser.game_enums import AppType, Language, SkipReason
 from achievements_analyser.game_import import GameImportService, ImportResult
+from achievements_analyser.platform_api import PlatformApiError, StoreItemUnavailableError, UnsupportedAppTypeError
 from tests.factories import (
     make_achievement_schema,
     make_game_schema,
@@ -47,7 +43,7 @@ def _store_response(language: Language) -> StoreItem:
 
 
 class FakeSteam:
-    def __init__(self, has_schema: bool = True, store_error: Optional[SteamApiError] = None) -> None:
+    def __init__(self, has_schema: bool = True, store_error: Optional[PlatformApiError] = None) -> None:
         self.has_schema = has_schema
         self.store_error = store_error
         self.requested: list[tuple[int, Language]] = []
@@ -184,7 +180,7 @@ def test_game_that_gets_a_schema_does_a_full_import():
         (StoreItemUnavailableError(1158310, None), SkipReason.STORE_UNAVAILABLE, None),
     ],
 )
-def test_app_the_store_rejects_is_noted_with_its_achievement_count(error: SteamApiError, reason: SkipReason, detail: Optional[str]):
+def test_app_the_store_rejects_is_noted_with_its_achievement_count(error: PlatformApiError, reason: SkipReason, detail: Optional[str]):
     steam, store = FakeSteam(store_error=error), FakeStore(state=None)
 
     assert GameImportService(steam, store).import_game(1158310) is ImportResult.SKIPPED
@@ -196,9 +192,9 @@ def test_app_the_store_rejects_is_noted_with_its_achievement_count(error: SteamA
 
 
 def test_other_steam_errors_are_raised_and_not_noted():
-    steam, store = FakeSteam(store_error=SteamApiError("timeout")), FakeStore(state=None)
+    steam, store = FakeSteam(store_error=PlatformApiError("timeout")), FakeStore(state=None)
 
-    with pytest.raises(SteamApiError, match="timeout"):
+    with pytest.raises(PlatformApiError, match="timeout"):
         GameImportService(steam, store).import_game(1158310)
 
     assert store.skipped == []

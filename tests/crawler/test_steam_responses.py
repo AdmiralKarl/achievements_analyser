@@ -12,14 +12,10 @@ from typing import Any, Final, Optional, cast
 import pytest
 import requests
 
-from achievements_analyser.crawler.steam_game_client import (
-    SteamApiError,
-    SteamGameClient,
-    StoreItemUnavailableError,
-    UnsupportedAppTypeError,
-)
+from achievements_analyser.crawler.steam_game_client import SteamGameClient
 from achievements_analyser.game_dto import AchievementText, GameSchema, StoreItem
 from achievements_analyser.game_enums import AppType
+from achievements_analyser.platform_api import PlatformApiError, StoreItemUnavailableError, UnsupportedAppTypeError
 from tests.crawler.refresh_steam_responses import FETCHERS, LANGUAGE, load_case, saved_cases
 
 CASES: Final = saved_cases()
@@ -61,7 +57,7 @@ def _store_item(app_id: int) -> StoreItem:
 
 # --- Every saved file ---
 
-EXPECTED_ERRORS: Final[dict[tuple[str, int], type[SteamApiError]]] = {
+EXPECTED_ERRORS: Final[dict[tuple[str, int], type[PlatformApiError]]] = {
     ("store", 1303183): UnsupportedAppTypeError,  # Crusader Kings III: Northern Lords, a DLC
     ("store", 999999999): StoreItemUnavailableError,  # no such app: success 15, not visible
 }

@@ -2,7 +2,7 @@
 
 import logging
 from collections.abc import Mapping
-from typing import Any, Optional, Protocol
+from typing import Any, Optional
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
@@ -28,49 +28,9 @@ from achievements_analyser.game_dto import (
     StoreItem,
 )
 from achievements_analyser.game_enums import Language
+from achievements_analyser.stores import GameNotFoundError
 
 logger = logging.getLogger(__name__)
-
-
-class GameNotFoundError(LookupError):
-    """The game is not in the database."""
-
-
-class GameStore(Protocol):
-    """What the game import needs from the database. GameRepository is the real implementation."""
-
-    def get_schema_state(self, app_id: int) -> Optional[SchemaState]:
-        """The stored schema state, or None if the game is not in the database yet."""
-        ...
-
-    def save_game(self, schema: GameSchema, store_item: StoreItem) -> None:
-        """Create the game or update everything: store data, sets, achievements, texts and percentages."""
-        ...
-
-    def save_store_item(self, store_item: StoreItem) -> None:
-        """Only update the store data (type, release, names, descriptions) of a stored game.
-
-        Raises GameNotFoundError if the game is not in the database.
-        """
-        ...
-
-    def update_percentages(self, app_id: int, percentages: Mapping[str, float], display_orders: Mapping[str, int]) -> None:
-        """Only update the global percentages and display orders (both by api_name) of a game whose schema is unchanged.
-
-        The display order is written here too, so that achievements stored before migration 0010 get it on the next
-        sync without a full import (and in case a developer reorders achievements without a new schema).
-
-        Raises GameNotFoundError if the game is not in the database.
-        """
-        ...
-
-    def save_skipped_app(self, skipped: SkippedApp) -> None:
-        """Note that the import does not store the app, or update the note; checked_at becomes now."""
-        ...
-
-    def delete_skipped_app(self, app_id: int) -> None:
-        """Forget that the app was skipped (it was imported now). Does nothing if it was not skipped."""
-        ...
 
 
 class GameRepository:

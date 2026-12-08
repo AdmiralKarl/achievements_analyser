@@ -14,12 +14,14 @@ import requests
 from sqlalchemy.orm import Session, sessionmaker
 
 from achievements_analyser.account_sync import AccountSyncService, LinkResult
-from achievements_analyser.crawler.steam_account_client import AccountNotFoundError, SteamAccountClient
-from achievements_analyser.crawler.steam_game_client import SteamApiError, SteamGameClient
+from achievements_analyser.crawler.steam_account_client import SteamAccountClient
+from achievements_analyser.crawler.steam_game_client import SteamGameClient
+from achievements_analyser.crawler.steam_http import SteamApiError
 from achievements_analyser.database.account_repository import AccountRepository
 from achievements_analyser.database.connection import create_db_engine, create_session_factory
 from achievements_analyser.database.game_repository import GameRepository
 from achievements_analyser.game_import import GameImportService, ImportResult
+from achievements_analyser.platform_api import AccountNotFoundError
 from achievements_analyser.settings import ConfigError, DatabaseEnv, SteamEnv, load_env_file
 
 logger = logging.getLogger(__name__)

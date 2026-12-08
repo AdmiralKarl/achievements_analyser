@@ -10,24 +10,7 @@ import requests
 from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameEntry
 from achievements_analyser.crawler.steam_http import SteamApiError, SteamHttp
 from achievements_analyser.game_enums import Platform
-
-
-class AccountNotFoundError(SteamApiError):
-    """Steam knows no account for this SteamID64 or custom profile URL."""
-
-
-class GamesHiddenError(SteamApiError):
-    """The account hides its game details (private profile or private game list)."""
-
-
-class AchievementsHiddenError(SteamApiError):
-    """Steam does not tell the account's achievements for this game (HTTP 403, "Profile is not public").
-
-    Key endpoints see a profile like a stranger does: game details that are private or friends only hide the
-    achievements, even from the owner of the API key (unlike GetOwnedGames, which shows the owner his games).
-    On a public profile single games can be hidden too: games marked private in the library, games the account
-    no longer owns, some adult games. A wrong API key gives 403 as well, but fails at fetch_profile already.
-    """
+from achievements_analyser.platform_api import AccountNotFoundError, AchievementsHiddenError, GamesHiddenError
 
 
 class CommunityVisibility(IntEnum):

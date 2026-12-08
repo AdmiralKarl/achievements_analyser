@@ -1,0 +1,114 @@
+"""What the services need from the database, and the errors it raises. The repositories implement it.
+
+Imports no SQLAlchemy, so the services do not load it.
+"""
+
+from collections.abc import Collection, Mapping
+from datetime import datetime
+from typing import Optional, Protocol
+
+from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameState
+from achievements_analyser.game_dto import GameSchema, SchemaState, SkippedApp, StoreItem
+from achievements_analyser.game_enums import AchievementsStatus, Platform
+
+
+class GameNotFoundError(LookupError):
+    """The game is not in the database."""
+
+
+class AccountNotInDatabaseError(LookupError):
+    """The player account is not in the database."""
+
+
+class GameStore(Protocol):
+    """What the game import needs from the database."""
+
+    def get_schema_state(self, app_id: int) -> Optional[SchemaState]:
+        """The stored schema state, or None if the game is not in the database yet."""
+        ...
+
+    def save_game(self, schema: GameSchema, store_item: StoreItem) -> None:
+        """Create the game or update everything: store data, sets, achievements, texts and percentages."""
+        ...
+
+    def save_store_item(self, store_item: StoreItem) -> None:
+        """Only update the store data (type, release, names, descriptions) of a stored game.
+
+        Raises GameNotFoundError if the game is not in the database.
+        """
+        ...
+
+    def update_percentages(self, app_id: int, percentages: Mapping[str, float], display_orders: Mapping[str, int]) -> None:
+        """Only update the global percentages and display orders (both by api_name) of a game whose schema is unchanged.
+
+        The display order is written here too, so that achievements stored before migration 0010 get it on the next
+        sync without a full import (and in case a developer reorders achievements without a new schema).
+
+        Raises GameNotFoundError if the game is not in the database.
+        """
+        ...
+
+    def save_skipped_app(self, skipped: SkippedApp) -> None:
+        """Note that the import does not store the app, or update the note; checked_at becomes now."""
+        ...
+
+    def delete_skipped_app(self, app_id: int) -> None:
+        """Forget that the app was skipped (it was imported now). Does nothing if it was not skipped."""
+        ...
+
+
+class AccountStore(Protocol):
+    """What the account sync needs from the database."""
+
+    def find_account(self, platform: Platform, external_id: str) -> Optional[int]:
+        """The account id, or None if the account is not in the database yet."""
+        ...
+
+    def save_account(self, platform: Platform, profile: AccountProfile, name: Optional[str]) -> int:
+        """Create or update the account and return its id. `name` None keeps the stored name.
+
+        Raises ValueError if the account is new and `name` is None.
+        """
+        ...
+
+    def get_external_id(self, account_id: int) -> str:
+        """Raises AccountNotInDatabaseError if there is no such account."""
+        ...
+
+    def get_owned_games(self, account_id: int) -> Mapping[int, OwnedGameState]:
+        """The stored games of the account by app id."""
+        ...
+
+    def game_ages(self, app_ids: Collection[int]) -> Mapping[int, datetime]:
+        """last_fetched_at of those games that are in the database."""
+        ...
+
+    def skip_ages(self, app_ids: Collection[int]) -> Mapping[int, datetime]:
+        """checked_at of those apps the game import skipped (skipped_app)."""
+        ...
+
+    def achievement_names(self, app_id: int) -> Optional[frozenset[str]]:
+        """api_names of the game's achievements, or None if the game is not in the database."""
+        ...
+
+    def get_owned_game(self, account_id: int, app_id: int) -> Optional[OwnedGameState]:
+        ...
+
+    def save_owned_game(self, account_id: int, app_id: int, playtime_minutes: int) -> None:
+        """Create or update the link between account and game. The game must be in the database."""
+        ...
+
+    def save_unlocks(self, account_id: int, app_id: int, unlocks: Collection[AchievementUnlock], playtime_minutes: int) -> None:
+        """Add new unlocks, update the time of known ones (never to None), and note that the unlocks are current for this playtime.
+
+        The owned game must exist (save_owned_game). Every api_name must belong to the game.
+        Sets achievements_status to FETCHED.
+        """
+        ...
+
+    def save_achievements_status(self, account_id: int, app_id: int, status: AchievementsStatus) -> None:
+        """Note why the unlocks could not be fetched. The unlocks of an earlier fetch stay, and so does its time.
+
+        The owned game must exist (save_owned_game). For FETCHED use save_unlocks.
+        """
+        ...

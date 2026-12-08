@@ -16,8 +16,8 @@ from achievements_analyser.account_dto import (
     OwnedGameState,
 )
 from achievements_analyser.account_sync import AccountSyncService, LinkResult
-from achievements_analyser.crawler.steam_account_client import AchievementsHiddenError, GamesHiddenError
 from achievements_analyser.game_enums import AchievementsStatus, Platform
+from achievements_analyser.platform_api import AchievementsHiddenError, GamesHiddenError
 
 STEAM_ID = "76561198000000003"
 PROFILE = AccountProfile(

@@ -23,7 +23,8 @@ from typing import Any, Final, Optional
 
 import requests
 
-from achievements_analyser.crawler.steam_game_client import SteamApiError, SteamGameClient
+from achievements_analyser.crawler.steam_game_client import SteamGameClient
+from achievements_analyser.crawler.steam_http import SteamApiError
 from achievements_analyser.game_enums import Language
 
 RESPONSES_DIR: Final = Path(__file__).parent / "steam_responses"

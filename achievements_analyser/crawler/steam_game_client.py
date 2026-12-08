@@ -5,7 +5,7 @@ import logging
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from types import MappingProxyType
-from typing import Any, Final, Optional, Protocol
+from typing import Any, Final, Optional
 
 from achievements_analyser.crawler.steam_http import SteamApiError, SteamHttp
 from achievements_analyser.game_dto import (
@@ -17,52 +17,12 @@ from achievements_analyser.game_dto import (
     StoreItem,
 )
 from achievements_analyser.game_enums import AppType, Language
+from achievements_analyser.platform_api import StoreItemUnavailableError, UnsupportedAppTypeError
 
 logger = logging.getLogger(__name__)
 
-# Re-exported: callers import SteamApiError from here
-__all__ = ["GameDataApi", "SteamApiError", "SteamGameClient", "StoreItemUnavailableError", "UnsupportedAppTypeError"]
-
-
-class UnsupportedAppTypeError(SteamApiError):
-    """The app is of a kind this project does not store (e.g. a soundtrack or a DLC), see AppType."""
-
-    def __init__(self, app_id: int, type_name: str) -> None:
-        super().__init__(f"App {app_id} is of type {type_name}, which is not stored")
-        self.type_name = type_name  # Steam's name of the type, e.g. "advertising"
-
-
-class StoreItemUnavailableError(SteamApiError):
-    """The Steam store has no visible entry for this app, although it may have achievements."""
-
-    def __init__(self, app_id: int, name: Optional[str]) -> None:
-        super().__init__(f"The Steam store has no visible entry for app {app_id}")
-        self.name = name  # some hidden items still have their name (e.g. F1 2019, delisted), most have ""
-
-
-class GameDataApi(Protocol):
-    """What the game import needs from a platform: achievement schema and store data. SteamGameClient implements it."""
-
-    def fetch_game_achievements(self, app_id: int, language: Language) -> GameSchema:
-        """The texts (set names, achievement names and descriptions) contain only the requested language.
-
-        An app without achievement schema gives a GameSchema without version, sets and achievements. Steam gives the
-        same empty answer for an app that does not exist; the store data tells the two apart.
-        Raises SteamApiError for any failure (including a response that does not have the expected format).
-        """
-        ...
-
-    def fetch_store_item(self, app_id: int, language: Language) -> StoreItem:
-        """Store data of an app. The texts (name, short description) contain only the requested language.
-
-        Raises StoreItemUnavailableError if the store has no visible entry, UnsupportedAppTypeError for a kind of
-        app the project does not store, SteamApiError for any other failure.
-        """
-        ...
-
-
 class SteamGameClient(SteamHttp):
-    """Game data: achievement schema and store data. Needs no API key."""
+    """GameDataApi for Steam: achievement schema and store data. Needs no API key."""
 
     GAME_ACHIEVEMENTS_URL: Final = "https://api.steampowered.com/IPlayerService/GetGameAchievements/v1/"
     ICON_URL_FORMAT: Final = "https://shared.akamai.steamstatic.com/community_assets/images/apps/{app_id}/{icon}"

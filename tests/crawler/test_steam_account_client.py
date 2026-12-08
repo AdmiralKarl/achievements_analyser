@@ -7,13 +7,9 @@ import pytest
 import requests
 
 from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameEntry
-from achievements_analyser.crawler.steam_account_client import (
-    AccountNotFoundError,
-    AchievementsHiddenError,
-    GamesHiddenError,
-    SteamAccountClient,
-)
+from achievements_analyser.crawler.steam_account_client import SteamAccountClient
 from achievements_analyser.crawler.steam_http import SteamApiError
+from achievements_analyser.platform_api import AccountNotFoundError, AchievementsHiddenError, GamesHiddenError
 
 STEAM_ID = "76561198000000003"
 API_KEY = "SECRET123"

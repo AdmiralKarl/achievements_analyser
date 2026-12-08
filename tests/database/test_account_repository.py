@@ -9,9 +9,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameState
-from achievements_analyser.database.account_repository import AccountNotInDatabaseError, AccountRepository
+from achievements_analyser.database.account_repository import AccountRepository
 from achievements_analyser.database.models import Game, OwnedGame, PlayerAccount, UnlockedAchievement
 from achievements_analyser.game_enums import AchievementsStatus, Platform
+from achievements_analyser.stores import AccountNotInDatabaseError
 from tests.factories import make_achievement, make_game, make_set
 
 pytestmark = pytest.mark.db

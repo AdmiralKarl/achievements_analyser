@@ -13,42 +13,19 @@ from collections.abc import Collection, Mapping
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
-from typing import Final, Optional, Protocol
+from typing import Final, Optional
 
 from achievements_analyser.account_dto import (
-    AccountProfile,
     AccountSyncPlan,
-    AchievementUnlock,
     GameLink,
     OwnedGameEntry,
     OwnedGameState,
 )
-from achievements_analyser.crawler.steam_account_client import AchievementsHiddenError, GamesHiddenError
-from achievements_analyser.database.account_repository import AccountStore
-from achievements_analyser.game_enums import AchievementsStatus, Platform
+from achievements_analyser.game_enums import AchievementsStatus
+from achievements_analyser.platform_api import AchievementsHiddenError, GamesHiddenError, PlayerAccountApi
+from achievements_analyser.stores import AccountStore
 
 logger = logging.getLogger(__name__)
-
-
-class PlayerAccountApi(Protocol):
-    """What the account sync needs from a platform. SteamAccountClient is the implementation for Steam."""
-
-    @property
-    def platform(self) -> Platform: ...
-
-    def resolve_account_id(self, ref: str) -> str:
-        """The platform's account id for an id or profile URL. Raises ValueError for anything else."""
-        ...
-
-    def fetch_profile(self, external_id: str) -> AccountProfile: ...
-
-    def fetch_owned_games(self, external_id: str) -> tuple[OwnedGameEntry, ...]:
-        """Raises GamesHiddenError if the account hides its games."""
-        ...
-
-    def fetch_unlocked_achievements(self, external_id: str, app_id: int) -> tuple[AchievementUnlock, ...]:
-        """Raises AchievementsHiddenError if the platform does not show them (e.g. a private profile)."""
-        ...
 
 
 class LinkResult(StrEnum):

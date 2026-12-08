@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import event, func, select, update
 from sqlalchemy.orm import Session
 
-from achievements_analyser.database.game_repository import GameNotFoundError, GameRepository
+from achievements_analyser.database.game_repository import GameRepository
 from achievements_analyser.database.models import Achievement, AchievementSet, AchievementTranslation, Game
 from achievements_analyser.database.models import SkippedApp as SkippedAppRow
 from achievements_analyser.game_dto import (
@@ -21,6 +21,7 @@ from achievements_analyser.game_dto import (
     SkippedApp,
 )
 from achievements_analyser.game_enums import AppType, Language, SkipReason
+from achievements_analyser.stores import GameNotFoundError
 from tests.factories import (
     APP_ID,
     make_achievement_schema,

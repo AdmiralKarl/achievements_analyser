@@ -5,17 +5,11 @@ from typing import Any, Final, Optional
 
 import requests
 
+from achievements_analyser.platform_api import PlatformApiError
 
-class SteamApiError(Exception):
-    """A request to the Steam Web API failed. The message never contains the API key.
 
-    status_code is the HTTP status if Steam answered with an error status, else None (no connection,
-    timeout, unexpected format, ...).
-    """
-
-    def __init__(self, message: str, status_code: Optional[int] = None) -> None:
-        super().__init__(message)
-        self.status_code = status_code
+class SteamApiError(PlatformApiError):
+    """A request to the Steam Web API failed. The message never contains the API key."""
 
 
 class SteamHttp:

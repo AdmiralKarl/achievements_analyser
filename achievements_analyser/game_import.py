@@ -5,20 +5,16 @@ from collections.abc import Sequence
 from dataclasses import replace
 from enum import StrEnum
 
-from achievements_analyser.crawler.steam_game_client import (
-    GameDataApi,
-    StoreItemUnavailableError,
-    UnsupportedAppTypeError,
-)
-from achievements_analyser.database.game_repository import GameStore
 from achievements_analyser.game_dto import AchievementText, GameSchema, GameText, SchemaState, SkippedApp, StoreItem
 from achievements_analyser.game_enums import Language, SkipReason
+from achievements_analyser.platform_api import GameDataApi, StoreItemUnavailableError, UnsupportedAppTypeError
+from achievements_analyser.stores import GameStore
 
 logger = logging.getLogger(__name__)
 
 
 class ImportResult(StrEnum):
-    """Outcome of import_game. Every other failure (network, format change) raises SteamApiError and is worth retrying."""
+    """Outcome of import_game. Every other failure (network, format change) raises PlatformApiError and is worth retrying."""
 
     IMPORTED = "imported"  # new game, or schema changed: everything saved
     UPDATED = "updated"  # schema unchanged: percentages and store data updated

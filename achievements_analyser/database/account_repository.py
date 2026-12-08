@@ -2,7 +2,7 @@
 
 from collections.abc import Collection, Mapping
 from datetime import datetime
-from typing import Any, Optional, Protocol
+from typing import Any, Optional
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
@@ -17,67 +17,7 @@ from achievements_analyser.database.models import (
     UnlockedAchievement,
 )
 from achievements_analyser.game_enums import AchievementsStatus, Platform
-
-
-class AccountNotInDatabaseError(LookupError):
-    """The player account is not in the database."""
-
-
-class AccountStore(Protocol):
-    """What the account sync needs from the database. AccountRepository is the real implementation."""
-
-    def find_account(self, platform: Platform, external_id: str) -> Optional[int]:
-        """The account id, or None if the account is not in the database yet."""
-        ...
-
-    def save_account(self, platform: Platform, profile: AccountProfile, name: Optional[str]) -> int:
-        """Create or update the account and return its id. `name` None keeps the stored name.
-
-        Raises ValueError if the account is new and `name` is None.
-        """
-        ...
-
-    def get_external_id(self, account_id: int) -> str:
-        """Raises AccountNotInDatabaseError if there is no such account."""
-        ...
-
-    def get_owned_games(self, account_id: int) -> Mapping[int, OwnedGameState]:
-        """The stored games of the account by app id."""
-        ...
-
-    def game_ages(self, app_ids: Collection[int]) -> Mapping[int, datetime]:
-        """last_fetched_at of those games that are in the database."""
-        ...
-
-    def skip_ages(self, app_ids: Collection[int]) -> Mapping[int, datetime]:
-        """checked_at of those apps the game import skipped (skipped_app)."""
-        ...
-
-    def achievement_names(self, app_id: int) -> Optional[frozenset[str]]:
-        """api_names of the game's achievements, or None if the game is not in the database."""
-        ...
-
-    def get_owned_game(self, account_id: int, app_id: int) -> Optional[OwnedGameState]:
-        ...
-
-    def save_owned_game(self, account_id: int, app_id: int, playtime_minutes: int) -> None:
-        """Create or update the link between account and game. The game must be in the database."""
-        ...
-
-    def save_unlocks(self, account_id: int, app_id: int, unlocks: Collection[AchievementUnlock], playtime_minutes: int) -> None:
-        """Add new unlocks, update the time of known ones (never to None), and note that the unlocks are current for this playtime.
-
-        The owned game must exist (save_owned_game). Every api_name must belong to the game.
-        Sets achievements_status to FETCHED.
-        """
-        ...
-
-    def save_achievements_status(self, account_id: int, app_id: int, status: AchievementsStatus) -> None:
-        """Note why the unlocks could not be fetched. The unlocks of an earlier fetch stay, and so does its time.
-
-        The owned game must exist (save_owned_game). For FETCHED use save_unlocks.
-        """
-        ...
+from achievements_analyser.stores import AccountNotInDatabaseError
 
 
 class AccountRepository:
