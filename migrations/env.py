@@ -7,7 +7,7 @@ from sqlalchemy import URL, Connection, make_url
 
 from achievements_analyser.database.all_models import ALL_METADATA
 from achievements_analyser.database.connection import create_db_engine
-from achievements_analyser.settings import DatabaseSettings, load_env_file
+from achievements_analyser.settings import AppConfig, DatabaseSettings, load_env_file
 
 # DB_* settings from the .env next to compose.yaml; variables already set in the shell win
 load_env_file()
@@ -23,8 +23,12 @@ target_metadata = ALL_METADATA
 def _database_url() -> URL:
     # `-x url=...` overrides the environment, e.g. to generate SQL for another database
     override = context.get_x_argument(as_dictionary=True).get("url")
-    # Read only here: with -x url=... or a connection from the tests, no DB_* variables are needed
-    return make_url(override) if override else DatabaseSettings.from_env().url
+    # Read only here: with -x url=... or a connection from the tests, neither DB_* nor the config file is needed
+    if override:
+        return make_url(override)
+    # Not used here, but every entry point checks the whole file, so a broken one shows up at once
+    AppConfig.from_env()
+    return DatabaseSettings.from_env().url
 
 
 def run_migrations_offline() -> None:

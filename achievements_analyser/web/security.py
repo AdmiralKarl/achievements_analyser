@@ -8,7 +8,7 @@ import time
 from datetime import timedelta
 from typing import Any, Final, NoReturn
 
-from flask import Flask, Request
+from flask import Flask, Request, current_app
 from flask_security import (
     ChangePasswordForm,
     LoginForm,
@@ -30,8 +30,6 @@ from achievements_analyser.web.errors import ApiError, ErrorCode
 API_PREFIX: Final = "/api"
 # URL prefix of all Flask-Security endpoints (login, logout, change password, change username)
 AUTH_URL_PREFIX: Final = f"{API_PREFIX}/auth"
-# How long after the password was entered (login or POST /api/auth/verify) sensitive changes need no new prompt
-FRESHNESS: Final = timedelta(minutes=10)
 
 
 class SessionOnlyLoginForm(LoginForm):
@@ -81,8 +79,12 @@ def _refuse_if_locked(locked: bool) -> None:
         raise ApiError(429, ErrorCode.TOO_MANY_ATTEMPTS)
 
 
-def security_config(settings: WebSettings) -> dict[str, Any]:
-    """Flask and Flask-Security settings. Read by Flask-Security when Security(app) is set up."""
+def security_config(settings: WebSettings, freshness: timedelta) -> dict[str, Any]:
+    """Flask and Flask-Security settings. Read by Flask-Security when Security(app) is set up.
+
+    `freshness`: how long after the password was entered (login or POST /api/auth/verify) sensitive changes need
+    no new prompt.
+    """
     return {
         "SECRET_KEY": settings.secret_key,
         "SECURITY_PASSWORD_SALT": settings.password_salt,
@@ -110,11 +112,11 @@ def security_config(settings: WebSettings) -> dict[str, Any]:
         # NIST SP 800-63B for logins with a password as the only factor. No check against "Pwned Passwords":
         # that would send (part of) a hash to an outside service
         "SECURITY_PASSWORD_LENGTH_MIN": 15,
-        # Sensitive changes (change username, the user management) need the password entered within FRESHNESS,
+        # Sensitive changes (change username, the user management) need the password entered within freshness,
         # otherwise the answer is 403 reauth_required and the frontend asks for it (POST /api/auth/verify).
-        "SECURITY_FRESHNESS": FRESHNESS,
+        "SECURITY_FRESHNESS": freshness,
         # No grace period: it would be extended by every fresh request and hold for all endpoints together, so one
-        # change would keep the prompt away for far longer than FRESHNESS.
+        # change would keep the prompt away for far longer than freshness.
         "SECURITY_FRESHNESS_GRACE_PERIOD": timedelta(0),
         # Session cookie only. Otherwise Flask-Security also accepts auth tokens from a header or the URL
         "SECURITY_API_ENABLED_METHODS": ["session"],
@@ -161,18 +163,20 @@ def init_security(app: Flask, datastore: SQLAlchemySessionUserDatastore) -> Secu
 
 
 def fresh_seconds() -> int:
-    """How many whole seconds the password entered last still counts as fresh (FRESHNESS); 0 if it does not."""
+    """How many whole seconds the password entered last still counts as fresh (SECURITY_FRESHNESS); 0 if it does not."""
     # Set by Flask-Security from the session: when the password was entered last, in seconds since the epoch
     entered_at = get_request_attr("fs_paa") or 0
     if not entered_at:
         return 0
-    return max(0, int(entered_at + FRESHNESS.total_seconds() - time.time()))
+    freshness: timedelta = current_app.config["SECURITY_FRESHNESS"]
+    return max(0, int(entered_at + freshness.total_seconds() - time.time()))
 
 
 def require_fresh_login() -> None:
     """For our own endpoints what Flask-Security's views check with SECURITY_FRESHNESS."""
-    if not check_and_update_authn_fresh(FRESHNESS, timedelta(0), "session"):
-        _reauth_required(FRESHNESS, timedelta(0))
+    freshness: timedelta = current_app.config["SECURITY_FRESHNESS"]
+    if not check_and_update_authn_fresh(freshness, timedelta(0), "session"):
+        _reauth_required(freshness, timedelta(0))
 
 
 def _reauth_required(_within: timedelta, _grace: timedelta) -> NoReturn:

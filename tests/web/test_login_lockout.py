@@ -10,14 +10,14 @@ from flask_security import SQLAlchemySessionUserDatastore
 from werkzeug.test import TestResponse
 
 from achievements_analyser.database.user_models import WebUser
-from achievements_analyser.web.login_lockout import LoginLockout
 from achievements_analyser.web.security import AUTH_URL_PREFIX
-from tests.web.web_testing import PASSWORD, AddUser, Login, csrf_token, logout
+from tests.web.web_testing import PASSWORD, TEST_CONFIG, AddUser, Login, csrf_token, logout
 
 pytestmark = pytest.mark.db
 
 WRONG = "wrong password, long enough"
-MAX_FAILURES = LoginLockout.DEFAULT_MAX_FAILURES
+MAX_FAILURES = TEST_CONFIG.login.max_failures
+LOCK_DURATION = timedelta(minutes=TEST_CONFIG.login.lock_minutes)
 VERIFY_URL = f"{AUTH_URL_PREFIX}/verify"
 CHANGE_URL = f"{AUTH_URL_PREFIX}/change"
 NEW_PASSWORD = "another password, long enough"
@@ -60,7 +60,7 @@ def test_reaching_the_limit_locks_for_the_lock_duration(add_user: AddUser, login
     assert user.failed_login_count == 0
     assert user.locked_until is not None
     remaining = user.locked_until - datetime.now(UTC)
-    assert timedelta(minutes=14) < remaining <= LoginLockout.DEFAULT_LOCK_DURATION
+    assert LOCK_DURATION - timedelta(minutes=1) < remaining <= LOCK_DURATION
 
 
 def test_locked_account_rejects_even_the_right_password_with_the_generic_answer(add_user: AddUser, login: Login) -> None:

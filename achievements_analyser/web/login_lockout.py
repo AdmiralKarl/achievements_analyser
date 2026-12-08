@@ -6,14 +6,14 @@ password, and WebUser.is_locked() after a correct one. Counting and locking happ
 While locked, even the right password gets the same generic failure as a wrong one (see WebUser.is_locked), so
 guessing on is pointless. Wrong passwords during a lock are not counted, so they cannot extend it.
 
-Still, whoever knows a username can lock that account again every 15 minutes with 5 wrong passwords; sessions that
-are logged in already go on.
+Still, whoever knows a username can lock that account again whenever a lock ends; sessions that are logged in
+already go on.
 """
 
 import logging
 from collections.abc import Callable
 from datetime import timedelta
-from typing import Any, Final
+from typing import Any
 
 from flask import Flask
 from flask_security import user_authenticated, user_failed_authn
@@ -26,11 +26,7 @@ logger = logging.getLogger(__name__)
 
 
 class LoginLockout:
-    DEFAULT_MAX_FAILURES: Final = 5
-    DEFAULT_LOCK_DURATION: Final = timedelta(minutes=15)
-
-    def __init__(self, session: Callable[[], Session],
-                max_failures: int = DEFAULT_MAX_FAILURES, lock_duration: timedelta = DEFAULT_LOCK_DURATION) -> None:
+    def __init__(self, session: Callable[[], Session], max_failures: int, lock_duration: timedelta) -> None:
         """`session` returns the database session of the current request (the app's scoped_session)."""
         self._session = session
         self._max_failures = max_failures

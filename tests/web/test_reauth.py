@@ -6,15 +6,15 @@ import pytest
 from flask.testing import FlaskClient
 from werkzeug.test import TestResponse
 
-from achievements_analyser.web.security import AUTH_URL_PREFIX, FRESHNESS
-from tests.web.web_testing import PASSWORD, AddUser, Login, csrf_token
+from achievements_analyser.web.security import AUTH_URL_PREFIX
+from tests.web.web_testing import PASSWORD, TEST_CONFIG, AddUser, Login, csrf_token
 
 pytestmark = pytest.mark.db
 
 FRESHNESS_URL = "/api/me/freshness"
 CHANGE_USERNAME_URL = f"{AUTH_URL_PREFIX}/change-username"
 VERIFY_URL = f"{AUTH_URL_PREFIX}/verify"
-LIMIT = int(FRESHNESS.total_seconds())
+LIMIT = TEST_CONFIG.login.reauth_minutes * 60
 
 
 @pytest.fixture

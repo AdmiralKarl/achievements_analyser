@@ -4,8 +4,10 @@ import pytest
 
 from achievements_analyser.settings import (
     DEFAULT_FRONTEND_DIR,
+    AppConfig,
     ConfigError,
     DatabaseSettings,
+    LoginConfig,
     SteamSettings,
     WebSettings,
 )
@@ -107,3 +109,56 @@ def test_web_secrets_do_not_show_in_repr() -> None:
 
     assert "k" * 32 not in text
     assert "s" * 32 not in text
+
+
+LOGIN_TOML = "[login]\nmax_failures = 3\nlock_minutes = 20\nreauth_minutes = 7\n"
+
+
+def _config_file(tmp_path: Path, text: str) -> dict[str, str]:
+    path = tmp_path / "config.toml"
+    path.write_text(text, encoding="utf-8")
+    return {"CONFIG_FILE": str(path)}
+
+
+def test_config_file_is_read(tmp_path: Path) -> None:
+    config = AppConfig.from_env(_config_file(tmp_path, LOGIN_TOML))
+
+    assert config == AppConfig(login=LoginConfig(max_failures=3, lock_minutes=20, reauth_minutes=7))
+
+
+@pytest.mark.parametrize("env", [{}, {"CONFIG_FILE": ""}])
+def test_missing_config_file_variable_is_named(env: dict[str, str]) -> None:
+    with pytest.raises(ConfigError, match="CONFIG_FILE"):
+        AppConfig.from_env(env)
+
+
+def test_missing_config_file_names_the_command(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match="achievements-config update"):
+        AppConfig.from_env({"CONFIG_FILE": str(tmp_path / "missing.toml")})
+
+
+def test_missing_field_is_named_with_the_command(tmp_path: Path) -> None:
+    env = _config_file(tmp_path, LOGIN_TOML.replace("lock_minutes = 20\n", ""))
+
+    with pytest.raises(ConfigError, match=r"lock_minutes.*achievements-config check"):
+        AppConfig.from_env(env)
+
+
+@pytest.mark.parametrize("text", [LOGIN_TOML + "lock_minute = 20\n", LOGIN_TOML + "[logins]\n"])
+def test_unknown_field_or_section_is_rejected(tmp_path: Path, text: str) -> None:
+    with pytest.raises(ConfigError, match="unknown field"):
+        AppConfig.from_env(_config_file(tmp_path, text))
+
+
+@pytest.mark.parametrize("value", ["0", "-4", '"15"', "1.5"])
+def test_invalid_value_is_rejected_without_showing_it(tmp_path: Path, value: str) -> None:
+    env = _config_file(tmp_path, LOGIN_TOML.replace("lock_minutes = 20", f"lock_minutes = {value}"))
+
+    with pytest.raises(ConfigError, match=r"\$\.login\.lock_minutes") as error:
+        AppConfig.from_env(env)
+    assert value not in str(error.value)
+
+
+def test_broken_toml_is_rejected(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match="Invalid config file"):
+        AppConfig.from_env(_config_file(tmp_path, "[login\n"))

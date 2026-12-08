@@ -1,6 +1,6 @@
-"""Settings from environment variables, read once at an entry point and passed on (CONVENTIONS.md §5).
+"""Settings from environment variables and the config file, read once at an entry point and passed on (CONVENTIONS.md §5).
 
-This is the only module that reads the environment.
+This is the only module that reads the environment and the config file.
 """
 
 import os
@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Annotated, Any, ClassVar, Final, Optional, Self
 
 import msgspec
+import msgspec.toml
 from dotenv import load_dotenv
 from msgspec import Meta, Struct
 from sqlalchemy import URL
@@ -23,7 +24,7 @@ type Secret = Annotated[str, Meta(min_length=32)]
 
 
 class ConfigError(Exception):
-    """A setting is missing or invalid. The message names the variable, never its value."""
+    """A setting is missing or invalid. The message names the variable or field, never its value."""
 
 
 def load_env_file() -> None:
@@ -37,6 +38,13 @@ def load_env_file() -> None:
 def _environment(env: Optional[Mapping[str, str]]) -> Mapping[str, str]:
     # Tests pass their own mapping instead of changing the process environment
     return os.environ if env is None else env
+
+
+def _require(env: Mapping[str, str], name: str) -> str:
+    value = env.get(name)
+    if not value:
+        raise ConfigError(f"Environment variable {name} is not set")
+    return value
 
 
 def _decode_path(type_: type, value: Any) -> Any:
@@ -128,3 +136,50 @@ class WebSettings(
     frontend_dir: Path = DEFAULT_FRONTEND_DIR
 
     SECRETS: ClassVar[frozenset[str]] = frozenset({"secret_key", "password_salt"})
+
+
+def config_file_path(env: Optional[Mapping[str, str]] = None) -> Path:
+    """Where the config file is: CONFIG_FILE, the same for every entry point and achievements-config."""
+    return Path(_require(_environment(env), "CONFIG_FILE"))
+
+
+class LoginConfig(Struct, frozen=True, forbid_unknown_fields=True):
+    max_failures: Annotated[
+        int, Meta(ge=1, description="Wrong passwords in a row that lock an account", extra={"recommended": 5})
+    ]
+    lock_minutes: Annotated[
+        int, Meta(ge=1, description="How long a locked account stays locked", extra={"recommended": 15})
+    ]
+    reauth_minutes: Annotated[
+        int,
+        Meta(
+            ge=1,
+            description="How long after entering the password sensitive changes need no new prompt",
+            extra={"recommended": 10},
+        ),
+    ]
+
+
+class AppConfig(Struct, frozen=True, forbid_unknown_fields=True):
+    """The config file. Every field is required; the recommended values are only for achievements-config."""
+
+    login: LoginConfig
+
+    @classmethod
+    def from_env(cls, env: Optional[Mapping[str, str]] = None) -> Self:
+        return cls.load(config_file_path(env))
+
+    @classmethod
+    def load(cls, path: Path) -> Self:
+        try:
+            data = path.read_bytes()
+        except FileNotFoundError as error:
+            raise ConfigError("The file named by CONFIG_FILE does not exist; create it with: achievements-config update") from error
+        except OSError as error:
+            raise ConfigError("The file named by CONFIG_FILE cannot be read") from error
+        try:
+            return msgspec.toml.decode(data, type=cls)
+        except msgspec.ValidationError as error:
+            raise ConfigError(f"Invalid config file: {error}; details with: achievements-config check") from error
+        except msgspec.DecodeError as error:
+            raise ConfigError(f"Invalid config file: {error}") from error

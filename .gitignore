@@ -152,6 +152,8 @@ activemq-data/
 
 # Environments
 .env
+# Config file of the local setup (CONFIG_FILE); achievements-config update creates it
+/config.toml
 .envrc
 .venv
 env/
