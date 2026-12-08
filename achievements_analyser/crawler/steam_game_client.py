@@ -128,7 +128,7 @@ class SteamGameClient(SteamHttp):
         try:
             schema = cls._build_game_schema(app_id, language, response)
             cls._warn_about_hidden_sets(app_id, response["groups"])
-        except (KeyError, TypeError, ValueError) as error:
+        except cls.FORMAT_ERRORS as error:
             raise SteamApiError(f"Unexpected response format for app {app_id}: {error!r}") from error
 
         listed_sets = {achievement_set.set_id for achievement_set in schema.sets}
@@ -197,7 +197,7 @@ class SteamGameClient(SteamHttp):
             if item["success"] != cls.STORE_ITEM_FOUND or not item["visible"]:
                 raise StoreItemUnavailableError(app_id, item.get("name") or None)
             return cls._build_store_item(app_id, language, item)
-        except (KeyError, TypeError, ValueError) as error:
+        except cls.FORMAT_ERRORS as error:
             raise SteamApiError(f"Unexpected store response format for app {app_id}: {error!r}") from error
 
     @classmethod

@@ -93,7 +93,7 @@ class SteamAccountClient(SteamHttp):
                 # 184x184, the largest size; Steam gives a default picture to players without one
                 avatar_url=player.get("avatarfull") or None,
             )
-        except (KeyError, TypeError, ValueError) as error:
+        except self.FORMAT_ERRORS as error:
             raise SteamApiError(f"Unexpected profile response format for account {external_id}: {error!r}") from error
 
     def fetch_owned_games(self, external_id: str) -> tuple[OwnedGameEntry, ...]:
@@ -110,7 +110,7 @@ class SteamAccountClient(SteamHttp):
                 OwnedGameEntry(app_id=game["appid"], playtime_minutes=game["playtime_forever"])
                 for game in response.get("games", [])
             )
-        except (KeyError, TypeError, ValueError) as error:
+        except self.FORMAT_ERRORS as error:
             raise SteamApiError(f"Unexpected owned games response format for account {external_id}: {error!r}") from error
 
     def fetch_unlocked_achievements(self, external_id: str, app_id: int) -> tuple[AchievementUnlock, ...]:
@@ -136,7 +136,7 @@ class SteamAccountClient(SteamHttp):
                 for entry in stats.get("achievements", [])
                 if entry["achieved"] == 1
             )
-        except (KeyError, TypeError, ValueError) as error:
+        except self.FORMAT_ERRORS as error:
             raise SteamApiError(
                 f"Unexpected achievements response format for account {external_id}, app {app_id}: {error!r}"
             ) from error
@@ -148,7 +148,7 @@ class SteamAccountClient(SteamHttp):
             if response["success"] != self.VANITY_FOUND:
                 raise AccountNotFoundError(f"Steam has no account with the custom URL {vanity!r}")
             return response["steamid"]
-        except (KeyError, TypeError) as error:
+        except self.FORMAT_ERRORS as error:
             raise SteamApiError(f"Unexpected vanity response format for {vanity!r}: {error!r}") from error
 
     def _get_keyed(self, url: str, params: dict[str, Any]) -> dict[str, Any]:

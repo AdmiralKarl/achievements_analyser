@@ -212,6 +212,10 @@ def test_game_without_achievements_has_no_unlocks():
         (SteamAccountClient.OWNED_GAMES_URL, {"response": {"game_count": 1, "games": [{"appid": 620}]}}),
         (SteamAccountClient.PLAYER_ACHIEVEMENTS_URL, {"playerstats": {"success": False, "error": "x"}}),
         (SteamAccountClient.PLAYER_ACHIEVEMENTS_URL, {"playerstats": {"success": True, "achievements": [{"apiname": "A"}]}}),
+        (
+            SteamAccountClient.PLAYER_ACHIEVEMENTS_URL,  # timestamp out of range
+            {"playerstats": {"success": True, "achievements": [{"apiname": "A", "achieved": 1, "unlocktime": 10**20}]}},
+        ),
     ],
 )
 def test_unexpected_format_raises(url: str, data: dict[str, Any]):

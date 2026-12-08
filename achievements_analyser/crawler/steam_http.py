@@ -22,6 +22,9 @@ class SteamHttp:
     """Base class of the Steam clients: GET a JSON answer and translate every failure into SteamApiError."""
 
     TIMEOUT: Final = 10
+    # What parsing an unexpected answer raises: a missing key, null instead of an object (AttributeError on .get),
+    # a wrong type or value, a timestamp out of range (OSError, OverflowError)
+    FORMAT_ERRORS: Final = (KeyError, TypeError, ValueError, AttributeError, OSError, OverflowError)
 
     def __init__(self, session: requests.Session) -> None:
         self._session = session

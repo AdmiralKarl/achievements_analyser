@@ -302,6 +302,8 @@ def test_every_steam_app_type_number_is_mapped_exactly_once():
         _store_item(type=99),  # unknown EStoreAppType
         _store_item(id=440),  # answer for another app
         {"response": {}},  # what Steam sends without a country_code
+        _store_item(release=None),  # null instead of an object
+        _store_item(release={"steam_release_date": 10**20}),  # timestamp out of range
     ],
 )
 def test_unexpected_store_response_raises(store_data):
