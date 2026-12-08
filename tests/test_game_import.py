@@ -17,6 +17,7 @@ from tests.factories import (
     make_set_schema,
     make_store_item,
 )
+from tests.fakes import FakeTransactions
 
 NAMES = {
     Language.ENGLISH: ("Northern Lords", "Far from Home", "Have your capital on an island"),
@@ -44,20 +45,27 @@ def _store_response(language: Language) -> StoreItem:
 
 class FakeSteam:
     def __init__(self, has_schema: bool = True, store_error: Optional[PlatformApiError] = None) -> None:
+        self.transactions: Optional[FakeTransactions[FakeStore]] = None  # set by _service
         self.has_schema = has_schema
         self.store_error = store_error
         self.requested: list[tuple[int, Language]] = []
         self.store_requested: list[tuple[int, Language]] = []
 
     def fetch_game_achievements(self, app_id: int, language: Language) -> GameSchema:
+        self._assert_no_transaction()
         self.requested.append((app_id, language))
         return _response(language) if self.has_schema else make_game_without_schema(app_id)
 
     def fetch_store_item(self, app_id: int, language: Language) -> StoreItem:
+        self._assert_no_transaction()
         self.store_requested.append((app_id, language))
         if self.store_error is not None:
             raise self.store_error
         return _store_response(language)
+
+    def _assert_no_transaction(self) -> None:
+        if self.transactions is not None:
+            self.transactions.assert_closed("Steam")
 
 
 class FakeStore:
@@ -88,10 +96,18 @@ class FakeStore:
         self.unskipped.append(app_id)
 
 
+def _service(steam: FakeSteam, store: FakeStore, languages: Optional[tuple[Language, ...]] = None) -> GameImportService:
+    transactions = FakeTransactions(store)
+    steam.transactions = transactions
+    if languages is None:
+        return GameImportService(steam, transactions)
+    return GameImportService(steam, transactions, languages)
+
+
 def test_new_game_fetches_every_language_and_merges_texts():
     steam, store = FakeSteam(), FakeStore(state=None)
 
-    assert GameImportService(steam, store).import_game(1158310) is ImportResult.IMPORTED
+    assert _service(steam, store).import_game(1158310) is ImportResult.IMPORTED
 
     assert steam.requested == [(1158310, language) for language in Language]
     assert steam.store_requested == [(1158310, language) for language in Language]
@@ -116,7 +132,7 @@ def test_new_game_fetches_every_language_and_merges_texts():
 def test_unchanged_schema_fetches_one_language_and_updates_percentages_and_store_data():
     steam, store = FakeSteam(), FakeStore(state=SchemaState(schema_version=34, schema_hash=123))
 
-    assert GameImportService(steam, store).import_game(1158310) is ImportResult.UPDATED
+    assert _service(steam, store).import_game(1158310) is ImportResult.UPDATED
 
     assert steam.requested == [(1158310, Language.ENGLISH)]
     assert store.percentages == [(1158310, {"fp1_01_achievement": 4.2}, {"fp1_01_achievement": 0})]
@@ -131,7 +147,7 @@ def test_unchanged_schema_fetches_one_language_and_updates_percentages_and_store
 def test_changed_schema_does_a_full_import(stored: SchemaState):
     steam, store = FakeSteam(), FakeStore(state=stored)
 
-    GameImportService(steam, store).import_game(1158310)
+    _service(steam, store).import_game(1158310)
 
     assert steam.requested == [(1158310, language) for language in Language]
     assert len(store.saved) == 1
@@ -142,7 +158,7 @@ def test_changed_schema_does_a_full_import(stored: SchemaState):
 def test_new_game_without_schema_is_stored_and_fetched_in_one_language():
     steam, store = FakeSteam(has_schema=False), FakeStore(state=None)
 
-    GameImportService(steam, store).import_game(1158310)
+    _service(steam, store).import_game(1158310)
 
     assert steam.requested == [(1158310, Language.ENGLISH)]
     [(schema, store_item)] = store.saved
@@ -153,7 +169,7 @@ def test_new_game_without_schema_is_stored_and_fetched_in_one_language():
 def test_game_still_without_schema_only_updates_store_data():
     steam, store = FakeSteam(has_schema=False), FakeStore(state=SchemaState(schema_version=None, schema_hash=None))
 
-    GameImportService(steam, store).import_game(1158310)
+    _service(steam, store).import_game(1158310)
 
     assert steam.requested == [(1158310, Language.ENGLISH)]
     assert store.saved == []
@@ -164,7 +180,7 @@ def test_game_still_without_schema_only_updates_store_data():
 def test_game_that_gets_a_schema_does_a_full_import():
     steam, store = FakeSteam(), FakeStore(state=SchemaState(schema_version=None, schema_hash=None))
 
-    GameImportService(steam, store).import_game(1158310)
+    _service(steam, store).import_game(1158310)
 
     assert steam.requested == [(1158310, language) for language in Language]
     [(schema, _)] = store.saved
@@ -183,7 +199,7 @@ def test_game_that_gets_a_schema_does_a_full_import():
 def test_app_the_store_rejects_is_noted_with_its_achievement_count(error: PlatformApiError, reason: SkipReason, detail: Optional[str]):
     steam, store = FakeSteam(store_error=error), FakeStore(state=None)
 
-    assert GameImportService(steam, store).import_game(1158310) is ImportResult.SKIPPED
+    assert _service(steam, store).import_game(1158310) is ImportResult.SKIPPED
 
     assert store.skipped == [SkippedApp(1158310, reason, detail, achievement_count=1)]
     assert (store.saved, store.unskipped) == ([], [])
@@ -195,11 +211,38 @@ def test_other_steam_errors_are_raised_and_not_noted():
     steam, store = FakeSteam(store_error=PlatformApiError("timeout")), FakeStore(state=None)
 
     with pytest.raises(PlatformApiError, match="timeout"):
-        GameImportService(steam, store).import_game(1158310)
+        _service(steam, store).import_game(1158310)
 
     assert store.skipped == []
 
 
+@pytest.mark.parametrize(
+    ("steam", "state"),
+    [
+        (FakeSteam(), None),  # new game
+        (FakeSteam(), SchemaState(schema_version=34, schema_hash=123)),  # schema unchanged
+        (FakeSteam(), SchemaState(schema_version=33, schema_hash=123)),  # schema changed
+    ],
+)
+def test_one_transaction_reads_and_one_writes(steam: FakeSteam, state: Optional[SchemaState]):
+    service = _service(steam, FakeStore(state=state))
+    assert steam.transactions is not None
+
+    service.import_game(1158310)
+
+    assert (steam.transactions.commits, steam.transactions.rollbacks) == (2, 0)
+
+
+def test_a_skipped_app_needs_only_the_writing_transaction():
+    steam = FakeSteam(store_error=UnsupportedAppTypeError(1158310, "dlc"))
+    service = _service(steam, FakeStore(state=None))
+    assert steam.transactions is not None
+
+    service.import_game(1158310)
+
+    assert steam.transactions.commits == 1
+
+
 def test_import_needs_a_language():
     with pytest.raises(ValueError, match="At least one language"):
-        GameImportService(FakeSteam(), FakeStore(), languages=())
+        _service(FakeSteam(), FakeStore(), languages=())

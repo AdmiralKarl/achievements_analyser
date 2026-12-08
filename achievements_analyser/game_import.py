@@ -8,7 +8,7 @@ from enum import StrEnum
 from achievements_analyser.game_dto import AchievementText, GameSchema, GameText, SchemaState, SkippedApp, StoreItem
 from achievements_analyser.game_enums import Language, SkipReason
 from achievements_analyser.platform_api import GameDataApi, StoreItemUnavailableError, UnsupportedAppTypeError
-from achievements_analyser.stores import GameStore
+from achievements_analyser.stores import GameStore, Transactions
 
 logger = logging.getLogger(__name__)
 
@@ -22,12 +22,12 @@ class ImportResult(StrEnum):
 
 
 class GameImportService:
-    def __init__(self, steam: GameDataApi, store: GameStore,
+    def __init__(self, steam: GameDataApi, db: Transactions[GameStore],
         languages: Sequence[Language] = tuple(Language)) -> None:
         if not languages:
             raise ValueError("At least one language is needed")
         self._steam = steam
-        self._store = store
+        self._db = db
         self._languages = tuple(languages)
 
     def import_game(self, app_id: int) -> ImportResult:
@@ -41,6 +41,8 @@ class GameImportService:
 
         An app without a visible store entry or of a type that is not stored is skipped and noted in skipped_app,
         so the account sync does not try it again on every run. A successful import removes that note.
+
+        Steam is only asked between the transactions: read the stored schema, then write everything at once.
         """
         first_language, *other_languages = self._languages
         # Achievements first, so a skipped app still tells how many achievements it has
@@ -51,26 +53,32 @@ class GameImportService:
             return self._skip(SkippedApp(app_id, SkipReason.STORE_UNAVAILABLE, error.name, len(first.achievements)))
         except UnsupportedAppTypeError as error:
             return self._skip(SkippedApp(app_id, SkipReason.UNSUPPORTED_TYPE, error.type_name, len(first.achievements)))
-        self._store.delete_skipped_app(app_id)
 
-        stored_state = self._store.get_schema_state(app_id)
+        with self._db() as store:
+            stored_state = store.get_schema_state(app_id)
+
         if stored_state == SchemaState(schema_version=first.schema_version, schema_hash=first.schema_hash):
             percentages = {achievement.api_name: achievement.global_percent for achievement in first.achievements}
             display_orders = {achievement.api_name: achievement.display_order for achievement in first.achievements}
-            self._store.update_percentages(app_id, percentages, display_orders)
-            self._store.save_store_item(store_item)
+            with self._db() as store:
+                store.delete_skipped_app(app_id)
+                store.update_percentages(app_id, percentages, display_orders)
+                store.save_store_item(store_item)
             logger.info("Game %s: schema unchanged, updated percentages and store data", app_id)
             return ImportResult.UPDATED
 
         # Without a schema there are no texts to fetch in the other languages
         remaining_languages = () if first.schema_version is None else other_languages
         schemas = [first, *(self._steam.fetch_game_achievements(app_id, language) for language in remaining_languages)]
-        self._store.save_game(self._merge_languages(schemas), store_item)
+        with self._db() as store:
+            store.delete_skipped_app(app_id)
+            store.save_game(self._merge_languages(schemas), store_item)
         logger.info("Game %s: full import (%s)", app_id, "new game" if stored_state is None else "schema changed")
         return ImportResult.IMPORTED
 
     def _skip(self, skipped: SkippedApp) -> ImportResult:
-        self._store.save_skipped_app(skipped)
+        with self._db() as store:
+            store.save_skipped_app(skipped)
         logger.info(
             "Game %s skipped: %s (%s), %d achievements", skipped.app_id, skipped.reason.value, skipped.detail, skipped.achievement_count
         )
