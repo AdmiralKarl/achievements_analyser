@@ -55,6 +55,12 @@ class RecordingSyncStore:
         self.ended.append((status, error))
         return True
 
+    def enqueue_due(self, interval: timedelta) -> int:
+        return 2
+
+    def delete_ended_before(self, age: timedelta) -> int:
+        return 0
+
 
 def _app(steam: FakeSteam, sync_store: RecordingSyncStore, achievements: Optional[dict[int, frozenset[str]]] = None) -> Celery:
     account_store = test_account_sync.FakeStore(achievements=achievements)
@@ -63,7 +69,7 @@ def _app(steam: FakeSteam, sync_store: RecordingSyncStore, achievements: Optiona
         account_sync=AccountSyncService(
             steam, FakeTransactions(account_store), timedelta(days=7), timedelta(days=30), timedelta(days=30)
         ),
-        sync_queue=SyncQueueService(FakeTransactions(sync_store)),
+        sync_queue=SyncQueueService(FakeTransactions(sync_store), timedelta(hours=24), timedelta(days=90)),
     )
     return build_worker_celery(REDIS_ENV, deps)
 
@@ -163,4 +169,13 @@ def test_only_the_first_fail_sync_ends_the_sync_and_starts_the_next(monkeypatch:
     app.tasks[names.FAIL_SYNC].apply(args=(SYNC_ID,)).get()
 
     assert store.ended == [(SyncStatus.FAILED, "unknown error")]
+    assert len(started) == 1
+
+
+def test_enqueue_due_syncs_starts_the_queue_in_any_case(monkeypatch: pytest.MonkeyPatch) -> None:
+    app = _app(FakeSteam(), RecordingSyncStore())
+    started: list[object] = []
+    monkeypatch.setattr(app.tasks[names.START_NEXT_SYNC], "delay", lambda: started.append(None))
+
+    assert app.tasks[names.ENQUEUE_DUE_SYNCS].apply().get() == 2
     assert len(started) == 1

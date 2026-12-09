@@ -1,19 +1,23 @@
 """Database access for the sync table: the queue of account syncs and their counters."""
 
-from typing import Any, Optional
+from datetime import timedelta
+from typing import Any, Final, Optional
 
-from sqlalchemy import func, select, update
+from sqlalchemy import cast, delete, exists, func, literal, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from achievements_analyser.database.models import PlayerAccount
 from achievements_analyser.database.sync_models import SyncFailedGame, SyncRun
 from achievements_analyser.sync_dto import GameOutcome, StartedSync, SyncCounter
-from achievements_analyser.sync_enums import SyncKind, SyncStatus
+from achievements_analyser.sync_enums import SyncKind, SyncStatus, SyncTrigger
 
 
 class SyncRepository:
     """SyncStore over SQLAlchemy. Committing is up to the caller."""
+
+    ENDED: Final = (SyncStatus.FINISHED, SyncStatus.FAILED, SyncStatus.ABORTED)
 
     def __init__(self, db_session: Session) -> None:
         self._db_session = db_session
@@ -70,3 +74,35 @@ class SyncRepository:
             .returning(SyncRun.id)
         )
         return ended is not None
+
+    def enqueue_due(self, interval: timedelta) -> int:
+        recently_synced = exists().where(
+            SyncRun.account_id == PlayerAccount.id,
+            SyncRun.status == SyncStatus.FINISHED,
+            SyncRun.finished_at > func.now() - interval,
+        )
+        # Cast: in a SELECT, PostgreSQL would take a parameter for text, which does not go into an enum column
+        due = select(
+            cast(literal(SyncKind.ACCOUNT), SyncRun.kind.type),
+            PlayerAccount.id,
+            PlayerAccount.external_id,
+            cast(literal(SyncStatus.WAITING), SyncRun.status.type),
+            cast(literal(SyncTrigger.SCHEDULE), SyncRun.trigger.type),
+        ).where(~recently_synced)
+        inserted = self._db_session.scalars(
+            insert(SyncRun)
+            .from_select(["kind", "account_id", "external_id", "status", "trigger"], due)
+            # An account that waits or runs already (ix_sync_run_one_active_per_account, the only index a new row
+            # can collide with)
+            .on_conflict_do_nothing()
+            .returning(SyncRun.id)
+        )
+        return len(inserted.all())
+
+    def delete_ended_before(self, age: timedelta) -> int:
+        deleted = self._db_session.scalars(
+            delete(SyncRun)
+            .where(SyncRun.status.in_(self.ENDED), SyncRun.finished_at < func.now() - age)
+            .returning(SyncRun.id)
+        )
+        return len(deleted.all())

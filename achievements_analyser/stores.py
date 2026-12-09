@@ -5,7 +5,7 @@ Imports no SQLAlchemy, so the services do not load it.
 
 from collections.abc import Collection, Mapping
 from contextlib import AbstractContextManager
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional, Protocol
 
 from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameState
@@ -132,4 +132,13 @@ class SyncStore(Protocol):
 
     def end(self, sync_id: int, status: SyncStatus, error: Optional[str]) -> bool:
         """End a running sync; False if it is not running (ended already, e.g. aborted)."""
+        ...
+
+    def enqueue_due(self, interval: timedelta) -> int:
+        """Add a waiting scheduled sync for every account without a finished sync within `interval`,
+        unless it waits or runs already. Returns how many were added."""
+        ...
+
+    def delete_ended_before(self, age: timedelta) -> int:
+        """Delete the syncs that ended longer than `age` ago, with their failed games. Returns how many."""
         ...

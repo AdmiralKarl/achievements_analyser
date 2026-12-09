@@ -1,5 +1,6 @@
 """SyncRepository against a real PostgreSQL test container (see conftest.py). Needs Docker."""
 
+from datetime import UTC, datetime, timedelta
 from typing import Optional
 
 import pytest
@@ -125,3 +126,65 @@ def test_end_leaves_an_ended_sync_alone(session: Session) -> None:
 
     assert not SyncRepository(session).end(sync.id, SyncStatus.FINISHED, None)
     assert _reload(session, sync).status is SyncStatus.ABORTED
+
+
+INTERVAL = timedelta(hours=24)
+HISTORY = timedelta(days=90)
+NOW = datetime.now(UTC)
+
+
+def _account(session: Session, external_id: str) -> PlayerAccount:
+    account = PlayerAccount(platform=Platform.STEAM, external_id=external_id, name=external_id, display_name="a", is_public=True)
+    session.add(account)
+    session.flush()
+    return account
+
+
+def _ended_sync(session: Session, account: PlayerAccount, status: SyncStatus, ago: timedelta) -> SyncRun:
+    sync = SyncRun(
+        kind=SyncKind.ACCOUNT, account_id=account.id, external_id=account.external_id, status=status,
+        trigger=SyncTrigger.SCHEDULE, finished_at=NOW - ago,
+    )
+    session.add(sync)
+    session.flush()
+    return sync
+
+
+def _waiting(session: Session) -> list[tuple[Optional[int], Optional[str], SyncTrigger]]:
+    rows = session.scalars(select(SyncRun).where(SyncRun.status == SyncStatus.WAITING).order_by(SyncRun.external_id))
+    return [(row.account_id, row.external_id, row.trigger) for row in rows]
+
+
+def test_enqueue_due_queues_accounts_without_a_recent_finished_sync(session: Session) -> None:
+    never, old, failed = _account(session, "1"), _account(session, "2"), _account(session, "3")
+    _ended_sync(session, old, SyncStatus.FINISHED, INTERVAL + timedelta(hours=1))
+    # Only a finished sync counts; a failed one is tried again
+    _ended_sync(session, failed, SyncStatus.FAILED, timedelta(hours=1))
+
+    assert SyncRepository(session).enqueue_due(INTERVAL) == 3
+    assert _waiting(session) == [
+        (never.id, "1", SyncTrigger.SCHEDULE), (old.id, "2", SyncTrigger.SCHEDULE), (failed.id, "3", SyncTrigger.SCHEDULE)
+    ]
+
+
+def test_enqueue_due_skips_recent_and_active_accounts(session: Session) -> None:
+    recent, waiting, running = _account(session, "1"), _account(session, "2"), _account(session, "3")
+    _ended_sync(session, recent, SyncStatus.FINISHED, timedelta(hours=1))
+    _sync(session, waiting.external_id, status=SyncStatus.WAITING, trigger=SyncTrigger.MANUAL)
+    _sync(session, running.external_id, status=SyncStatus.RUNNING)
+
+    assert SyncRepository(session).enqueue_due(INTERVAL) == 0
+    # The manual one stays as it is
+    assert _waiting(session) == [(None, "2", SyncTrigger.MANUAL)]
+
+
+def test_delete_ended_before_keeps_recent_and_active_syncs(session: Session) -> None:
+    account = _account(session, "1")
+    old = _ended_sync(session, account, SyncStatus.ABORTED, HISTORY + timedelta(days=1))
+    session.add(SyncFailedGame(sync_id=old.id, app_id=620, reason="time limit"))
+    recent = _ended_sync(session, account, SyncStatus.FINISHED, HISTORY - timedelta(days=1))
+    running = _sync(session, "1", status=SyncStatus.RUNNING)
+
+    assert SyncRepository(session).delete_ended_before(HISTORY) == 1
+    assert sorted(session.scalars(select(SyncRun.id))) == sorted([recent.id, running.id])
+    assert session.scalars(select(SyncFailedGame)).all() == []

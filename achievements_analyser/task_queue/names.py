@@ -13,10 +13,16 @@ IMPORT_GAME: Final = "sync.import_game"
 LINK_GAME: Final = "sync.link_game"
 FINISH_SYNC: Final = "sync.finish_sync"
 FAIL_SYNC: Final = "sync.fail_sync"
+# Run by beat
+ENQUEUE_DUE_SYNCS: Final = "sync.enqueue_due_syncs"
+DELETE_OLD_SYNCS: Final = "sync.delete_old_syncs"
 
 # Every task the worker registers; test_apps.py compares it with the worker
 ALL_TASKS: Final[frozenset[str]] = frozenset(
-    {START_NEXT_SYNC, FETCH_ACCOUNT, PLAN_SYNC, IMPORT_GAME, LINK_GAME, FINISH_SYNC, FAIL_SYNC}
+    {
+        START_NEXT_SYNC, FETCH_ACCOUNT, PLAN_SYNC, IMPORT_GAME, LINK_GAME, FINISH_SYNC, FAIL_SYNC,
+        ENQUEUE_DUE_SYNCS, DELETE_OLD_SYNCS,
+    }
 )
 INTERACTIVE_TASKS: Final[frozenset[str]] = frozenset()
 

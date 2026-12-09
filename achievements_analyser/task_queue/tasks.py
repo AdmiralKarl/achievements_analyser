@@ -185,3 +185,15 @@ def register_tasks(app: Celery, deps: WorkerDeps) -> None:
         error = None if failed_task_id is None else self.AsyncResult(failed_task_id).result
         if sync_queue.fail(sync_id, _describe(error)):
             start_next_sync.delay()
+
+    @task(app, names.ENQUEUE_DUE_SYNCS)
+    def enqueue_due_syncs(self: SteamTask) -> int:
+        """Beat, every hour. Starts the queue in any case, in case a start got lost (e.g. a worker restarted)."""
+        queued = sync_queue.enqueue_due()
+        start_next_sync.delay()
+        return queued
+
+    @task(app, names.DELETE_OLD_SYNCS)
+    def delete_old_syncs(self: SteamTask) -> int:
+        """Beat, once a day."""
+        return sync_queue.delete_old()

@@ -2,6 +2,7 @@
 
 import logging
 from collections.abc import Mapping
+from datetime import timedelta
 from types import MappingProxyType
 from typing import Final, Optional
 
@@ -32,8 +33,25 @@ class SyncQueueService:
     # A link answers SCHEMA_OUTDATED once more after the game was imported again
     SCHEMA_OUTDATED_REASON: Final = "schema still outdated after a new import"
 
-    def __init__(self, db: Transactions[SyncStore]) -> None:
+    def __init__(self, db: Transactions[SyncStore], interval: timedelta, history: timedelta) -> None:
         self._db = db
+        self._interval = interval
+        self._history = history
+
+    def enqueue_due(self) -> int:
+        """Queue every account whose last successful sync is older than the interval."""
+        with self._db() as store:
+            queued = store.enqueue_due(self._interval)
+        if queued:
+            logger.info("%d accounts queued for a sync", queued)
+        return queued
+
+    def delete_old(self) -> int:
+        """Forget the syncs that ended longer ago than the history keeps them."""
+        with self._db() as store:
+            deleted = store.delete_ended_before(self._history)
+        logger.info("%d old syncs deleted", deleted)
+        return deleted
 
     def start_next(self, celery_id: str) -> Optional[StartedSync]:
         """Take the next waiting account sync, if none runs. `celery_id` is the id its first task will get."""

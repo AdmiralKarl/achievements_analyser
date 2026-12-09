@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from typing import Any, Final, Optional
 
 from celery import Celery
+from celery.schedules import crontab
 
 from achievements_analyser.settings import AppConfig, RedisEnv, load_env_file
 from achievements_analyser.task_queue import names
@@ -51,8 +52,22 @@ def build_celery(main: str, redis_env: RedisEnv) -> Celery:
 
 
 def beat_schedule() -> dict[str, dict[str, Any]]:
-    """Fixed in code; the schedules come with the sync tasks."""
-    return {}
+    """Fixed in code, the intervals of the work itself are in the config file.
+
+    A message that waits longer than until the next run expires: a worker that was down does not get a pile of them.
+    """
+    return {
+        "enqueue-due-syncs": {
+            "task": names.ENQUEUE_DUE_SYNCS,
+            "schedule": crontab(minute=0),
+            "options": {"expires": 3600},
+        },
+        "delete-old-syncs": {
+            "task": names.DELETE_OLD_SYNCS,
+            "schedule": crontab(hour=3, minute=30),
+            "options": {"expires": 24 * 3600},
+        },
+    }
 
 
 def create_beat_celery(env: Optional[Mapping[str, str]] = None) -> Celery:

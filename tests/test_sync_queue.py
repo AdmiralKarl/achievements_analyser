@@ -1,5 +1,6 @@
 """SyncQueueService with a fake store (no Docker needed)."""
 
+from datetime import timedelta
 from typing import Optional
 
 import pytest
@@ -30,18 +31,28 @@ class FakeSyncStore:
         self.ended.append((sync_id, status, error))
         return True
 
+    def enqueue_due(self, interval: timedelta) -> int:
+        return 2
+
+    def delete_ended_before(self, age: timedelta) -> int:
+        return 0
+
+
+def _service(store: FakeSyncStore) -> SyncQueueService:
+    return SyncQueueService(FakeTransactions(store), interval=timedelta(hours=24), history=timedelta(days=90))
+
 
 def test_fail_shortens_the_error() -> None:
     store = FakeSyncStore()
 
-    assert SyncQueueService(FakeTransactions(store)).fail(1, "x" * 1000)
+    assert _service(store).fail(1, "x" * 1000)
     assert store.ended == [(1, SyncStatus.FAILED, "x" * SyncQueueService.MAX_ERROR_LENGTH)]
 
 
 def test_finish_of_an_ended_sync_changes_nothing() -> None:
     store = FakeSyncStore(running=False)
 
-    SyncQueueService(FakeTransactions(store)).finish(1)
+    _service(store).finish(1)
 
     assert store.ended == []
 
@@ -57,5 +68,5 @@ def test_only_a_failed_game_has_a_reason(counter: Optional[SyncCounter], reason:
 def test_fail_of_an_ended_sync_changes_nothing() -> None:
     store = FakeSyncStore(running=False)
 
-    assert not SyncQueueService(FakeTransactions(store)).fail(1, "error")
+    assert not _service(store).fail(1, "error")
     assert store.ended == []

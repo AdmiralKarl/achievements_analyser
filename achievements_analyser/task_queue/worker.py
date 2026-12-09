@@ -55,6 +55,10 @@ def create_worker_celery(env: Optional[Mapping[str, str]] = None) -> Celery:
     deps = WorkerDeps(
         game_import=GameImportService(steam_games, SessionTransactions(session_factory, GameRepository)),
         account_sync=account_sync,
-        sync_queue=SyncQueueService(SessionTransactions(session_factory, SyncRepository)),
+        sync_queue=SyncQueueService(
+            SessionTransactions(session_factory, SyncRepository),
+            interval=timedelta(hours=config.sync.interval_hours),
+            history=timedelta(days=config.sync.history_days),
+        ),
     )
     return build_worker_celery(redis_env, deps)

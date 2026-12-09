@@ -55,7 +55,7 @@ def _worker(db: sessionmaker[Session], redis_env: RedisEnv, steam: FakeSteam) ->
         account_sync=AccountSyncService(
             steam, SessionTransactions(db, AccountRepository), timedelta(days=7), timedelta(days=30), timedelta(days=30)
         ),
-        sync_queue=SyncQueueService(SessionTransactions(db, SyncRepository)),
+        sync_queue=SyncQueueService(SessionTransactions(db, SyncRepository), timedelta(hours=24), timedelta(days=90)),
     )
     app = build_worker_celery(redis_env, deps)
     with start_worker(app, queues=(names.QUEUE_BACKGROUND, names.QUEUE_INTERACTIVE), perform_ping_check=False):
