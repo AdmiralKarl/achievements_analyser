@@ -1,0 +1,55 @@
+"""SyncQueueService with a fake store (no Docker needed)."""
+
+from typing import Optional
+
+import pytest
+
+from achievements_analyser.sync_dto import GameOutcome, StartedSync, SyncCounter
+from achievements_analyser.sync_enums import SyncStatus
+from achievements_analyser.sync_queue import SyncQueueService
+from tests.fakes import FakeTransactions
+
+
+class FakeSyncStore:
+    def __init__(self, running: bool = True) -> None:
+        self.running = running
+        self.ended: list[tuple[int, SyncStatus, Optional[str]]] = []
+
+    def start_next(self, celery_id: str) -> Optional[StartedSync]:
+        return StartedSync(1, "76561198000000001", None)
+
+    def set_plan(self, sync_id: int, account_id: int, planned: int) -> None:
+        pass
+
+    def add_outcome(self, sync_id: int, outcome: GameOutcome) -> None:
+        pass
+
+    def end(self, sync_id: int, status: SyncStatus, error: Optional[str]) -> bool:
+        if not self.running:
+            return False
+        self.ended.append((sync_id, status, error))
+        return True
+
+
+def test_fail_shortens_the_error() -> None:
+    store = FakeSyncStore()
+
+    SyncQueueService(FakeTransactions(store)).fail(1, "x" * 1000)
+
+    assert store.ended == [(1, SyncStatus.FAILED, "x" * SyncQueueService.MAX_ERROR_LENGTH)]
+
+
+def test_finish_of_an_ended_sync_changes_nothing() -> None:
+    store = FakeSyncStore(running=False)
+
+    SyncQueueService(FakeTransactions(store)).finish(1)
+
+    assert store.ended == []
+
+
+@pytest.mark.parametrize(
+    ("counter", "reason"), [(SyncCounter.FAILED, None), (SyncCounter.LINKED, "why"), (None, "why")]
+)
+def test_only_a_failed_game_has_a_reason(counter: Optional[SyncCounter], reason: Optional[str]) -> None:
+    with pytest.raises(ValueError, match="reason"):
+        GameOutcome(10, counter, ends_game=True, reason=reason)

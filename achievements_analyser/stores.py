@@ -11,6 +11,8 @@ from typing import Optional, Protocol
 from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameState
 from achievements_analyser.game_dto import GameSchema, SchemaState, SkippedApp, StoreItem
 from achievements_analyser.game_enums import AchievementsStatus, Platform
+from achievements_analyser.sync_dto import GameOutcome, StartedSync
+from achievements_analyser.sync_enums import SyncStatus
 
 
 class Transactions[StoreT](Protocol):
@@ -107,4 +109,27 @@ class AccountStore(Protocol):
 
         The owned game must exist (save_owned_game). For FETCHED use save_unlocks.
         """
+        ...
+
+
+class SyncStore(Protocol):
+    """What the queue of syncs needs from the database (sync_run, sync_failed_game)."""
+
+    def start_next(self, celery_id: str) -> Optional[StartedSync]:
+        """Set the next waiting account sync to running, manual ones first, or None if one runs already or none waits."""
+        ...
+
+    def set_plan(self, sync_id: int, account_id: int, planned: int) -> None:
+        """Note the account (it may be new) and how many games the sync handles."""
+        ...
+
+    def add_outcome(self, sync_id: int, outcome: GameOutcome) -> None:
+        """Add to the counters in one statement, so game tasks running at once do not overwrite each other.
+
+        A failed game is noted in sync_failed_game too.
+        """
+        ...
+
+    def end(self, sync_id: int, status: SyncStatus, error: Optional[str]) -> bool:
+        """End a running sync; False if it is not running (ended already, e.g. aborted)."""
         ...

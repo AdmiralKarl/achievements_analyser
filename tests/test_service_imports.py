@@ -6,7 +6,7 @@ import sys
 import pytest
 
 
-@pytest.mark.parametrize("module", ["achievements_analyser.account_sync", "achievements_analyser.game_import"])
+@pytest.mark.parametrize("module", ["achievements_analyser.account_sync", "achievements_analyser.game_import", "achievements_analyser.sync_queue"])
 def test_service_loads_neither_requests_nor_sqlalchemy(module: str) -> None:
     # A fresh interpreter: in this one the other tests have long imported both
     code = f"import sys, {module}; print(sorted({{'requests', 'sqlalchemy'}} & set(sys.modules)))"

@@ -1,0 +1,72 @@
+"""Database access for the sync table: the queue of account syncs and their counters."""
+
+from typing import Any, Optional
+
+from sqlalchemy import func, select, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from achievements_analyser.database.sync_models import SyncFailedGame, SyncRun
+from achievements_analyser.sync_dto import GameOutcome, StartedSync, SyncCounter
+from achievements_analyser.sync_enums import SyncKind, SyncStatus
+
+
+class SyncRepository:
+    """SyncStore over SQLAlchemy. Committing is up to the caller."""
+
+    def __init__(self, db_session: Session) -> None:
+        self._db_session = db_session
+
+    def start_next(self, celery_id: str) -> Optional[StartedSync]:
+        running = select(SyncRun.id).where(SyncRun.kind == SyncKind.ACCOUNT, SyncRun.status == SyncStatus.RUNNING)
+        if self._db_session.scalar(running.limit(1)) is not None:
+            return None
+        row = self._db_session.execute(
+            select(SyncRun.id, SyncRun.external_id, SyncRun.new_account_name)
+            .where(SyncRun.kind == SyncKind.ACCOUNT, SyncRun.status == SyncStatus.WAITING)
+            # PostgreSQL sorts an enum in the order of its values: manual before schedule
+            .order_by(SyncRun.trigger, SyncRun.created_at, SyncRun.id)
+            .limit(1)
+            .with_for_update(skip_locked=True)
+        ).one_or_none()
+        if row is None:
+            return None
+        try:
+            with self._db_session.begin_nested():
+                self._db_session.execute(
+                    update(SyncRun)
+                    .where(SyncRun.id == row.id)
+                    .values(status=SyncStatus.RUNNING, started_at=func.now(), celery_id=celery_id)
+                )
+        except IntegrityError:
+            # Another worker started a sync since the check above (ix_sync_run_one_running)
+            return None
+        return StartedSync(sync_id=row.id, external_id=row.external_id, new_account_name=row.new_account_name)
+
+    def set_plan(self, sync_id: int, account_id: int, planned: int) -> None:
+        self._db_session.execute(update(SyncRun).where(SyncRun.id == sync_id).values(account_id=account_id, planned=planned))
+
+    def add_outcome(self, sync_id: int, outcome: GameOutcome) -> None:
+        # Added in the UPDATE itself, not read and written back: game tasks of the same sync end at the same time
+        values: dict[str, Any] = {"done": SyncRun.done + int(outcome.ends_game)}
+        if outcome.counter is not None:
+            name = outcome.counter.value
+            values[name] = SyncRun.__table__.c[name] + 1
+        self._db_session.execute(update(SyncRun).where(SyncRun.id == sync_id).values(values))
+        if outcome.counter is SyncCounter.FAILED:
+            failed = insert(SyncFailedGame).values(sync_id=sync_id, app_id=outcome.app_id, reason=outcome.reason)
+            self._db_session.execute(
+                failed.on_conflict_do_update(
+                    index_elements=[SyncFailedGame.sync_id, SyncFailedGame.app_id], set_={SyncFailedGame.reason: failed.excluded.reason}
+                )
+            )
+
+    def end(self, sync_id: int, status: SyncStatus, error: Optional[str]) -> bool:
+        ended = self._db_session.scalar(
+            update(SyncRun)
+            .where(SyncRun.id == sync_id, SyncRun.status == SyncStatus.RUNNING)
+            .values(status=status, finished_at=func.now(), error=error)
+            .returning(SyncRun.id)
+        )
+        return ended is not None
