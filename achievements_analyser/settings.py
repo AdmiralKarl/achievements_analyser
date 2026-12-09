@@ -182,11 +182,39 @@ class SteamApiConfig(Struct, frozen=True, forbid_unknown_fields=True):
     ]
 
 
+class SyncConfig(Struct, frozen=True, forbid_unknown_fields=True):
+    interval_hours: Annotated[
+        int,
+        Meta(ge=1, description="Hours after a successful sync until an account is synced again", extra={"recommended": 24}),
+    ]
+    game_max_age_days: Annotated[
+        int,
+        Meta(ge=1, description="Days after which a sync fetches a game's data again", extra={"recommended": 7}),
+    ]
+    skip_max_age_days: Annotated[
+        int,
+        Meta(ge=1, description="Days after which a sync tries an app again that the import skipped", extra={"recommended": 30}),
+    ]
+    unlocks_max_age_days: Annotated[
+        int,
+        Meta(
+            ge=1,
+            description="Days after which a sync fetches the unlocks of a game again, even if its playtime is unchanged",
+            extra={"recommended": 30},
+        ),
+    ]
+    history_days: Annotated[
+        int,
+        Meta(ge=1, description="Days the sync table keeps a sync after it ended", extra={"recommended": 90}),
+    ]
+
+
 class AppConfig(Struct, frozen=True, forbid_unknown_fields=True):
     """The config file. Every field is required; the recommended values are only for achievements-config."""
 
     login: LoginConfig
     steam: SteamApiConfig
+    sync: SyncConfig
 
     @classmethod
     def from_env(cls, env: Optional[Mapping[str, str]] = None) -> Self:

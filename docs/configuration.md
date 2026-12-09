@@ -37,3 +37,7 @@ achievements-config check     # only report missing, unknown and invalid fields
 
 The fields with their description, lower bound and recommended value are `LoginConfig` and the other sections of `AppConfig` in `settings.py`. The bounds only catch values the code cannot work with (such as 0); anything above is the operator's choice.
 
+
+### `[sync]`
+
+How often the task queue syncs the accounts. Beat looks for due accounts once an hour, so `interval_hours` takes effect to the hour at best. A sync fetches only what is older than the `*_max_age_days`; lower values mean more Steam calls per sync. Once a day beat deletes the rows of the sync table that ended more than `history_days` ago.

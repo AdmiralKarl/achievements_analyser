@@ -14,7 +14,7 @@ from collections.abc import Mapping
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
-from typing import Final, Optional
+from typing import Optional
 
 from achievements_analyser.account_dto import (
     AccountSyncPlan,
@@ -46,20 +46,16 @@ class LinkResult(StrEnum):
 
 
 class AccountSyncService:
-    DEFAULT_GAME_MAX_AGE: Final = timedelta(days=7)
-    # A skipped app can change (back in the store, new achievements), so it is checked again after a while
-    DEFAULT_SKIP_MAX_AGE: Final = timedelta(days=30)
-    # Unlocks are fetched again when the playtime changed or after this time. The playtime alone is not enough:
-    # a player can keep it private, then Steam reports 0 and it never changes.
-    DEFAULT_UNLOCKS_MAX_AGE: Final = timedelta(days=30)
-
     def __init__(
         self,
         api: PlayerAccountApi,
         db: Transactions[AccountStore],
-        game_max_age: timedelta = DEFAULT_GAME_MAX_AGE,
-        skip_max_age: timedelta = DEFAULT_SKIP_MAX_AGE,
-        unlocks_max_age: timedelta = DEFAULT_UNLOCKS_MAX_AGE,
+        game_max_age: timedelta,
+        # A skipped app can change (back in the store, new achievements), so it is checked again after a while
+        skip_max_age: timedelta,
+        # Unlocks are fetched again when the playtime changed or after this time. The playtime alone is not enough:
+        # a player can keep it private, then Steam reports 0 and it never changes.
+        unlocks_max_age: timedelta,
     ) -> None:
         self._api = api
         self._db = db

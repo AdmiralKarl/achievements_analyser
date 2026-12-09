@@ -6,11 +6,12 @@ import pytest
 from click.testing import CliRunner, Result
 
 from achievements_analyser.config_command import cli
-from achievements_analyser.settings import AppConfig, LoginConfig, SteamApiConfig
+from achievements_analyser.settings import AppConfig, LoginConfig, SteamApiConfig, SyncConfig
 
 COMPLETE = (
     "[login]\nmax_failures = 3\nlock_minutes = 20\nreauth_minutes = 7\n"
     "[steam]\ncalls_per_second = 2.0\ndaily_warning = 1000\n"
+    "[sync]\ninterval_hours = 12\ngame_max_age_days = 5\nskip_max_age_days = 20\nunlocks_max_age_days = 25\nhistory_days = 60\n"
 )
 WITH_UNKNOWN_FIELD = COMPLETE.replace("reauth_minutes = 7\n", "reauth_minutes = 7\nlock_minute = 20\n")
 
@@ -31,6 +32,7 @@ def test_update_creates_the_file_with_the_recommended_values(path: Path) -> None
     assert AppConfig.load(path) == AppConfig(
         login=LoginConfig(max_failures=5, lock_minutes=15, reauth_minutes=10),
         steam=SteamApiConfig(calls_per_second=1.0, daily_warning=80_000),
+        sync=SyncConfig(interval_hours=24, game_max_age_days=7, skip_max_age_days=30, unlocks_max_age_days=30, history_days=90),
     )
     assert "# How long a locked account stays locked\nlock_minutes = 15" in path.read_text(encoding="utf-8")
 

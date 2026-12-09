@@ -29,7 +29,8 @@ PROFILE = AccountProfile(
 UNLOCK = AchievementUnlock("ACH_A", datetime(2017, 6, 24, tzinfo=UTC))
 NOW = datetime.now(UTC)
 FRESH, STALE = NOW - timedelta(days=1), NOW - timedelta(days=30)
-# Older than DEFAULT_UNLOCKS_MAX_AGE with room to spare, so the test does not depend on how fast it runs
+GAME_MAX_AGE, SKIP_MAX_AGE, UNLOCKS_MAX_AGE = timedelta(days=7), timedelta(days=30), timedelta(days=30)
+# Older than UNLOCKS_MAX_AGE with room to spare, so the test does not depend on how fast it runs
 OLD = NOW - timedelta(days=31)
 
 
@@ -136,7 +137,7 @@ class FakeStore:
 def _service(api: FakeApi, store: FakeStore) -> AccountSyncService:
     transactions = FakeTransactions(store)
     api.transactions = transactions
-    return AccountSyncService(api, transactions)
+    return AccountSyncService(api, transactions, GAME_MAX_AGE, SKIP_MAX_AGE, UNLOCKS_MAX_AGE)
 
 
 def _plan(api: FakeApi, store: FakeStore, name: Optional[str] = None) -> AccountSyncPlan:
