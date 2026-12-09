@@ -13,6 +13,8 @@ IMPORT_GAME: Final = "sync.import_game"
 LINK_GAME: Final = "sync.link_game"
 FINISH_SYNC: Final = "sync.finish_sync"
 FAIL_SYNC: Final = "sync.fail_sync"
+# Sent by the web app, the row in the sync table comes first
+IMPORT_SINGLE_GAME: Final = "sync.import_single_game"
 # Run by beat
 ENQUEUE_DUE_SYNCS: Final = "sync.enqueue_due_syncs"
 ABORT_STALLED_SYNCS: Final = "sync.abort_stalled_syncs"
@@ -22,10 +24,10 @@ DELETE_OLD_SYNCS: Final = "sync.delete_old_syncs"
 ALL_TASKS: Final[frozenset[str]] = frozenset(
     {
         START_NEXT_SYNC, FETCH_ACCOUNT, PLAN_SYNC, IMPORT_GAME, LINK_GAME, FINISH_SYNC, FAIL_SYNC,
-        ENQUEUE_DUE_SYNCS, ABORT_STALLED_SYNCS, DELETE_OLD_SYNCS,
+        IMPORT_SINGLE_GAME, ENQUEUE_DUE_SYNCS, ABORT_STALLED_SYNCS, DELETE_OLD_SYNCS,
     }
 )
-INTERACTIVE_TASKS: Final[frozenset[str]] = frozenset()
+INTERACTIVE_TASKS: Final[frozenset[str]] = frozenset({IMPORT_SINGLE_GAME})
 
 
 def task_routes() -> dict[str, dict[str, str]]:

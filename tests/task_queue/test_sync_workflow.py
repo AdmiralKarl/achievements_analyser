@@ -156,3 +156,28 @@ def test_a_bug_in_a_game_task_fails_the_sync(db: sessionmaker[Session], redis_en
     assert failed.error.startswith("RuntimeError")
     assert (failed.planned, failed.done, failed.imported, failed.linked) == (2, 0, 1, 0)
     assert (following.status, following.planned, following.done, following.linked) == (SyncStatus.FINISHED, 0, 0, 0)
+
+
+@pytest.mark.parametrize(("steam", "status", "imported"), [
+    (FakeSteam(achievements={10: ("ACH_A",)}), SyncStatus.FINISHED, 1),
+    # A bug: as the web app sends it, with fail_sync as link_error
+    (FakeSteam(broken={10}), SyncStatus.FAILED, 0),
+])
+def test_single_game_in_the_interactive_queue(
+    db: sessionmaker[Session], redis_env: RedisEnv, steam: FakeSteam, status: SyncStatus, imported: int
+) -> None:
+    with db.begin() as session:
+        row = SyncRun(kind=SyncKind.GAME, app_id=10, status=SyncStatus.WAITING, trigger=SyncTrigger.MANUAL)
+        session.add(row)
+        session.flush()
+        sync_id = row.id
+
+    with _worker(db, redis_env, steam) as app:
+        app.send_task(
+            names.IMPORT_SINGLE_GAME,
+            args=(sync_id,),
+            link_error=app.signature(names.FAIL_SYNC, args=(sync_id,), immutable=True),
+        )
+        [ended] = _wait_for(db, app, sync_id)
+
+    assert (ended.status, ended.planned, ended.imported) == (status, 1, imported)

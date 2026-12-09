@@ -7,6 +7,8 @@ An account sync runs as one workflow; the sync table (sync_queue.py) says which 
            └─ replaced by chord(one entry per game, finish_sync [7])
                 entry: import_game [5] | link_game [6], or only one of them
 
+A single game imported by hand is one task, import_single_game, in the interactive queue.
+
 DTOs cross the task boundaries as JSON (msgspec.to_builtins, msgspec.convert).
 """
 
@@ -202,6 +204,29 @@ def register_tasks(app: Celery, deps: WorkerDeps) -> None:
         error = None if failed_task_id is None else self.AsyncResult(failed_task_id).result
         if sync_queue.fail(sync_id, _describe(error)):
             start_next_sync.delay()
+
+    @task(app, names.IMPORT_SINGLE_GAME, TaskTimeLimits.import_game())
+    def import_single_game(self: SteamTask, sync_id: int) -> Optional[str]:
+        """Import one game by hand (admin page). Sent with link_error=fail_sync(sync_id), like an account sync.
+
+        Returns the ImportResult or FAILED; None if the row was started or ended by another task.
+        """
+        task_id = self.request.id
+        if task_id is None:
+            # Celery gives every task it runs an id
+            raise RuntimeError("import_single_game runs only as a task")
+        app_id = sync_queue.start_game(sync_id, task_id)
+        if app_id is None:
+            return None
+        try:
+            result = deps.game_import.import_game(app_id)
+        except self.GAME_ERRORS as error:
+            sync_queue.record_failure(sync_id, app_id, self.failure_reason(error), ends_game=True)
+            sync_queue.finish(sync_id)
+            return FAILED
+        sync_queue.record_import(sync_id, app_id, result, ends_game=True)
+        sync_queue.finish(sync_id)
+        return result.value
 
     @task(app, names.ENQUEUE_DUE_SYNCS)
     def enqueue_due_syncs(self: SteamTask) -> int:

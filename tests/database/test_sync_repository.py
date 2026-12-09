@@ -231,3 +231,45 @@ def test_abort_stalled_aborts_only_running_syncs_without_recent_progress(session
     assert stalled.finished_at is not None
     assert _reload(session, busy).status is SyncStatus.RUNNING
     assert _reload(session, waiting).status is SyncStatus.WAITING
+
+
+def _game_sync(session: Session, status: SyncStatus = SyncStatus.WAITING, celery_id: Optional[str] = None) -> SyncRun:
+    sync = SyncRun(kind=SyncKind.GAME, app_id=620, status=status, trigger=SyncTrigger.MANUAL, celery_id=celery_id)
+    session.add(sync)
+    session.flush()
+    return sync
+
+
+def test_start_game_starts_a_waiting_single_game(session: Session) -> None:
+    sync = _game_sync(session)
+
+    assert SyncRepository(session).start_game(sync.id, "celery-1") == 620
+
+    sync = _reload(session, sync)
+    assert (sync.status, sync.planned, sync.celery_id) == (SyncStatus.RUNNING, 1, "celery-1")
+    assert sync.started_at is not None
+    assert sync.last_progress_at is not None
+
+
+def test_start_game_again_only_for_the_same_task(session: Session) -> None:
+    sync = _game_sync(session, SyncStatus.RUNNING, celery_id="celery-1")
+    repository = SyncRepository(session)
+
+    assert repository.start_game(sync.id, "celery-2") is None
+    # A retry or a redelivery of the same task
+    assert repository.start_game(sync.id, "celery-1") == 620
+
+
+@pytest.mark.parametrize("status", [SyncStatus.FINISHED, SyncStatus.FAILED, SyncStatus.ABORTED])
+def test_start_game_leaves_an_ended_single_game(session: Session, status: SyncStatus) -> None:
+    sync = _game_sync(session, status, celery_id="celery-1")
+
+    assert SyncRepository(session).start_game(sync.id, "celery-1") is None
+    assert _reload(session, sync).status is status
+
+
+def test_start_game_leaves_an_account_sync(session: Session) -> None:
+    account = _sync(session)
+
+    assert SyncRepository(session).start_game(account.id, "celery-1") is None
+    assert _reload(session, account).status is SyncStatus.WAITING

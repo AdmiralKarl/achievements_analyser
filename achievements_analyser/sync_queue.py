@@ -81,6 +81,14 @@ class SyncQueueService:
             logger.info("Sync %s started for %s", started.sync_id, started.external_id)
         return started
 
+    def start_game(self, sync_id: int, celery_id: str) -> Optional[int]:
+        """Start a single-game sync and return its app_id; None if it ran or ended already under another task."""
+        with self._db() as store:
+            app_id = store.start_game(sync_id, celery_id)
+        if app_id is not None:
+            logger.info("Sync %s started for game %s", sync_id, app_id)
+        return app_id
+
     def record_plan(self, sync_id: int, account_id: int, planned: int) -> None:
         with self._db() as store:
             store.set_plan(sync_id, account_id, planned)

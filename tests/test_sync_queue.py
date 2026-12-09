@@ -20,6 +20,9 @@ class FakeSyncStore:
     def start_next(self, celery_id: str) -> Optional[StartedSync]:
         return StartedSync(1, "76561198000000001", None)
 
+    def start_game(self, sync_id: int, celery_id: str) -> Optional[int]:
+        return None
+
     def set_plan(self, sync_id: int, account_id: int, planned: int) -> None:
         pass
 

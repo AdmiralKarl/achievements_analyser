@@ -1,9 +1,9 @@
-"""Database access for the sync table: the queue of account syncs and their counters."""
+"""Database access for the sync table: the queue of account syncs, single games and their counters."""
 
 from datetime import timedelta
 from typing import Any, Final, Optional
 
-from sqlalchemy import cast, delete, exists, func, literal, select, update
+from sqlalchemy import and_, cast, delete, exists, func, literal, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -49,6 +49,28 @@ class SyncRepository:
             # Another worker started a sync since the check above (ix_sync_run_one_running)
             return None
         return StartedSync(sync_id=row.id, external_id=row.external_id, new_account_name=row.new_account_name)
+
+    def start_game(self, sync_id: int, celery_id: str) -> Optional[int]:
+        return self._db_session.scalar(
+            update(SyncRun)
+            .where(
+                SyncRun.id == sync_id,
+                SyncRun.kind == SyncKind.GAME,
+                or_(
+                    SyncRun.status == SyncStatus.WAITING,
+                    and_(SyncRun.status == SyncStatus.RUNNING, SyncRun.celery_id == celery_id),
+                ),
+            )
+            .values(
+                status=SyncStatus.RUNNING,
+                # A retry keeps the first start
+                started_at=func.coalesce(SyncRun.started_at, func.now()),
+                last_progress_at=func.now(),
+                planned=1,
+                celery_id=celery_id,
+            )
+            .returning(SyncRun.app_id)
+        )
 
     def set_plan(self, sync_id: int, account_id: int, planned: int) -> None:
         self._db_session.execute(

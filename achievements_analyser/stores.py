@@ -119,6 +119,11 @@ class SyncStore(Protocol):
         """Set the next waiting account sync to running, manual ones first, or None if one runs already or none waits."""
         ...
 
+    def start_game(self, sync_id: int, celery_id: str) -> Optional[int]:
+        """Set a waiting single-game sync to running and return its app_id. A running one only for the same
+        celery_id (a retry or a redelivery); None otherwise."""
+        ...
+
     def set_plan(self, sync_id: int, account_id: int, planned: int) -> None:
         """Note the account (it may be new) and how many games the sync handles."""
         ...

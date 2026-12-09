@@ -34,14 +34,21 @@ REDIS_ENV = RedisEnv(host="127.0.0.1", port=1)
 
 
 class RecordingSyncStore:
-    def __init__(self, running: bool = True) -> None:
+    def __init__(self, running: bool = True, game: Optional[int] = None) -> None:
         self.running = running
+        # The app_id start_game returns; None: the row was started or ended by another task
+        self.game = game
+        self.game_starts: list[str] = []
         self.outcomes: list[GameOutcome] = []
         self.ended: list[tuple[SyncStatus, Optional[str]]] = []
         self.progress_notes = 0
 
     def start_next(self, celery_id: str) -> Optional[StartedSync]:
         return None
+
+    def start_game(self, sync_id: int, celery_id: str) -> Optional[int]:
+        self.game_starts.append(celery_id)
+        return self.game
 
     def set_plan(self, sync_id: int, account_id: int, planned: int) -> None:
         pass
@@ -232,3 +239,32 @@ def test_beat_tasks_start_the_queue_in_any_case(monkeypatch: pytest.MonkeyPatch,
 
     assert app.tasks[name].apply().get() == result
     assert len(started) == 1
+
+
+def _import_single_game(app: Celery) -> Any:
+    return app.tasks[names.IMPORT_SINGLE_GAME].apply(args=(SYNC_ID,), task_id="celery-1").get()
+
+
+def test_single_game_counts_its_import_and_finishes() -> None:
+    store = RecordingSyncStore(game=10)
+
+    assert _import_single_game(_app(FakeSteam(), store)) == "imported"
+    assert store.outcomes == [GameOutcome(10, SyncCounter.IMPORTED, ends_game=True)]
+    assert store.ended == [(SyncStatus.FINISHED, None)]
+
+
+def test_single_game_that_keeps_failing_counts_as_failed() -> None:
+    steam, store = FakeSteam(failing={10}), RecordingSyncStore(game=10)
+
+    assert _import_single_game(_app(steam, store)) == FAILED
+    assert store.outcomes == [GameOutcome(10, SyncCounter.FAILED, ends_game=True, reason="SteamApiError: Steam answered 503")]
+    assert store.ended == [(SyncStatus.FINISHED, None)]
+    # Every attempt starts the row again, under the same task id
+    assert store.game_starts == ["celery-1"] * (SteamTask.MAX_RETRIES + 1)
+
+
+def test_single_game_started_by_another_task_does_nothing() -> None:
+    steam, store = FakeSteam(), RecordingSyncStore(game=None)
+
+    assert _import_single_game(_app(steam, store)) is None
+    assert (steam.calls, store.outcomes, store.ended) == ([], [], [])
