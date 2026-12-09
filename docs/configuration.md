@@ -16,7 +16,7 @@ Nothing has a default: a missing or empty value stops the start with a message t
 | `SECRET_KEY`, `SECURITY_PASSWORD_SALT` | web | sign the session cookies; at least 32 characters, e.g. `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
 | `SECURE_COOKIES` | web | `true` behind HTTPS, `false` only for local development; no other spelling |
 | `FRONTEND_DIST` | web (optional) | folder of the built frontend; without it `frontend/dist` in the repository |
-| `STEAM_API_KEY` | crawler | Steam Web API key |
+| `STEAM_API_KEY` | worker | Steam Web API key |
 | `REDIS_HOST`, `REDIS_PORT` | worker, beat | Redis: broker and results of the task queue, Steam rate limit; `compose.yaml` uses the same port |
 
 The migrations need neither `DB_*` nor the config file when they run with `-x url=...` or get a connection from the tests.

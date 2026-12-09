@@ -66,8 +66,8 @@ def _register_game_task(app: Celery, steam: FlakySteam) -> None:
     def game_task(self: SteamTask) -> dict[str, Any]:
         try:
             return {"status": "done", "answer": steam.call()}
-        except self.TRANSIENT_ERRORS as error:
-            return self.retry_or_fail(error, {"status": "failed", "reason": str(error)})
+        except self.GAME_ERRORS as error:
+            return {"status": "failed", "reason": self.failure_reason(error)}
 
 
 def _register_step_task(app: Celery, steam: FlakySteam) -> None:
@@ -92,7 +92,7 @@ def test_game_task_returns_failed_after_the_last_attempt() -> None:
     app, steam = _app(), FlakySteam(failures=100)
     _register_game_task(app, steam)
 
-    assert app.tasks[NAME].apply().get() == {"status": "failed", "reason": "Steam is down"}
+    assert app.tasks[NAME].apply().get() == {"status": "failed", "reason": "SteamApiError: Steam is down"}
     assert steam.calls == SteamTask.MAX_RETRIES + 1
 
 

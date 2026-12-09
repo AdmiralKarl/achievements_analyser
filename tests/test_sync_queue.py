@@ -34,8 +34,7 @@ class FakeSyncStore:
 def test_fail_shortens_the_error() -> None:
     store = FakeSyncStore()
 
-    SyncQueueService(FakeTransactions(store)).fail(1, "x" * 1000)
-
+    assert SyncQueueService(FakeTransactions(store)).fail(1, "x" * 1000)
     assert store.ended == [(1, SyncStatus.FAILED, "x" * SyncQueueService.MAX_ERROR_LENGTH)]
 
 
@@ -53,3 +52,10 @@ def test_finish_of_an_ended_sync_changes_nothing() -> None:
 def test_only_a_failed_game_has_a_reason(counter: Optional[SyncCounter], reason: Optional[str]) -> None:
     with pytest.raises(ValueError, match="reason"):
         GameOutcome(10, counter, ends_game=True, reason=reason)
+
+
+def test_fail_of_an_ended_sync_changes_nothing() -> None:
+    store = FakeSyncStore(running=False)
+
+    assert not SyncQueueService(FakeTransactions(store)).fail(1, "error")
+    assert store.ended == []

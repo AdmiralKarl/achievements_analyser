@@ -1,10 +1,14 @@
 """The sync table as the queue of account syncs: only one runs at a time, the tasks note their progress there."""
 
 import logging
+from collections.abc import Mapping
+from types import MappingProxyType
 from typing import Final, Optional
 
+from achievements_analyser.account_sync import LinkResult
+from achievements_analyser.game_import import ImportResult
 from achievements_analyser.stores import SyncStore, Transactions
-from achievements_analyser.sync_dto import GameOutcome, StartedSync
+from achievements_analyser.sync_dto import GameOutcome, StartedSync, SyncCounter
 from achievements_analyser.sync_enums import SyncStatus
 
 logger = logging.getLogger(__name__)
@@ -13,6 +17,20 @@ logger = logging.getLogger(__name__)
 class SyncQueueService:
     # The admin page shows the error; a whole traceback does not belong there
     MAX_ERROR_LENGTH: Final = 500
+    IMPORT_COUNTERS: Final[Mapping[ImportResult, SyncCounter]] = MappingProxyType({
+        ImportResult.IMPORTED: SyncCounter.IMPORTED,
+        ImportResult.UPDATED: SyncCounter.UPDATED,
+        ImportResult.SKIPPED: SyncCounter.SKIPPED,
+    })
+    LINK_COUNTERS: Final[Mapping[LinkResult, SyncCounter]] = MappingProxyType({
+        LinkResult.LINKED: SyncCounter.LINKED,
+        LinkResult.UNLOCKS_UPDATED: SyncCounter.LINKED,
+        LinkResult.ACHIEVEMENTS_HIDDEN: SyncCounter.HIDDEN,
+        # Without an import before: the plan left out an app the import skipped recently
+        LinkResult.GAME_MISSING: SyncCounter.SKIPPED,
+    })
+    # A link answers SCHEMA_OUTDATED once more after the game was imported again
+    SCHEMA_OUTDATED_REASON: Final = "schema still outdated after a new import"
 
     def __init__(self, db: Transactions[SyncStore]) -> None:
         self._db = db
@@ -29,9 +47,22 @@ class SyncQueueService:
         with self._db() as store:
             store.set_plan(sync_id, account_id, planned)
 
-    def record_game(self, sync_id: int, outcome: GameOutcome) -> None:
-        with self._db() as store:
-            store.add_outcome(sync_id, outcome)
+    def record_import(self, sync_id: int, app_id: int, result: ImportResult, ends_game: bool) -> None:
+        self._record(sync_id, GameOutcome(app_id, self.IMPORT_COUNTERS[result], ends_game))
+
+    def record_link(self, sync_id: int, app_id: int, result: LinkResult) -> None:
+        """The link is always the last task of a game."""
+        if result is LinkResult.SCHEMA_OUTDATED:
+            self.record_failure(sync_id, app_id, self.SCHEMA_OUTDATED_REASON, ends_game=True)
+        else:
+            self._record(sync_id, GameOutcome(app_id, self.LINK_COUNTERS[result], ends_game=True))
+
+    def record_failure(self, sync_id: int, app_id: int, reason: str, ends_game: bool) -> None:
+        self._record(sync_id, GameOutcome(app_id, SyncCounter.FAILED, ends_game, reason[: self.MAX_ERROR_LENGTH]))
+
+    def record_game_end(self, sync_id: int, app_id: int) -> None:
+        """The game ends without a counter of its own: an earlier task counted it (skipped or failed import)."""
+        self._record(sync_id, GameOutcome(app_id, None, ends_game=True))
 
     def finish(self, sync_id: int) -> None:
         """Every game task has ended, the failed ones included."""
@@ -42,9 +73,14 @@ class SyncQueueService:
         else:
             logger.warning("Sync %s finished, but it had already ended", sync_id)
 
-    def fail(self, sync_id: int, error: str) -> None:
-        """A step the sync depends on failed. Does nothing if the sync ended already."""
+    def _record(self, sync_id: int, outcome: GameOutcome) -> None:
+        with self._db() as store:
+            store.add_outcome(sync_id, outcome)
+
+    def fail(self, sync_id: int, error: str) -> bool:
+        """A step the sync depends on failed. False if the sync had ended already, e.g. by an earlier failure."""
         with self._db() as store:
             ended = store.end(sync_id, SyncStatus.FAILED, error[: self.MAX_ERROR_LENGTH])
         if ended:
             logger.warning("Sync %s failed: %s", sync_id, error)
+        return ended

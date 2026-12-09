@@ -6,8 +6,18 @@ QUEUE_BACKGROUND: Final = "background"
 # Small tasks someone waits for; the main worker takes them too, an optional worker only these
 QUEUE_INTERACTIVE: Final = "interactive"
 
-# Every task the worker registers; test_names.py compares it with the worker
-ALL_TASKS: Final[frozenset[str]] = frozenset()
+START_NEXT_SYNC: Final = "sync.start_next_sync"
+FETCH_ACCOUNT: Final = "sync.fetch_account"
+PLAN_SYNC: Final = "sync.plan_sync"
+IMPORT_GAME: Final = "sync.import_game"
+LINK_GAME: Final = "sync.link_game"
+FINISH_SYNC: Final = "sync.finish_sync"
+FAIL_SYNC: Final = "sync.fail_sync"
+
+# Every task the worker registers; test_apps.py compares it with the worker
+ALL_TASKS: Final[frozenset[str]] = frozenset(
+    {START_NEXT_SYNC, FETCH_ACCOUNT, PLAN_SYNC, IMPORT_GAME, LINK_GAME, FINISH_SYNC, FAIL_SYNC}
+)
 INTERACTIVE_TASKS: Final[frozenset[str]] = frozenset()
 
 

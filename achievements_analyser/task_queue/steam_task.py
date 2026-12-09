@@ -3,15 +3,19 @@
 from typing import Any, Final, NoReturn
 
 from celery import Task
+from celery.exceptions import SoftTimeLimitExceeded
 
 from achievements_analyser.crawler.steam_http import SteamApiError
 
 
 class SteamTask(Task[..., Any]):
-    """A task body catches TRANSIENT_ERRORS and passes them to retry_or_fail or retry_or_raise."""
+    """A game task passes GAME_ERRORS to failure_reason, any other task TRANSIENT_ERRORS to retry_or_raise."""
 
     # Network, Steam's 5xx and 429, no rate limit token in time. The other platform errors are final answers.
     TRANSIENT_ERRORS: Final = (SteamApiError,)
+    # What a game task passes to failure_reason
+    GAME_ERRORS: Final = (*TRANSIENT_ERRORS, SoftTimeLimitExceeded)
+    TIME_LIMIT_REASON: Final = "time limit"
     MAX_RETRIES: Final = 3
     RETRY_BASE_SECONDS: Final = 10
     # Upper bound of any countdown, so a retry never waits longer than the broker keeps it unacknowledged
@@ -22,10 +26,16 @@ class SteamTask(Task[..., Any]):
         """Countdown before attempt `retries` + 1: doubles every time, capped."""
         return min(cls.RETRY_BACKOFF_MAX_SECONDS, cls.RETRY_BASE_SECONDS * 2**retries)
 
-    def retry_or_fail[R](self, error: Exception, failed: R) -> R:
-        """For the tasks of a chord: after the last attempt return `failed`, so the chord body still runs."""
+    def failure_reason(self, error: Exception) -> str:
+        """For the game tasks of a chord: retries a transient error while attempts are left, else says why the game failed.
+
+        The game task then returns instead of raising, so the chord body still runs. At the soft time limit there is no
+        retry: the task would most likely run out of time again.
+        """
+        if isinstance(error, SoftTimeLimitExceeded):
+            return self.TIME_LIMIT_REASON
         self._retry_if_attempts_left(error)
-        return failed
+        return f"{type(error).__name__}: {error}"
 
     def retry_or_raise(self, error: Exception) -> NoReturn:
         """For a step the rest depends on: after the last attempt the error reaches link_error."""
