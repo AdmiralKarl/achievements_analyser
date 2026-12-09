@@ -10,6 +10,7 @@ from achievements_analyser.account_dto import AccountProfile, AchievementUnlock,
 from achievements_analyser.crawler.steam_account_client import SteamAccountClient
 from achievements_analyser.crawler.steam_http import SteamApiError
 from achievements_analyser.platform_api import AccountNotFoundError, AchievementsHiddenError, GamesHiddenError
+from tests.fakes import FakeRateLimiter
 
 STEAM_ID = "76561198000000003"
 API_KEY = "SECRET123"
@@ -82,7 +83,7 @@ class FakeSession:
 
 
 def _client(session: FakeSession) -> SteamAccountClient:
-    return SteamAccountClient(cast(requests.Session, session), API_KEY)
+    return SteamAccountClient(cast(requests.Session, session), FakeRateLimiter(), API_KEY)
 
 
 @pytest.mark.parametrize(

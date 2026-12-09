@@ -27,6 +27,7 @@ dependencies = [
     "msgspec",
     # writes the config file and keeps the operator's comments and values (achievements-config)
     "tomlkit",
+    "celery[redis]",
 ]
 
 [project.scripts]
@@ -45,9 +46,13 @@ lint = [
 # only ship the package; without this setuptools also finds migrations/ and refuses to build
 include = ["achievements_analyser*"]
 
+[tool.setuptools.package-data]
+# Lua script of the Steam rate limit, read at runtime
+achievements_analyser = ["*.lua"]
+
 [tool.pytest.ini_options]
 markers = [
-    "db: needs Docker, runs against a PostgreSQL test container (skip with: pytest -m 'not db')",
+    "db: needs Docker, runs against a PostgreSQL or Redis test container (skip with: pytest -m 'not db')",
 ]
 
 # ruff looks for mistakes and sorts the imports (ruff check); how the rest is laid out is up to whoever writes it.

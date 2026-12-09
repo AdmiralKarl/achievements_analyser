@@ -26,6 +26,7 @@ import requests
 from achievements_analyser.crawler.steam_game_client import SteamGameClient
 from achievements_analyser.crawler.steam_http import SteamApiError
 from achievements_analyser.game_enums import Language
+from tests.fakes import FakeRateLimiter
 
 RESPONSES_DIR: Final = Path(__file__).parent / "steam_responses"
 LANGUAGE: Final = Language.ENGLISH
@@ -61,7 +62,8 @@ def _download(session: requests.Session, kind: str, app_id: int) -> dict[str, An
 
     session.hooks["response"] = [_record]
     try:
-        FETCHERS[kind](SteamGameClient(session), app_id, LANGUAGE)
+        # Few calls, started by hand: no shared rate limit needed
+        FETCHERS[kind](SteamGameClient(session, FakeRateLimiter()), app_id, LANGUAGE)
     except SteamApiError as error:
         # Expected for some cases (unknown app, DLC, hidden store item): the answer is what we want to keep
         if not recorded:

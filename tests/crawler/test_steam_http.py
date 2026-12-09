@@ -8,6 +8,8 @@ import requests
 from requests.adapters import BaseAdapter
 
 from achievements_analyser.crawler.steam_http import SteamApiError, SteamHttp
+from achievements_analyser.rate_limit import RateLimitError
+from tests.fakes import FakeRateLimiter
 
 URL = "https://api.steampowered.com/Test"
 API_KEY = "SECRET123"
@@ -20,8 +22,10 @@ class FakeSteam(BaseAdapter):
         super().__init__()
         self._body = body
         self._status = status
+        self.requests = 0
 
     def send(self, request: requests.PreparedRequest, *args: Any, **kwargs: Any) -> requests.Response:
+        self.requests += 1
         if self._body is None:
             raise requests.ConnectionError(f"No connection: {request.url}", request=request)
         response = requests.Response()
@@ -40,10 +44,10 @@ class Client(SteamHttp):
         return self._get_json(URL, {"appid": 620}, {"x-webapi-key": API_KEY})
 
 
-def _client(body: Optional[bytes], status: int = 200) -> Client:
+def _client(body: Optional[bytes], status: int = 200, limiter: Optional[FakeRateLimiter] = None) -> Client:
     session = requests.Session()
     session.mount("https://", FakeSteam(body, status))
-    return Client(session)
+    return Client(session, limiter or FakeRateLimiter())
 
 
 def test_answer_is_the_json_object() -> None:
@@ -78,3 +82,58 @@ def test_the_key_in_the_header_is_in_no_message(body: Optional[bytes], status: i
     assert caught.value.__cause__ is not None
     assert API_KEY not in str(caught.value)
     assert API_KEY not in str(caught.value.__cause__)
+
+
+def test_every_request_waits_for_the_limiter() -> None:
+    limiter = FakeRateLimiter()
+    client = _client(b"{}", limiter=limiter)
+
+    client.fetch()
+    client.fetch()
+
+    assert limiter.acquired == 2
+
+
+def test_no_request_without_permission_from_the_limiter() -> None:
+    steam = FakeSteam(b"{}", 200)
+    session = requests.Session()
+    session.mount("https://", steam)
+    client = Client(session, FakeRateLimiter(RateLimitError("no token")))
+
+    with pytest.raises(SteamApiError, match="no token") as caught:
+        client.fetch()
+
+    assert caught.value.status_code is None
+    assert steam.requests == 0
+
+
+def test_too_many_requests_starts_the_cooldown() -> None:
+    limiter = FakeRateLimiter()
+
+    with pytest.raises(SteamApiError) as caught:
+        _client(b"{}", 429, limiter).fetch()
+
+    assert caught.value.status_code == 429
+    assert limiter.cooldowns == [SteamHttp.COOLDOWN_SECONDS]
+
+
+@pytest.mark.parametrize("status", [403, 500, 503])
+def test_other_errors_start_no_cooldown(status: int) -> None:
+    limiter = FakeRateLimiter()
+
+    with pytest.raises(SteamApiError):
+        _client(b"{}", status, limiter).fetch()
+
+    assert limiter.cooldowns == []
+
+
+class BrokenCooldown(FakeRateLimiter):
+    def start_cooldown(self, seconds: float) -> None:
+        raise RateLimitError("Redis is not reachable")
+
+
+def test_a_failed_cooldown_still_raises_the_429() -> None:
+    with pytest.raises(SteamApiError) as caught:
+        _client(b"{}", 429, BrokenCooldown()).fetch()
+
+    assert caught.value.status_code == 429

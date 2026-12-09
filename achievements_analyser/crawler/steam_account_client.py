@@ -11,6 +11,7 @@ from achievements_analyser.account_dto import AccountProfile, AchievementUnlock,
 from achievements_analyser.crawler.steam_http import SteamApiError, SteamHttp
 from achievements_analyser.game_enums import Platform
 from achievements_analyser.platform_api import AccountNotFoundError, AchievementsHiddenError, GamesHiddenError
+from achievements_analyser.rate_limit import RateLimiter
 
 
 class CommunityVisibility(IntEnum):
@@ -37,8 +38,8 @@ class SteamAccountClient(SteamHttp):
     VANITY_URL: Final = re.compile(r"(?:https?://)?steamcommunity\.com/id/([A-Za-z0-9_-]+)/?")
     VANITY_FOUND: Final = 1  # "success" of ResolveVanityURL; unknown names get 42
 
-    def __init__(self, session: requests.Session, api_key: str) -> None:
-        super().__init__(session)
+    def __init__(self, session: requests.Session, limiter: RateLimiter, api_key: str) -> None:
+        super().__init__(session, limiter)
         self._api_key = api_key
 
     @property

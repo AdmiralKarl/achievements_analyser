@@ -10,6 +10,7 @@ from achievements_analyser.crawler.steam_http import SteamApiError
 from achievements_analyser.game_dto import AchievementText, GameText
 from achievements_analyser.game_enums import AppType, Language
 from achievements_analyser.platform_api import StoreItemUnavailableError, UnsupportedAppTypeError
+from tests.fakes import FakeRateLimiter
 
 # Same structure and fields as a real Steam response (extra fields we do not use, e.g. internal_key, left out)
 GAME_ACHIEVEMENTS_RESPONSE = {
@@ -130,7 +131,7 @@ class FakeSession:
 
 def test_empty_achievements_response_is_a_game_without_schema():
     session = FakeSession(data={"response": {}})
-    result = SteamGameClient(session.as_session()).fetch_game_achievements(294100, Language.ENGLISH)
+    result = SteamGameClient(session.as_session(), FakeRateLimiter()).fetch_game_achievements(294100, Language.ENGLISH)
 
     assert (result.app_id, result.schema_version, result.schema_hash, result.sets, result.achievements) == (294100, None, None, (), ())
 
@@ -138,7 +139,7 @@ def test_empty_achievements_response_is_a_game_without_schema():
 @pytest.mark.parametrize("data", [{}, {"response": None}, {"response": []}])
 def test_achievements_answer_without_response_object_raises(data):
     with pytest.raises(SteamApiError, match="no response object"):
-        SteamGameClient(FakeSession(data=data).as_session()).fetch_game_achievements(294100, Language.ENGLISH)
+        SteamGameClient(FakeSession(data=data).as_session(), FakeRateLimiter()).fetch_game_achievements(294100, Language.ENGLISH)
 
 
 def test_achievements_response_without_schema_version_raises():
@@ -146,12 +147,12 @@ def test_achievements_response_without_schema_version_raises():
     data = deepcopy(GAME_ACHIEVEMENTS_RESPONSE)
     del data["response"]["schema_version"]
     with pytest.raises(SteamApiError, match="Unexpected response format"):
-        SteamGameClient(FakeSession(data=data).as_session()).fetch_game_achievements(1158310, Language.ENGLISH)
+        SteamGameClient(FakeSession(data=data).as_session(), FakeRateLimiter()).fetch_game_achievements(1158310, Language.ENGLISH)
 
 
 def test_fetch_game_achievements_maps_fields_and_sets():
     session = FakeSession()
-    result = SteamGameClient(session.as_session()).fetch_game_achievements(1158310, Language.GERMAN)
+    result = SteamGameClient(session.as_session(), FakeRateLimiter()).fetch_game_achievements(1158310, Language.GERMAN)
 
     assert result.app_id == 1158310
     assert (result.schema_version, result.schema_hash) == (34, 3659228068)
@@ -190,7 +191,7 @@ def test_missing_field_raises_instead_of_guessing_a_default(section, field):
     del data["response"][section][0][field]
 
     with pytest.raises(SteamApiError, match=f"Unexpected response format.*{field}"):
-        SteamGameClient(FakeSession(data=data).as_session()).fetch_game_achievements(1158310, Language.ENGLISH)
+        SteamGameClient(FakeSession(data=data).as_session(), FakeRateLimiter()).fetch_game_achievements(1158310, Language.ENGLISH)
 
 
 @pytest.mark.parametrize(("ispublic", "developeronly"), [(False, False), (True, True)])
@@ -198,14 +199,14 @@ def test_hidden_set_is_kept_and_logged(caplog: pytest.LogCaptureFixture, ispubli
     data = deepcopy(GAME_ACHIEVEMENTS_RESPONSE)
     data["response"]["groups"][1].update(ispublic=ispublic, developeronly=developeronly)
 
-    result = SteamGameClient(FakeSession(data=data).as_session()).fetch_game_achievements(1158310, Language.ENGLISH)
+    result = SteamGameClient(FakeSession(data=data).as_session(), FakeRateLimiter()).fetch_game_achievements(1158310, Language.ENGLISH)
 
     assert [achievement_set.set_id for achievement_set in result.sets] == [0, 1]
     assert "Game 1158310, set 1: not public" in caplog.text
 
 
 def test_public_sets_log_nothing(caplog: pytest.LogCaptureFixture):
-    SteamGameClient(FakeSession().as_session()).fetch_game_achievements(1158310, Language.ENGLISH)
+    SteamGameClient(FakeSession().as_session(), FakeRateLimiter()).fetch_game_achievements(1158310, Language.ENGLISH)
 
     assert caplog.text == ""
 
@@ -215,7 +216,7 @@ def test_achievement_in_unlisted_set_raises():
     data["response"]["groups"].pop()  # ACH_DLC still points to set 1
 
     with pytest.raises(SteamApiError, match=r"did not list: \[1\]"):
-        SteamGameClient(FakeSession(data=data).as_session()).fetch_game_achievements(1158310, Language.ENGLISH)
+        SteamGameClient(FakeSession(data=data).as_session(), FakeRateLimiter()).fetch_game_achievements(1158310, Language.ENGLISH)
 
 
 @pytest.mark.parametrize("error_type", [requests.HTTPError, requests.ConnectionError, requests.Timeout])
@@ -223,14 +224,14 @@ def test_request_errors_become_steam_api_errors(error_type):
     session = FakeSession(error_type).as_session()
 
     with pytest.raises(SteamApiError) as excinfo:
-        SteamGameClient(session).fetch_game_achievements(1, Language.ENGLISH)
+        SteamGameClient(session, FakeRateLimiter()).fetch_game_achievements(1, Language.ENGLISH)
 
     assert isinstance(excinfo.value.__cause__, error_type)
 
 
 def _fetch_store_item(store_data: Optional[dict] = None, app_id: int = 1623730):
     session = FakeSession(store_data=store_data)
-    return SteamGameClient(session.as_session()).fetch_store_item(app_id, Language.GERMAN), session
+    return SteamGameClient(session.as_session(), FakeRateLimiter()).fetch_store_item(app_id, Language.GERMAN), session
 
 
 def test_fetch_store_item_sends_language_and_country():

@@ -2,6 +2,9 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from typing import Optional
+
+from achievements_analyser.rate_limit import RateLimitError
 
 
 class FakeTransactions[StoreT]:
@@ -29,3 +32,20 @@ class FakeTransactions[StoreT]:
 
     def assert_closed(self, call: str) -> None:
         assert not self.is_open, f"{call} while a transaction is open"
+
+
+class FakeRateLimiter:
+    """Allows every call at once and records what the client asked for; with `error` every acquire() fails."""
+
+    def __init__(self, error: Optional[RateLimitError] = None) -> None:
+        self.error = error
+        self.acquired = 0
+        self.cooldowns: list[float] = []
+
+    def acquire(self) -> None:
+        if self.error is not None:
+            raise self.error
+        self.acquired += 1
+
+    def start_cooldown(self, seconds: float) -> None:
+        self.cooldowns.append(seconds)

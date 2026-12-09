@@ -17,6 +17,7 @@ from achievements_analyser.game_dto import AchievementText, GameSchema, StoreIte
 from achievements_analyser.game_enums import AppType
 from achievements_analyser.platform_api import PlatformApiError, StoreItemUnavailableError, UnsupportedAppTypeError
 from tests.crawler.refresh_steam_responses import FETCHERS, LANGUAGE, load_case, saved_cases
+from tests.fakes import FakeRateLimiter
 
 CASES: Final = saved_cases()
 
@@ -43,7 +44,7 @@ class _ReplaySession:
 
 
 def _fetch(kind: str, app_id: int) -> object:
-    client = SteamGameClient(cast(requests.Session, _ReplaySession(kind, app_id)))
+    client = SteamGameClient(cast(requests.Session, _ReplaySession(kind, app_id)), FakeRateLimiter())
     return FETCHERS[kind](client, app_id, LANGUAGE)
 
 
