@@ -1,5 +1,6 @@
 """Fixtures for tests against a real PostgreSQL or Redis, each started as a throwaway Docker container."""
 
+import gc
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -11,6 +12,8 @@ from sqlalchemy import Connection, Engine, create_engine
 from sqlalchemy.orm import Session
 from testcontainers.community.postgres import PostgresContainer
 from testcontainers.community.redis import RedisContainer
+
+from achievements_analyser.settings import RedisEnv
 
 # Same major version as compose.yaml
 POSTGRES_IMAGE = "postgres:19"
@@ -54,16 +57,18 @@ def session(engine: Engine) -> Iterator[Session]:
 
 
 @pytest.fixture(scope="session")
-def redis_url() -> Iterator[str]:
+def redis_env() -> Iterator[RedisEnv]:
     """One Redis container per test run, started only if a test needs it."""
     with RedisContainer(REDIS_IMAGE) as container:
-        yield f"redis://{container.get_container_host_ip()}:{container.get_exposed_port(container.port)}/0"
+        yield RedisEnv(host=container.get_container_host_ip(), port=int(container.get_exposed_port(container.port)))
+        # Leftover AsyncResults unsubscribe from Redis when they are freed; free them while Redis still runs
+        gc.collect()
 
 
 @pytest.fixture
-def redis_client(redis_url: str) -> Iterator[redis.Redis]:
+def redis_client(redis_env: RedisEnv) -> Iterator[redis.Redis]:
     """Empty at the start of every test."""
-    client = redis.Redis.from_url(redis_url)
+    client = redis.Redis.from_url(redis_env.url)
     client.flushdb()
     yield client
     client.close()

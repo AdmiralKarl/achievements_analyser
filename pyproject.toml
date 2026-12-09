@@ -40,6 +40,12 @@ test = [
 ]
 lint = [
     "ruff",
+    # types of Celery for Pyright
+    "celery-types",
+]
+dev = [
+    # looks into the task queue while developing; can stop workers, so only on 127.0.0.1
+    "flower",
 ]
 
 [tool.setuptools.packages.find]

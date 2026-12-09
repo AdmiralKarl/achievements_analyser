@@ -1,0 +1,67 @@
+"""Celery settings shared by worker, beat and the web app, and the slim app without tasks for beat and Flower."""
+
+from collections.abc import Mapping
+from typing import Any, Final, Optional
+
+from celery import Celery
+
+from achievements_analyser.settings import AppConfig, RedisEnv, load_env_file
+from achievements_analyser.task_queue import names
+
+# Redis delivers a message again if it stays unacknowledged this long, while the first run may still go on.
+# Running time plus the longest countdown of a retry must stay below it (test_time_limits.py).
+VISIBILITY_TIMEOUT_SECONDS: Final = 3600
+# Results are only read while a workflow runs
+RESULT_EXPIRES_SECONDS: Final = 3600
+DEFAULT_SOFT_TIME_LIMIT_SECONDS: Final = 240
+DEFAULT_TIME_LIMIT_SECONDS: Final = 300
+
+
+def celery_settings() -> dict[str, Any]:
+    """The same on every side: routing decides where a task goes when it is sent, not where it runs."""
+    return {
+        "task_serializer": "json",
+        "result_serializer": "json",
+        "accept_content": ["json"],
+        "result_expires": RESULT_EXPIRES_SECONDS,
+        # Acknowledge after the run: a task whose worker dies runs again, so every task must be repeatable
+        "task_acks_late": True,
+        "task_reject_on_worker_lost": True,
+        # A worker process reserves no task beyond the one it runs
+        "worker_prefetch_multiplier": 1,
+        "broker_transport_options": {"visibility_timeout": VISIBILITY_TIMEOUT_SECONDS},
+        "task_soft_time_limit": DEFAULT_SOFT_TIME_LIMIT_SECONDS,
+        "task_time_limit": DEFAULT_TIME_LIMIT_SECONDS,
+        "task_default_queue": names.QUEUE_BACKGROUND,
+        "task_routes": names.task_routes(),
+        "task_track_started": True,
+        # Celery 5.7 warns that the old default False goes away
+        "task_allow_error_cb_on_chord_header": True,
+        "broker_connection_retry_on_startup": True,
+        "enable_utc": True,
+        "timezone": "UTC",
+    }
+
+
+def build_celery(main: str, redis_env: RedisEnv) -> Celery:
+    """An app with the shared settings and no tasks. set_as_current=False: nothing may find it through current_app."""
+    app = Celery(main, broker=redis_env.url, backend=redis_env.url, set_as_current=False)
+    app.conf.update(celery_settings())
+    return app
+
+
+def beat_schedule() -> dict[str, dict[str, Any]]:
+    """Fixed in code; the schedules come with the sync tasks."""
+    return {}
+
+
+def create_beat_celery(env: Optional[Mapping[str, str]] = None) -> Celery:
+    """Beat and Flower: only Redis and the config file, no database and no Steam key."""
+    if env is None:
+        load_env_file()
+    redis_env = RedisEnv.from_env(env)
+    # Unused so far, but every entry point stops at a broken config file
+    AppConfig.from_env(env)
+    app = build_celery("achievements_analyser", redis_env)
+    app.conf.beat_schedule = beat_schedule()
+    return app

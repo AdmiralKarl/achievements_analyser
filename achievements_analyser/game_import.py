@@ -4,6 +4,7 @@ import logging
 from collections.abc import Sequence
 from dataclasses import replace
 from enum import StrEnum
+from typing import Final
 
 from achievements_analyser.game_dto import AchievementText, GameSchema, GameText, SchemaState, SkippedApp, StoreItem
 from achievements_analyser.game_enums import Language, SkipReason
@@ -22,6 +23,9 @@ class ImportResult(StrEnum):
 
 
 class GameImportService:
+    # A full import: achievements and store data, each per language
+    API_CALLS_PER_LANGUAGE: Final = 2
+
     def __init__(self, steam: GameDataApi, db: Transactions[GameStore],
         languages: Sequence[Language] = tuple(Language)) -> None:
         if not languages:

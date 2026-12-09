@@ -104,6 +104,14 @@ def _service(steam: FakeSteam, store: FakeStore, languages: Optional[tuple[Langu
     return GameImportService(steam, transactions, languages)
 
 
+def test_a_full_import_makes_as_many_steam_calls_as_announced():
+    steam = FakeSteam()
+
+    _service(steam, FakeStore(state=None)).import_game(1158310)
+
+    assert len(steam.requested) + len(steam.store_requested) == GameImportService.API_CALLS_PER_LANGUAGE * len(Language)
+
+
 def test_new_game_fetches_every_language_and_merges_texts():
     steam, store = FakeSteam(), FakeStore(state=None)
 
