@@ -1,6 +1,7 @@
 """How long a task may run. Together with the retries this must stay below VISIBILITY_TIMEOUT_SECONDS."""
 
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Final
 
 from achievements_analyser.crawler.steam_http import SteamHttp
@@ -8,6 +9,7 @@ from achievements_analyser.game_enums import Language
 from achievements_analyser.game_import import GameImportService
 from achievements_analyser.redis_rate_limit import RedisTokenBucket
 from achievements_analyser.task_queue.celery_config import DEFAULT_SOFT_TIME_LIMIT_SECONDS, DEFAULT_TIME_LIMIT_SECONDS
+from achievements_analyser.task_queue.steam_task import SteamTask
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,6 +25,8 @@ class TaskTimeLimits:
     HARD_MARGIN_SECONDS: Final = 60
     # The transactions of import_game around the Steam calls
     DATABASE_SECONDS: Final = 60
+    # On top of the longest silence, before a sync counts as stalled
+    STALLED_MARGIN_SECONDS: Final = 600
 
     @classmethod
     def worst_steam_call_seconds(cls) -> float:
@@ -36,3 +40,16 @@ class TaskTimeLimits:
         needed = int(calls * cls.worst_steam_call_seconds()) + cls.DATABASE_SECONDS
         soft = max(cls.DEFAULT.soft_seconds, needed)
         return TimeLimits(soft_seconds=soft, hard_seconds=soft + cls.HARD_MARGIN_SECONDS)
+
+    @classmethod
+    def longest_silence_seconds(cls) -> int:
+        """How long a task of a sync may run without noting progress: every attempt up to the soft limit of the
+        longest task, and the countdowns in between. At the soft limit a game task gives up and counts as failed."""
+        soft = max(cls.DEFAULT.soft_seconds, cls.import_game().soft_seconds)
+        countdowns = sum(SteamTask.retry_delay(retries) for retries in range(SteamTask.MAX_RETRIES))
+        return (SteamTask.MAX_RETRIES + 1) * soft + countdowns
+
+    @classmethod
+    def stalled_after(cls) -> timedelta:
+        """A running sync without progress for this long is aborted."""
+        return timedelta(seconds=cls.longest_silence_seconds() + cls.STALLED_MARGIN_SECONDS)

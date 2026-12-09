@@ -33,10 +33,30 @@ class SyncQueueService:
     # A link answers SCHEMA_OUTDATED once more after the game was imported again
     SCHEMA_OUTDATED_REASON: Final = "schema still outdated after a new import"
 
-    def __init__(self, db: Transactions[SyncStore], interval: timedelta, history: timedelta) -> None:
+    def __init__(self, db: Transactions[SyncStore], interval: timedelta, history: timedelta, stalled_after: timedelta) -> None:
         self._db = db
         self._interval = interval
         self._history = history
+        self._stalled_after = stalled_after
+
+    def is_running(self, sync_id: int) -> bool:
+        """Tasks of a sync that has ended (failed, aborted) stop at once, so the queue empties quickly."""
+        with self._db() as store:
+            return store.is_running(sync_id)
+
+    def note_progress(self, sync_id: int) -> None:
+        """For a task that ends without counting a game, so the sync does not look stalled."""
+        with self._db() as store:
+            store.note_progress(sync_id)
+
+    def abort_stalled(self) -> int:
+        """Abort the syncs that made no progress for too long, e.g. because a worker died."""
+        minutes = int(self._stalled_after.total_seconds() // 60)
+        with self._db() as store:
+            aborted = store.abort_stalled(self._stalled_after, f"no progress for {minutes} minutes")
+        if aborted:
+            logger.warning("%d syncs aborted: no progress for %d minutes", aborted, minutes)
+        return aborted
 
     def enqueue_due(self) -> int:
         """Queue every account whose last successful sync is older than the interval."""
@@ -82,14 +102,13 @@ class SyncQueueService:
         """The game ends without a counter of its own: an earlier task counted it (skipped or failed import)."""
         self._record(sync_id, GameOutcome(app_id, None, ends_game=True))
 
-    def finish(self, sync_id: int) -> None:
-        """Every game task has ended, the failed ones included."""
+    def finish(self, sync_id: int) -> bool:
+        """Every game task has ended, the failed ones included. False if the sync had ended already (failed, aborted)."""
         with self._db() as store:
             ended = store.end(sync_id, SyncStatus.FINISHED, None)
         if ended:
             logger.info("Sync %s finished", sync_id)
-        else:
-            logger.warning("Sync %s finished, but it had already ended", sync_id)
+        return ended
 
     def _record(self, sync_id: int, outcome: GameOutcome) -> None:
         with self._db() as store:

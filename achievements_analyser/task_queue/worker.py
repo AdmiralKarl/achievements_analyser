@@ -22,6 +22,7 @@ from achievements_analyser.settings import AppConfig, DatabaseEnv, RedisEnv, Ste
 from achievements_analyser.sync_queue import SyncQueueService
 from achievements_analyser.task_queue.celery_config import build_celery
 from achievements_analyser.task_queue.tasks import WorkerDeps, register_tasks
+from achievements_analyser.task_queue.time_limits import TaskTimeLimits
 
 
 def build_worker_celery(redis_env: RedisEnv, deps: WorkerDeps) -> Celery:
@@ -59,6 +60,7 @@ def create_worker_celery(env: Optional[Mapping[str, str]] = None) -> Celery:
             SessionTransactions(session_factory, SyncRepository),
             interval=timedelta(hours=config.sync.interval_hours),
             history=timedelta(days=config.sync.history_days),
+            stalled_after=TaskTimeLimits.stalled_after(),
         ),
     )
     return build_worker_celery(redis_env, deps)

@@ -20,7 +20,8 @@ from achievements_analyser.sync_enums import SyncStatus
 from achievements_analyser.sync_queue import SyncQueueService
 from achievements_analyser.task_queue import names
 from achievements_analyser.task_queue.steam_task import SteamTask
-from achievements_analyser.task_queue.tasks import FAILED, GameWork, WorkerDeps, game_work
+from achievements_analyser.task_queue.tasks import FAILED, SYNC_ENDED, GameWork, WorkerDeps, game_work
+from achievements_analyser.task_queue.time_limits import TaskTimeLimits
 from achievements_analyser.task_queue.worker import build_worker_celery
 from tests import test_account_sync, test_game_import
 from tests.fakes import FakeTransactions
@@ -37,6 +38,7 @@ class RecordingSyncStore:
         self.running = running
         self.outcomes: list[GameOutcome] = []
         self.ended: list[tuple[SyncStatus, Optional[str]]] = []
+        self.progress_notes = 0
 
     def start_next(self, celery_id: str) -> Optional[StartedSync]:
         return None
@@ -61,6 +63,15 @@ class RecordingSyncStore:
     def delete_ended_before(self, age: timedelta) -> int:
         return 0
 
+    def is_running(self, sync_id: int) -> bool:
+        return self.running
+
+    def note_progress(self, sync_id: int) -> None:
+        self.progress_notes += 1
+
+    def abort_stalled(self, no_progress_for: timedelta, error: str) -> int:
+        return 1
+
 
 def _app(steam: FakeSteam, sync_store: RecordingSyncStore, achievements: Optional[dict[int, frozenset[str]]] = None) -> Celery:
     account_store = test_account_sync.FakeStore(achievements=achievements)
@@ -69,7 +80,9 @@ def _app(steam: FakeSteam, sync_store: RecordingSyncStore, achievements: Optiona
         account_sync=AccountSyncService(
             steam, FakeTransactions(account_store), timedelta(days=7), timedelta(days=30), timedelta(days=30)
         ),
-        sync_queue=SyncQueueService(FakeTransactions(sync_store), timedelta(hours=24), timedelta(days=90)),
+        sync_queue=SyncQueueService(
+            FakeTransactions(sync_store), timedelta(hours=24), timedelta(days=90), TaskTimeLimits.stalled_after()
+        ),
     )
     return build_worker_celery(REDIS_ENV, deps)
 
@@ -158,11 +171,17 @@ def test_game_work_chains_import_and_link_of_the_same_game() -> None:
     ]
 
 
+def _record_starts(app: Celery, monkeypatch: pytest.MonkeyPatch) -> list[object]:
+    """What start_next_sync.delay() would have sent; there is no broker."""
+    started: list[object] = []
+    monkeypatch.setattr(app.tasks[names.START_NEXT_SYNC], "delay", lambda: started.append(None))
+    return started
+
+
 def test_only_the_first_fail_sync_ends_the_sync_and_starts_the_next(monkeypatch: pytest.MonkeyPatch) -> None:
     store = RecordingSyncStore()
     app = _app(FakeSteam(), store)
-    started: list[object] = []
-    monkeypatch.setattr(app.tasks[names.START_NEXT_SYNC], "delay", lambda: started.append(None))
+    started = _record_starts(app, monkeypatch)
 
     # Two game tasks of the same chord failed hard
     app.tasks[names.FAIL_SYNC].apply(args=(SYNC_ID,)).get()
@@ -172,10 +191,44 @@ def test_only_the_first_fail_sync_ends_the_sync_and_starts_the_next(monkeypatch:
     assert len(started) == 1
 
 
-def test_enqueue_due_syncs_starts_the_queue_in_any_case(monkeypatch: pytest.MonkeyPatch) -> None:
-    app = _app(FakeSteam(), RecordingSyncStore())
-    started: list[object] = []
-    monkeypatch.setattr(app.tasks[names.START_NEXT_SYNC], "delay", lambda: started.append(None))
+@pytest.mark.parametrize(("running", "starts"), [(True, 1), (False, 0)])
+def test_finish_sync_starts_the_next_only_if_it_ended_the_sync(
+    monkeypatch: pytest.MonkeyPatch, running: bool, starts: int
+) -> None:
+    store = RecordingSyncStore(running=running)
+    app = _app(FakeSteam(), store)
+    started = _record_starts(app, monkeypatch)
 
-    assert app.tasks[names.ENQUEUE_DUE_SYNCS].apply().get() == 2
+    app.tasks[names.FINISH_SYNC].apply(args=(SYNC_ID,)).get()
+
+    assert store.ended == ([(SyncStatus.FINISHED, None)] if running else [])
+    assert len(started) == starts
+
+
+def test_tasks_of_an_ended_sync_do_nothing() -> None:
+    steam, store = FakeSteam(), RecordingSyncStore(running=False)
+    app = _app(steam, store)
+
+    assert app.tasks[names.FETCH_ACCOUNT].apply(args=(SYNC_ID, STEAM_ID)).get() is None
+    assert app.tasks[names.PLAN_SYNC].apply(args=({}, SYNC_ID, None)).get() is None
+    assert _import(app, 10) == SYNC_ENDED
+    assert _link(app, 10, previous="imported") == SYNC_ENDED
+    assert (steam.calls, store.outcomes) == ([], [])
+
+
+def test_fetch_account_notes_progress() -> None:
+    store = RecordingSyncStore()
+
+    app = _app(FakeSteam(), store)
+    app.tasks[names.FETCH_ACCOUNT].apply(args=(SYNC_ID, STEAM_ID)).get()
+
+    assert store.progress_notes == 1
+
+
+@pytest.mark.parametrize(("name", "result"), [(names.ENQUEUE_DUE_SYNCS, 2), (names.ABORT_STALLED_SYNCS, 1)])
+def test_beat_tasks_start_the_queue_in_any_case(monkeypatch: pytest.MonkeyPatch, name: str, result: int) -> None:
+    app = _app(FakeSteam(), RecordingSyncStore())
+    started = _record_starts(app, monkeypatch)
+
+    assert app.tasks[name].apply().get() == result
     assert len(started) == 1

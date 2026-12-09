@@ -62,6 +62,11 @@ def beat_schedule() -> dict[str, dict[str, Any]]:
             "schedule": crontab(minute=0),
             "options": {"expires": 3600},
         },
+        "abort-stalled-syncs": {
+            "task": names.ABORT_STALLED_SYNCS,
+            "schedule": crontab(minute="*/5"),
+            "options": {"expires": 300},
+        },
         "delete-old-syncs": {
             "task": names.DELETE_OLD_SYNCS,
             "schedule": crontab(hour=3, minute=30),

@@ -15,6 +15,7 @@ class FakeSyncStore:
     def __init__(self, running: bool = True) -> None:
         self.running = running
         self.ended: list[tuple[int, SyncStatus, Optional[str]]] = []
+        self.abort_error: Optional[str] = None
 
     def start_next(self, celery_id: str) -> Optional[StartedSync]:
         return StartedSync(1, "76561198000000001", None)
@@ -37,9 +38,21 @@ class FakeSyncStore:
     def delete_ended_before(self, age: timedelta) -> int:
         return 0
 
+    def is_running(self, sync_id: int) -> bool:
+        return self.running
+
+    def note_progress(self, sync_id: int) -> None:
+        pass
+
+    def abort_stalled(self, no_progress_for: timedelta, error: str) -> int:
+        self.abort_error = error
+        return 1
+
 
 def _service(store: FakeSyncStore) -> SyncQueueService:
-    return SyncQueueService(FakeTransactions(store), interval=timedelta(hours=24), history=timedelta(days=90))
+    return SyncQueueService(
+        FakeTransactions(store), interval=timedelta(hours=24), history=timedelta(days=90), stalled_after=timedelta(minutes=27)
+    )
 
 
 def test_fail_shortens_the_error() -> None:
@@ -52,8 +65,7 @@ def test_fail_shortens_the_error() -> None:
 def test_finish_of_an_ended_sync_changes_nothing() -> None:
     store = FakeSyncStore(running=False)
 
-    _service(store).finish(1)
-
+    assert not _service(store).finish(1)
     assert store.ended == []
 
 
@@ -70,3 +82,10 @@ def test_fail_of_an_ended_sync_changes_nothing() -> None:
 
     assert not _service(store).fail(1, "error")
     assert store.ended == []
+
+
+def test_abort_stalled_names_the_limit() -> None:
+    store = FakeSyncStore()
+
+    assert _service(store).abort_stalled() == 1
+    assert store.abort_error == "no progress for 27 minutes"

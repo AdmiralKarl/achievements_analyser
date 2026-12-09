@@ -4,7 +4,7 @@ Steam is a fake. The data is committed, because the worker uses its own connecti
 """
 
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import timedelta
 from typing import Optional
@@ -31,6 +31,7 @@ from achievements_analyser.sync_queue import SyncQueueService
 from achievements_analyser.task_queue import names
 from achievements_analyser.task_queue.steam_task import SteamTask
 from achievements_analyser.task_queue.tasks import WorkerDeps
+from achievements_analyser.task_queue.time_limits import TaskTimeLimits
 from achievements_analyser.task_queue.worker import build_worker_celery
 from tests.task_queue.fake_steam import OTHER_STEAM_ID, STEAM_ID, FakeSteam, schema, store_item
 
@@ -55,27 +56,23 @@ def _worker(db: sessionmaker[Session], redis_env: RedisEnv, steam: FakeSteam) ->
         account_sync=AccountSyncService(
             steam, SessionTransactions(db, AccountRepository), timedelta(days=7), timedelta(days=30), timedelta(days=30)
         ),
-        sync_queue=SyncQueueService(SessionTransactions(db, SyncRepository), timedelta(hours=24), timedelta(days=90)),
+        sync_queue=SyncQueueService(
+            SessionTransactions(db, SyncRepository), timedelta(hours=24), timedelta(days=90), TaskTimeLimits.stalled_after()
+        ),
     )
     app = build_worker_celery(redis_env, deps)
     with start_worker(app, queues=(names.QUEUE_BACKGROUND, names.QUEUE_INTERACTIVE), perform_ping_check=False):
         yield app
 
 
-def _ended(sync: SyncRun) -> bool:
-    return sync.status not in (SyncStatus.WAITING, SyncStatus.RUNNING)
-
-
-def _wait_for(
-    db: sessionmaker[Session], app: Celery, *sync_ids: int, until: Callable[[SyncRun], bool] = _ended
-) -> list[SyncRun]:
-    """Start the queue and wait until every sync has ended (or `until` holds for every one)."""
+def _wait_for(db: sessionmaker[Session], app: Celery, *sync_ids: int) -> list[SyncRun]:
+    """Start the queue and wait until every sync has ended."""
     app.send_task(names.START_NEXT_SYNC)
     deadline = time.monotonic() + TIMEOUT_SECONDS
     while time.monotonic() < deadline:
         with db() as session:
             rows = [session.get_one(SyncRun, sync_id) for sync_id in sync_ids]
-            if all(until(row) for row in rows):
+            if all(row.status not in (SyncStatus.WAITING, SyncStatus.RUNNING) for row in rows):
                 # Loaded attributes stay readable after the session is closed
                 return rows
         time.sleep(0.1)
@@ -144,22 +141,18 @@ def test_failed_fetch_fails_the_sync_and_the_next_one_starts(db: sessionmaker[Se
 
 
 def test_a_bug_in_a_game_task_fails_the_sync(db: sessionmaker[Session], redis_env: RedisEnv) -> None:
-    # The import of 5 fails first (the solo worker runs one task after the other); the link of 10 runs only after
-    # fail_sync has ended the sync
+    # The solo worker runs one task after the other: the import of 5 fails, the import of 10 still counts,
+    # fail_sync ends the sync, then the link of 10 comes and stops without counting
     owned = (OwnedGameEntry(5, playtime_minutes=1), OwnedGameEntry(10, playtime_minutes=1))
     steam = FakeSteam(owned=owned, broken={5}, hidden_accounts={OTHER_STEAM_ID})
     sync_id = _add_sync(db, STEAM_ID)
     next_id = _add_sync(db, OTHER_STEAM_ID)
 
     with _worker(db, redis_env, steam) as app:
-        # 5 never counts: its import raised
-        failed, following = _wait_for(
-            db, app, sync_id, next_id, until=lambda sync: _ended(sync) and (sync.id != sync_id or sync.done == 1)
-        )
+        failed, following = _wait_for(db, app, sync_id, next_id)
 
     assert failed.status is SyncStatus.FAILED
     assert failed.error is not None
     assert failed.error.startswith("RuntimeError")
-    # 10 still counts, in the sync it belongs to
-    assert (failed.planned, failed.done, failed.imported, failed.linked) == (2, 1, 1, 1)
+    assert (failed.planned, failed.done, failed.imported, failed.linked) == (2, 0, 1, 0)
     assert (following.status, following.planned, following.done, following.linked) == (SyncStatus.FINISHED, 0, 0, 0)

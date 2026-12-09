@@ -29,3 +29,10 @@ def test_import_game_has_time_for_every_steam_call_of_every_language() -> None:
 def test_import_game_grows_with_the_languages() -> None:
     assert TaskTimeLimits.import_game(10).soft_seconds > TaskTimeLimits.import_game(2).soft_seconds
     assert TaskTimeLimits.import_game(1) == TaskTimeLimits.DEFAULT
+
+
+def test_a_sync_is_stalled_only_after_the_longest_silence_of_any_task() -> None:
+    attempts = SteamTask.MAX_RETRIES + 1
+
+    assert TaskTimeLimits.longest_silence_seconds() >= attempts * TaskTimeLimits.import_game().soft_seconds
+    assert TaskTimeLimits.stalled_after().total_seconds() > TaskTimeLimits.longest_silence_seconds()

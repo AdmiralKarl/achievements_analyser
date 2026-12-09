@@ -130,6 +130,16 @@ class SyncStore(Protocol):
         """
         ...
 
+    def is_running(self, sync_id: int) -> bool: ...
+
+    def note_progress(self, sync_id: int) -> None:
+        """Set last_progress_at of a running sync to now; add_outcome and set_plan do it on their own."""
+        ...
+
+    def abort_stalled(self, no_progress_for: timedelta, error: str) -> int:
+        """Abort every running sync without progress for longer than `no_progress_for`. Returns how many."""
+        ...
+
     def end(self, sync_id: int, status: SyncStatus, error: Optional[str]) -> bool:
         """End a running sync; False if it is not running (ended already, e.g. aborted)."""
         ...

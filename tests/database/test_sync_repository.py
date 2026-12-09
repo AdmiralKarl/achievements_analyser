@@ -188,3 +188,46 @@ def test_delete_ended_before_keeps_recent_and_active_syncs(session: Session) -> 
     assert SyncRepository(session).delete_ended_before(HISTORY) == 1
     assert sorted(session.scalars(select(SyncRun.id))) == sorted([recent.id, running.id])
     assert session.scalars(select(SyncFailedGame)).all() == []
+
+
+def test_start_plan_and_outcomes_note_progress(session: Session) -> None:
+    sync = _sync(session)
+    repository = SyncRepository(session)
+
+    repository.start_next("celery-1")
+    started = _reload(session, sync).last_progress_at
+    repository.add_outcome(sync.id, GameOutcome(10, SyncCounter.LINKED, ends_game=True))
+
+    # now() is the start of the test's transaction, so only "set" can be checked, not "later"
+    assert started is not None
+    assert _reload(session, sync).last_progress_at == started
+
+
+def test_note_progress_and_is_running_only_for_a_running_sync(session: Session) -> None:
+    running, ended = _sync(session, "1", status=SyncStatus.RUNNING), _sync(session, "2", status=SyncStatus.FAILED)
+    repository = SyncRepository(session)
+
+    repository.note_progress(running.id)
+    repository.note_progress(ended.id)
+
+    assert (repository.is_running(running.id), repository.is_running(ended.id)) == (True, False)
+    assert _reload(session, running).last_progress_at is not None
+    assert _reload(session, ended).last_progress_at is None
+
+
+def test_abort_stalled_aborts_only_running_syncs_without_recent_progress(session: Session) -> None:
+    stalled = _sync(session, "1", status=SyncStatus.RUNNING)
+    stalled.last_progress_at = NOW - timedelta(hours=1)
+    busy = SyncRun(
+        kind=SyncKind.GAME, app_id=620, status=SyncStatus.RUNNING, trigger=SyncTrigger.MANUAL, last_progress_at=NOW
+    )
+    session.add(busy)
+    waiting = _sync(session, "2")
+
+    assert SyncRepository(session).abort_stalled(timedelta(minutes=27), "no progress for 27 minutes") == 1
+
+    stalled = _reload(session, stalled)
+    assert (stalled.status, stalled.error) == (SyncStatus.ABORTED, "no progress for 27 minutes")
+    assert stalled.finished_at is not None
+    assert _reload(session, busy).status is SyncStatus.RUNNING
+    assert _reload(session, waiting).status is SyncStatus.WAITING

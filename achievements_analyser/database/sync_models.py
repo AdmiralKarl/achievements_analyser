@@ -45,6 +45,8 @@ class SyncRun(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     started_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     finished_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    # Set by every task of a running sync when it ends; a sync without progress for too long is aborted
+    last_progress_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     # Games of the sync; each game task adds to done and to the counter of its outcome when it ends
     planned: Mapped[int] = mapped_column(server_default="0")
     done: Mapped[int] = mapped_column(server_default="0")

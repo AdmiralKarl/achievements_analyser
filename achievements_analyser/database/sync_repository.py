@@ -41,7 +41,9 @@ class SyncRepository:
                 self._db_session.execute(
                     update(SyncRun)
                     .where(SyncRun.id == row.id)
-                    .values(status=SyncStatus.RUNNING, started_at=func.now(), celery_id=celery_id)
+                    .values(
+                        status=SyncStatus.RUNNING, started_at=func.now(), last_progress_at=func.now(), celery_id=celery_id
+                    )
                 )
         except IntegrityError:
             # Another worker started a sync since the check above (ix_sync_run_one_running)
@@ -49,11 +51,15 @@ class SyncRepository:
         return StartedSync(sync_id=row.id, external_id=row.external_id, new_account_name=row.new_account_name)
 
     def set_plan(self, sync_id: int, account_id: int, planned: int) -> None:
-        self._db_session.execute(update(SyncRun).where(SyncRun.id == sync_id).values(account_id=account_id, planned=planned))
+        self._db_session.execute(
+            update(SyncRun)
+            .where(SyncRun.id == sync_id)
+            .values(account_id=account_id, planned=planned, last_progress_at=func.now())
+        )
 
     def add_outcome(self, sync_id: int, outcome: GameOutcome) -> None:
         # Added in the UPDATE itself, not read and written back: game tasks of the same sync end at the same time
-        values: dict[str, Any] = {"done": SyncRun.done + int(outcome.ends_game)}
+        values: dict[str, Any] = {"done": SyncRun.done + int(outcome.ends_game), "last_progress_at": func.now()}
         if outcome.counter is not None:
             name = outcome.counter.value
             values[name] = SyncRun.__table__.c[name] + 1
@@ -65,6 +71,30 @@ class SyncRepository:
                     index_elements=[SyncFailedGame.sync_id, SyncFailedGame.app_id], set_={SyncFailedGame.reason: failed.excluded.reason}
                 )
             )
+
+    def is_running(self, sync_id: int) -> bool:
+        status = self._db_session.scalar(select(SyncRun.status).where(SyncRun.id == sync_id))
+        return status is SyncStatus.RUNNING
+
+    def note_progress(self, sync_id: int) -> None:
+        self._db_session.execute(
+            update(SyncRun)
+            .where(SyncRun.id == sync_id, SyncRun.status == SyncStatus.RUNNING)
+            .values(last_progress_at=func.now())
+        )
+
+    def abort_stalled(self, no_progress_for: timedelta, error: str) -> int:
+        aborted = self._db_session.scalars(
+            update(SyncRun)
+            .where(
+                SyncRun.status == SyncStatus.RUNNING,
+                # Only a sync that ran before migration 0015 has none
+                func.coalesce(SyncRun.last_progress_at, SyncRun.started_at) < func.now() - no_progress_for,
+            )
+            .values(status=SyncStatus.ABORTED, finished_at=func.now(), error=error)
+            .returning(SyncRun.id)
+        )
+        return len(aborted.all())
 
     def end(self, sync_id: int, status: SyncStatus, error: Optional[str]) -> bool:
         ended = self._db_session.scalar(

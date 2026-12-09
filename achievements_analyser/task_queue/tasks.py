@@ -29,6 +29,8 @@ from achievements_analyser.task_queue.time_limits import TaskTimeLimits, TimeLim
 
 # Result of a game task that gave up; link_game stops after it, like after a skipped import
 FAILED: Final = "failed"
+# Result of a task whose sync has ended (failed, aborted): it does nothing, so the queue empties quickly
+SYNC_ENDED: Final = "sync_ended"
 
 
 @dataclass(frozen=True)
@@ -102,17 +104,24 @@ def register_tasks(app: Celery, deps: WorkerDeps) -> None:
         return started.sync_id
 
     @task(app, names.FETCH_ACCOUNT)
-    def fetch_account(self: SteamTask, sync_id: int, external_id: str) -> dict[str, Any]:
-        """[1] Only Steam. After the last attempt the error reaches fail_sync."""
+    def fetch_account(self: SteamTask, sync_id: int, external_id: str) -> Optional[dict[str, Any]]:
+        """[1] Only Steam. After the last attempt the error reaches fail_sync. None if the sync has ended."""
+        if not sync_queue.is_running(sync_id):
+            return None
         try:
             fetched = deps.account_sync.fetch_account(external_id)
         except self.TRANSIENT_ERRORS as error:
             self.retry_or_raise(error)
+        sync_queue.note_progress(sync_id)
         return msgspec.to_builtins(fetched)
 
     @task(app, names.PLAN_SYNC)
-    def plan_sync(self: SteamTask, fetched: dict[str, Any], sync_id: int, new_account_name: Optional[str]) -> Any:
+    def plan_sync(
+        self: SteamTask, fetched: Optional[dict[str, Any]], sync_id: int, new_account_name: Optional[str]
+    ) -> Any:
         """[2] Only the database. Replaces itself with a chord of the game tasks; an empty one finishes at once."""
+        if fetched is None or not sync_queue.is_running(sync_id):
+            return None
         plan = deps.account_sync.plan_sync(msgspec.convert(fetched, FetchedAccount), new_account_name)
         work = game_work(plan)
         sync_queue.record_plan(sync_id, plan.account_id, len(work))
@@ -129,7 +138,9 @@ def register_tasks(app: Celery, deps: WorkerDeps) -> None:
 
     @task(app, names.IMPORT_GAME, TaskTimeLimits.import_game())
     def import_game(self: SteamTask, sync_id: int, app_id: int, ends_game: bool) -> str:
-        """[5] Returns the ImportResult or FAILED, for a link_game after it."""
+        """[5] Returns the ImportResult, FAILED or SYNC_ENDED, for a link_game after it."""
+        if not sync_queue.is_running(sync_id):
+            return SYNC_ENDED
         try:
             result = deps.game_import.import_game(app_id)
         except self.GAME_ERRORS as error:
@@ -151,6 +162,8 @@ def register_tasks(app: Celery, deps: WorkerDeps) -> None:
         """[6] `previous`: the result of the import_game before it, None without one."""
         game_link = msgspec.convert(link, GameLink)
         app_id = game_link.app_id
+        if not sync_queue.is_running(sync_id):
+            return SYNC_ENDED
         if previous in (ImportResult.SKIPPED.value, FAILED):
             sync_queue.record_game_end(sync_id, app_id)
             return previous
@@ -161,6 +174,7 @@ def register_tasks(app: Celery, deps: WorkerDeps) -> None:
             return FAILED
         if result is LinkResult.SCHEMA_OUTDATED and may_reimport:
             # Only once: if the new import does not help, the game counts as failed
+            sync_queue.note_progress(sync_id)
             return self.replace(
                 import_game.si(sync_id, app_id, False) | link_game.s(sync_id, account_id, external_id, link, False)
             )
@@ -169,16 +183,19 @@ def register_tasks(app: Celery, deps: WorkerDeps) -> None:
 
     @task(app, names.FINISH_SYNC)
     def finish_sync(self: SteamTask, sync_id: int) -> None:
-        """[7] Runs once every game task has ended; the counters are in the sync table already."""
-        sync_queue.finish(sync_id)
-        start_next_sync.delay()
+        """[7] Runs once every game task has ended; the counters are in the sync table already.
+
+        Runs for a sync that has ended too, once its last tasks are through; then it changes nothing.
+        """
+        if sync_queue.finish(sync_id):
+            start_next_sync.delay()
 
     @task(app, names.FAIL_SYNC)
     def fail_sync(self: SteamTask, sync_id: int) -> None:
         """link_error of the workflow: a step raised after its last attempt, or a task hit its hard time limit.
 
         Comes once per failed task of the chord; only the first one ends the sync and starts the next.
-        The other game tasks of the sync still run to their end and add to its counters.
+        Game tasks running at that moment still add to its counters, the others stop without counting.
         """
         # Celery sends an errback with the failed task as parent. Not as argument: the chord links an immutable copy.
         failed_task_id = self.request.parent_id
@@ -192,6 +209,13 @@ def register_tasks(app: Celery, deps: WorkerDeps) -> None:
         queued = sync_queue.enqueue_due()
         start_next_sync.delay()
         return queued
+
+    @task(app, names.ABORT_STALLED_SYNCS)
+    def abort_stalled_syncs(self: SteamTask) -> int:
+        """Beat, every few minutes. Starts the queue in any case, like enqueue_due_syncs."""
+        aborted = sync_queue.abort_stalled()
+        start_next_sync.delay()
+        return aborted
 
     @task(app, names.DELETE_OLD_SYNCS)
     def delete_old_syncs(self: SteamTask) -> int:
