@@ -6,9 +6,13 @@ import pytest
 from click.testing import CliRunner, Result
 
 from achievements_analyser.config_command import cli
-from achievements_analyser.settings import AppConfig, LoginConfig
+from achievements_analyser.settings import AppConfig, LoginConfig, SteamApiConfig
 
-COMPLETE = "[login]\nmax_failures = 3\nlock_minutes = 20\nreauth_minutes = 7\n"
+COMPLETE = (
+    "[login]\nmax_failures = 3\nlock_minutes = 20\nreauth_minutes = 7\n"
+    "[steam]\ncalls_per_second = 2.0\ndaily_warning = 1000\n"
+)
+WITH_UNKNOWN_FIELD = COMPLETE.replace("reauth_minutes = 7\n", "reauth_minutes = 7\nlock_minute = 20\n")
 
 
 @pytest.fixture
@@ -24,7 +28,10 @@ def test_update_creates_the_file_with_the_recommended_values(path: Path) -> None
     result = _run(path, "update")
 
     assert result.exit_code == 0, result.output
-    assert AppConfig.load(path) == AppConfig(login=LoginConfig(max_failures=5, lock_minutes=15, reauth_minutes=10))
+    assert AppConfig.load(path) == AppConfig(
+        login=LoginConfig(max_failures=5, lock_minutes=15, reauth_minutes=10),
+        steam=SteamApiConfig(calls_per_second=1.0, daily_warning=80_000),
+    )
     assert "# How long a locked account stays locked\nlock_minutes = 15" in path.read_text(encoding="utf-8")
 
 
@@ -50,7 +57,7 @@ def test_update_leaves_a_complete_file_alone(path: Path) -> None:
 
 @pytest.mark.parametrize(("answer", "kept"), [("y\n", False), ("n\n", True)])
 def test_update_removes_unknown_fields_only_after_asking(path: Path, answer: str, kept: bool) -> None:
-    path.write_text(COMPLETE + "lock_minute = 20\n", encoding="utf-8")
+    path.write_text(WITH_UNKNOWN_FIELD, encoding="utf-8")
 
     result = _run(path, "update", answer)
 
@@ -102,7 +109,7 @@ def test_check_accepts_a_complete_file(path: Path) -> None:
     ("text", "message"),
     [
         (COMPLETE.replace("lock_minutes = 20\n", ""), "Missing: login.lock_minutes"),
-        (COMPLETE + "lock_minute = 20\n", "Unknown: login.lock_minute"),
+        (WITH_UNKNOWN_FIELD, "Unknown: login.lock_minute"),
         (COMPLETE.replace("lock_minutes = 20", "lock_minutes = -1"), "$.login.lock_minutes"),
         ("login = 5\n", "login is not a section"),
     ],

@@ -6,13 +6,16 @@ from typing import Final, Protocol
 from flask.testing import FlaskClient
 from werkzeug.test import TestResponse
 
-from achievements_analyser.settings import AppConfig, LoginConfig, WebEnv
+from achievements_analyser.settings import AppConfig, LoginConfig, SteamApiConfig, WebEnv
 from achievements_analyser.web.security import AUTH_URL_PREFIX
 
 # Plain HTTP in tests, so the cookies must work without Secure
 TEST_WEB_ENV: Final = WebEnv(secret_key="k" * 32, password_salt="s" * 32, secure_cookies=False)
 # Never the developer's config file, so the tests do not depend on it
-TEST_CONFIG: Final = AppConfig(login=LoginConfig(max_failures=5, lock_minutes=15, reauth_minutes=10))
+TEST_CONFIG: Final = AppConfig(
+    login=LoginConfig(max_failures=5, lock_minutes=15, reauth_minutes=10),
+    steam=SteamApiConfig(calls_per_second=1.0, daily_warning=80_000),
+)
 LOGIN_URL: Final = f"{AUTH_URL_PREFIX}/login"
 LOGOUT_URL: Final = f"{AUTH_URL_PREFIX}/logout"
 PASSWORD: Final = "correct horse battery staple"

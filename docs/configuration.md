@@ -17,7 +17,7 @@ Nothing has a default: a missing or empty value stops the start with a message t
 | `SECURE_COOKIES` | web | `true` behind HTTPS, `false` only for local development; no other spelling |
 | `FRONTEND_DIST` | web (optional) | folder of the built frontend; without it `frontend/dist` in the repository |
 | `STEAM_API_KEY` | crawler | Steam Web API key |
-| `REDIS_PORT` | `compose.yaml` | port of the local Redis |
+| `REDIS_HOST`, `REDIS_PORT` | task queue | Redis: broker and results of the task queue, Steam rate limit; `compose.yaml` uses the same port |
 
 The migrations need neither `DB_*` nor the config file when they run with `-x url=...` or get a connection from the tests.
 

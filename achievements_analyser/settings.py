@@ -138,6 +138,16 @@ class WebEnv(
     SECRETS: ClassVar[frozenset[str]] = frozenset({"secret_key", "password_salt"})
 
 
+class RedisEnv(_EnvGroup, frozen=True, rename={"host": "REDIS_HOST", "port": "REDIS_PORT"}):
+
+    host: str
+    port: Annotated[int, Meta(ge=1, le=65535)]
+
+    @property
+    def url(self) -> str:
+        return f"redis://{self.host}:{self.port}/0"
+
+
 def config_file_path(env: Optional[Mapping[str, str]] = None) -> Path:
     """Where the config file is: CONFIG_FILE, the same for every entry point and achievements-config."""
     return Path(_require(_environment(env), "CONFIG_FILE"))
@@ -160,10 +170,23 @@ class LoginConfig(Struct, frozen=True, forbid_unknown_fields=True):
     ]
 
 
+class SteamApiConfig(Struct, frozen=True, forbid_unknown_fields=True):
+    calls_per_second: Annotated[
+        float,
+        # Steam allows 100,000 calls a day per key; 1 per second stays below with 86,400
+        Meta(gt=0, description="Calls to the Steam Web API per second, shared by all workers", extra={"recommended": 1.0}),
+    ]
+    daily_warning: Annotated[
+        int,
+        Meta(ge=1, description="Calls on one day (UTC) from which a warning is logged", extra={"recommended": 80_000}),
+    ]
+
+
 class AppConfig(Struct, frozen=True, forbid_unknown_fields=True):
     """The config file. Every field is required; the recommended values are only for achievements-config."""
 
     login: LoginConfig
+    steam: SteamApiConfig
 
     @classmethod
     def from_env(cls, env: Optional[Mapping[str, str]] = None) -> Self:

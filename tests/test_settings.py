@@ -8,6 +8,8 @@ from achievements_analyser.settings import (
     ConfigError,
     DatabaseEnv,
     LoginConfig,
+    RedisEnv,
+    SteamApiConfig,
     SteamEnv,
     WebEnv,
 )
@@ -62,6 +64,19 @@ def test_missing_steam_key_is_named() -> None:
         SteamEnv.from_env({})
 
 
+def test_redis_settings_build_url() -> None:
+    assert RedisEnv.from_env({"REDIS_HOST": "redis", "REDIS_PORT": "6380"}).url == "redis://redis:6380/0"
+
+
+@pytest.mark.parametrize("name", ["REDIS_HOST", "REDIS_PORT"])
+def test_missing_redis_variable_is_named(name: str) -> None:
+    env = {"REDIS_HOST": "redis", "REDIS_PORT": "6380"}
+    del env[name]
+
+    with pytest.raises(ConfigError, match=name):
+        RedisEnv.from_env(env)
+
+
 WEB_ENV = {"SECRET_KEY": "k" * 32, "SECURITY_PASSWORD_SALT": "s" * 32, "SECURE_COOKIES": "true"}
 
 
@@ -112,6 +127,8 @@ def test_web_secrets_do_not_show_in_repr() -> None:
 
 
 LOGIN_TOML = "[login]\nmax_failures = 3\nlock_minutes = 20\nreauth_minutes = 7\n"
+STEAM_TOML = "[steam]\ncalls_per_second = 2.5\ndaily_warning = 1000\n"
+CONFIG_TOML = LOGIN_TOML + STEAM_TOML
 
 
 def _config_file(tmp_path: Path, text: str) -> dict[str, str]:
@@ -121,9 +138,12 @@ def _config_file(tmp_path: Path, text: str) -> dict[str, str]:
 
 
 def test_config_file_is_read(tmp_path: Path) -> None:
-    config = AppConfig.from_env(_config_file(tmp_path, LOGIN_TOML))
+    config = AppConfig.from_env(_config_file(tmp_path, CONFIG_TOML))
 
-    assert config == AppConfig(login=LoginConfig(max_failures=3, lock_minutes=20, reauth_minutes=7))
+    assert config == AppConfig(
+        login=LoginConfig(max_failures=3, lock_minutes=20, reauth_minutes=7),
+        steam=SteamApiConfig(calls_per_second=2.5, daily_warning=1000),
+    )
 
 
 @pytest.mark.parametrize("env", [{}, {"CONFIG_FILE": ""}])
@@ -138,13 +158,13 @@ def test_missing_config_file_names_the_command(tmp_path: Path) -> None:
 
 
 def test_missing_field_is_named_with_the_command(tmp_path: Path) -> None:
-    env = _config_file(tmp_path, LOGIN_TOML.replace("lock_minutes = 20\n", ""))
+    env = _config_file(tmp_path, CONFIG_TOML.replace("lock_minutes = 20\n", ""))
 
     with pytest.raises(ConfigError, match=r"lock_minutes.*achievements-config check"):
         AppConfig.from_env(env)
 
 
-@pytest.mark.parametrize("text", [LOGIN_TOML + "lock_minute = 20\n", LOGIN_TOML + "[logins]\n"])
+@pytest.mark.parametrize("text", [LOGIN_TOML + "lock_minute = 20\n" + STEAM_TOML, CONFIG_TOML + "[logins]\n"])
 def test_unknown_field_or_section_is_rejected(tmp_path: Path, text: str) -> None:
     with pytest.raises(ConfigError, match="unknown field"):
         AppConfig.from_env(_config_file(tmp_path, text))
@@ -152,7 +172,7 @@ def test_unknown_field_or_section_is_rejected(tmp_path: Path, text: str) -> None
 
 @pytest.mark.parametrize("value", ["0", "-4", '"15"', "1.5"])
 def test_invalid_value_is_rejected_without_showing_it(tmp_path: Path, value: str) -> None:
-    env = _config_file(tmp_path, LOGIN_TOML.replace("lock_minutes = 20", f"lock_minutes = {value}"))
+    env = _config_file(tmp_path, CONFIG_TOML.replace("lock_minutes = 20", f"lock_minutes = {value}"))
 
     with pytest.raises(ConfigError, match=r"\$\.login\.lock_minutes") as error:
         AppConfig.from_env(env)
@@ -162,3 +182,17 @@ def test_invalid_value_is_rejected_without_showing_it(tmp_path: Path, value: str
 def test_broken_toml_is_rejected(tmp_path: Path) -> None:
     with pytest.raises(ConfigError, match="Invalid config file"):
         AppConfig.from_env(_config_file(tmp_path, "[login\n"))
+
+
+def test_whole_calls_per_second_are_accepted(tmp_path: Path) -> None:
+    env = _config_file(tmp_path, CONFIG_TOML.replace("calls_per_second = 2.5", "calls_per_second = 2"))
+
+    assert AppConfig.from_env(env).steam.calls_per_second == 2
+
+
+@pytest.mark.parametrize("value", ["0", "-1.0"])
+def test_calls_per_second_must_be_positive(tmp_path: Path, value: str) -> None:
+    env = _config_file(tmp_path, CONFIG_TOML.replace("calls_per_second = 2.5", f"calls_per_second = {value}"))
+
+    with pytest.raises(ConfigError, match=r"\$\.steam\.calls_per_second"):
+        AppConfig.from_env(env)
