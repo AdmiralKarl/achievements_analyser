@@ -120,6 +120,7 @@ def test_link_answers_with_the_linked_accounts(client: FlaskClient, connection: 
             "display_name": "player_1",
             "avatar_url": None,
             "is_main": True,
+            "visibility": "unknown",
         }
     ]
 

@@ -2,6 +2,7 @@
 
 import pytest
 
+from achievements_analyser.account_enums import AccountVisibility
 from achievements_analyser.dto.me import LinkedAccount
 from achievements_analyser.game_enums import Platform
 from achievements_analyser.linked_accounts import AccountNotLinkedError, LinkedAccountService, UnknownAccountError
@@ -21,7 +22,7 @@ class FakeStore:
 
     def linked_accounts(self, web_user_id: int) -> list[LinkedAccount]:
         return [
-            LinkedAccount(account_id, Platform.STEAM, str(account_id), f"name {account_id}", "display", None, is_main)
+            LinkedAccount(account_id, Platform.STEAM, str(account_id), f"name {account_id}", "display", None, is_main, AccountVisibility.PUBLIC)
             for (user, account_id), is_main in self.links.items()
             if user == web_user_id
         ]

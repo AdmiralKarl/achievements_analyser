@@ -78,7 +78,7 @@ The column Answer names the class in `achievements_analyser/dto/` that describes
 
 | Endpoint | Method | Access | Arguments | Effect on the server | Purpose | Answer |
 |---|---|---|---|---|---|---|
-| `/api/me` | GET | USER | – | READ | Own name, roles and linked Steam accounts | `Me` |
+| `/api/me` | GET | USER | – | READ | Own name, roles and linked Steam accounts, each with its visibility (`LinkedAccount.visibility`, no exception for admin) | `Me` |
 | `/api/me/freshness` | GET | USER | – | – | How many seconds the login still counts as fresh, so the frontend can ask for the password before a dialog opens | `Freshness` |
 | `/api/me/accounts` | POST | USER | Body: `account_id` | CREATE `web_user_linked_account`, the first one becomes the main account. Nothing changes if it is linked already. | Link a Steam account | `[LinkedAccount]` afterwards, in the order they were linked; status `201`, `200` if it was linked already. Unknown account: `404`. |
 | `/api/me/accounts/<account_id>` | PATCH | USER | Path: `account_id`<br>Body: `is_main` | UPDATE `web_user_linked_account`, also the old main account | Choose the main account, or none | `[LinkedAccount]` afterwards; `404` if not linked |

@@ -1,10 +1,13 @@
 """LinkedAccountRepository and the web_user_linked_account table against a PostgreSQL test container (see conftest.py)."""
 
+from typing import Optional
+
 import pytest
 from sqlalchemy import delete, insert, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from achievements_analyser.account_enums import AccountVisibility
 from achievements_analyser.database.linked_account_repository import LinkedAccountRepository
 from achievements_analyser.database.models import PlayerAccount
 from achievements_analyser.database.user_models import WebUser, WebUserLinkedAccount
@@ -21,8 +24,15 @@ def _add_user(session: Session, username: str) -> int:
     return user.id
 
 
-def _add_account(session: Session, name: str, external_id: str) -> int:
-    account = PlayerAccount(platform=Platform.STEAM, external_id=external_id, name=name, display_name=f"{name} on Steam", is_public=True)
+def _add_account(session: Session, name: str, external_id: str, game_details_public: Optional[bool] = None) -> int:
+    account = PlayerAccount(
+        platform=Platform.STEAM,
+        external_id=external_id,
+        name=name,
+        display_name=f"{name} on Steam",
+        is_public=True,
+        game_details_public=game_details_public,
+    )
     session.add(account)
     session.flush()
     return account.id
@@ -34,7 +44,7 @@ def _main_ids(repository: LinkedAccountRepository, web_user_id: int) -> list[int
 
 def test_links_are_read_with_the_account_data(session: Session) -> None:
     user = _add_user(session, "alice")
-    first = _add_account(session, "Alice", "76561198000000001")
+    first = _add_account(session, "Alice", "76561198000000001", game_details_public=True)
     second = _add_account(session, "Smurf", "76561198000000002")
     repository = LinkedAccountRepository(session)
 
@@ -42,8 +52,8 @@ def test_links_are_read_with_the_account_data(session: Session) -> None:
     assert repository.add_link(user, second, is_main=False) is True
 
     assert repository.linked_accounts(user) == [
-        LinkedAccount(first, Platform.STEAM, "76561198000000001", "Alice", "Alice on Steam", None, is_main=True),
-        LinkedAccount(second, Platform.STEAM, "76561198000000002", "Smurf", "Smurf on Steam", None, is_main=False),
+        LinkedAccount(first, Platform.STEAM, "76561198000000001", "Alice", "Alice on Steam", None, is_main=True, visibility=AccountVisibility.PUBLIC),
+        LinkedAccount(second, Platform.STEAM, "76561198000000002", "Smurf", "Smurf on Steam", None, is_main=False, visibility=AccountVisibility.UNKNOWN),
     ]
 
 

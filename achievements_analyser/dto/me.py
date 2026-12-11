@@ -4,6 +4,7 @@ from typing import Annotated, Optional
 
 from msgspec import Meta
 
+from achievements_analyser.account_enums import AccountVisibility
 from achievements_analyser.dto.base import ApiDto
 from achievements_analyser.game_enums import Platform
 
@@ -18,6 +19,7 @@ class LinkedAccount(ApiDto, frozen=True):
     display_name: Annotated[str, Meta(description="chosen by the player on the platform")]
     avatar_url: Optional[str]
     is_main: Annotated[bool, Meta(description="at most one account of a user is the main one")]
+    visibility: AccountVisibility
 
 
 class Me(ApiDto, frozen=True):

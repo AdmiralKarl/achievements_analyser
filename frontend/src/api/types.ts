@@ -185,6 +185,7 @@ export interface LinkedAccount {
   display_name: string
   avatar_url: string | null
   is_main: boolean
+  visibility: AccountVisibility
 }
 
 /** GET /api/me/freshness (web/account.py): how many seconds sensitive changes still need no password prompt; 0 = ask */

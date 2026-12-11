@@ -6,6 +6,8 @@ from sqlalchemy import delete, exists, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from achievements_analyser.account_enums import AccountVisibility
+from achievements_analyser.database.account_visibility import visibility
 from achievements_analyser.database.models import PlayerAccount
 from achievements_analyser.database.user_models import WebUserLinkedAccount
 from achievements_analyser.dto.me import LinkedAccount
@@ -42,7 +44,7 @@ class LinkedAccountRepository:
 
     def linked_accounts(self, web_user_id: int) -> list[LinkedAccount]:
         rows = self._db_session.execute(
-            select(PlayerAccount, WebUserLinkedAccount.is_main)
+            select(PlayerAccount, WebUserLinkedAccount.is_main, visibility())
             .join(WebUserLinkedAccount, WebUserLinkedAccount.account_id == PlayerAccount.id)
             .where(WebUserLinkedAccount.web_user_id == web_user_id)
             .order_by(WebUserLinkedAccount.linked_at, PlayerAccount.id)
@@ -56,8 +58,9 @@ class LinkedAccountRepository:
                 display_name=account.display_name,
                 avatar_url=account.avatar_url,
                 is_main=is_main,
+                visibility=AccountVisibility(shown),
             )
-            for account, is_main in rows
+            for account, is_main, shown in rows
         ]
 
     def add_link(self, web_user_id: int, account_id: int, is_main: bool) -> bool:
