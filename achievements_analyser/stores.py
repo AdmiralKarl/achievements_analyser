@@ -8,7 +8,7 @@ from contextlib import AbstractContextManager
 from datetime import datetime, timedelta
 from typing import Optional, Protocol
 
-from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameState
+from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameState, Privacy
 from achievements_analyser.game_dto import GameSchema, SchemaState, SkippedApp, StoreItem
 from achievements_analyser.game_enums import AchievementsStatus, Platform
 from achievements_analyser.sync_dto import GameOutcome, StartedSync
@@ -67,7 +67,7 @@ class GameStore(Protocol):
 class AccountStore(Protocol):
     """What the account sync needs from the database."""
 
-    def save_account(self, platform: Platform, profile: AccountProfile, name: Optional[str]) -> int:
+    def save_account(self, platform: Platform, profile: AccountProfile, privacy: Privacy, name: Optional[str]) -> int:
         """Create or update the account and return its id. `name` None keeps the stored name.
 
         Raises ValueError if the account is new and `name` is None.

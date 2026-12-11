@@ -11,6 +11,7 @@ from celery import Celery
 from achievements_analyser.account_sync import AccountSyncService
 from achievements_analyser.crawler.steam_account_client import SteamAccountClient
 from achievements_analyser.crawler.steam_game_client import SteamGameClient
+from achievements_analyser.crawler.steam_profile_page_client import SteamProfilePageClient
 from achievements_analyser.database.account_repository import AccountRepository
 from achievements_analyser.database.connection import create_db_engine, create_session_factory
 from achievements_analyser.database.game_repository import GameRepository
@@ -45,7 +46,8 @@ def create_worker_celery(env: Optional[Mapping[str, str]] = None) -> Celery:
     )
     # One HTTP session per client; requests opens its connections on the first call, i.e. in the worker process
     steam_games = SteamGameClient(requests.Session(), limiter)
-    steam_accounts = SteamAccountClient(requests.Session(), limiter, steam_env.api_key)
+    profile_pages = SteamProfilePageClient(requests.Session(), limiter)
+    steam_accounts = SteamAccountClient(requests.Session(), limiter, steam_env.api_key, profile_pages)
     account_sync = AccountSyncService(
         steam_accounts,
         SessionTransactions(session_factory, AccountRepository),

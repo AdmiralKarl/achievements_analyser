@@ -1,11 +1,11 @@
 """Steam for the task tests: game data and accounts in one fake, set up per test."""
 
 from collections.abc import Collection, Mapping
-from typing import Final
+from typing import Final, Optional
 
 from celery.exceptions import SoftTimeLimitExceeded
 
-from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameEntry
+from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameEntry, ProfilePage
 from achievements_analyser.crawler.steam_http import SteamApiError
 from achievements_analyser.game_dto import AchievementText, GameSchema, GameText, StoreItem
 from achievements_analyser.game_enums import Language, Platform
@@ -33,7 +33,8 @@ def store_item(app_id: int, language: Language) -> StoreItem:
 
 class FakeSteam:
     """GameDataApi and PlayerAccountApi. Apps in `failing` give a SteamApiError, in `broken` a RuntimeError (a bug),
-    in `timing_out` the soft time limit, in `skipped` no store entry."""
+    in `timing_out` the soft time limit, in `skipped` no store entry. Accounts show their games to strangers, except
+    `hidden_accounts` (game list hidden) and `private_accounts` (profile page not public)."""
 
     def __init__(
         self,
@@ -46,6 +47,7 @@ class FakeSteam:
         timing_out: Collection[int] = (),
         unknown_accounts: Collection[str] = (),
         hidden_accounts: Collection[str] = (),
+        private_accounts: Collection[str] = (),
     ) -> None:
         self.owned = owned
         self.achievements = achievements
@@ -56,6 +58,7 @@ class FakeSteam:
         self.timing_out = timing_out
         self.unknown_accounts = unknown_accounts
         self.hidden_accounts = hidden_accounts
+        self.private_accounts = private_accounts
         self.calls: list[int] = []
 
     @property
@@ -68,12 +71,19 @@ class FakeSteam:
         return ref
 
     def fetch_profile(self, external_id: str) -> AccountProfile:
-        return AccountProfile(external_id, f"Player {external_id}", is_public=True, last_logoff=None, avatar_url=None)
+        return AccountProfile(external_id, f"Player {external_id}", last_logoff=None, avatar_url=None)
+
+    def fetch_profile_page(self, external_id: str) -> ProfilePage:
+        public = external_id not in self.private_accounts
+        return ProfilePage(public=public, shows_games=public)
 
     def fetch_owned_games(self, external_id: str) -> tuple[OwnedGameEntry, ...]:
         if external_id in self.hidden_accounts:
             raise GamesHiddenError("hidden")
         return self.owned
+
+    def game_details_public(self, external_id: str, games: tuple[OwnedGameEntry, ...]) -> Optional[bool]:
+        return True
 
     def fetch_unlocked_achievements(self, external_id: str, app_id: int) -> tuple[AchievementUnlock, ...]:
         self._call(app_id)

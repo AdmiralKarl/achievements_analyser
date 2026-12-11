@@ -15,6 +15,8 @@ from achievements_analyser.account_dto import (
     GameLink,
     OwnedGameEntry,
     OwnedGameState,
+    Privacy,
+    ProfilePage,
 )
 from achievements_analyser.account_sync import AccountSyncService, LinkResult
 from achievements_analyser.game_enums import AchievementsStatus, Platform
@@ -23,9 +25,9 @@ from tests.fakes import FakeTransactions
 
 STEAM_ID = "76561198000000003"
 ACCOUNT_ID = 7
-PROFILE = AccountProfile(
-    STEAM_ID, "Dave6767", is_public=True, last_logoff=datetime(2026, 11, 22, 2, 40, 7, tzinfo=UTC), avatar_url=None
-)
+PROFILE = AccountProfile(STEAM_ID, "Dave6767", last_logoff=datetime(2026, 11, 22, 2, 40, 7, tzinfo=UTC), avatar_url=None)
+PUBLIC = Privacy(profile_public=True, game_details_public=True)
+PAGE_WITH_GAMES = ProfilePage(public=True, shows_games=True)
 UNLOCK = AchievementUnlock("ACH_A", datetime(2017, 6, 24, tzinfo=UTC))
 NOW = datetime.now(UTC)
 FRESH, STALE = NOW - timedelta(days=1), NOW - timedelta(days=30)
@@ -47,10 +49,14 @@ def fetched(playtime: int, achievements_playtime: Optional[int] = None, at: date
 
 class FakeApi:
     def __init__(self, games: tuple[OwnedGameEntry, ...] = (), games_hidden: bool = False,
-                 unlocks: tuple[AchievementUnlock, ...] = (UNLOCK,), achievements_hidden: bool = False) -> None:
+                 unlocks: tuple[AchievementUnlock, ...] = (UNLOCK,), achievements_hidden: bool = False,
+                 page: ProfilePage = PAGE_WITH_GAMES, probe: Optional[bool] = True) -> None:
         self.transactions: Optional[FakeTransactions[FakeStore]] = None  # set by _service
         self.games = games
         self.games_hidden = games_hidden
+        self.page = page
+        self.probe = probe
+        self.asked: list[str] = []  # the calls about the account's privacy
         self.achievements_hidden = achievements_hidden
         self.unlocks = unlocks
         self.unlock_requests: list[tuple[str, int]] = []
@@ -67,11 +73,23 @@ class FakeApi:
         self._assert_no_transaction()
         return PROFILE
 
+    def fetch_profile_page(self, external_id: str) -> ProfilePage:
+        self._assert_no_transaction()
+        self.asked.append("page")
+        return self.page
+
     def fetch_owned_games(self, external_id: str) -> tuple[OwnedGameEntry, ...]:
         self._assert_no_transaction()
+        self.asked.append("games")
         if self.games_hidden:
             raise GamesHiddenError("hidden")
         return self.games
+
+    def game_details_public(self, external_id: str, games: tuple[OwnedGameEntry, ...]) -> Optional[bool]:
+        self._assert_no_transaction()
+        assert games == self.games
+        self.asked.append("probe")
+        return self.probe
 
     def fetch_unlocked_achievements(self, external_id: str, app_id: int) -> tuple[AchievementUnlock, ...]:
         self._assert_no_transaction()
@@ -98,13 +116,13 @@ class FakeStore:
         # From the second read on, as if the game had been imported in between
         self.later_achievements = later_achievements
         self.achievement_reads = 0
-        self.saved_accounts: list[tuple[Platform, AccountProfile, Optional[str]]] = []
+        self.saved_accounts: list[tuple[Platform, AccountProfile, Privacy, Optional[str]]] = []
         self.saved_unlocks: list[tuple[int, tuple[AchievementUnlock, ...], int]] = []
 
-    def save_account(self, platform: Platform, profile: AccountProfile, name: Optional[str]) -> int:
+    def save_account(self, platform: Platform, profile: AccountProfile, privacy: Privacy, name: Optional[str]) -> int:
         if name is None and not self.known_account:
             raise ValueError("A new account needs a name")
-        self.saved_accounts.append((platform, profile, name))
+        self.saved_accounts.append((platform, profile, privacy, name))
         return ACCOUNT_ID
 
     def get_owned_games(self, account_id: int) -> Mapping[int, OwnedGameState]:
@@ -151,26 +169,50 @@ def _link(api: FakeApi, store: FakeStore, app_id: int, playtime: int, fetch_unlo
 
 def test_fetch_account_asks_only_the_platform():
     store = FakeStore()
-    service = _service(FakeApi((OwnedGameEntry(620, 100),)), store)
+    api = FakeApi((OwnedGameEntry(620, 100, True),))
 
-    assert service.fetch_account("ref") == FetchedAccount(PROFILE, (OwnedGameEntry(620, 100),))
+    assert _service(api, store).fetch_account("ref") == FetchedAccount(PROFILE, PUBLIC, (OwnedGameEntry(620, 100, True),))
     assert store.saved_accounts == []
+    assert api.asked == ["page", "games"]  # the page shows recently played games: no probe
 
 
-def test_fetch_account_with_hidden_games():
-    assert _service(FakeApi(games_hidden=True), FakeStore()).fetch_account("ref") == FetchedAccount(PROFILE, None)
+def test_a_closed_profile_page_hides_everything_without_asking_for_the_games():
+    api = FakeApi((OwnedGameEntry(620, 100, True),), page=ProfilePage(public=False, shows_games=False))
+
+    fetched = _service(api, FakeStore()).fetch_account("ref")
+
+    assert fetched == FetchedAccount(replace(PROFILE, last_logoff=None), Privacy(False, False), None)
+    assert api.asked == ["page"]
+
+
+def test_hidden_games_need_no_probe():
+    api = FakeApi(games_hidden=True)
+
+    assert _service(api, FakeStore()).fetch_account("ref") == FetchedAccount(PROFILE, Privacy(True, False), None)
+    assert api.asked == ["page", "games"]
+
+
+@pytest.mark.parametrize("probe", [True, False, None])
+def test_without_recently_played_games_the_probe_decides(probe: Optional[bool]):
+    games = (OwnedGameEntry(620, 100, True),)
+    api = FakeApi(games, page=ProfilePage(public=True, shows_games=False), probe=probe)
+
+    fetched = _service(api, FakeStore()).fetch_account("ref")
+
+    assert fetched == FetchedAccount(PROFILE, Privacy(True, probe), games if probe else None)
+    assert api.asked == ["page", "games", "probe"]
 
 
 def test_plan_sorts_owned_games_into_import_update_and_link():
     games = (
-        OwnedGameEntry(10, 0),  # not in the database, never played
-        OwnedGameEntry(20, 60),  # stale game data, playtime changed
-        OwnedGameEntry(30, 90),  # fresh, unchanged and unlocks current
-        OwnedGameEntry(40, 5),  # fresh, linked earlier but unlocks not current (e.g. schema was outdated)
-        OwnedGameEntry(50, 0),  # fresh, unchanged, never fetched (playtime 0 can also be a private playtime)
-        OwnedGameEntry(60, 90),  # fresh, unchanged, but unlocks fetched long ago
-        OwnedGameEntry(70, 90),  # fresh, unchanged, but the achievements were hidden last time
-        OwnedGameEntry(80, 90),  # stored playtime differs, but the unlocks are current for 90
+        OwnedGameEntry(10, 0, False),  # not in the database, never played
+        OwnedGameEntry(20, 60, False),  # stale game data, playtime changed
+        OwnedGameEntry(30, 90, False),  # fresh, unchanged and unlocks current
+        OwnedGameEntry(40, 5, False),  # fresh, linked earlier but unlocks not current (e.g. schema was outdated)
+        OwnedGameEntry(50, 0, False),  # fresh, unchanged, never fetched (playtime 0 can also be a private playtime)
+        OwnedGameEntry(60, 90, False),  # fresh, unchanged, but unlocks fetched long ago
+        OwnedGameEntry(70, 90, False),  # fresh, unchanged, but the achievements were hidden last time
+        OwnedGameEntry(80, 90, False),  # stored playtime differs, but the unlocks are current for 90
     )
     owned = {
         20: fetched(30),
@@ -197,11 +239,11 @@ def test_plan_sorts_owned_games_into_import_update_and_link():
             GameLink(60, 90, True), GameLink(70, 90, True), GameLink(80, 90, False),
         ),
     )
-    assert store.saved_accounts == [(Platform.STEAM, PROFILE, None)]
+    assert store.saved_accounts == [(Platform.STEAM, PROFILE, PUBLIC, None)]
 
 
 def test_plan_reads_in_one_transaction():
-    api, store = FakeApi((OwnedGameEntry(620, 100),)), FakeStore()
+    api, store = FakeApi((OwnedGameEntry(620, 100, False),)), FakeStore()
 
     _plan(api, store)
 
@@ -211,9 +253,9 @@ def test_plan_reads_in_one_transaction():
 
 def test_plan_leaves_out_recently_skipped_apps_but_still_links_them():
     games = (
-        OwnedGameEntry(10, 30),  # skipped yesterday, not in the database
-        OwnedGameEntry(20, 30),  # skipped long ago: checked again
-        OwnedGameEntry(30, 30),  # stored, stale, but skipped yesterday (e.g. removed from the store)
+        OwnedGameEntry(10, 30, False),  # skipped yesterday, not in the database
+        OwnedGameEntry(20, 30, False),  # skipped long ago: checked again
+        OwnedGameEntry(30, 30, False),  # stored, stale, but skipped yesterday (e.g. removed from the store)
     )
     store = FakeStore(game_ages={30: STALE}, skip_ages={10: FRESH, 20: NOW - timedelta(days=31), 30: FRESH})
 
@@ -233,17 +275,26 @@ def test_new_account_with_name_is_saved():
 
     _plan(FakeApi(), store, "Dave")
 
-    assert store.saved_accounts == [(Platform.STEAM, PROFILE, "Dave")]
+    assert store.saved_accounts == [(Platform.STEAM, PROFILE, PUBLIC, "Dave")]
 
 
-def test_hidden_games_mark_the_account_as_not_public():
+@pytest.mark.parametrize(
+    "api",
+    [
+        FakeApi(games_hidden=True),
+        FakeApi((OwnedGameEntry(620, 100, True),), page=ProfilePage(public=False, shows_games=False)),
+        FakeApi((OwnedGameEntry(620, 100, True),), page=ProfilePage(public=True, shows_games=False), probe=None),
+    ],
+    ids=["hidden", "profile_private", "unknown"],
+)
+def test_games_a_stranger_does_not_see_are_not_planned(api: FakeApi):
     store = FakeStore()
 
-    plan = _plan(FakeApi(games_hidden=True), store)
+    plan = _plan(api, store)
 
     assert plan == AccountSyncPlan(ACCOUNT_ID, STEAM_ID, True, (), (), ())
-    [(_, profile, _)] = store.saved_accounts
-    assert profile.is_public is False
+    [(_, _, privacy, _)] = store.saved_accounts
+    assert not privacy.shows_games
 
 
 def test_link_missing_game():

@@ -15,7 +15,6 @@ from achievements_analyser.game_enums import AchievementsStatus
 class AccountProfile:
     external_id: str  # the platform's account id, for Steam the SteamID64 as text
     display_name: str  # chosen by the player on the platform, can change any time
-    is_public: bool
     # When the player last went offline. While the player is online it is still the previous logoff.
     # None if the platform does not show it (Steam: only for public profiles).
     last_logoff: Optional[datetime]
@@ -35,6 +34,19 @@ class ProfilePage:
 class OwnedGameEntry:
     app_id: int
     playtime_minutes: int
+    has_stats: bool  # the platform keeps achievement stats for the game (Steam: has_community_visible_stats)
+
+
+@dataclass(slots=True, frozen=True)
+class Privacy:
+    """What a stranger sees of the account. Only what everyone may see is stored and shown."""
+
+    profile_public: bool
+    game_details_public: Optional[bool]  # games, playtime and achievements; None = could not be found out
+
+    @property
+    def shows_games(self) -> bool:
+        return self.profile_public and self.game_details_public is True
 
 
 @dataclass(slots=True, frozen=True)
@@ -58,7 +70,8 @@ class FetchedAccount:
     """Result of fetch_account: what the platform tells about the account."""
 
     profile: AccountProfile
-    games: Optional[tuple[OwnedGameEntry, ...]]  # None if the account hides its games
+    privacy: Privacy
+    games: Optional[tuple[OwnedGameEntry, ...]]  # None unless privacy.shows_games
 
 
 @dataclass(slots=True, frozen=True)
@@ -76,7 +89,7 @@ class AccountSyncPlan:
 
     account_id: int
     external_id: str  # for link_game, which asks the platform without reading the account
-    games_hidden: bool  # the platform does not show the games; then all lists are empty
+    games_hidden: bool  # a stranger does not see the games (Privacy.shows_games); then all lists are empty
     games_to_import: tuple[int, ...]  # owned, not in the database yet (and not skipped recently)
     games_to_update: tuple[int, ...]  # owned, game data older than the allowed age (and not skipped recently)
     games_to_link: tuple[GameLink, ...]  # owned, new for the account or with changed playtime

@@ -5,7 +5,7 @@ Imports neither requests nor the clients, so the services do not load them.
 
 from typing import Optional, Protocol
 
-from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameEntry
+from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameEntry, ProfilePage
 from achievements_analyser.game_dto import GameSchema, StoreItem
 from achievements_analyser.game_enums import Language, Platform
 
@@ -87,10 +87,20 @@ class PlayerAccountApi(Protocol):
         """The platform's account id for an id or profile URL. Raises ValueError for anything else."""
         ...
 
-    def fetch_profile(self, external_id: str) -> AccountProfile: ...
+    def fetch_profile(self, external_id: str) -> AccountProfile:
+        """Steam answers as the API key's owner sees the account, so the privacy comes from fetch_profile_page."""
+        ...
+
+    def fetch_profile_page(self, external_id: str) -> ProfilePage:
+        """As a stranger sees it. A page that cannot be read counts as not public."""
+        ...
 
     def fetch_owned_games(self, external_id: str) -> tuple[OwnedGameEntry, ...]:
         """Raises GamesHiddenError if the account hides its games."""
+        ...
+
+    def game_details_public(self, external_id: str, games: tuple[OwnedGameEntry, ...]) -> Optional[bool]:
+        """Whether a stranger sees the achievements, asked for a few of the account's `games`. None if it stays unclear."""
         ...
 
     def fetch_unlocked_achievements(self, external_id: str, app_id: int) -> tuple[AchievementUnlock, ...]:

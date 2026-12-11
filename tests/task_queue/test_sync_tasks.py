@@ -10,7 +10,7 @@ import msgspec
 import pytest
 from celery import Celery
 
-from achievements_analyser.account_dto import AccountSyncPlan, GameLink
+from achievements_analyser.account_dto import AccountSyncPlan, FetchedAccount, GameLink, Privacy
 from achievements_analyser.account_sync import AccountSyncService
 from achievements_analyser.game_enums import Language
 from achievements_analyser.game_import import GameImportService
@@ -230,6 +230,16 @@ def test_fetch_account_notes_progress() -> None:
     app.tasks[names.FETCH_ACCOUNT].apply(args=(SYNC_ID, STEAM_ID)).get()
 
     assert store.progress_notes == 1
+
+
+def test_a_private_account_is_a_result_not_an_error() -> None:
+    store = RecordingSyncStore()
+    app = _app(FakeSteam(private_accounts={STEAM_ID}), store)
+
+    fetched = app.tasks[names.FETCH_ACCOUNT].apply(args=(SYNC_ID, STEAM_ID)).get()
+
+    assert msgspec.convert(fetched, FetchedAccount).privacy == Privacy(profile_public=False, game_details_public=False)
+    assert store.ended == []
 
 
 @pytest.mark.parametrize(("name", "result"), [(names.ENQUEUE_DUE_SYNCS, 2), (names.ABORT_STALLED_SYNCS, 1)])

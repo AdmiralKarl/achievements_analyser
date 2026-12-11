@@ -8,7 +8,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameState
+from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameState, Privacy
 from achievements_analyser.database.models import (
     Achievement,
     Game,
@@ -26,7 +26,7 @@ class AccountRepository:
     def __init__(self, db_session: Session) -> None:
         self._db_session = db_session
 
-    def save_account(self, platform: Platform, profile: AccountProfile, name: Optional[str]) -> int:
+    def save_account(self, platform: Platform, profile: AccountProfile, privacy: Privacy, name: Optional[str]) -> int:
         account = self._db_session.scalars(
             select(PlayerAccount).where(PlayerAccount.platform == platform, PlayerAccount.external_id == profile.external_id)
         ).one_or_none()
@@ -39,21 +39,30 @@ class AccountRepository:
                 external_id=profile.external_id,
                 name=name,
                 display_name=profile.display_name,
-                is_public=profile.is_public,
+                is_public=privacy.profile_public,
+                game_details_public=privacy.game_details_public,
+                visibility_checked_at=func.now(),
                 last_logoff=profile.last_logoff,
                 avatar_url=profile.avatar_url,
             )
             self._db_session.add(account)
         else:
+            was_shown = account.is_public and account.game_details_public is True
+            if privacy.shows_games:
+                self._assign(account, hidden_since=None)
+            elif was_shown:
+                account.hidden_since = func.now()
             self._assign(
                 account,
                 display_name=profile.display_name,
-                is_public=profile.is_public,
+                is_public=privacy.profile_public,
+                game_details_public=privacy.game_details_public,
                 last_logoff=profile.last_logoff,
                 avatar_url=profile.avatar_url,
             )
             if name is not None:
                 self._assign(account, name=name)
+            account.visibility_checked_at = func.now()
             account.last_fetched_at = func.now()
         self._db_session.flush()
         return account.id

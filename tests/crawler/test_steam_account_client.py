@@ -6,9 +6,10 @@ from typing import Any, Optional, cast
 import pytest
 import requests
 
-from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameEntry
+from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameEntry, ProfilePage
 from achievements_analyser.crawler.steam_account_client import SteamAccountClient
 from achievements_analyser.crawler.steam_http import SteamApiError
+from achievements_analyser.crawler.steam_profile_page_client import SteamProfilePageClient
 from achievements_analyser.platform_api import AccountNotFoundError, AchievementsHiddenError, GamesHiddenError
 from tests.fakes import FakeRateLimiter
 
@@ -25,7 +26,7 @@ RESPONSES: dict[str, dict[str, Any]] = {
                 {
                     "steamid": STEAM_ID,
                     "personaname": "Dave6767",
-                    "communityvisibilitystate": 3,
+                    "communityvisibilitystate": 3,  # as the key's owner sees it, not used
                     "lastlogoff": 1795315207,
                     "avatar": AVATAR_URL.replace("_full", ""),
                     "avatarmedium": AVATAR_URL.replace("_full", "_medium"),
@@ -38,7 +39,7 @@ RESPONSES: dict[str, dict[str, Any]] = {
         "response": {
             "game_count": 2,
             "games": [
-                {"appid": 620, "name": "Portal 2", "playtime_forever": 1752},
+                {"appid": 620, "name": "Portal 2", "playtime_forever": 1752, "has_community_visible_stats": True},
                 {"appid": 4000, "name": "Garry's Mod", "playtime_forever": 0, "playtime_2weeks": 0},
             ],
         }
@@ -82,8 +83,14 @@ class FakeSession:
         return FakeResponse(self.responses[url])
 
 
+class FakeProfilePages:
+    def fetch_profile_page(self, external_id: str) -> ProfilePage:
+        return ProfilePage(public=True, shows_games=False)
+
+
 def _client(session: FakeSession) -> SteamAccountClient:
-    return SteamAccountClient(cast(requests.Session, session), FakeRateLimiter(), API_KEY)
+    pages = cast(SteamProfilePageClient, FakeProfilePages())
+    return SteamAccountClient(cast(requests.Session, session), FakeRateLimiter(), API_KEY, pages)
 
 
 @pytest.mark.parametrize(
@@ -128,17 +135,23 @@ def test_fetch_profile_with_last_logoff():
 
     profile = _client(session).fetch_profile(STEAM_ID)
 
-    assert profile == AccountProfile(STEAM_ID, "Dave6767", True, datetime(2026, 11, 22, 2, 40, 7, tzinfo=UTC), AVATAR_URL)
+    assert profile == AccountProfile(STEAM_ID, "Dave6767", datetime(2026, 11, 22, 2, 40, 7, tzinfo=UTC), AVATAR_URL)
+    assert session.calls == [(SteamAccountClient.PLAYER_SUMMARIES_URL, {"steamids": STEAM_ID})]
 
 
-@pytest.mark.parametrize(("visibility", "is_public"), [(3, True), (2, False), (1, False)])
-def test_fetch_profile(visibility: int, is_public: bool):
-    # Without "lastlogoff", as Steam answers for profiles it does not show publicly
-    player = {"steamid": STEAM_ID, "personaname": "Dave6767", "communityvisibilitystate": visibility, "avatarfull": AVATAR_URL}
+def test_fetch_profile_without_last_logoff():
+    # As Steam answers for profiles it does not show to the key's owner
+    player = {"steamid": STEAM_ID, "personaname": "Dave6767", "communityvisibilitystate": 2, "avatarfull": AVATAR_URL}
     session = FakeSession({SteamAccountClient.PLAYER_SUMMARIES_URL: {"response": {"players": [player]}}})
 
-    assert _client(session).fetch_profile(STEAM_ID) == AccountProfile(STEAM_ID, "Dave6767", is_public, None, AVATAR_URL)
-    assert session.calls == [(SteamAccountClient.PLAYER_SUMMARIES_URL, {"steamids": STEAM_ID})]
+    assert _client(session).fetch_profile(STEAM_ID) == AccountProfile(STEAM_ID, "Dave6767", None, AVATAR_URL)
+
+
+def test_the_profile_page_comes_from_its_own_client():
+    session = FakeSession()
+
+    assert _client(session).fetch_profile_page(STEAM_ID) == ProfilePage(public=True, shows_games=False)
+    assert session.calls == []
 
 
 @pytest.mark.parametrize("avatar", [{}, {"avatarfull": ""}])
@@ -159,10 +172,10 @@ def test_unknown_account_raises():
 def test_fetch_owned_games():
     session = FakeSession()
 
-    assert _client(session).fetch_owned_games(STEAM_ID) == (OwnedGameEntry(620, 1752), OwnedGameEntry(4000, 0))
+    assert _client(session).fetch_owned_games(STEAM_ID) == (OwnedGameEntry(620, 1752, True), OwnedGameEntry(4000, 0, False))
     [(url, params)] = session.calls
     assert url == SteamAccountClient.OWNED_GAMES_URL
-    assert params["include_played_free_games"] == 1
+    assert (params["include_played_free_games"], params["include_appinfo"]) == (1, 1)
 
 
 def test_empty_library_is_not_hidden():
@@ -202,10 +215,6 @@ def test_game_without_achievements_has_no_unlocks():
     ("url", "data"),
     [
         (SteamAccountClient.PLAYER_SUMMARIES_URL, {"response": {"players": [{"steamid": STEAM_ID}]}}),
-        (
-            SteamAccountClient.PLAYER_SUMMARIES_URL,
-            {"response": {"players": [{"steamid": STEAM_ID, "personaname": "x", "communityvisibilitystate": 9}]}},
-        ),
         (SteamAccountClient.OWNED_GAMES_URL, {"response": {"game_count": 1, "games": [{"appid": 620}]}}),
         (SteamAccountClient.PLAYER_ACHIEVEMENTS_URL, {"playerstats": {"success": False, "error": "x"}}),
         (SteamAccountClient.PLAYER_ACHIEVEMENTS_URL, {"playerstats": {"success": True, "achievements": [{"apiname": "A"}]}}),
@@ -264,4 +273,76 @@ def test_other_error_statuses_stay_steam_api_errors(status: int):
         _client(FailingSession(status)).fetch_unlocked_achievements(STEAM_ID, 220)
 
     assert not isinstance(excinfo.value, AchievementsHiddenError)
+    assert excinfo.value.status_code == status
+
+
+class ProbeSession(FakeSession):
+    """GetPlayerAchievements answers per app: 200, or an error status like Steam's (400 no stats, 403 hidden)."""
+
+    def __init__(self, statuses: dict[int, int]) -> None:
+        super().__init__()
+        self.statuses = statuses
+
+    def get(self, url: str, params: dict[str, Any], headers: dict[str, str], timeout: float) -> FakeResponse:
+        status = self.statuses[params["appid"]]
+        if status == 200:
+            return super().get(url, params, headers, timeout)
+        self.calls.append((url, params))
+        response = requests.Response()
+        response.status_code = status
+        raise requests.HTTPError(f"{status} Client Error", response=response)
+
+    @property
+    def asked(self) -> list[int]:
+        return [params["appid"] for _, params in self.calls]
+
+
+TF2 = SteamAccountClient.FALLBACK_PROBE_APP
+# Most played first: 30, 20, 10; 50 has no stats
+GAMES = (
+    OwnedGameEntry(10, 100, True),
+    OwnedGameEntry(20, 200, True),
+    OwnedGameEntry(30, 300, True),
+    OwnedGameEntry(40, 50, True),
+    OwnedGameEntry(50, 900, False),
+)
+
+
+@pytest.mark.parametrize(
+    ("statuses", "expected", "asked"),
+    [
+        ({30: 200}, True, [30]),
+        ({30: 400, 20: 200}, True, [30, 20]),
+        ({30: 403, TF2: 403}, False, [30, TF2]),
+        ({30: 403, TF2: 200}, True, [30, TF2]),  # only the one game is private
+        ({30: 400, 20: 400, 10: 400, TF2: 200}, True, [30, 20, 10, TF2]),  # at most three candidates
+        ({30: 400, 20: 400, 10: 400, TF2: 400}, None, [30, 20, 10, TF2]),
+    ],
+)
+def test_probe_for_the_game_details(statuses: dict[int, int], expected: Optional[bool], asked: list[int]):
+    session = ProbeSession(statuses)
+
+    assert _client(session).game_details_public(STEAM_ID, GAMES) == expected
+    assert session.asked == asked
+
+
+def test_probe_without_candidates_asks_the_fallback_at_once():
+    session = ProbeSession({TF2: 403})
+
+    assert _client(session).game_details_public(STEAM_ID, (OwnedGameEntry(50, 900, False),)) is False
+    assert session.asked == [TF2]
+
+
+def test_probe_asks_the_fallback_only_once():
+    session = ProbeSession({TF2: 403})
+
+    assert _client(session).game_details_public(STEAM_ID, (OwnedGameEntry(TF2, 900, True),)) is False
+    assert session.asked == [TF2]
+
+
+@pytest.mark.parametrize("status", [429, 500])
+def test_probe_raises_for_other_errors(status: int):
+    with pytest.raises(SteamApiError) as excinfo:
+        _client(ProbeSession({30: status})).game_details_public(STEAM_ID, GAMES)
+
     assert excinfo.value.status_code == status

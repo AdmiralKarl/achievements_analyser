@@ -96,7 +96,7 @@ def test_sync_imports_links_and_counts_every_game(db: sessionmaker[Session], red
     with db.begin() as session:
         GameRepository(session).save_game(schema(30, LANGUAGE, ("ACH_A",)), store_item(30, LANGUAGE))
     steam = FakeSteam(
-        owned=tuple(OwnedGameEntry(app_id, playtime_minutes=60) for app_id in (10, 20, 30, 40)),
+        owned=tuple(OwnedGameEntry(app_id, playtime_minutes=60, has_stats=True) for app_id in (10, 20, 30, 40)),
         achievements={10: ("ACH_A",), 30: ("ACH_A", "ACH_B")},
         unlocks={10: ("ACH_A",), 30: ("ACH_B",)},
         skipped={20},
@@ -122,7 +122,7 @@ def test_sync_imports_links_and_counts_every_game(db: sessionmaker[Session], red
 
 
 def test_failed_fetch_fails_the_sync_and_the_next_one_starts(db: sessionmaker[Session], redis_env: RedisEnv) -> None:
-    steam = FakeSteam(unknown_accounts={STEAM_ID}, hidden_accounts={OTHER_STEAM_ID})
+    steam = FakeSteam(unknown_accounts={STEAM_ID}, private_accounts={OTHER_STEAM_ID})
     hidden_id = _add_sync(db, OTHER_STEAM_ID, SyncTrigger.SCHEDULE)
     # Manual syncs go first, though this one waits for a shorter time
     unknown_id = _add_sync(db, STEAM_ID, SyncTrigger.MANUAL)
@@ -136,14 +136,14 @@ def test_failed_fetch_fails_the_sync_and_the_next_one_starts(db: sessionmaker[Se
     assert unknown.finished_at is not None
     assert hidden.started_at is not None
     assert unknown.finished_at <= hidden.started_at
-    # Hidden games: nothing to do, the empty chord finishes at once
+    # A private profile: nothing to do, the empty chord finishes at once
     assert (hidden.status, hidden.planned, hidden.done) == (SyncStatus.FINISHED, 0, 0)
 
 
 def test_a_bug_in_a_game_task_fails_the_sync(db: sessionmaker[Session], redis_env: RedisEnv) -> None:
     # The solo worker runs one task after the other: the import of 5 fails, the import of 10 still counts,
     # fail_sync ends the sync, then the link of 10 comes and stops without counting
-    owned = (OwnedGameEntry(5, playtime_minutes=1), OwnedGameEntry(10, playtime_minutes=1))
+    owned = (OwnedGameEntry(5, playtime_minutes=1, has_stats=True), OwnedGameEntry(10, playtime_minutes=1, has_stats=True))
     steam = FakeSteam(owned=owned, broken={5}, hidden_accounts={OTHER_STEAM_ID})
     sync_id = _add_sync(db, STEAM_ID)
     next_id = _add_sync(db, OTHER_STEAM_ID)

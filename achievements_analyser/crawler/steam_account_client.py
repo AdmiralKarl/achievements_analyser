@@ -2,24 +2,16 @@
 
 import re
 from datetime import UTC, datetime
-from enum import IntEnum
 from typing import Any, Final, Optional
 
 import requests
 
-from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameEntry
+from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameEntry, ProfilePage
 from achievements_analyser.crawler.steam_http import SteamApiError, SteamHttp
+from achievements_analyser.crawler.steam_profile_page_client import SteamProfilePageClient
 from achievements_analyser.game_enums import Platform
 from achievements_analyser.platform_api import AccountNotFoundError, AchievementsHiddenError, GamesHiddenError
 from achievements_analyser.rate_limit import RateLimiter
-
-
-class CommunityVisibility(IntEnum):
-    """Steam's communityvisibilitystate of a profile. Only part of Steam's answer, not stored."""
-
-    PRIVATE = 1
-    FRIENDS_ONLY = 2
-    PUBLIC = 3
 
 
 class SteamAccountClient(SteamHttp):
@@ -32,15 +24,24 @@ class SteamAccountClient(SteamHttp):
     # Steam takes the key as header too, so it never is part of a URL
     API_KEY_HEADER: Final = "x-webapi-key"
     HIDDEN_STATUS: Final = 403  # GetPlayerAchievements for achievements Steam does not show
+    NO_STATS_STATUS: Final = 400  # GetPlayerAchievements for an app without stats
+    # Owned games with stats asked for in game_details_public, most played first
+    PROBE_CANDIDATES: Final = 3
+    # Free with stats; on a public profile Steam answers 200 even if the account does not own it (2026-12-08)
+    FALLBACK_PROBE_APP: Final = 440  # Team Fortress 2
+    PROBE_CALLS: Final = PROBE_CANDIDATES + 1  # at most, in game_details_public
 
     STEAM_ID: Final = re.compile(r"7656119\d{10}")
     PROFILE_URL: Final = re.compile(r"(?:https?://)?steamcommunity\.com/profiles/(7656119\d{10})/?")
     VANITY_URL: Final = re.compile(r"(?:https?://)?steamcommunity\.com/id/([A-Za-z0-9_-]+)/?")
     VANITY_FOUND: Final = 1  # "success" of ResolveVanityURL; unknown names get 42
 
-    def __init__(self, session: requests.Session, limiter: RateLimiter, api_key: str) -> None:
+    def __init__(
+        self, session: requests.Session, limiter: RateLimiter, api_key: str, profile_pages: SteamProfilePageClient
+    ) -> None:
         super().__init__(session, limiter)
         self._api_key = api_key
+        self._profile_pages = profile_pages
 
     @property
     def platform(self) -> Platform:
@@ -70,8 +71,6 @@ class SteamAccountClient(SteamHttp):
             return AccountProfile(
                 external_id=player["steamid"],
                 display_name=player["personaname"],
-                # An unknown value raises ValueError, i.e. a format error, instead of being treated as private
-                is_public=CommunityVisibility(player["communityvisibilitystate"]) is CommunityVisibility.PUBLIC,
                 # Only in the answer for profiles Steam shows publicly, so missing is a valid answer
                 last_logoff=self._timestamp(player.get("lastlogoff", 0)),
                 # 184x184, the largest size; Steam gives a default picture to players without one
@@ -80,10 +79,14 @@ class SteamAccountClient(SteamHttp):
         except self.FORMAT_ERRORS as error:
             raise SteamApiError(f"Unexpected profile response format for account {external_id}: {error!r}") from error
 
+    def fetch_profile_page(self, external_id: str) -> ProfilePage:
+        return self._profile_pages.fetch_profile_page(external_id)
+
     def fetch_owned_games(self, external_id: str) -> tuple[OwnedGameEntry, ...]:
         """All games of the account, free games that were played included. Raises GamesHiddenError if hidden."""
+        # With the app info, for has_community_visible_stats
         data = self._get_keyed(
-            self.OWNED_GAMES_URL, {"steamid": external_id, "include_appinfo": 0, "include_played_free_games": 1}
+            self.OWNED_GAMES_URL, {"steamid": external_id, "include_appinfo": 1, "include_played_free_games": 1}
         )
         try:
             response = data["response"]
@@ -91,7 +94,12 @@ class SteamAccountClient(SteamHttp):
             if "game_count" not in response:
                 raise GamesHiddenError(f"Account {external_id} hides its games")
             return tuple(
-                OwnedGameEntry(app_id=game["appid"], playtime_minutes=game["playtime_forever"])
+                OwnedGameEntry(
+                    app_id=game["appid"],
+                    playtime_minutes=game["playtime_forever"],
+                    # Only in the answer if true
+                    has_stats=game.get("has_community_visible_stats", False) is True,
+                )
                 for game in response.get("games", [])
             )
         except self.FORMAT_ERRORS as error:
@@ -124,6 +132,35 @@ class SteamAccountClient(SteamHttp):
             raise SteamApiError(
                 f"Unexpected achievements response format for account {external_id}, app {app_id}: {error!r}"
             ) from error
+
+    def game_details_public(self, external_id: str, games: tuple[OwnedGameEntry, ...]) -> Optional[bool]:
+        """Asks for the unlocks of the most played games with stats, then of FALLBACK_PROBE_APP.
+
+        An app without stats tells nothing, so the next one is asked. A hidden one may be a single private game,
+        so the fallback has the last word. Raises SteamApiError for any other failure.
+        """
+        with_stats = sorted((game for game in games if game.has_stats), key=lambda game: (-game.playtime_minutes, game.app_id))
+        for game in with_stats[: self.PROBE_CANDIDATES]:
+            shown = self._probe(external_id, game.app_id)
+            if shown:
+                return True
+            if shown is False:
+                if game.app_id == self.FALLBACK_PROBE_APP:
+                    return False
+                break
+        return self._probe(external_id, self.FALLBACK_PROBE_APP)
+
+    def _probe(self, external_id: str, app_id: int) -> Optional[bool]:
+        """None for an app without stats."""
+        try:
+            self.fetch_unlocked_achievements(external_id, app_id)
+        except AchievementsHiddenError:
+            return False
+        except SteamApiError as error:
+            if error.status_code == self.NO_STATS_STATUS:
+                return None
+            raise
+        return True
 
     def _resolve_vanity(self, vanity: str) -> str:
         data = self._get_keyed(self.RESOLVE_VANITY_URL, {"vanityurl": vanity})

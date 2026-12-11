@@ -214,7 +214,13 @@ class PlayerAccount(Base):
     external_id: Mapped[str]
     name: Mapped[str]  # chosen by whoever adds the account
     display_name: Mapped[str]  # chosen by the player on the platform, updated on every sync
-    is_public: Mapped[bool]  # the profile as the API key's owner sees it: also true for their friends' friends-only profiles
+    is_public: Mapped[bool]  # the profile page, as a stranger sees it
+    # Games, playtime and achievements, as a stranger sees them. None: not found out (yet).
+    game_details_public: Mapped[Optional[bool]]
+    # The last sync that found out both. None until the first sync after this column was added.
+    visibility_checked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    # Since when the games are no longer shown to strangers, None while they are or never were
+    hidden_since: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     # From the platform: when the player last went offline (still the previous one while online), None if hidden
     last_logoff: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     # Full URL on the platform's CDN, updated on every sync. None until the first sync after this column was added.

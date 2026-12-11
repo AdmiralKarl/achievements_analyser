@@ -1,6 +1,6 @@
 """Syncs a player account (profile, owned games, unlocked achievements) in steps a task queue can run.
 
-    fetch_account(ref)                              -> FetchedAccount   (only the platform)
+    fetch_account(ref)                              -> FetchedAccount   (only the platform, as a stranger sees it)
     plan_sync(fetched, name)                        -> AccountSyncPlan  (only the database)
       ├─ in parallel: GameImportService.import_game  for games_to_import and games_to_update
       └─ then, one task per game: link_game(account_id, external_id, link)  for games_to_link
@@ -14,7 +14,7 @@ from collections.abc import Mapping
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
-from typing import Optional
+from typing import Final, Optional
 
 from achievements_analyser.account_dto import (
     AccountSyncPlan,
@@ -23,6 +23,7 @@ from achievements_analyser.account_dto import (
     GameLink,
     OwnedGameEntry,
     OwnedGameState,
+    Privacy,
 )
 from achievements_analyser.game_enums import AchievementsStatus
 from achievements_analyser.platform_api import AchievementsHiddenError, GamesHiddenError, PlayerAccountApi
@@ -46,6 +47,9 @@ class LinkResult(StrEnum):
 
 
 class AccountSyncService:
+    # Platform calls of fetch_account besides game_details_public: account id, profile, profile page, owned games
+    FETCH_ACCOUNT_CALLS: Final = 4
+
     def __init__(
         self,
         api: PlayerAccountApi,
@@ -64,28 +68,37 @@ class AccountSyncService:
         self._unlocks_max_age = unlocks_max_age
 
     def fetch_account(self, ref: str) -> FetchedAccount:
-        """Step [1]: profile and owned games, from the platform only."""
+        """Step [1]: profile and owned games, from the platform only.
+
+        The games only if a stranger sees them: the API key's owner sees their own and their friends' games anyway.
+        A private profile's games are not even asked for.
+        """
         external_id = self._api.resolve_account_id(ref)
         profile = self._api.fetch_profile(external_id)
+        page = self._api.fetch_profile_page(external_id)
+        if not page.public:
+            # Steam shows the logoff only to whoever sees the profile
+            return FetchedAccount(replace(profile, last_logoff=None), Privacy(False, False), None)
         try:
-            games: Optional[tuple[OwnedGameEntry, ...]] = self._api.fetch_owned_games(external_id)
+            games = self._api.fetch_owned_games(external_id)
         except GamesHiddenError:
-            games = None
-        return FetchedAccount(profile=profile, games=games)
+            return FetchedAccount(profile, Privacy(True, False), None)
+        privacy = Privacy(True, True if page.shows_games else self._api.game_details_public(external_id, games))
+        return FetchedAccount(profile, privacy, games if privacy.shows_games else None)
 
     def plan_sync(self, fetched: FetchedAccount, name: Optional[str] = None) -> AccountSyncPlan:
         """Step [2]: save the account and work out which games the follow-up tasks have to handle.
 
-        `name` is needed for a new account (else ValueError); for a known one, None keeps the stored name.
+        Of an account whose games a stranger does not see, only name, picture and privacy are saved; what was stored
+        before stays. `name` is needed for a new account (else ValueError); for a known one, None keeps the stored name.
         Writes no owned games: a game may not be in the database yet, link_game does that.
         """
         external_id = fetched.profile.external_id
         with self._db() as store:
+            account_id = store.save_account(self._api.platform, fetched.profile, fetched.privacy, name)
             if fetched.games is None:
-                account_id = store.save_account(self._api.platform, replace(fetched.profile, is_public=False), name)
-                logger.info("Account %s: games are hidden", account_id)
+                logger.info("Account %s: games not shown to strangers (%s)", account_id, fetched.privacy)
                 return AccountSyncPlan(account_id, external_id, games_hidden=True, games_to_import=(), games_to_update=(), games_to_link=())
-            account_id = store.save_account(self._api.platform, fetched.profile, name)
             app_ids = [game.app_id for game in fetched.games]
             stored, game_ages, skip_ages = store.get_owned_games(account_id), store.game_ages(app_ids), store.skip_ages(app_ids)
 

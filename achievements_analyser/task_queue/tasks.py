@@ -105,7 +105,7 @@ def register_tasks(app: Celery, deps: WorkerDeps) -> None:
         workflow.apply_async(link_error=fail_sync.si(started.sync_id))
         return started.sync_id
 
-    @task(app, names.FETCH_ACCOUNT)
+    @task(app, names.FETCH_ACCOUNT, TaskTimeLimits.fetch_account())
     def fetch_account(self: SteamTask, sync_id: int, external_id: str) -> Optional[dict[str, Any]]:
         """[1] Only Steam. After the last attempt the error reaches fail_sync. None if the sync has ended."""
         if not sync_queue.is_running(sync_id):
