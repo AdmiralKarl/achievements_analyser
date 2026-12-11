@@ -1,7 +1,7 @@
 """HTTP access shared by all Steam Web API clients."""
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any, Final, Optional
 
 import requests
@@ -36,6 +36,15 @@ class SteamHttp:
 
     def _get_json(self, url: str, params: dict[str, Any], headers: Optional[Mapping[str, str]] = None) -> dict[str, Any]:
         """Secrets go into `headers`: requests puts the URL with all parameters into its error messages."""
+        answer = self._get(url, params, headers, self._json)
+        if not isinstance(answer, dict):
+            raise SteamApiError(f"The answer is not a JSON object but {type(answer).__name__}")
+        return answer
+
+    def _get[T](
+        self, url: str, params: dict[str, Any], headers: Optional[Mapping[str, str]], read: Callable[[requests.Response], T]
+    ) -> T:
+        """`read` takes the body of a successful answer. Any failure, an error status included, raises SteamApiError."""
         try:
             self._limiter.acquire()
         except RateLimitError as error:
@@ -43,18 +52,20 @@ class SteamHttp:
         try:
             response = self._session.get(url, params=params, headers=headers, timeout=self.TIMEOUT)
             response.raise_for_status()
-            answer = response.json()
-        except requests.JSONDecodeError as error:
-            # E.g. an HTML page during maintenance, with status 200
-            raise SteamApiError(f"The answer is not JSON: {error}") from error
+            return read(response)
         except requests.RequestException as error:
             status_code = error.response.status_code if error.response is not None else None
             if status_code == self.TOO_MANY_REQUESTS:
                 self._cool_down()
             raise SteamApiError(str(error), status_code) from error
-        if not isinstance(answer, dict):
-            raise SteamApiError(f"The answer is not a JSON object but {type(answer).__name__}")
-        return answer
+
+    @staticmethod
+    def _json(response: requests.Response) -> Any:
+        try:
+            return response.json()
+        except requests.JSONDecodeError as error:
+            # E.g. an HTML page during maintenance, with status 200
+            raise SteamApiError(f"The answer is not JSON: {error}") from error
 
     def _cool_down(self) -> None:
         try:
