@@ -72,13 +72,11 @@ class UnlockFeedRepository:
         self._session = session
 
     def feed(self, language: Language, query: UnlockFeedQuery) -> UnlockFeedPage:
-        """One page of the unlocks, latest first, grouped by account, game and day.
-
-        Only public accounts: the feed of a private one is empty.
-        """
+        """One page of the unlocks, latest first, grouped by account, game and day."""
         accounts = public_accounts(query.members)
         if query.account_id is not None:
-            accounts = and_(accounts, PlayerAccount.id == query.account_id)
+            account = PlayerAccount.id == query.account_id
+            accounts = account if query.show_hidden else and_(accounts, account)
         matching = self._matching(accounts, query)
         unlocks = self._in_period(self._dated(matching, query.time_zone), query.period).cte("in_period")
         groups = (

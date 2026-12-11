@@ -27,6 +27,9 @@ class AccountInfo(ApiDto, frozen=True):
     display_name: Annotated[str, Meta(description="chosen by the player on the platform")]
     avatar_url: Optional[str]
     visibility: AccountVisibility
+    data_shown: Annotated[
+        bool, Meta(description="whether the account's pages show its stored data to the caller: public, or the caller is admin")
+    ]
     last_fetched_at: datetime
 
 

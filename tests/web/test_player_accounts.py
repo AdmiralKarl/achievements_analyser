@@ -105,8 +105,9 @@ def test_list_answer(client: FlaskClient, connection: Connection) -> None:
         "display_name": "AliceA",
         "avatar_url": "https://avatars.fastly.steamstatic.com/a_full.jpg",
         "visibility": "public",
+        "data_shown": True,
     }
-    assert (second["account_id"], second["visibility"]) == (private, "profile_private")
+    assert (second["account_id"], second["visibility"], second["data_shown"]) == (private, "profile_private", False)
     # One account alone answers the same
     assert client.get(f"/api/accounts/{private}").get_json() == second
 

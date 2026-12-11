@@ -47,6 +47,7 @@ class UnlockFeedQuery:
     with_account: bool  # name the account of each group
     page: int  # from 1
     page_size: int
+    show_hidden: bool = False  # with account_id: also if the account is private
 
 
 class FeedAchievement(AchievementWithoutGame, frozen=True):

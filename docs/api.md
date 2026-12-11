@@ -86,7 +86,7 @@ The column Answer names the class in `achievements_analyser/dto/` that describes
 
 ## Player accounts (`web/player_accounts.py`)
 
-An account that is not public (`AccountInfo.visibility`) shows none of its stored data: lists are empty, figures `null`, `total` is `0`. Lists and figures over all players and groups leave it out.
+An account that is not public (`AccountInfo.visibility`) shows none of its stored data: lists are empty, figures `null`, `total` is `0`. Only the role `admin` sees the data on the account's own pages below (`AccountInfo.data_shown`). Lists and figures over all players and groups leave it out for everyone.
 
 | Endpoint | Method | Access | Arguments | Effect on the server | Purpose | Answer |
 |---|---|---|---|---|---|---|

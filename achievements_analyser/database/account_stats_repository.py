@@ -49,10 +49,10 @@ class AccountStatsRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def summaries(self, account_ids: Optional[Collection[int]] = None) -> list[AccountSummary]:
-        """Every account, or those with these ids, sorted by id."""
-        accounts = self._accounts(account_ids)
-        if not any(account.visibility is AccountVisibility.PUBLIC for account in accounts):
+    def summaries(self, account_ids: Optional[Collection[int]] = None, show_hidden: bool = False) -> list[AccountSummary]:
+        """Every account, or those with these ids, sorted by id. `show_hidden`: figures for private accounts too."""
+        accounts = self._accounts(account_ids, show_hidden)
+        if not any(account.data_shown for account in accounts):
             return [AccountSummary(account, None, None) for account in accounts]
 
         games = self._games(account_ids)
@@ -63,23 +63,23 @@ class AccountStatsRepository:
                 games.get(account.account_id, self.NO_GAMES),
                 progress.get(account.account_id, self.NO_PROGRESS),
             )
-            if account.visibility is AccountVisibility.PUBLIC
+            if account.data_shown
             else AccountSummary(account, None, None)
             for account in accounts
         ]
 
-    def accounts(self) -> list[AccountInfo]:
+    def accounts(self, show_hidden: bool = False) -> list[AccountInfo]:
         """Every account without its figures, sorted by id."""
-        return self._accounts(None)
+        return self._accounts(None, show_hidden)
 
-    def account(self, account_id: int) -> Optional[AccountInfo]:
+    def account(self, account_id: int, show_hidden: bool = False) -> Optional[AccountInfo]:
         """The account without its figures, which take far longer to compute. None if there is no such account."""
-        found = self._accounts([account_id])
+        found = self._accounts([account_id], show_hidden)
         return found[0] if found else None
 
-    def summary(self, account_id: int) -> Optional[AccountSummary]:
+    def summary(self, account_id: int, show_hidden: bool = False) -> Optional[AccountSummary]:
         """None if there is no such account."""
-        found = self.summaries([account_id])
+        found = self.summaries([account_id], show_hidden)
         return found[0] if found else None
 
     def rarity(self, account_id: int, language: Language) -> Optional[AccountRarity]:
@@ -229,7 +229,7 @@ class AccountStatsRepository:
             open_all=bin_counts((row.bin, row.achievements - row.unlocked) for row in rows),
         )
 
-    def _accounts(self, account_ids: Optional[Collection[int]]) -> list[AccountInfo]:
+    def _accounts(self, account_ids: Optional[Collection[int]], show_hidden: bool) -> list[AccountInfo]:
         rows = self._session.execute(
             select(
                 PlayerAccount.id,
@@ -245,7 +245,10 @@ class AccountStatsRepository:
             .order_by(PlayerAccount.id)
         ).all()
         return [
-            AccountInfo(account_id, platform, external_id, name, display_name, avatar_url, AccountVisibility(shown), fetched_at)
+            AccountInfo(
+                account_id, platform, external_id, name, display_name, avatar_url, AccountVisibility(shown),
+                show_hidden or shown == AccountVisibility.PUBLIC, fetched_at,
+            )
             for account_id, platform, external_id, name, display_name, avatar_url, shown, fetched_at in rows
         ]
 
