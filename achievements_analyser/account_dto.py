@@ -23,6 +23,15 @@ class AccountProfile:
 
 
 @dataclass(slots=True, frozen=True)
+class ProfilePage:
+    """The account's profile page as a stranger sees it: not logged in and no friend of the account."""
+
+    public: bool
+    # The page names recently played games, which proves the game details public. False proves nothing.
+    shows_games: bool
+
+
+@dataclass(slots=True, frozen=True)
 class OwnedGameEntry:
     app_id: int
     playtime_minutes: int
