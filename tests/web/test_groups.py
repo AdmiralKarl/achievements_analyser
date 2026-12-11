@@ -44,7 +44,7 @@ def accounts(connection: Connection) -> list[int]:
     with Session(bind=connection, join_transaction_mode="create_savepoint") as session:
         added = [
             PlayerAccount(
-                platform=Platform.STEAM, external_id=name, name=name, display_name=name.lower(), is_public=name != "Cleo", avatar_url=f"{name}.jpg"
+                platform=Platform.STEAM, external_id=name, name=name, display_name=name.lower(), is_public=name != "Cleo", game_details_public=name != "Cleo", avatar_url=f"{name}.jpg"
             )
             for name in ("Ada", "Ben", "Cleo")
         ]
@@ -127,7 +127,7 @@ def test_comparison_names_who_is_left_out(client: FlaskClient, accounts: list[in
         "name": None,
         "members": [
             {"account_id": ada, "name": "Ada", "display_name": "ada", "avatar_url": "Ada.jpg", "left_out": None},
-            {"account_id": cleo, "name": "Cleo", "display_name": "cleo", "avatar_url": "Cleo.jpg", "left_out": "private"},
+            {"account_id": cleo, "name": "Cleo", "display_name": "cleo", "avatar_url": "Cleo.jpg", "left_out": "profile_private"},
         ],
     }
 

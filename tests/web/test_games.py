@@ -54,7 +54,7 @@ def _add_world(connection: Connection) -> int:
         )
         game = make_game(620, names={Language.ENGLISH: "Portal 2"}, release_date=RELEASED, sets=[base, dlc])
         game.header_url = "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/620/header.jpg"
-        account = PlayerAccount(platform=Platform.STEAM, external_id="1", name="Alice", display_name="A", is_public=True, avatar_url="a.jpg")
+        account = PlayerAccount(platform=Platform.STEAM, external_id="1", name="Alice", display_name="A", is_public=True, game_details_public=True, avatar_url="a.jpg")
         session.add_all([game, account])
         session.flush()
         session.add(

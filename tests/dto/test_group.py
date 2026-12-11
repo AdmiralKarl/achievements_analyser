@@ -3,6 +3,7 @@ from typing import Optional
 
 import pytest
 
+from achievements_analyser.account_enums import AccountVisibility
 from achievements_analyser.dto.group import (
     AchievementsTogether,
     GamesTogether,
@@ -11,12 +12,11 @@ from achievements_analyser.dto.group import (
     GroupListMember,
     GroupMember,
     GroupOverview,
-    LeftOut,
     PerfectGames,
 )
 
 
-def _member(account_id: int, left_out: Optional[LeftOut] = None) -> GroupMember:
+def _member(account_id: int, left_out: Optional[AccountVisibility] = None) -> GroupMember:
     return GroupMember(account_id, f"name {account_id}", "display", f"{account_id}.jpg", datetime(2026, 12, 1, tzinfo=UTC), left_out)
 
 
@@ -36,13 +36,13 @@ def test_overview_of_figures_puts_each_figure_in_its_place() -> None:
 
 
 def test_left_out_members_are_not_counted() -> None:
-    group = Group(1, "Koop", [_member(1), _member(2, LeftOut.PRIVATE), _member(3, LeftOut.HIDDEN), _member(4)])
+    group = Group(1, "Koop", [_member(1), _member(2, AccountVisibility.PROFILE_PRIVATE), _member(3, AccountVisibility.GAME_DETAILS_HIDDEN), _member(4)])
 
     assert group.counted_accounts == {1, 4}
 
 
 def test_list_entry_has_the_group_and_its_overview() -> None:
-    entry = GroupListEntry.of(Group(1, "Koop", [_member(1, LeftOut.PRIVATE), _member(2)]), _overview())
+    entry = GroupListEntry.of(Group(1, "Koop", [_member(1, AccountVisibility.PROFILE_PRIVATE), _member(2)]), _overview())
 
     assert (entry.group_id, entry.name) == (1, "Koop")
     assert entry.members == [GroupListMember(1, "name 1", "1.jpg"), GroupListMember(2, "name 2", "2.jpg")]

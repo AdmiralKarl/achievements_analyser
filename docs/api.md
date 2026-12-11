@@ -86,15 +86,17 @@ The column Answer names the class in `achievements_analyser/dto/` that describes
 
 ## Player accounts (`web/player_accounts.py`)
 
+An account that is not public (`AccountInfo.visibility`) shows none of its stored data: lists are empty, figures `null`, `total` is `0`. Lists and figures over all players and groups leave it out.
+
 | Endpoint | Method | Access | Arguments | Effect on the server | Purpose | Answer |
 |---|---|---|---|---|---|---|
 | `/api/accounts` | GET | USER | – | READ | All accounts, without figures | `[AccountInfo]`, by id |
 | `/api/accounts/<account_id>` | GET | USER | Path: `account_id` | READ | One account, without figures | `AccountInfo` |
-| `/api/accounts/<account_id>/games` | GET | USER | Path: `account_id`<br>Query: `lang` | READ | Its games with progress | `[AccountGame]`, by app id; empty for a private profile |
+| `/api/accounts/<account_id>/games` | GET | USER | Path: `account_id`<br>Query: `lang` | READ | Its games with progress | `[AccountGame]`, by app id; empty unless the account is public |
 | `/api/accounts/<account_id>/stats/overview` | GET | USER | Path: `account_id`<br>Query: `lang` | READ | Key figures of the profile | `AccountOverview` |
 | `/api/accounts/<account_id>/stats/achievements/open` | GET | USER | Path: `account_id`<br>Query: `lang`, `page`, `page_size`, `games` (`started` or `all`, default `started`), `per_game` (default `all`), `app_id` | READ | Its open achievements, most common first | `OpenAchievementPage`. `per_game`: 1 to 1000 or `all`, not with `app_id`. Unknown `app_id`: `404`. |
 | `/api/accounts/<account_id>/stats/achievements/rarest` | GET | USER | Path: `account_id`<br>Query: `lang`, `page`, `page_size`, `per_game` (default `all`), `app_id`, `hide_dlc` | READ | Its unlocked achievements, rarest first | `AccountRarestPage`, `per_game` and `app_id` as in `open` |
-| `/api/accounts/<account_id>/stats/achievements/global-percentage-distribution` | GET | USER | Path: `account_id` | READ | Its achievements by global percentage, for the histogram | `AccountPercentageHistogram`. Empty lists for a private profile. |
+| `/api/accounts/<account_id>/stats/achievements/global-percentage-distribution` | GET | USER | Path: `account_id` | READ | Its achievements by global percentage, for the histogram | `AccountPercentageHistogram`. Empty lists unless the account is public. |
 | `/api/accounts/<account_id>/stats/unlocks/recent` | GET | USER | Path: `account_id`<br>Query: `lang`, `tz`, `page`, `page_size`, `app_id`, `rare` and at most one period: `year`, `day` (`2026-12-01`) or `week` with `weekday` (1 = Monday) | READ | Its latest unlocks | `UnlockFeedPage`, the groups without `account`. Several periods, or only `week` or `weekday`: `400`. `undated` does not depend on the period. |
 | `/api/accounts/<account_id>/stats/unlocks/per-day` | GET | USER | Path: `account_id`<br>Query: `tz` | READ | Its unlocks per day, for the calendar | `UnlocksPerDay` |
 | `/api/accounts/<account_id>/stats/unlocks/undated` | GET | USER | Path: `account_id`<br>Query: `lang`, `page`, `page_size`, `app_id`, `rare` | READ | Its unlocks without a date | `AccountRarestPage`, `unlocked_at` always null |
@@ -141,7 +143,7 @@ Every logged-in user may create, change and delete every group. `compare` stands
 | `/api/stats/games/summary` | GET | USER | Query: `lang`, `account` | READ | All games with their number of achievements and of public owners, and their average, rarest and most common achievement | `[GameSummary]`, by app id |
 | `/api/stats/achievements/missed` | GET | USER | Query: `lang`, `per_game` (default `3`), `per_player` (default `10`), `player`, `app_id`, `most_of_us`, `hide_dlc`, `limit`, `group` or `members` | READ | Common achievements some of our players lack | `MissedAchievementList`. Rules of the limits: `AchievementListRepository.missed_achievements`. Unknown `player` or `app_id`: `404`. `most_of_us` is a beta. |
 | `/api/stats/achievements/rarest` | GET | USER | Query: `lang`, `per_game` (default `3`), `per_player` (default `10`), `player`, `app_id`, `hide_dlc`, `limit`, `group` or `members` | READ | The rarest achievements our players have | `RarestAchievementList`, order and limits: `AchievementListRepository.rarest_achievements` |
-| `/api/stats/accounts/progress` | GET | USER | Query: `group` or `members` | READ | Figures of the list of players | `[AccountFigures]`, by id; without private profiles |
+| `/api/stats/accounts/progress` | GET | USER | Query: `group` or `members` | READ | Figures of the list of players | `[AccountFigures]`, by id; only public accounts |
 | `/api/stats/accounts/rare-unlocks` | GET | USER | Query: `group` or `members` | READ | Number of rare achievements per player | `RareUnlocks` |
 | `/api/stats/unlocks/recent` | GET | USER | Query: `lang`, `tz`, `page`, `page_size`, `player`, `app_id`, `rare`, `group` or `members` | READ | Latest unlocks of all players | `UnlockFeedPage`. `rare`: only achievements below 10 %. |
 | `/api/stats/unlocks/summary` | GET | USER | Query: `group` or `members` | READ | Figures of the tiles "Rarity" and "Activity" | `UnlocksSummary` |

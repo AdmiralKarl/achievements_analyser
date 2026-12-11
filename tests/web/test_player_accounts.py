@@ -50,9 +50,10 @@ def _add_world(connection: Connection) -> tuple[int, int]:
             name="Alice",
             display_name="AliceA",
             is_public=True,
+            game_details_public=True,
             avatar_url="https://avatars.fastly.steamstatic.com/a_full.jpg",
         )
-        private = PlayerAccount(platform=Platform.STEAM, external_id="76561198000000002", name="Grace", display_name="GraceY", is_public=False)
+        private = PlayerAccount(platform=Platform.STEAM, external_id="76561198000000002", name="Grace", display_name="GraceY", is_public=False, game_details_public=False)
         session.add_all([public, private])
         session.flush()
         session.add_all([
@@ -103,10 +104,9 @@ def test_list_answer(client: FlaskClient, connection: Connection) -> None:
         "name": "Alice",
         "display_name": "AliceA",
         "avatar_url": "https://avatars.fastly.steamstatic.com/a_full.jpg",
-        "is_public": True,
-        "hides_achievements": False,
+        "visibility": "public",
     }
-    assert (second["account_id"], second["is_public"], second["hides_achievements"]) == (private, False, False)
+    assert (second["account_id"], second["visibility"]) == (private, "profile_private")
     # One account alone answers the same
     assert client.get(f"/api/accounts/{private}").get_json() == second
 

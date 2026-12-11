@@ -39,8 +39,8 @@ def _add_world(connection: Connection) -> World:
     dlc = make_set(1, dlc_app_id=621, names={Language.ENGLISH: "Peer Review"}, achievements=[make_achievement("dlc", global_percent=7.0)])
     with Session(bind=connection, join_transaction_mode="create_savepoint") as session:
         session.add(make_game(620, names={Language.ENGLISH: "Portal 2"}, sets=[base, dlc]))
-        alice = PlayerAccount(platform=Platform.STEAM, external_id="1", name="Alice", display_name="A", is_public=True, avatar_url="a.jpg")
-        private = PlayerAccount(platform=Platform.STEAM, external_id="2", name="Grace", display_name="G", is_public=False)
+        alice = PlayerAccount(platform=Platform.STEAM, external_id="1", name="Alice", display_name="A", is_public=True, game_details_public=True, avatar_url="a.jpg")
+        private = PlayerAccount(platform=Platform.STEAM, external_id="2", name="Grace", display_name="G", is_public=False, game_details_public=False)
         session.add_all([alice, private])
         session.flush()
         for account in (alice, private):

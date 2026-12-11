@@ -6,6 +6,7 @@ from typing import Final, Optional
 import pytest
 from sqlalchemy.orm import Session
 
+from achievements_analyser.account_enums import AccountVisibility
 from achievements_analyser.database.account_stats_repository import AccountStatsRepository
 from achievements_analyser.database.models import OwnedGame, PlayerAccount, UnlockedAchievement
 from achievements_analyser.dto.account_stats import LastUnlock, UnlockedAchievementName
@@ -26,13 +27,21 @@ def _add_game(session: Session, app_id: int, *percentages: float, archived: tupl
     session.flush()
 
 
-def _add_account(session: Session, external_id: str = "1", *, is_public: bool = True, avatar_url: Optional[str] = None) -> int:
+def _add_account(
+    session: Session,
+    external_id: str = "1",
+    *,
+    is_public: bool = True,
+    game_details_public: Optional[bool] = True,
+    avatar_url: Optional[str] = None,
+) -> int:
     account = PlayerAccount(
         platform=Platform.STEAM,
         external_id=external_id,
         name=f"name {external_id}",
         display_name=f"steam {external_id}",
         is_public=is_public,
+        game_details_public=game_details_public,
         avatar_url=avatar_url,
     )
     session.add(account)
@@ -86,32 +95,24 @@ def test_account_is_the_one_of_its_summary(session: Session):
 
     assert account is not None
     assert summary is not None
-    assert (account.account_id, account.external_id, account.is_public) == (private, "2", False)
+    assert (account.account_id, account.external_id, account.visibility) == (private, "2", AccountVisibility.PROFILE_PRIVATE)
     assert account == summary.account
 
 
-def test_hides_achievements_if_steam_shows_those_of_no_game(session: Session):
-    _add_game(session, 10, 50.0)
-    _add_game(session, 20, 50.0)
-    _add_game(session, 30)  # no achievements: says nothing
-    _add_game(session, 40, archived=(20.0,))  # likewise
-    hides_all = _add_account(session, "1")
-    hides_one = _add_account(session, "2")
-    no_achievements = _add_account(session, "3")
-    private = _add_account(session, "4", is_public=False)
-    _add_account(session, "5")  # no games at all
-    for account_id in (hides_all, private):
-        _own(session, account_id, 10, status=AchievementsStatus.HIDDEN, fetched=False)
-        _own(session, account_id, 20, status=AchievementsStatus.HIDDEN)  # also with an older state still stored
-        _own(session, account_id, 30)
-        _own(session, account_id, 40)
-    _own(session, hides_one, 10, status=AchievementsStatus.HIDDEN, fetched=False)
-    _own(session, hides_one, 20, status=AchievementsStatus.PENDING, fetched=False)
-    _own(session, no_achievements, 30, status=AchievementsStatus.HIDDEN, fetched=False)
+def test_accounts_say_their_visibility(session: Session):
+    _add_account(session, "1")
+    _add_account(session, "2", is_public=False)
+    _add_account(session, "3", game_details_public=False)
+    _add_account(session, "4", game_details_public=None)
 
     accounts = AccountStatsRepository(session).accounts()
 
-    assert [account.hides_achievements for account in accounts] == [True, False, False, False, False]
+    assert [account.visibility for account in accounts] == [
+        AccountVisibility.PUBLIC,
+        AccountVisibility.PROFILE_PRIVATE,
+        AccountVisibility.GAME_DETAILS_HIDDEN,
+        AccountVisibility.UNKNOWN,
+    ]
 
 
 def test_account_without_games(session: Session):
@@ -189,16 +190,18 @@ def test_progress_without_any_unlock_has_no_average(session: Session):
     assert (summary.progress.started_games, summary.progress.achievements, summary.progress.perfect_games) == (0, 1, 0)
 
 
-def test_private_account_has_no_figures(session: Session):
+@pytest.mark.parametrize(("is_public", "game_details_public"), [(False, True), (True, False), (True, None)])
+def test_account_that_is_not_public_has_no_figures(session: Session, is_public: bool, game_details_public: Optional[bool]):
     _add_game(session, 10, 10.0)
-    private = _add_account(session, "1", is_public=False)
+    hidden = _add_account(session, "1", is_public=is_public, game_details_public=game_details_public)
     public = _add_account(session, "2")
-    _own(session, private, 10, "a0")
+    _own(session, hidden, 10, "a0")
     _own(session, public, 10, "a0")
 
     first, second = AccountStatsRepository(session).summaries()
 
-    assert (first.account.account_id, first.account.is_public, first.games, first.progress) == (private, False, None, None)
+    assert (first.account.account_id, first.games, first.progress) == (hidden, None, None)
+    assert first.account.visibility is not AccountVisibility.PUBLIC
     assert second.account.account_id == public
     assert second.progress is not None
     assert second.progress.unlocked == 1

@@ -88,7 +88,7 @@ def test_account_filter_reaches_the_statistics(add_user: AddUser, login: Login, 
     # Written through the test's connection, so the app sees it and it is rolled back afterwards
     with Session(bind=connection, join_transaction_mode="create_savepoint") as session:
         session.add_all([make_game(620, sets=[make_set(achievements=[make_achievement("a", global_percent=12.0)])]), make_game(570)])
-        account = PlayerAccount(platform=Platform.STEAM, external_id="1", name="x", display_name="x", is_public=True)
+        account = PlayerAccount(platform=Platform.STEAM, external_id="1", name="x", display_name="x", is_public=True, game_details_public=True)
         session.add(account)
         session.flush()
         session.add(OwnedGame(account_id=account.id, app_id=620, playtime_minutes=1))
@@ -116,7 +116,7 @@ def test_game_summary_answer(add_user: AddUser, login: Login, client: FlaskClien
     with Session(bind=connection, join_transaction_mode="create_savepoint") as session:
         session.add(make_game(620, header_url="620.jpg", names={Language.ENGLISH: "Portal 2"}, sets=[make_set(achievements=achievements)]))
         session.add(make_game(431960, app_type=AppType.SOFTWARE))
-        account = PlayerAccount(platform=Platform.STEAM, external_id="1", name="x", display_name="x", is_public=True)
+        account = PlayerAccount(platform=Platform.STEAM, external_id="1", name="x", display_name="x", is_public=True, game_details_public=True)
         session.add(account)
         session.flush()
         session.add(OwnedGame(account_id=account.id, app_id=620, playtime_minutes=1))
@@ -175,8 +175,8 @@ def test_missed_answer(add_user: AddUser, login: Login, client: FlaskClient, con
         achievements = [make_achievement("easy", global_percent=90.0), make_achievement("first", global_percent=95.0)]
         dlc = make_set(1, dlc_app_id=621, names={Language.ENGLISH: "Peer Review"}, achievements=[make_achievement("dlc", global_percent=70.0)])
         session.add(make_game(620, names={Language.ENGLISH: "Portal 2"}, sets=[make_set(achievements=achievements), dlc]))
-        alice = PlayerAccount(platform=Platform.STEAM, external_id="1", name="Alice", display_name="A", is_public=True, avatar_url="a.jpg")
-        bob = PlayerAccount(platform=Platform.STEAM, external_id="2", name="Bob", display_name="B", is_public=True)
+        alice = PlayerAccount(platform=Platform.STEAM, external_id="1", name="Alice", display_name="A", is_public=True, game_details_public=True, avatar_url="a.jpg")
+        bob = PlayerAccount(platform=Platform.STEAM, external_id="2", name="Bob", display_name="B", is_public=True, game_details_public=True)
         session.add_all([alice, bob])
         session.flush()
         for account, playtime in ((alice, 600), (bob, 30)):

@@ -45,7 +45,7 @@ def accounts(connection: Connection) -> list[int]:
     with Session(bind=connection, join_transaction_mode="create_savepoint") as session:
         session.add(make_game(620, sets=[make_set(achievements=[make_achievement("a", global_percent=0.5), make_achievement("b")])]))
         added = [
-            PlayerAccount(platform=Platform.STEAM, external_id=name, name=name, display_name=name, is_public=name != "Dora")
+            PlayerAccount(platform=Platform.STEAM, external_id=name, name=name, display_name=name, is_public=name != "Dora", game_details_public=name != "Dora")
             for name in ("Ada", "Ben", "Cleo", "Dora")
         ]
         session.add_all(added)

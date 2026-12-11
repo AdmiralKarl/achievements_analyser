@@ -1,29 +1,28 @@
-"""Conditions on PlayerAccount that several repositories share: whose achievements can be seen on the platform."""
+"""Whose stored games and achievements other web users see (G4)."""
 
 from collections.abc import Collection
 from typing import Optional
 
-from sqlalchemy import ColumnElement, and_, exists, select
+from sqlalchemy import ColumnElement, and_, case
 
-from achievements_analyser.database.models import Achievement, OwnedGame, PlayerAccount
-from achievements_analyser.game_enums import AchievementsStatus
+from achievements_analyser.account_enums import AccountVisibility
+from achievements_analyser.database.models import PlayerAccount
+
+
+def shows_games() -> ColumnElement[bool]:
+    return and_(PlayerAccount.is_public.is_(True), PlayerAccount.game_details_public.is_(True))
 
 
 def public_accounts(members: Optional[Collection[int]] = None) -> ColumnElement[bool]:
     """The accounts that lists and figures over all players are about; with `members` only these of them (a group, T12)."""
-    public = PlayerAccount.is_public.is_(True)
-    return public if members is None else and_(public, PlayerAccount.id.in_(members))
+    shown = shows_games()
+    return shown if members is None else and_(shown, PlayerAccount.id.in_(members))
 
 
-def hides_achievements() -> ColumnElement[bool]:
-    """AccountInfo.hides_achievements. is_public only covers the profile page (Steam's communityvisibilitystate)."""
-    games = (
-        select(OwnedGame.app_id)
-        .where(
-            OwnedGame.account_id == PlayerAccount.id,
-            exists().where(Achievement.app_id == OwnedGame.app_id, Achievement.archived.is_(False)),
-        )
-        .correlate(PlayerAccount)
+def visibility() -> ColumnElement[str]:
+    return case(
+        (shows_games(), AccountVisibility.PUBLIC.value),
+        (PlayerAccount.is_public.is_(False), AccountVisibility.PROFILE_PRIVATE.value),
+        (PlayerAccount.game_details_public.is_(False), AccountVisibility.GAME_DETAILS_HIDDEN.value),
+        else_=AccountVisibility.UNKNOWN.value,
     )
-    shown = games.where(OwnedGame.achievements_status != AchievementsStatus.HIDDEN)
-    return and_(PlayerAccount.is_public.is_(True), games.exists(), ~shown.exists())

@@ -50,6 +50,7 @@ def _add_world(connection: Connection) -> World:
                 name=name,
                 display_name=name,
                 is_public=is_public,
+                game_details_public=is_public,
                 avatar_url="a.jpg",
                 last_fetched_at=FETCHED_AT,
             )

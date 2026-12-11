@@ -25,7 +25,7 @@ FETCHED_AT: Final = datetime(2026, 11, 1, tzinfo=UTC)
 
 @pytest.fixture
 def accounts(session: Session) -> tuple[int, int, int]:
-    added = [PlayerAccount(platform=Platform.STEAM, external_id=name, name=name, display_name=name, is_public=True) for name in "ABC"]
+    added = [PlayerAccount(platform=Platform.STEAM, external_id=name, name=name, display_name=name, is_public=True, game_details_public=True) for name in "ABC"]
     session.add_all(added)
     session.flush()
     first, second, third = (account.id for account in added)

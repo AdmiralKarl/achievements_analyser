@@ -34,7 +34,7 @@ def _add_games(connection: Connection) -> list[int]:
         other = make_achievement("other", global_percent=5.0, texts={Language.ENGLISH: english})
         session.add(make_game(400, sets=[make_set(achievements=[other])]))
         accounts = [
-            PlayerAccount(platform=Platform.STEAM, external_id=name, name=name, display_name=name, is_public=True) for name in ("a", "b")
+            PlayerAccount(platform=Platform.STEAM, external_id=name, name=name, display_name=name, is_public=True, game_details_public=True) for name in ("a", "b")
         ]
         session.add_all(accounts)
         session.commit()

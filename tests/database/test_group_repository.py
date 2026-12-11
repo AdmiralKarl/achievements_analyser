@@ -7,13 +7,13 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from achievements_analyser.account_enums import AccountVisibility
 from achievements_analyser.database.group_models import AccountGroup
 from achievements_analyser.database.group_repository import GroupRepository
-from achievements_analyser.database.models import OwnedGame, PlayerAccount
+from achievements_analyser.database.models import PlayerAccount
 from achievements_analyser.database.user_models import WebUser
-from achievements_analyser.dto.group import Group, LeftOut
-from achievements_analyser.game_enums import AchievementsStatus, Platform
-from tests.factories import make_achievement, make_game, make_set
+from achievements_analyser.dto.group import Group
+from achievements_analyser.game_enums import Platform
 
 pytestmark = pytest.mark.db
 
@@ -26,9 +26,15 @@ def user(session: Session) -> int:
     return user.id
 
 
-def _add_account(session: Session, name: str, *, is_public: bool = True) -> int:
+def _add_account(session: Session, name: str, *, is_public: bool = True, game_details_public: Optional[bool] = True) -> int:
     account = PlayerAccount(
-        platform=Platform.STEAM, external_id=name, name=name, display_name=f"steam {name}", is_public=is_public, avatar_url=f"{name}.jpg"
+        platform=Platform.STEAM,
+        external_id=name,
+        name=name,
+        display_name=f"steam {name}",
+        is_public=is_public,
+        game_details_public=game_details_public,
+        avatar_url=f"{name}.jpg",
     )
     session.add(account)
     session.flush()
@@ -58,17 +64,16 @@ def test_groups_by_name_with_their_members(session: Session, user: int) -> None:
 
 
 def test_members_say_why_they_are_left_out(session: Session) -> None:
-    session.add(make_game(620, sets=[make_set(achievements=[make_achievement("a")])]))
-    visible, private, hidden = _add_account(session, "A"), _add_account(session, "B", is_public=False), _add_account(session, "C")
-    session.add(OwnedGame(account_id=hidden, app_id=620, playtime_minutes=1, achievements_status=AchievementsStatus.HIDDEN))
-    session.flush()
+    visible, private = _add_account(session, "A"), _add_account(session, "B", is_public=False)
+    hidden, unknown = _add_account(session, "C", game_details_public=False), _add_account(session, "D", game_details_public=None)
 
-    members = GroupRepository(session).accounts([hidden, private, visible, 10**6])
+    members = GroupRepository(session).accounts([unknown, hidden, private, visible, 10**6])
 
     assert [(member.account_id, member.left_out) for member in members] == [
         (visible, None),
-        (private, LeftOut.PRIVATE),
-        (hidden, LeftOut.HIDDEN),
+        (private, AccountVisibility.PROFILE_PRIVATE),
+        (hidden, AccountVisibility.GAME_DETAILS_HIDDEN),
+        (unknown, AccountVisibility.UNKNOWN),
     ]
     assert (members[0].display_name, members[0].avatar_url) == ("steam A", "A.jpg")
 

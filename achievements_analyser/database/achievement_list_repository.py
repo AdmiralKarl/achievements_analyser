@@ -81,7 +81,7 @@ class AchievementListRepository:
     def open_achievements(self, account_id: int, language: Language, query: OpenAchievementQuery) -> OpenAchievementPage:
         """The account's not unlocked achievements in its counted games, one page of them.
 
-        Does not check is_public; the caller does. With per_game, a game shows only its N most common open
+        With per_game, a game shows only its N most common open
         achievements. Each row says how many of our public accounts started the game and how many of them have it.
         """
         games = select(OwnedGame.app_id).where(OwnedGame.account_id == account_id, OwnedGame.achievements_fetched_at.is_not(None))
@@ -213,7 +213,7 @@ class AchievementListRepository:
     def account_rarest_achievements(self, account_id: int, language: Language, query: AccountRarestQuery) -> AccountRarestPage:
         """The account's unlocks in its counted games, the rarest first, one page of them.
 
-        Does not check is_public; the caller does. With per_game, a game shows only its N rarest unlocks. Each row says
+        With per_game, a game shows only its N rarest unlocks. Each row says
         how many of our public accounts started the game and how many of them have the achievement.
         """
         filtered = counted_unlocks(PlayerAccount.id == account_id)

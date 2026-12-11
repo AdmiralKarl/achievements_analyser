@@ -140,7 +140,7 @@ class UnlockFeedRepository:
         )
 
     def per_day(self, account_id: int, time_zone: str) -> UnlocksPerDay:
-        """How many achievements the account unlocked on each day. Does not check is_public; the caller does."""
+        """How many achievements the account unlocked on each day."""
         account = PlayerAccount.id == account_id
         unlocks = self._dated(counted_unlocks(account), time_zone)
         rows = self._session.execute(select(unlocks.c.day, func.count()).group_by(unlocks.c.day).order_by(unlocks.c.day)).all()

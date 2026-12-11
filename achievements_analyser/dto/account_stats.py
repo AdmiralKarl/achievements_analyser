@@ -10,6 +10,7 @@ from typing import Annotated, Optional
 
 from msgspec import Meta
 
+from achievements_analyser.account_enums import AccountVisibility
 from achievements_analyser.dto.base import ApiDto
 from achievements_analyser.game_enums import AchievementsStatus, Platform
 
@@ -25,14 +26,7 @@ class AccountInfo(ApiDto, frozen=True):
     name: Annotated[str, Meta(description="chosen by whoever added the account")]
     display_name: Annotated[str, Meta(description="chosen by the player on the platform")]
     avatar_url: Optional[str]
-    is_public: Annotated[bool, Meta(description="only says whether the profile page is public")]
-    hides_achievements: Annotated[
-        bool,
-        Meta(
-            description="public, but the platform shows no achievement of any game (Steam: game details private); "
-            "false without games with achievements: nothing to hide"
-        ),
-    ]
+    visibility: AccountVisibility
     last_fetched_at: datetime
 
 
@@ -72,7 +66,7 @@ class AccountProgress:
 
 @dataclass(slots=True, frozen=True)
 class AccountSummary:
-    """One account with its figures. games and progress are None for a private profile, see AccountStatsRepository."""
+    """One account with its figures. games and progress are None for a private account."""
 
     account: AccountInfo
     games: Optional[AccountGames]
@@ -158,7 +152,7 @@ class AccountAchievements(ApiDto, frozen=True):
 
 
 class AccountOverview(ApiDto, frozen=True):
-    """The key figures of a profile over the counted games. Every field is null for a private profile."""
+    """The key figures of a profile over the counted games. Every field is null for a private account."""
 
     games: Optional[AccountGames]
     completion: Optional[AccountCompletion]

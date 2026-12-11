@@ -3,7 +3,7 @@
 Rules (PLAN_frontend/PLAN.md, T12):
 - Every web user sees, changes and deletes every group; who created it makes no difference.
 - A group has 2 to 10 members and a name no other group has, whatever the case.
-- An account whose achievements are not visible (LeftOut) cannot be added. One that is in a group already may stay when
+- An account whose achievements are not visible cannot be added. One that is in a group already may stay when
   the group is changed: it counts again as soon as it is visible.
 - A comparison is the same for accounts named in the address, without a name and an id.
 """

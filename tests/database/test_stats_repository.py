@@ -26,7 +26,7 @@ pytestmark = pytest.mark.db
 
 def _add_account(session: Session, external_id: str, *owned_app_ids: int, is_public: bool = True) -> int:
     """The account owns the given games, which must be added (and flushed) before. Returns the account id."""
-    account = PlayerAccount(platform=Platform.STEAM, external_id=external_id, name="x", display_name="x", is_public=is_public)
+    account = PlayerAccount(platform=Platform.STEAM, external_id=external_id, name="x", display_name="x", is_public=is_public, game_details_public=is_public)
     session.add(account)
     session.flush()
     session.add_all(OwnedGame(account_id=account.id, app_id=app_id, playtime_minutes=1) for app_id in owned_app_ids)

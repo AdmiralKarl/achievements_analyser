@@ -2,8 +2,7 @@
 
 - Only games whose unlocks were fetched at least once count towards the figures (CONVENTIONS.md §12).
 - Archived achievements count nowhere: neither as achievement of a game nor as unlock.
-- A private profile gets no figures (None), even if the database still holds data from when it was public.
-  Its games and unlocks are not visible on the platform, so whatever is stored may be long outdated.
+- A private account gets no figures (None), even if the database still holds data from when it was public.
 """
 
 from collections import defaultdict
@@ -13,7 +12,8 @@ from typing import Final, Optional
 from sqlalchemy import ColumnElement, Float, Integer, Subquery, and_, cast, exists, func, select, true
 from sqlalchemy.orm import InstrumentedAttribute, Session, aliased
 
-from achievements_analyser.database.account_visibility import hides_achievements
+from achievements_analyser.account_enums import AccountVisibility
+from achievements_analyser.database.account_visibility import visibility
 from achievements_analyser.database.models import Achievement, Game, OwnedGame, PlayerAccount, UnlockedAchievement
 from achievements_analyser.database.percentage_bins import BIN_WIDTH, bin_counts, percentage_bin
 from achievements_analyser.database.translated_names import achievement_name, game_name
@@ -52,7 +52,7 @@ class AccountStatsRepository:
     def summaries(self, account_ids: Optional[Collection[int]] = None) -> list[AccountSummary]:
         """Every account, or those with these ids, sorted by id."""
         accounts = self._accounts(account_ids)
-        if not any(account.is_public for account in accounts):
+        if not any(account.visibility is AccountVisibility.PUBLIC for account in accounts):
             return [AccountSummary(account, None, None) for account in accounts]
 
         games = self._games(account_ids)
@@ -63,7 +63,7 @@ class AccountStatsRepository:
                 games.get(account.account_id, self.NO_GAMES),
                 progress.get(account.account_id, self.NO_PROGRESS),
             )
-            if account.is_public
+            if account.visibility is AccountVisibility.PUBLIC
             else AccountSummary(account, None, None)
             for account in accounts
         ]
@@ -83,7 +83,7 @@ class AccountStatsRepository:
         return found[0] if found else None
 
     def rarity(self, account_id: int, language: Language) -> Optional[AccountRarity]:
-        """None for an account without any counted unlock. Does not check is_public; the caller does."""
+        """None for an account without any counted unlock."""
         unlocks = (
             select(Achievement.app_id, Achievement.api_name, Achievement.icon_url, Achievement.global_percent, UnlockedAchievement.unlocked_at)
             .select_from(UnlockedAchievement)
@@ -142,7 +142,7 @@ class AccountStatsRepository:
         return percent, ties, UnlockedAchievementName(app_id, api_name, name, game, icon_url)
 
     def games(self, account_id: int, language: Language) -> list[AccountGame]:
-        """Every owned game of the account, sorted by app id. Does not check is_public; the caller does."""
+        """Every owned game of the account, sorted by app id."""
         achievements = (
             select(Achievement.app_id, func.count().label("count"))
             .where(Achievement.archived.is_(False))
@@ -193,7 +193,7 @@ class AccountStatsRepository:
 
     def global_percentage_distribution(self, account_id: int) -> AccountPercentageHistogram:
         """The achievements of the account's counted games by global percentage, unlocked and open ones apart; the open
-        ones both in the started games and in all of them. Does not check is_public; the caller does.
+        ones both in the started games and in all of them.
         """
         unlock, achievement = aliased(UnlockedAchievement), aliased(Achievement)
         started_games = (
@@ -238,14 +238,16 @@ class AccountStatsRepository:
                 PlayerAccount.name,
                 PlayerAccount.display_name,
                 PlayerAccount.avatar_url,
-                PlayerAccount.is_public,
-                hides_achievements(),
+                visibility(),
                 PlayerAccount.last_fetched_at,
             )
             .where(self._account_condition(PlayerAccount.id, account_ids))
             .order_by(PlayerAccount.id)
         ).all()
-        return [AccountInfo(*row) for row in rows]
+        return [
+            AccountInfo(account_id, platform, external_id, name, display_name, avatar_url, AccountVisibility(shown), fetched_at)
+            for account_id, platform, external_id, name, display_name, avatar_url, shown, fetched_at in rows
+        ]
 
     def _games(self, account_ids: Optional[Collection[int]]) -> dict[int, AccountGames]:
         has_achievements = exists().where(Achievement.app_id == OwnedGame.app_id, Achievement.archived.is_(False))

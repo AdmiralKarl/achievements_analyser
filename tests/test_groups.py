@@ -6,7 +6,8 @@ from typing import Final, Optional
 
 import pytest
 
-from achievements_analyser.dto.group import Group, GroupMember, LeftOut
+from achievements_analyser.account_enums import AccountVisibility
+from achievements_analyser.dto.group import Group, GroupMember
 from achievements_analyser.groups import (
     GroupNameTakenError,
     GroupService,
@@ -26,7 +27,7 @@ class FakeStore:
     """The accounts VISIBLE, PRIVATE and HIDDEN, and the groups as id → (name, account ids)."""
 
     def __init__(self) -> None:
-        self.left_out: dict[int, Optional[LeftOut]] = dict.fromkeys(VISIBLE) | {PRIVATE: LeftOut.PRIVATE, HIDDEN: LeftOut.HIDDEN}
+        self.left_out: dict[int, Optional[AccountVisibility]] = dict.fromkeys(VISIBLE) | {PRIVATE: AccountVisibility.PROFILE_PRIVATE, HIDDEN: AccountVisibility.GAME_DETAILS_HIDDEN}
         self.stored: dict[int, tuple[str, frozenset[int]]] = {}
 
     def groups(self) -> list[Group]:
@@ -135,10 +136,10 @@ def test_accounts_without_visible_achievements_cannot_be_added(service: GroupSer
 def test_a_member_that_became_private_may_stay_or_go_but_not_come_back(service: GroupService, store: FakeStore) -> None:
     group_id = service.create(USER, "group", [1, 2, 3]).group_id
     assert group_id is not None
-    store.left_out[3] = LeftOut.PRIVATE
+    store.left_out[3] = AccountVisibility.PROFILE_PRIVATE
 
     renamed = service.change(group_id, "renamed", [1, 2, 3, 4])
-    assert [(member.account_id, member.left_out) for member in renamed.members] == [(1, None), (2, None), (3, LeftOut.PRIVATE), (4, None)]
+    assert [(member.account_id, member.left_out) for member in renamed.members] == [(1, None), (2, None), (3, AccountVisibility.PROFILE_PRIVATE), (4, None)]
 
     assert _ids(service.change(group_id, "renamed", [1, 2])) == [1, 2]
     with pytest.raises(InvalidMembersError):

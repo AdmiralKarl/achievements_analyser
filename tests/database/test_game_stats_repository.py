@@ -43,7 +43,7 @@ def _add_portal(session: Session) -> None:
 
 
 def _add_account(session: Session, name: str, *, is_public: bool = True) -> int:
-    account = PlayerAccount(platform=Platform.STEAM, external_id=name, name=name, display_name=name, is_public=is_public)
+    account = PlayerAccount(platform=Platform.STEAM, external_id=name, name=name, display_name=name, is_public=is_public, game_details_public=is_public)
     session.add(account)
     session.flush()
     return account.id

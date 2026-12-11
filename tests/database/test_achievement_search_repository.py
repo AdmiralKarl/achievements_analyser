@@ -283,7 +283,7 @@ def test_search_counts_public_accounts_that_started_the_game(session: Session):
         ("private", False, True, "portal"),
         ("never fetched", True, False, "portal"),
     ]:
-        account = PlayerAccount(platform=Platform.STEAM, external_id=name, name=name, display_name=name, is_public=public)
+        account = PlayerAccount(platform=Platform.STEAM, external_id=name, name=name, display_name=name, is_public=public, game_details_public=public)
         session.add(account)
         session.flush()
         ids[name] = account.id

@@ -7,10 +7,11 @@ from sqlalchemy import Row, Select, delete, func, insert, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from achievements_analyser.database.account_visibility import hides_achievements
+from achievements_analyser.account_enums import AccountVisibility
+from achievements_analyser.database.account_visibility import visibility
 from achievements_analyser.database.group_models import AccountGroup, AccountGroupMember
 from achievements_analyser.database.models import PlayerAccount
-from achievements_analyser.dto.group import Group, GroupMember, LeftOut
+from achievements_analyser.dto.group import Group, GroupMember
 
 
 class GroupStore(Protocol):
@@ -122,15 +123,11 @@ class GroupRepository:
             PlayerAccount.display_name,
             PlayerAccount.avatar_url,
             PlayerAccount.last_fetched_at,
-            PlayerAccount.is_public,
-            hides_achievements().label("hides_achievements"),
+            visibility().label("visibility"),
         ).order_by(PlayerAccount.name, PlayerAccount.id)
 
     @staticmethod
     def _member(row: Row[Any]) -> GroupMember:
-        left_out = None
-        if not row.is_public:
-            left_out = LeftOut.PRIVATE
-        elif row.hides_achievements:
-            left_out = LeftOut.HIDDEN
+        shown = AccountVisibility(row.visibility)
+        left_out = None if shown is AccountVisibility.PUBLIC else shown
         return GroupMember(row.id, row.name, row.display_name, row.avatar_url, row.last_fetched_at, left_out)

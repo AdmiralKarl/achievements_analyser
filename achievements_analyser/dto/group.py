@@ -1,19 +1,12 @@
 """Groups of player accounts and comparisons (T12)."""
 
 from datetime import datetime
-from enum import StrEnum
 from typing import Annotated, Optional
 
 from msgspec import Meta
 
+from achievements_analyser.account_enums import AccountVisibility
 from achievements_analyser.dto.base import ApiDto
-
-
-class LeftOut(StrEnum):
-    """Why a member counts in no figure and no list of its group: its unlocks are not visible on the platform."""
-
-    PRIVATE = "private"  # the whole profile
-    HIDDEN = "hidden"  # only the game details, see AccountInfo.hides_achievements
 
 
 class GroupMember(ApiDto, frozen=True):
@@ -23,7 +16,7 @@ class GroupMember(ApiDto, frozen=True):
     avatar_url: Optional[str]
     last_fetched_at: datetime
     left_out: Annotated[
-        Optional[LeftOut],
+        Optional[AccountVisibility],
         Meta(description="null for everyone who counts; only here members are said to be left out, elsewhere they just do not count"),
     ]
 
