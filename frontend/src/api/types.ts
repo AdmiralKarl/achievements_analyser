@@ -63,6 +63,9 @@ export interface GameSummary {
   percentages: { average: number; rarest: AchievementPercent; most_common: AchievementPercent } | null
 }
 
+/** AccountVisibility in account_enums.py: what a stranger sees of the account on the platform; unknown counts like hidden */
+export type AccountVisibility = 'public' | 'profile_private' | 'game_details_hidden' | 'unknown'
+
 /** AchievementsStatus in game_enums.py: outcome of the last attempt to fetch the unlocks of an owned game */
 export type AchievementsStatus = 'pending' | 'fetched' | 'hidden' | 'schema_outdated'
 
@@ -75,10 +78,9 @@ export interface Account {
   name: string
   display_name: string
   avatar_url: string | null
-  /** Only says whether the profile page is public */
-  is_public: boolean
-  /** Public, but Steam shows the achievements of no game (game details private) */
-  hides_achievements: boolean
+  visibility: AccountVisibility
+  /** Whether the account's pages show its stored data to the caller: public, or the caller is admin */
+  data_shown: boolean
   /** ISO 8601 */
   last_fetched_at: string
 }
@@ -483,8 +485,8 @@ export interface UnlocksPerDay {
   not_counted_games: number | null
 }
 
-/** LeftOut in dto/group.py: why a member of a group counts in no figure and no list */
-export type LeftOut = 'private' | 'hidden'
+/** Why a member of a group counts in no figure and no list */
+export type LeftOut = Exclude<AccountVisibility, 'public'>
 
 /** GET /api/groups/<id> and /api/groups/compare?members=7,8 (web/groups.py), also the answer to creating and changing one */
 export interface Group {

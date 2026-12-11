@@ -1,9 +1,14 @@
 import type { Account } from '@/api/types'
 
 /**
- * Whether the account's unlocks can be in a list over all players: private profiles and those hiding every achievement
- * never are (server side, CONVENTIONS.md §12), so choosing them there would always show nothing.
+ * Whether the account's unlocks can be in a list over all players: only public ones are, for admin too (server side,
+ * CONVENTIONS.md §12), so choosing another one there would always show nothing.
  */
-export function showsAchievements(account: Pick<Account, 'is_public' | 'hides_achievements'>): boolean {
-  return account.is_public && !account.hides_achievements
+export function showsAchievements(account: Pick<Account, 'visibility'>): boolean {
+  return account.visibility === 'public'
+}
+
+/** Whether the account's pages show data that only admin sees */
+export function shownToAdminOnly(account: Pick<Account, 'visibility' | 'data_shown'>): boolean {
+  return account.data_shown && account.visibility !== 'public'
 }

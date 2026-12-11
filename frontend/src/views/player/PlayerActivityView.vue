@@ -15,6 +15,6 @@ const accountId = computed(() => Number(route.params.id))
 </script>
 
 <template>
-  <p v-if="account && !account.is_public" class="text-body-secondary">{{ t('rarest.private') }}</p>
+  <p v-if="account && !account.data_shown" class="text-body-secondary">{{ t('rarest.notShown') }}</p>
   <AccountActivity v-else :key="accountId" :account-id="accountId" />
 </template>

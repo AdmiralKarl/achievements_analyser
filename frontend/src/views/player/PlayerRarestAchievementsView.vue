@@ -21,7 +21,7 @@ const nothingKnown = computed(() => overview.value?.games?.counted === 0)
 </script>
 
 <template>
-  <p v-if="account && !account.is_public" class="text-body-secondary">{{ t('rarest.private') }}</p>
+  <p v-if="account && !account.data_shown" class="text-body-secondary">{{ t('rarest.notShown') }}</p>
   <div v-else :key="accountId">
     <AccountPercentageHistogram v-if="!nothingKnown" :account-id="accountId" class="mb-4" />
     <AccountRarestList :account-id="accountId" />

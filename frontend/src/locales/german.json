@@ -213,14 +213,21 @@
       "perfectGames": "Zu 100 %",
       "lastFetched": "Stand"
     },
-    "private": "privat",
     "notCounted": "{count} Spiel mit Erfolgen ist noch nicht abgerufen und zählt nicht mit | {count} Spiele mit Erfolgen sind noch nicht abgerufen und zählen nicht mit",
     "empty": "Noch keine Spieler. Accounts werden vorerst über die Kommandozeile hinzugefügt.",
     "noMatch": "Kein Spieler passt zum Filter.",
-    "hint": "Klick auf eine Spalte sortiert, Klick auf eine Zeile öffnet das Profil. Private Profile stehen immer unten, ihre Zahlen sind unbekannt. Bei einer Suche stehen die besten Treffer zuerst.",
+    "hint": "Klick auf eine Spalte sortiert, Klick auf eine Zeile öffnet das Profil. Nicht öffentliche Accounts stehen immer unten, ihre Zahlen sind unbekannt. Bei einer Suche stehen die besten Treffer zuerst.",
     "subtitleHidden": "{count} mit verborgenen Erfolgen",
-    "hidden": "Erfolge verborgen",
-    "hiddenTitle": "Das Steam-Profil ist sichtbar, die Spieldetails nicht: Steam zeigt keinen einzigen Erfolg."
+    "visibility": {
+      "profile_private": "privat",
+      "game_details_hidden": "Spieldetails privat",
+      "unknown": "unbekannt"
+    },
+    "visibilityTitle": {
+      "profile_private": "Das Steam-Profil ist für Fremde nicht sichtbar.",
+      "game_details_hidden": "Das Steam-Profil ist sichtbar, die Spieldetails nicht: Fremde sehen keine Spiele und Erfolge.",
+      "unknown": "Noch nicht geprüft, ob Fremde die Spiele sehen. Bis dahin zählt der Account wie privat."
+    }
   },
   "player": {
     "breadcrumb": "Pfad",
@@ -229,10 +236,8 @@
     "steamProfile": "Steam-Profil",
     "compare": "Vergleichen mit …",
     "compareUnavailable": "{name} zeigt keine Erfolge und lässt sich deshalb nicht vergleichen.",
-    "private": "Profil privat",
     "lastFetched": "zuletzt abgerufen {when}",
     "games": "{total} Spiel, davon {withAchievements} mit Erfolgen | {total} Spiele, davon {withAchievements} mit Erfolgen",
-    "privateHint": "Das Steam-Profil ist privat. Spiele und Erfolge sind nicht sichtbar, deshalb gibt es keine Kennzahlen.",
     "unnamedGame": "App {appId}",
     "hint": {
       "intro": "Datenstand des Spiels mit Erfolgen: {parts}. | Datenstand der {total} Spiele mit Erfolgen: {parts}.",
@@ -243,7 +248,6 @@
       "lastKnown": "Bei {count} Spiel zählt der zuletzt abgerufene Stand. | Bei {count} Spielen zählt der zuletzt abgerufene Stand."
     },
     "tiles": {
-      "unavailablePrivate": "Nicht verfügbar: Profil privat",
       "averageCompletion": {
         "label": "Ø Abschlussquote wie Steam",
         "info": "Durchschnitt der Quote je Spiel, nur über Spiele mit mindestens einem freigeschalteten Erfolg. So rechnet Steam.",
@@ -282,7 +286,8 @@
         "label": "Ø Seltenheit",
         "info": "Mittlere globale Quote seiner freigeschalteten Erfolge. Kleiner = seltener.",
         "sub": "Mittel über alle Erfolge"
-      }
+      },
+      "unavailableNotShown": "Nicht verfügbar: Spiele nicht sichtbar"
     },
     "nav": {
       "label": "Unterseiten des Profils",
@@ -294,7 +299,6 @@
       "groups": "Gruppen"
     },
     "overview": {
-      "private": "Für private Profile gibt es keine Übersicht.",
       "title": "Datenstand",
       "fetched": "abgerufen",
       "pending": "noch nicht abgerufen",
@@ -303,13 +307,17 @@
       "withoutAchievements": "Spiele ohne Erfolge",
       "bar": "Abrufstand der {total} Spiele mit Erfolgen",
       "counted": "{counted} von {total} Spiel mit Erfolgen zählt in den Kennzahlen | {counted} von {total} Spielen mit Erfolgen zählen in den Kennzahlen",
-      "gamesFetched": "Spieleliste {when} abgerufen"
+      "gamesFetched": "Spieleliste {when} abgerufen",
+      "notShown": "Ohne sichtbare Spiele gibt es keine Übersicht."
     },
     "groups": {
       "title": "Gruppen mit {name}",
       "none": "In keiner Gruppe.",
       "unavailable": "{name} zeigt keine Erfolge und kann deshalb in keine neue Gruppe."
-    }
+    },
+    "notShown": "Spiele nicht sichtbar",
+    "notShownHint": "Spiele und Erfolge sind nicht sichtbar, deshalb gibt es keine Kennzahlen.",
+    "adminOnly": "Die Daten dieses Accounts sind für andere nicht sichtbar, nur für Admins."
   },
   "userMenu": {
     "profile": "Mein Profil"
@@ -513,7 +521,6 @@
     }
   },
   "playerGames": {
-    "private": "Das Profil ist privat. Seine Spiele sind nicht sichtbar.",
     "empty": "Dieser Account besitzt keine Spiele.",
     "search": "Spiel suchen, Tippfehler erlaubt …",
     "noMatch": "Kein Spiel gefunden.",
@@ -561,7 +568,8 @@
     },
     "columns": {
       "image": "Bild"
-    }
+    },
+    "notShown": "Die Spiele dieses Accounts sind nicht sichtbar."
   },
   "pagination": {
     "label": "Seiten",
@@ -611,7 +619,7 @@
     "page": "Seite {page} von {pages}",
     "notCounted": "{count} Spiel zählt nicht mit, weil seine Erfolge noch nicht abgerufen sind. | {count} Spiele zählen nicht mit, weil ihre Erfolge noch nicht abgerufen sind.",
     "empty": "Nichts offen.",
-    "private": "Das Profil ist privat. Seine offenen Erfolge sind nicht sichtbar."
+    "notShown": "Die offenen Erfolge dieses Accounts sind nicht sichtbar."
   },
   "missed": {
     "perPlayer": "Je Spieler höchstens",
@@ -633,7 +641,6 @@
     "end": "Ende der Top {count}."
   },
   "rarest": {
-    "private": "Das Profil ist privat. Seine Erfolge sind nicht sichtbar.",
     "count": "{count} freigeschalteter Erfolg | {count} freigeschaltete Erfolge",
     "perGame": " (je Spiel höchstens {perGame})",
     "order": "seltenste zuerst",
@@ -659,7 +666,8 @@
         "bothStarted": "{count} Erfolg in angefangenen Spielen | {count} Erfolge in angefangenen Spielen",
         "bothAll": "{count} Erfolg in allen Spielen | {count} Erfolge in allen Spielen"
       }
-    }
+    },
+    "notShown": "Die Erfolge dieses Accounts sind nicht sichtbar."
   },
   "achievements": {
     "nav": {
@@ -794,8 +802,9 @@
     "changePlayers": "Spieler ändern",
     "store": "Als Gruppe speichern",
     "leftOut": {
-      "private": "{names}: privates Profil, zählt nirgends mit. | {names}: private Profile, zählen nirgends mit.",
-      "hidden": "{names}: Erfolge verborgen, zählt nirgends mit. | {names}: Erfolge verborgen, zählen nirgends mit."
+      "profile_private": "{names}: privates Profil, zählt nirgends mit. | {names}: private Profile, zählen nirgends mit.",
+      "game_details_hidden": "{names}: Spieldetails privat, zählt nirgends mit. | {names}: Spieldetails privat, zählen nirgends mit.",
+      "unknown": "{names}: noch nicht geprüft, zählt nirgends mit. | {names}: noch nicht geprüft, zählen nirgends mit."
     },
     "tooFew": "Von weniger als zwei Mitgliedern sind die Erfolge sichtbar, deshalb gibt es nichts Gemeinsames zu zeigen.",
     "notCounted": "{count} Spiel zählt beim gemeinsamen Fortschritt nicht mit, weil dort von keinem Mitglied die Erfolge abgerufen sind. | {count} Spiele zählen beim gemeinsamen Fortschritt nicht mit, weil dort von keinem Mitglied die Erfolge abgerufen sind.",

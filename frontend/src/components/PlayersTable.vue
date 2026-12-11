@@ -8,6 +8,7 @@ import { vBTooltip } from 'bootstrap-vue-next'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
+import { showsAchievements } from '@/accountVisibility'
 import type { Account, AccountProgress } from '@/api/types'
 import AccountVisibilityBadge from '@/components/AccountVisibilityBadge.vue'
 import HighlightedText from '@/components/HighlightedText.vue'
@@ -81,9 +82,9 @@ function sortValue(account: Account, key: SortKey): SortValue {
 
 const compareSorted = sorting.comparator<Account>(sortValue, (a, b) => sorting.collator.value.compare(a.name, b.name))
 
-/** Private profiles stay at the bottom whatever the sorting */
+/** Accounts that are not public stay at the bottom whatever the sorting */
 function compare(a: Account, b: Account): number {
-  if (a.is_public !== b.is_public) return a.is_public ? -1 : 1
+  if (showsAchievements(a) !== showsAchievements(b)) return showsAchievements(a) ? -1 : 1
   return compareSorted(a, b)
 }
 

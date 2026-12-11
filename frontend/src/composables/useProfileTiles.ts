@@ -30,7 +30,7 @@ const DASH = '–'
  *   games, unlocked achievements and their share of all achievements.
  * - `more`: nice to know, on the sub-page "Overview": last unlock (is the account active?), perfect games, rarest
  *   unlock, Ø rarity.
- * Only games with fetched unlocks count (CONVENTIONS.md §12). A private profile, or one where nothing is known yet,
+ * Only games with fetched unlocks count (CONVENTIONS.md §12). An account whose data is not shown, or one where nothing is known yet,
  * gets dashes: "0 achievements" would claim more than we know.
  */
 export function useProfileTiles(account: Ref<Account | null>, overview: Ref<AccountOverview | null>) {
@@ -39,12 +39,12 @@ export function useProfileTiles(account: Ref<Account | null>, overview: Ref<Acco
   const { formatRelative } = useDateFormat()
 
   const percent = (value: number | null) => (value === null ? DASH : formatShare(value / 100))
-  const isPrivate = computed(() => account.value !== null && !account.value.is_public)
+  const notShown = computed(() => account.value !== null && !account.value.data_shown)
 
   /** null: show dashes */
   const known = computed(() => {
     const data = overview.value
-    if (isPrivate.value || !data?.games || !data.completion || !data.achievements) return null
+    if (notShown.value || !data?.games || !data.completion || !data.achievements) return null
     // Nothing fetched yet (e.g. all hidden)
     if (data.games.with_achievements > 0 && data.games.counted === 0) return null
     return { ...data, games: data.games, completion: data.completion, achievements: data.achievements }
@@ -54,7 +54,7 @@ export function useProfileTiles(account: Ref<Account | null>, overview: Ref<Acco
     return keys.map((key) => ({
       key,
       value: DASH,
-      info: isPrivate.value ? t('player.tiles.unavailablePrivate') : t(`player.tiles.${key}.info`),
+      info: notShown.value ? t('player.tiles.unavailableNotShown') : t(`player.tiles.${key}.info`),
       sub: null,
       linked: null,
     }))

@@ -161,7 +161,7 @@ const lastUnlockedText = (game: AccountGame) =>
 </script>
 
 <template>
-  <p v-if="account && !account.is_public" class="text-body-secondary">{{ t('playerGames.private') }}</p>
+  <p v-if="account && !account.data_shown" class="text-body-secondary">{{ t('playerGames.notShown') }}</p>
   <template v-else>
     <BAlert :model-value="error !== null" variant="danger">{{ error }}</BAlert>
     <div v-if="games === null && error === null" class="text-center py-4">

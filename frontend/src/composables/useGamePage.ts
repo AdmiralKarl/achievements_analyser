@@ -1,5 +1,6 @@
 import { computed, watch, type Ref } from 'vue'
 
+import { showsAchievements } from '@/accountVisibility'
 import type { Account, GameAchievementSet, GameHead, GameOwner } from '@/api/types'
 import type { Unlocker } from '@/components/AchievementOwners.vue'
 import type { OwnerProgress } from '@/components/GameOwnersTable.vue'
@@ -121,11 +122,11 @@ export function useGamePage(appId: Readonly<Ref<number>>, chosen: ChosenGroup) {
   const noOwnerReason = computed<NoOwnerReason | null>(() => {
     const account = otherAccount.value
     if (account === null) return null
-    if (!account.is_public) return 'private'
+    if (account.visibility === 'profile_private') return 'private'
     if (chosen.choice.value === null) return 'notOwned'
     if (chosen.group.value === null) return null
     if (!chosen.includes(account.account_id)) return 'notInGroup'
-    return account.hides_achievements ? 'hidden' : 'notOwned'
+    return showsAchievements(account) ? 'notOwned' : 'hidden'
   })
 
   // That the chosen account does not exist is said where its name would be, that the group does not exist by GroupBar

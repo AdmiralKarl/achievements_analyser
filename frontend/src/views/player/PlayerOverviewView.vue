@@ -47,7 +47,7 @@ const withAchievements = computed(() => overview.value?.games?.with_achievements
 </script>
 
 <template>
-  <p v-if="account && !account.is_public" class="text-body-secondary">{{ t('player.overview.private') }}</p>
+  <p v-if="account && !account.data_shown" class="text-body-secondary">{{ t('player.overview.notShown') }}</p>
   <template v-else-if="!overview?.games">
     <div v-if="!failed" class="text-center py-4">
       <BSpinner :label="t('common.loading')" />

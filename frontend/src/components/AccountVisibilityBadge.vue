@@ -1,15 +1,17 @@
 <script setup lang="ts">
-/** Says why an account has no achievements here: private profile or hidden game details. Nothing for any other. */
+/** Says why an account shows no achievements: private profile, hidden game details or not checked yet. Nothing if public. */
 import { BBadge } from 'bootstrap-vue-next'
+import { computed } from 'vue'
 
 import type { Account } from '@/api/types'
 import { useI18n } from '@/i18n'
 
-const { account } = defineProps<{ account: Pick<Account, 'is_public' | 'hides_achievements'> }>()
+const { account } = defineProps<{ account: Pick<Account, 'visibility'> }>()
 const { t } = useI18n()
+
+const hidden = computed(() => (account.visibility === 'public' ? null : account.visibility))
 </script>
 
 <template>
-  <BBadge v-if="!account.is_public" variant="secondary">{{ t('players.private') }}</BBadge>
-  <BBadge v-else-if="account.hides_achievements" variant="secondary" :title="t('players.hiddenTitle')">{{ t('players.hidden') }}</BBadge>
+  <BBadge v-if="hidden" variant="secondary" :title="t(`players.visibilityTitle.${hidden}`)">{{ t(`players.visibility.${hidden}`) }}</BBadge>
 </template>

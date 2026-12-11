@@ -24,8 +24,8 @@ const query = ref('')
 
 const subtitle = computed(() => {
   if (!accounts.value) return null
-  const privateCount = accounts.value.filter((account) => !account.is_public).length
-  const hiddenCount = accounts.value.filter((account) => account.hides_achievements).length
+  const privateCount = accounts.value.filter((account) => account.visibility === 'profile_private').length
+  const hiddenCount = accounts.value.filter((account) => !['public', 'profile_private'].includes(account.visibility)).length
   const parts = [
     t('players.subtitle', { count: formatNumber(accounts.value.length), private: formatNumber(privateCount) }, accounts.value.length),
     hiddenCount ? t('players.subtitleHidden', { count: formatNumber(hiddenCount) }, hiddenCount) : null,

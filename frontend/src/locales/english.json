@@ -213,14 +213,21 @@
       "perfectGames": "At 100 %",
       "lastFetched": "Updated"
     },
-    "private": "private",
     "notCounted": "{count} game with achievements is not fetched yet and does not count | {count} games with achievements are not fetched yet and do not count",
     "empty": "No players yet. For now, accounts are added on the command line.",
     "noMatch": "No player matches the filter.",
-    "hint": "Click a column to sort, click a row to open the profile. Private profiles always stay at the bottom, their figures are unknown. While searching, the best hits come first.",
+    "hint": "Click a column to sort, click a row to open the profile. Accounts that are not public always stay at the bottom, their figures are unknown. While searching, the best hits come first.",
     "subtitleHidden": "{count} with hidden achievements | {count} with hidden achievements",
-    "hidden": "achievements hidden",
-    "hiddenTitle": "The Steam profile is visible, its game details are not: Steam shows none of the achievements."
+    "visibility": {
+      "profile_private": "private",
+      "game_details_hidden": "game details private",
+      "unknown": "unknown"
+    },
+    "visibilityTitle": {
+      "profile_private": "The Steam profile is not visible to strangers.",
+      "game_details_hidden": "The Steam profile is visible, its game details are not: strangers see no games and achievements.",
+      "unknown": "Not checked yet whether strangers see the games. Until then the account counts as private."
+    }
   },
   "player": {
     "breadcrumb": "Breadcrumb",
@@ -229,10 +236,8 @@
     "steamProfile": "Steam profile",
     "compare": "Compare with …",
     "compareUnavailable": "{name} shows no achievements and therefore cannot be compared.",
-    "private": "Profile private",
     "lastFetched": "last updated {when}",
     "games": "{total} game, {withAchievements} with achievements | {total} games, {withAchievements} with achievements",
-    "privateHint": "The Steam profile is private. Games and achievements are not visible, so there are no figures.",
     "unnamedGame": "App {appId}",
     "hint": {
       "intro": "Data of the game with achievements: {parts}. | Data of the {total} games with achievements: {parts}.",
@@ -243,7 +248,6 @@
       "lastKnown": "For {count} game the last fetched state counts. | For {count} games the last fetched state counts."
     },
     "tiles": {
-      "unavailablePrivate": "Not available: profile private",
       "averageCompletion": {
         "label": "Avg. completion as Steam",
         "info": "Mean completion per game, only over games with at least one unlocked achievement. This is how Steam computes it.",
@@ -282,7 +286,8 @@
         "label": "Avg. rarity",
         "info": "Mean global percentage of the unlocked achievements. Smaller = rarer.",
         "sub": "Mean over all achievements"
-      }
+      },
+      "unavailableNotShown": "Not available: games not visible"
     },
     "nav": {
       "label": "Sub-pages of the profile",
@@ -294,7 +299,6 @@
       "groups": "Groups"
     },
     "overview": {
-      "private": "There is no overview for private profiles.",
       "title": "Data status",
       "fetched": "fetched",
       "pending": "not fetched yet",
@@ -303,13 +307,17 @@
       "withoutAchievements": "games without achievements",
       "bar": "Fetch status of the {total} games with achievements",
       "counted": "{counted} of {total} game with achievements counts towards the figures | {counted} of {total} games with achievements count towards the figures",
-      "gamesFetched": "list of games updated {when}"
+      "gamesFetched": "list of games updated {when}",
+      "notShown": "Without visible games there is no overview."
     },
     "groups": {
       "title": "Groups with {name}",
       "none": "In no group.",
       "unavailable": "{name} shows no achievements and therefore cannot be added to a new group."
-    }
+    },
+    "notShown": "Games not visible",
+    "notShownHint": "Games and achievements are not visible, so there are no figures.",
+    "adminOnly": "This account's data is not visible to others, only to admins."
   },
   "userMenu": {
     "profile": "My profile"
@@ -513,7 +521,6 @@
     }
   },
   "playerGames": {
-    "private": "This profile is private. Its games are not visible.",
     "empty": "This account owns no games.",
     "search": "Search games, typos allowed …",
     "noMatch": "No game found.",
@@ -561,7 +568,8 @@
     },
     "columns": {
       "image": "Image"
-    }
+    },
+    "notShown": "This account's games are not visible."
   },
   "pagination": {
     "label": "Pages",
@@ -611,7 +619,7 @@
     "page": "page {page} of {pages}",
     "notCounted": "{count} game is not counted because its achievements have not been fetched yet. | {count} games are not counted because their achievements have not been fetched yet.",
     "empty": "Nothing open.",
-    "private": "The profile is private. Its open achievements are not visible."
+    "notShown": "This account's open achievements are not visible."
   },
   "missed": {
     "perPlayer": "At most per player",
@@ -633,7 +641,6 @@
     "end": "End of the top {count}."
   },
   "rarest": {
-    "private": "The profile is private. Its achievements are not visible.",
     "count": "{count} unlocked achievement | {count} unlocked achievements",
     "perGame": " (at most {perGame} per game)",
     "order": "rarest first",
@@ -659,7 +666,8 @@
         "bothStarted": "{count} achievement in started games | {count} achievements in started games",
         "bothAll": "{count} achievement in all games | {count} achievements in all games"
       }
-    }
+    },
+    "notShown": "This account's achievements are not visible."
   },
   "achievements": {
     "nav": {
@@ -794,8 +802,9 @@
     "changePlayers": "Change players",
     "store": "Save as group",
     "leftOut": {
-      "private": "{names}: private profile, counts nowhere. | {names}: private profiles, count nowhere.",
-      "hidden": "{names}: achievements hidden, counts nowhere. | {names}: achievements hidden, count nowhere."
+      "profile_private": "{names}: private profile, counts nowhere. | {names}: private profiles, count nowhere.",
+      "game_details_hidden": "{names}: game details private, counts nowhere. | {names}: game details private, count nowhere.",
+      "unknown": "{names}: not checked yet, counts nowhere. | {names}: not checked yet, count nowhere."
     },
     "tooFew": "The achievements of fewer than two members are visible, so there is nothing to show together.",
     "notCounted": "{count} game does not count towards the shared progress because no member's achievements were fetched there. | {count} games do not count towards the shared progress because no member's achievements were fetched there.",

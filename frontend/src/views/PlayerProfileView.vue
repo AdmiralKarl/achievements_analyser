@@ -11,7 +11,7 @@ import { BAlert, BButton, BSpinner } from 'bootstrap-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import { showsAchievements } from '@/accountVisibility'
+import { showsAchievements, shownToAdminOnly } from '@/accountVisibility'
 import type { Account, AccountOverview } from '@/api/types'
 import AccountVisibilityBadge from '@/components/AccountVisibilityBadge.vue'
 import GroupDialog from '@/components/GroupDialog.vue'
@@ -60,7 +60,7 @@ const meta = computed(() => {
   const data = account.value
   if (!data) return null
   const fetched = t('player.lastFetched', { when: formatRelative(data.last_fetched_at) })
-  if (!data.is_public) return `${t('player.private')} · ${fetched}`
+  if (!data.data_shown) return `${t('player.notShown')} · ${fetched}`
   const games = overview.value?.games
   // Still loading
   if (!games) return fetched
@@ -90,7 +90,7 @@ const dataHint = computed(() => {
     .join(' ')
 })
 
-const isPrivate = computed(() => account.value !== null && !account.value.is_public)
+const notShown = computed(() => account.value !== null && !account.value.data_shown)
 
 const compareOpen = ref(false)
 function showComparison(accountIds: number[]): void {
@@ -160,8 +160,11 @@ const sidebarItems = computed<SidebarItem[]>(() => [
       </template>
     </PageHeader>
 
-    <BAlert v-if="isPrivate" :model-value="true" variant="secondary" class="py-2 small">
-      <i class="bi bi-lock me-1" aria-hidden="true"></i>{{ t('player.privateHint') }}
+    <BAlert v-if="shownToAdminOnly(account)" :model-value="true" variant="info" class="py-2 small">
+      <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>{{ t('player.adminOnly') }}
+    </BAlert>
+    <BAlert v-if="notShown" :model-value="true" variant="secondary" class="py-2 small">
+      <i class="bi bi-lock me-1" aria-hidden="true"></i>{{ t('player.notShownHint') }}
     </BAlert>
     <BAlert v-else-if="dataHint" :model-value="true" variant="warning" class="py-2 small">
       <i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>{{ dataHint }}

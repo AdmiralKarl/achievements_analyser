@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest'
 import { ref } from 'vue'
 
-import type { Account } from '@/api/types'
+import type { Account, AccountVisibility } from '@/api/types'
 import { MAX_MEMBERS, useMemberChoice } from '@/composables/useMemberChoice'
 
-function account(id: number, visibility: 'visible' | 'private' | 'hidden' = 'visible'): Account {
+function account(id: number, visibility: AccountVisibility = 'public'): Account {
   return {
     account_id: id,
     platform: 'steam',
@@ -12,8 +12,8 @@ function account(id: number, visibility: 'visible' | 'private' | 'hidden' = 'vis
     name: `player ${id}`,
     display_name: '',
     avatar_url: null,
-    is_public: visibility !== 'private',
-    hides_achievements: visibility === 'hidden',
+    visibility,
+    data_shown: visibility === 'public',
     last_fetched_at: '2026-12-01T00:00:00+00:00',
   }
 }
@@ -45,7 +45,7 @@ test('no more than a group can have, until someone is removed', () => {
 })
 
 test('who shows no achievements cannot be added', () => {
-  const [hidden, secret] = [account(1, 'hidden'), account(2, 'private')]
+  const [hidden, secret] = [account(1, 'game_details_hidden'), account(2, 'profile_private')]
   const { chosen, canToggle, start, toggle } = useMemberChoice([hidden, secret])
   start([], false)
   toggle(hidden)
@@ -54,7 +54,7 @@ test('who shows no achievements cannot be added', () => {
 })
 
 test('a member that shows no achievements any more may stay, be removed and come back while the dialog is open', () => {
-  const hidden = account(1, 'hidden')
+  const hidden = account(1, 'game_details_hidden')
   const { chosen, start, toggle } = useMemberChoice([hidden, account(2)])
   start([1, 2], true)
   expect(idsOf(chosen.value)).toEqual([1, 2])
@@ -65,7 +65,7 @@ test('a member that shows no achievements any more may stay, be removed and come
 })
 
 test('a new group made from a comparison leaves them out', () => {
-  const { chosen, start } = useMemberChoice([account(1, 'hidden'), account(2)])
+  const { chosen, start } = useMemberChoice([account(1, 'game_details_hidden'), account(2)])
   start([1, 2], false)
   expect(idsOf(chosen.value)).toEqual([2])
 })

@@ -18,6 +18,6 @@ const accountId = computed(() => Number(route.params.id))
 </script>
 
 <template>
-  <p v-if="account && !account.is_public" class="text-body-secondary">{{ t('openList.private') }}</p>
+  <p v-if="account && !account.data_shown" class="text-body-secondary">{{ t('openList.notShown') }}</p>
   <OpenAchievementList v-else :account-id="accountId" />
 </template>
