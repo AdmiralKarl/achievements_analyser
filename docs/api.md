@@ -66,7 +66,7 @@ The column Answer names the class in `achievements_analyser/dto/` that describes
 |---|---|---|---|---|---|
 | `/api/auth/login` | GET | PUBLIC | – | SESSION: stores a CSRF token and sets the cookie `XSRF-TOKEN` | Get a CSRF token |
 | `/api/auth/login` | POST | PUBLIC | Body: `username`, `password` | SESSION: starts the login<br>UPDATE `web_user`: counts wrong passwords, locks the user for 15 minutes after 5 of them, resets both after a successful login | Log in |
-| `/api/auth/logout` | POST | USER | – | SESSION: ends the login | Log out |
+| `/api/auth/logout` | POST | USER | – | SESSION: ends the login<br>UPDATE `web_user`: new `fs_uniquifier`, which ends the user's sessions on every device | Log out |
 | `/api/auth/change` | GET | USER | – | SESSION: stores a CSRF token | Form data of the password change, not used by the frontend |
 | `/api/auth/change` | POST | USER | Body: `password`, `new_password`, `new_password_confirm` | UPDATE `web_user`: new password hash; a wrong current password counts as at the login, while locked the answer is `429`<br>SESSION: ends all other sessions of the user, this one stays logged in | Change the own password |
 | `/api/auth/change-username` | GET | USER (fresh login) | – | SESSION: stores a CSRF token | Form data of the name change, not used by the frontend |

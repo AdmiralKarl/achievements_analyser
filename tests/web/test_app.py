@@ -96,3 +96,25 @@ def test_logout_ends_the_session(add_user: AddUser, login: Login, client: FlaskC
     assert logout(client).status_code == 200
     # Logged out: the change-password endpoint needs a login again
     assert client.get("/api/auth/change").status_code == 401
+
+
+@pytest.mark.db
+def test_logout_ends_the_sessions_on_other_devices(
+    add_user: AddUser, login: Login, client: FlaskClient, app: Flask
+) -> None:
+    add_user()
+    login("alice", PASSWORD)
+    other = app.test_client()
+    other_login = other.post(
+        LOGIN_URL, json={"username": "alice", "password": PASSWORD}, headers={"X-XSRF-Token": csrf_token(other)}
+    )
+    assert other_login.status_code == 200
+    copied_cookie = other.get_cookie("session")
+    assert copied_cookie is not None
+
+    assert logout(other).status_code == 200
+
+    # The session of the first device and the cookie copied before the logout are both worthless now
+    assert client.get("/api/auth/change").status_code == 401
+    other.set_cookie("session", copied_cookie.value)
+    assert other.get("/api/auth/change").status_code == 401

@@ -9,6 +9,7 @@ from datetime import timedelta
 from typing import Any, Final, NoReturn
 
 from flask import Flask, Request, current_app
+from flask_login import user_logged_out
 from flask_security import (
     ChangePasswordForm,
     LoginForm,
@@ -159,7 +160,21 @@ def init_security(app: Flask, datastore: SQLAlchemySessionUserDatastore) -> Secu
     # Always answer in JSON, never with Flask-Security's HTML forms: the frontend is a separate JS app
     security.want_json(_always_json)
     security.reauthn_handler(_reauth_required)
+    user_logged_out.connect(_end_every_session, sender=app)
     return security
+
+
+def _end_every_session(app: Flask, user: Any, **_kwargs: Any) -> None:
+    """Logging out ends the user's sessions on every device, also a copied session cookie.
+
+    The cookie carries fs_uniquifier and stays valid until it expires; a new value makes every cookie of the user
+    worthless. Flask-Security's logout view commits nothing, so this commits itself.
+    """
+    if not getattr(user, "is_authenticated", False):
+        return
+    datastore: SQLAlchemySessionUserDatastore = app.extensions["security"].datastore
+    datastore.set_uniquifier(user)
+    datastore.commit()
 
 
 def fresh_seconds() -> int:
