@@ -123,7 +123,8 @@ class RaceSafeChangeUsernameForm(ChangeUsernameForm):
         if not super().validate(extra_validators):
             return False
         datastore: SQLAlchemySessionUserDatastore = current_app.extensions["security"].datastore
-        if not WebUserRepository(datastore.db).rename(current_user.id, self.username.data):
+        # datastore.db is Flask-Security's wrapper around the session, not the session itself
+        if not WebUserRepository(datastore.db.session).rename(current_user.id, self.username.data):
             raise ApiError(409, ErrorCode.NAME_TAKEN, {"parameter": "username"})
         return True
 
