@@ -58,6 +58,41 @@ describe('ensureFresh', () => {
   })
 })
 
+describe('needsPassword and verify', () => {
+  it('needs the password once it has run out, without opening the dialog', async () => {
+    const reauth = useReauthStore()
+    const needed = reauth.needsPassword()
+    await settled()
+
+    await requests[0]?.answer({ fresh_seconds: 0 })
+
+    expect(await needed).toBe(true)
+    expect(reauth.asking).toBe(false)
+  })
+
+  it('needs no password while it still counts', async () => {
+    const reauth = useReauthStore()
+    const needed = reauth.needsPassword()
+    await settled()
+
+    await requests[0]?.answer({ fresh_seconds: 412 })
+
+    expect(await needed).toBe(false)
+  })
+
+  it('verify throws for a wrong password and opens no dialog', async () => {
+    const reauth = useReauthStore()
+    const verified = reauth.verify('wrong').catch((caught: unknown) => caught)
+    await settled()
+
+    expect(requests[0]?.path).toBe('/api/auth/verify')
+    await requests[0]?.answer(error(400, null), 400)
+
+    expect(await verified).toBeInstanceOf(ApiError)
+    expect(reauth.asking).toBe(false)
+  })
+})
+
 describe('askPassword', () => {
   it('is false when the user cancels', async () => {
     const reauth = useReauthStore()

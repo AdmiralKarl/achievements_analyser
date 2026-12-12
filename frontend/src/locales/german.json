@@ -347,14 +347,23 @@
     "account": {
       "save": "Speichern",
       "username": {
-        "title": "Benutzername ändern",
-        "new": "Neuer Benutzername",
-        "help": "{min} bis {max} Zeichen: lateinische Buchstaben (auch mit Umlauten und Akzenten), Ziffern und _ - . (nicht am Anfang oder Ende). Damit meldest du dich künftig an.",
+        "title": "Anmeldenamen ändern",
+        "hint": "Das ist der Name, mit dem du dich anmeldest. Nach dem Speichern gilt nur noch der neue Name.",
+        "new": "Neuer Anmeldename",
+        "help": "{min} bis {max} Zeichen: lateinische Buchstaben (auch mit Umlauten und Akzenten), Ziffern und _ - . (nicht am Anfang oder Ende).",
         "length": "Der Benutzername braucht {min} bis {max} Zeichen.",
         "chars": "Erlaubt sind lateinische Buchstaben (auch mit Umlauten und Akzenten), Ziffern und _ - . (keine Leerzeichen).",
         "edge": "Am Anfang und am Ende muss ein Buchstabe oder eine Ziffer stehen.",
         "taken": "Dieser Benutzername ist schon vergeben.",
-        "saved": "Benutzername geändert."
+        "saved": "Anmeldename geändert. Melde dich ab jetzt mit dem neuen Namen an.",
+        "confirm": {
+          "title": "Anmeldenamen wirklich ändern?",
+          "old": "Bisher",
+          "new": "Neu",
+          "text": "Danach kannst du dich nur noch mit dem neuen Namen anmelden.",
+          "password": "Bestätige die Änderung mit deinem Passwort. Danach fragen wir {minutes} Minuten lang nicht mehr.",
+          "ok": "Anmeldenamen ändern"
+        }
       },
       "password": {
         "title": "Passwort ändern",

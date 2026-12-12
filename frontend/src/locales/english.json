@@ -347,14 +347,23 @@
     "account": {
       "save": "Save",
       "username": {
-        "title": "Change username",
-        "new": "New username",
-        "help": "{min} to {max} characters: Latin letters (also with umlauts and accents), digits and _ - . (not at the start or end). You will sign in with it from now on.",
+        "title": "Change sign-in name",
+        "hint": "This is the name you sign in with. After saving, only the new name works.",
+        "new": "New sign-in name",
+        "help": "{min} to {max} characters: Latin letters (also with umlauts and accents), digits and _ - . (not at the start or end).",
         "length": "The username needs {min} to {max} characters.",
         "chars": "Only Latin letters (also with umlauts and accents), digits and _ - . are allowed (no spaces).",
         "edge": "The first and the last character must be a letter or a digit.",
         "taken": "This username is already taken.",
-        "saved": "Username changed."
+        "saved": "Sign-in name changed. From now on, sign in with the new name.",
+        "confirm": {
+          "title": "Really change your sign-in name?",
+          "old": "Before",
+          "new": "New",
+          "text": "Afterwards you can only sign in with the new name.",
+          "password": "Confirm the change with your password. We will not ask again for {minutes} minutes.",
+          "ok": "Change sign-in name"
+        }
       },
       "password": {
         "title": "Change password",

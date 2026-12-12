@@ -43,9 +43,14 @@ export const useReauthStore = defineStore('reauth', () => {
     resolve?.(confirmed)
   }
 
-  /** From the dialog. Throws ApiError and leaves it open if the server refuses: 400 wrong password, 429 locked. */
-  async function confirm(password: string): Promise<void> {
+  /** Throws ApiError if the server refuses: 400 wrong password, 429 locked. */
+  async function verify(password: string): Promise<void> {
     await postJson(VERIFY_PATH, { password })
+  }
+
+  /** From the dialog. Throws ApiError and leaves it open if the server refuses. */
+  async function confirm(password: string): Promise<void> {
+    await verify(password)
     finish(true)
   }
 
@@ -53,10 +58,15 @@ export const useReauthStore = defineStore('reauth', () => {
     finish(false)
   }
 
+  /** For a dialog that asks for the password itself, with verify, instead of in a second dialog */
+  async function needsPassword(): Promise<boolean> {
+    const { fresh_seconds: freshSeconds } = await getJson<Freshness>(FRESHNESS_PATH)
+    return freshSeconds <= 0
+  }
+
   /** Before a dialog opens: true if the password needs no prompt or was just confirmed, false if cancelled. */
   async function ensureFresh(): Promise<boolean> {
-    const { fresh_seconds: freshSeconds } = await getJson<Freshness>(FRESHNESS_PATH)
-    return freshSeconds > 0 || askPassword()
+    return !(await needsPassword()) || askPassword()
   }
 
   /**
@@ -72,5 +82,5 @@ export const useReauthStore = defineStore('reauth', () => {
     }
   }
 
-  return { asking, askPassword, confirm, cancel, ensureFresh, withFreshLogin }
+  return { asking, askPassword, verify, confirm, cancel, needsPassword, ensureFresh, withFreshLogin }
 })
