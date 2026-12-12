@@ -56,3 +56,53 @@ describe('logout', () => {
     expect(auth.user?.username).toBe('alice')
   })
 })
+
+/** Answers the requests one after the other, as they come */
+async function answer(...answers: [data: unknown, status: number][]): Promise<void> {
+  for (const [index, [data, status]] of answers.entries()) {
+    await settled()
+    await requests[index]?.answer(data, status)
+  }
+}
+
+describe('login', () => {
+  it('loads the user afterwards', async () => {
+    const auth = useAuthStore()
+    const done = auth.login('alice', 'secret')
+
+    await answer([{ response: { csrf_token: 't' } }, 200], [{}, 200], [{ username: 'alice', roles: [], accounts: [] }, 200])
+    await done
+
+    expect(requests.map((request) => request.path)).toEqual(['/api/auth/login', '/api/auth/login', '/api/me'])
+    expect(auth.user?.username).toBe('alice')
+  })
+
+  it('counts as done if only loading the user fails, and asks again before the next page', async () => {
+    const auth = useAuthStore()
+    const done = auth.login('alice', 'secret')
+
+    await answer([{ response: { csrf_token: 't' } }, 200], [{}, 200], [error(500), 500])
+    await done
+
+    const checkedAgain = auth.ensureChecked()
+    await settled()
+    expect(requests[3]?.path).toBe('/api/me')
+    await requests[3]?.answer({ username: 'alice', roles: [], accounts: [] }, 200)
+    await checkedAgain
+    expect(auth.user?.username).toBe('alice')
+  })
+})
+
+describe('changeUsername', () => {
+  it('keeps the new name if only loading the user fails', async () => {
+    const auth = useAuthStore()
+    auth.user = { username: 'alice', roles: [], accounts: [] }
+    const done = auth.changeUsername(' \uff21lice2 ')
+
+    await answer([{}, 200], [error(500), 500])
+    await done
+
+    expect(requests.map((request) => request.path)).toEqual(['/api/auth/change-username', '/api/me'])
+    expect(auth.user.username).toBe('Alice2')
+  })
+})

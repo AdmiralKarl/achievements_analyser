@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
+import { normalizeUsername } from '@/accountRules'
 import { ApiError, deleteJson, freshCsrfToken, getJson, LOGIN_PATH, patchJson, postJson } from '@/api/client'
 import type { LinkedAccount, Role } from '@/api/types'
 
@@ -53,7 +54,12 @@ export const useAuthStore = defineStore('auth', () => {
   /** Throws ApiError if the server refuses; the reason is deliberately never told (wrong password, locked, ...). */
   async function login(username: string, password: string): Promise<void> {
     await postJson(LOGIN_PATH, { username, password }, await freshCsrfToken())
-    await load()
+    // Logged in from here on, even if /api/me fails now: the router asks again before the next page
+    try {
+      await load()
+    } catch {
+      checked.value = false
+    }
   }
 
   /** Throws if the server cannot be reached or fails; then the session is still valid. */
@@ -95,7 +101,13 @@ export const useAuthStore = defineStore('auth', () => {
   /** Throws ApiError with fieldErrors.username if the server refuses (e.g. the name is taken). */
   async function changeUsername(username: string): Promise<void> {
     await postJson(CHANGE_USERNAME_PATH, { username })
-    await load()
+    // Changed from here on, even if /api/me fails now: then the name as the server stores it, the rest stays
+    if (user.value) user.value.username = normalizeUsername(username)
+    try {
+      await load()
+    } catch {
+      // The next page load asks again
+    }
   }
 
   /**
