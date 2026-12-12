@@ -41,7 +41,8 @@ class QueueBackends:
     rate_limits: RateLimitMonitor
 
 
-def queue_blueprint(session: Callable[[], Session], backends: QueueBackends) -> Blueprint:
+def queue_blueprint(session: Callable[[], Session], backends: QueueBackends, sync_interval: timedelta) -> Blueprint:
+    """`sync_interval`: how often the schedule syncs an account (sync.interval_hours)."""
     blueprint = Blueprint("queue", __name__, url_prefix=f"{API_PREFIX}/admin/queue")
 
     def admin() -> QueueAdminService:
@@ -64,6 +65,10 @@ def queue_blueprint(session: Callable[[], Session], backends: QueueBackends) -> 
     @blueprint.get("/syncs/ended")
     def ended_syncs() -> list[dict[str, Any]]:
         return [sync.to_json() for sync in QueueRepository(session()).ended_syncs(language_param())]
+
+    @blueprint.get("/accounts")
+    def players() -> list[dict[str, Any]]:
+        return [player.to_json() for player in QueueRepository(session()).players(sync_interval)]
 
     @blueprint.post("/accounts")
     def add_account() -> tuple[dict[str, Any], int]:

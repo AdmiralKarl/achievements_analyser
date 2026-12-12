@@ -9,11 +9,18 @@ from sqlalchemy import ColumnElement, Select, and_, func, select
 from sqlalchemy.orm import Session
 
 from achievements_analyser.database.account_visibility import visibility
-from achievements_analyser.database.models import PlayerAccount
+from achievements_analyser.database.models import OwnedGame, PlayerAccount
 from achievements_analyser.database.sync_models import SyncFailedGame, SyncRun
 from achievements_analyser.database.translated_names import game_name
 from achievements_analyser.database.user_models import WebUser
-from achievements_analyser.dto.queue import ActiveSyncs, EndedSyncCounts, FailedGame, QueueSync, SyncAccount
+from achievements_analyser.dto.queue import (
+    ActiveSyncs,
+    EndedSyncCounts,
+    FailedGame,
+    QueuePlayer,
+    QueueSync,
+    SyncAccount,
+)
 from achievements_analyser.game_enums import Language
 from achievements_analyser.sync_enums import SyncKind, SyncStatus
 
@@ -57,6 +64,41 @@ class QueueRepository:
         ended = [status for status in SyncStatus if status.has_ended]
         query = self._select(language).where(SyncRun.status.in_(ended)).order_by(SyncRun.finished_at.desc(), SyncRun.id.desc())
         return self._syncs(query, language)
+
+    def players(self, interval: timedelta) -> list[QueuePlayer]:
+        """Every account, by name. `interval`: the schedule's, as SyncRepository.enqueue_due takes it."""
+        games = (
+            select(func.count()).where(OwnedGame.account_id == PlayerAccount.id).correlate(PlayerAccount).scalar_subquery()
+        )
+        last_finished = (
+            select(func.max(SyncRun.finished_at))
+            .where(SyncRun.account_id == PlayerAccount.id, SyncRun.status == SyncStatus.FINISHED)
+            .correlate(PlayerAccount)
+            .scalar_subquery()
+        )
+        rows = self._db_session.execute(
+            select(
+                PlayerAccount.id,
+                PlayerAccount.name,
+                PlayerAccount.external_id,
+                visibility(),
+                games,
+                PlayerAccount.last_fetched_at,
+                last_finished,
+            ).order_by(func.lower(PlayerAccount.name), PlayerAccount.id)
+        ).all()
+        return [
+            QueuePlayer(
+                account_id=account_id,
+                name=name,
+                external_id=external_id,
+                visibility=account_visibility,
+                games=game_count,
+                last_fetched_at=fetched_at,
+                next_sync_at=None if finished_at is None else finished_at + interval,
+            )
+            for account_id, name, external_id, account_visibility, game_count, fetched_at, finished_at in rows
+        ]
 
     @staticmethod
     def _select(language: Language) -> SyncQuery:

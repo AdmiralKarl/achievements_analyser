@@ -8,7 +8,7 @@ from flask.testing import FlaskClient
 from sqlalchemy import Connection, select
 from sqlalchemy.orm import Session
 
-from achievements_analyser.database.models import PlayerAccount, SkippedApp
+from achievements_analyser.database.models import OwnedGame, PlayerAccount, SkippedApp
 from achievements_analyser.database.sync_models import SyncFailedGame, SyncRun
 from achievements_analyser.database.user_models import RoleName, WebUser
 from achievements_analyser.game_enums import Language, Platform, SkipReason
@@ -352,3 +352,37 @@ def test_import_game_without_the_queue_fails_the_sync(
     with Session(connection) as session:
         [sync] = session.scalars(select(SyncRun).where(SyncRun.app_id == 620))
         assert (sync.status, sync.error) == (SyncStatus.FAILED, "the task queue was not reachable")
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_players_by_name_with_games_and_the_next_scheduled_sync(client: FlaskClient, connection: Connection) -> None:
+    finished = datetime(2026, 12, 1, 10, tzinfo=UTC)
+    [bert, anna, *_] = _add(
+        connection,
+        PlayerAccount(platform=Platform.STEAM, external_id="76561198000000002", name="bert", display_name="B",
+                      is_public=True, game_details_public=True),
+        PlayerAccount(platform=Platform.STEAM, external_id="76561198000000001", name="Anna", display_name="A",
+                      is_public=False, game_details_public=None),
+        make_game(620),
+        make_game(400),
+    )
+    _add(
+        connection,
+        OwnedGame(account_id=bert, app_id=620, playtime_minutes=5),
+        OwnedGame(account_id=bert, app_id=400, playtime_minutes=0),
+        _account_sync("76561198000000002", SyncStatus.FINISHED, account_id=bert, finished_at=finished - timedelta(days=1)),
+        _account_sync("76561198000000002", SyncStatus.FINISHED, account_id=bert, finished_at=finished),
+        _account_sync("76561198000000002", SyncStatus.FAILED, account_id=bert, finished_at=finished + timedelta(hours=1)),
+    )
+
+    response = client.get(f"{QUEUE}/accounts")
+
+    assert response.status_code == 200
+    [first, second] = response.get_json()
+    assert (first["account_id"], first["visibility"], first["games"], first["next_sync_at"]) == (
+        anna, "profile_private", 0, None
+    )
+    assert (second["account_id"], second["name"], second["external_id"], second["games"]) == (
+        bert, "bert", "76561198000000002", 2
+    )
+    assert datetime.fromisoformat(second["next_sync_at"]) == finished + timedelta(hours=24)

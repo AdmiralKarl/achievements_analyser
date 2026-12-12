@@ -92,3 +92,16 @@ class ActiveSyncs(ApiDto, frozen=True):
 class SyncQueued(ApiDto, frozen=True):
     sync_id: int
     sent: Annotated[bool, Meta(description="false: the queue was not reachable, beat starts the sync within 5 minutes")]
+
+
+class QueuePlayer(ApiDto, frozen=True):
+    account_id: int
+    name: str
+    external_id: str
+    visibility: str
+    games: Annotated[int, Meta(description="stored games, also of an account that hides them now")]
+    last_fetched_at: Annotated[datetime, Meta(description="last sync that reached Steam, also one that failed later")]
+    next_sync_at: Annotated[
+        Optional[datetime],
+        Meta(description="last finished sync plus interval_hours; null: due at the next run of the schedule"),
+    ]
