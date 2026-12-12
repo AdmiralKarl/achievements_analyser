@@ -15,7 +15,7 @@ from achievements_analyser.database.group_models import AccountGroup
 from achievements_analyser.database.models import PlayerAccount
 from achievements_analyser.database.user_models import RoleName, WebUser, WebUserLinkedAccount
 from achievements_analyser.game_enums import Platform
-from tests.web.web_testing import LOGIN_URL, PASSWORD, AddUser, Login, csrf_token
+from tests.web.web_testing import LOGIN_URL, PASSWORD, AddUser, Login, csrf_token, logout
 
 pytestmark = pytest.mark.db
 
@@ -68,7 +68,7 @@ def test_an_admin_manages_everyone_but_admins(login: Login, client: FlaskClient)
     assert {user["username"]: user["not_manageable"] for user in answer["users"]} == {
         "alice": None, "georg": "admin", "mona": None, "rafael": None
     }
-    assert answer["grantable_roles"] == ["user_manager"]
+    assert answer["grantable_roles"] == ["user_manager", "queue_manager"]
 
 
 @pytest.mark.usefixtures("team")
@@ -112,7 +112,7 @@ def test_a_user_entry(login: Login, client: FlaskClient, connection: Connection)
 def test_create_a_user_who_can_log_in(app: Flask, login: Login, client: FlaskClient) -> None:
     login("georg", PASSWORD)
 
-    response = _send(client, "POST", USERS, {"username": "Bernd", "password": NEW_PASSWORD, "role": "user_manager"})
+    response = _send(client, "POST", USERS, {"username": "Bernd", "password": NEW_PASSWORD, "roles": ["user_manager"]})
 
     assert response.status_code == 201
     assert response.get_json()["username"] == "Bernd"
@@ -124,12 +124,12 @@ def test_create_a_user_who_can_log_in(app: Flask, login: Login, client: FlaskCli
 @pytest.mark.parametrize(
     ("body", "expected"),
     [
-        ({"username": "ALICE", "password": NEW_PASSWORD, "role": None}, (409, "name_taken")),
-        ({"username": "no spaces", "password": NEW_PASSWORD, "role": None}, (400, "invalid_parameter")),
-        ({"username": "bernd", "password": "too short", "role": None}, (400, "invalid_parameter")),
+        ({"username": "ALICE", "password": NEW_PASSWORD, "roles": []}, (409, "name_taken")),
+        ({"username": "no spaces", "password": NEW_PASSWORD, "roles": []}, (400, "invalid_parameter")),
+        ({"username": "bernd", "password": "too short", "roles": []}, (400, "invalid_parameter")),
         ({"username": "bernd", "password": NEW_PASSWORD}, (400, "invalid_parameter")),
-        ({"username": "bernd", "password": NEW_PASSWORD, "role": "boss"}, (400, "invalid_parameter")),
-        ({"username": "bernd", "password": NEW_PASSWORD, "role": "admin"}, (403, "forbidden")),
+        ({"username": "bernd", "password": NEW_PASSWORD, "roles": ["boss"]}, (400, "invalid_parameter")),
+        ({"username": "bernd", "password": NEW_PASSWORD, "roles": ["admin"]}, (403, "forbidden")),
     ],
 )
 def test_create_refused(login: Login, client: FlaskClient, body: dict[str, object], expected: tuple[int, str]) -> None:
@@ -145,7 +145,7 @@ def test_a_taken_name_writes_no_database_error_to_the_log(
 ) -> None:
     login("georg", PASSWORD)
 
-    _send(client, "POST", USERS, {"username": "Alice", "password": NEW_PASSWORD, "role": None})
+    _send(client, "POST", USERS, {"username": "Alice", "password": NEW_PASSWORD, "roles": []})
 
     assert "alice" not in caplog.text.lower()
 
@@ -154,22 +154,39 @@ def test_a_taken_name_writes_no_database_error_to_the_log(
 def test_a_user_manager_creates_only_users_without_a_role(login: Login, client: FlaskClient) -> None:
     login("mona", PASSWORD)
 
-    with_role = _send(client, "POST", USERS, {"username": "bernd", "password": NEW_PASSWORD, "role": "user_manager"})
-    without = _send(client, "POST", USERS, {"username": "bernd", "password": NEW_PASSWORD, "role": None})
+    with_role = _send(client, "POST", USERS, {"username": "bernd", "password": NEW_PASSWORD, "roles": ["user_manager"]})
+    without = _send(client, "POST", USERS, {"username": "bernd", "password": NEW_PASSWORD, "roles": []})
 
     assert _code(with_role) == (403, "forbidden")
     assert without.status_code == 201
 
 
 @pytest.mark.usefixtures("team")
-def test_change_the_role(login: Login, client: FlaskClient) -> None:
+def test_change_the_roles(login: Login, client: FlaskClient) -> None:
     login("georg", PASSWORD)
     alice = _id(client, "alice")
+    roles = f"{USERS}/{alice}"
 
-    assert _send(client, "PATCH", f"{USERS}/{alice}", {"role": "user_manager"}).get_json()["roles"] == ["user_manager"]
-    assert _send(client, "PATCH", f"{USERS}/{alice}", {"role": None}).get_json()["roles"] == []
-    assert _code(_send(client, "PATCH", f"{USERS}/{alice}", {"role": "admin"})) == (403, "forbidden")
-    assert _code(_send(client, "PATCH", f"{USERS}/{alice}", {})) == (400, "invalid_parameter")
+    both = ["queue_manager", "user_manager"]
+    assert _send(client, "PATCH", roles, {"roles": ["user_manager", "queue_manager"]}).get_json()["roles"] == both
+    assert _send(client, "PATCH", roles, {"roles": ["queue_manager", "queue_manager"]}).get_json()["roles"] == ["queue_manager"]
+    assert _send(client, "PATCH", roles, {"roles": []}).get_json()["roles"] == []
+    assert _code(_send(client, "PATCH", roles, {"roles": ["queue_manager", "admin"]})) == (403, "forbidden")
+    for body in ({}, {"roles": None}, {"roles": "user_manager"}, {"role": "user_manager"}):
+        assert _code(_send(client, "PATCH", roles, body)) == (400, "invalid_parameter")
+
+
+@pytest.mark.usefixtures("team")
+def test_a_user_manager_leaves_queue_managers_alone(login: Login, client: FlaskClient) -> None:
+    login("georg", PASSWORD)
+    alice = _id(client, "alice")
+    _send(client, "PATCH", f"{USERS}/{alice}", {"roles": ["queue_manager"]})
+    logout(client)
+    login("mona", PASSWORD)
+
+    assert _users(client)["alice"]["not_manageable"] == "has_role"
+    assert _code(_send(client, "PATCH", f"{USERS}/{alice}", {"active": False})) == (403, "forbidden")
+    assert _code(_send(client, "PATCH", f"{USERS}/{alice}", {"roles": []})) == (403, "forbidden")
 
 
 @pytest.mark.usefixtures("team")

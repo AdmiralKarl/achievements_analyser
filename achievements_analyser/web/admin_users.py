@@ -50,20 +50,20 @@ def admin_users_blueprint(session: Callable[[], Session], security: Security) ->
         if message is not None or username is None:
             raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": "username"})
         password_hash = _password_hash(security, username)
-        role = _role(_body())
+        roles = _roles(_body())
         with _errors():
-            user = service().create(_actor(), username, password_hash, role)
+            user = service().create(_actor(), username, password_hash, roles)
         session().commit()
         return user.to_json(), 201
 
     @blueprint.patch("/<int:user_id>")
     def change(user_id: int) -> dict[str, Any]:
         body = _body()
-        if not body.keys() & {"role", "active"}:
-            raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": "role"})
+        if not body.keys() & {"roles", "active"}:
+            raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": "roles"})
         with _errors():
-            if "role" in body:
-                service().set_role(_actor(), _user_id(user_id), _role(body))
+            if "roles" in body:
+                service().set_roles(_actor(), _user_id(user_id), _roles(body))
             if "active" in body:
                 service().set_active(_actor(), _user_id(user_id), body_value("active", bool))
         return changed(user_id)
@@ -109,15 +109,12 @@ def _body() -> dict[str, object]:
     return body
 
 
-def _role(body: dict[str, object]) -> Optional[RoleName]:
-    if "role" not in body:
-        raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": "role"})
-    value = body["role"]
-    if value is None:
-        return None
-    if not isinstance(value, str) or value not in RoleName:
-        raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": "role"})
-    return RoleName(value)
+def _roles(body: dict[str, object]) -> frozenset[RoleName]:
+    """A list of role names, empty for none; a name twice counts once."""
+    value = body.get("roles")
+    if not isinstance(value, list) or not all(isinstance(name, str) and name in RoleName for name in value):
+        raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": "roles"})
+    return frozenset(RoleName(name) for name in value)
 
 
 def _password_hash(security: Security, username: str) -> str:

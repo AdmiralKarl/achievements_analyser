@@ -561,7 +561,7 @@ export interface UnlocksSummary {
 }
 
 /** RoleName in database/user_models.py */
-export type Role = 'admin' | 'user_manager'
+export type Role = 'admin' | 'user_manager' | 'queue_manager'
 
 /** One entry of GET /api/admin/users (web/admin_users.py) */
 export interface ManagedUser {

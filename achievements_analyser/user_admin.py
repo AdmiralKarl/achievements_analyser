@@ -1,13 +1,13 @@
 """Managing the web users in the web (T14).
 
 Rule (PLAN_frontend/PLAN.md, T14; CONVENTIONS.md §11): no role manages its own kind. Admins are untouchable in the web,
-also for themselves; an admin manages everyone else and grants user_manager. A user manager manages only users without
-a role and grants nothing.
+also for themselves; an admin manages everyone else and grants every other role. A user manager manages only users
+without a role and grants nothing. A user may have several roles.
 """
 
 from collections.abc import Collection
 from dataclasses import dataclass
-from typing import Optional
+from typing import Final, Optional
 
 from achievements_analyser.database.user_models import RoleName
 from achievements_analyser.database.web_user_repository import WebUserStore
@@ -40,8 +40,12 @@ def refusal(actor_roles: Collection[str], target_roles: Collection[str]) -> Opti
     return Refusal.HAS_ROLE
 
 
+# Admin is only given on the command line
+GRANTED_BY_ADMINS: Final = (RoleName.USER_MANAGER, RoleName.QUEUE_MANAGER)
+
+
 def grantable_roles(actor_roles: Collection[str]) -> list[RoleName]:
-    return [RoleName.USER_MANAGER] if RoleName.ADMIN in actor_roles else []
+    return list(GRANTED_BY_ADMINS) if RoleName.ADMIN in actor_roles else []
 
 
 class UserAdminService:
@@ -51,17 +55,17 @@ class UserAdminService:
     def users(self, actor: Actor) -> list[ManagedUser]:
         return [self._managed(actor, user) for user in self._store.users()]
 
-    def create(self, actor: Actor, username: str, password_hash: str, role: Optional[RoleName]) -> ManagedUser:
-        self._check_grantable(actor, role)
-        user_id = self._store.add(username, password_hash, role)
+    def create(self, actor: Actor, username: str, password_hash: str, roles: frozenset[RoleName]) -> ManagedUser:
+        self._check_grantable(actor, roles)
+        user_id = self._store.add(username, password_hash, roles)
         if user_id is None:
             raise UsernameTakenError(username)
         return self._managed(actor, self._found(user_id))
 
-    def set_role(self, actor: Actor, user_id: int, role: Optional[RoleName]) -> None:
+    def set_roles(self, actor: Actor, user_id: int, roles: frozenset[RoleName]) -> None:
         self._check_manageable(actor, user_id)
-        self._check_grantable(actor, role)
-        self._store.set_role(user_id, role)
+        self._check_grantable(actor, roles)
+        self._store.set_roles(user_id, roles)
 
     def set_active(self, actor: Actor, user_id: int, active: bool) -> None:
         self._check_manageable(actor, user_id)
@@ -88,9 +92,9 @@ class UserAdminService:
             raise NotAllowedError(user_id)
 
     @staticmethod
-    def _check_grantable(actor: Actor, role: Optional[RoleName]) -> None:
-        if role is not None and role not in grantable_roles(actor.roles):
-            raise NotAllowedError(role)
+    def _check_grantable(actor: Actor, roles: frozenset[RoleName]) -> None:
+        if not roles <= set(grantable_roles(actor.roles)):
+            raise NotAllowedError(sorted(roles))
 
     def _found(self, user_id: int, lock: bool = False) -> StoredUser:
         user = self._store.user(user_id, lock)

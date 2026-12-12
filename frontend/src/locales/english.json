@@ -962,7 +962,7 @@
       },
       "columns": {
         "name": "Name",
-        "role": "Role",
+        "roles": "Roles",
         "status": "Status",
         "accounts": "Steam accounts",
         "created": "Created",
@@ -971,7 +971,8 @@
       "you": "You",
       "roles": {
         "admin": "Admin",
-        "user_manager": "User manager"
+        "user_manager": "User manager",
+        "queue_manager": "Queue manager"
       },
       "status": {
         "active": "Active",
@@ -997,7 +998,7 @@
       "done": {
         "created": "{name} is added and can log in.",
         "password": "{name} has a new start password and is logged out everywhere.",
-        "role": "{name} is now {role}.",
+        "roles": "Roles of {name}: {roles}.",
         "noRole": "{name} has no role any more.",
         "activated": "{name} can log in again.",
         "deactivated": "{name} is deactivated and logged out everywhere.",
@@ -1015,9 +1016,8 @@
       "passwordShort": "The start password needs at least {min} characters.",
       "passwordRefused": "This password is not accepted.",
       "showPassword": "Show password",
-      "role": "Role",
-      "noRole": "No role",
-      "roleHelp": "User managers add and manage users without a role. Admins are only made on the console.",
+      "roles": "Roles",
+      "rolesHelp": "No box ticked means no role. User managers add and manage users without a role, queue managers run the task queue. Admins are only made on the console.",
       "create": {
         "title": "Add user",
         "confirm": "Add"
@@ -1029,7 +1029,7 @@
         "confirm": "Set password"
       },
       "roleDialog": {
-        "title": "Role of {name}",
+        "title": "Roles of {name}",
         "confirm": "Save"
       },
       "deactivate": {

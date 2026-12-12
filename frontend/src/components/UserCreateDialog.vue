@@ -9,7 +9,7 @@ import { errorMessage } from '@/api/errorMessage'
 import type { Role } from '@/api/types'
 import { createUser } from '@/api/userAdmin'
 import StartPasswordField from '@/components/StartPasswordField.vue'
-import UserRoleSelect from '@/components/UserRoleSelect.vue'
+import UserRoleChecks from '@/components/UserRoleChecks.vue'
 import { useUserChange } from '@/composables/useUserChange'
 import { useI18n } from '@/i18n'
 import { refusedField } from '@/userList'
@@ -25,7 +25,7 @@ const passwordField = useTemplateRef<InstanceType<typeof StartPasswordField>>('p
 
 const username = ref('')
 const password = ref('')
-const role = ref<Role | null>(null)
+const roles = ref<Role[]>([])
 const usernameError = ref<string | null>(null)
 const passwordError = ref<string | null>(null)
 const { busy, error, send } = useUserChange(open, (message) => emit('done', message))
@@ -33,7 +33,7 @@ const { busy, error, send } = useUserChange(open, (message) => emit('done', mess
 watch(open, (isOpen) => {
   if (!isOpen) return
   username.value = password.value = ''
-  role.value = null
+  roles.value = []
   usernameError.value = passwordError.value = null
 })
 
@@ -64,7 +64,7 @@ async function confirm(): Promise<void> {
     await focusFirstError()
     return
   }
-  await send(() => createUser(name, password.value, role.value), () => t('admin.users.done.created', { name }))
+  await send(() => createUser(name, password.value, roles.value), () => t('admin.users.done.created', { name }))
 }
 </script>
 
@@ -114,7 +114,7 @@ async function confirm(): Promise<void> {
         :error="passwordError"
         @edited="passwordError = null"
       />
-      <UserRoleSelect v-if="grantableRoles.length" :id="`${id}-role`" v-model="role" :roles="grantableRoles" />
+      <UserRoleChecks v-if="grantableRoles.length" :id="`${id}-roles`" v-model="roles" :roles="grantableRoles" class="mt-3" />
       <!-- With two fields, Enter only submits a form that has a submit button -->
       <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true"></button>
     </form>

@@ -37,6 +37,7 @@ class RoleName(StrEnum):
 
     ADMIN = "admin"
     USER_MANAGER = "user_manager"
+    QUEUE_MANAGER = "queue_manager"
 
 
 # Association table: which user has which role. Allowed at module level (CONVENTIONS.md §3) like the models.

@@ -4,10 +4,12 @@ import type { ManagedUser, Role } from '@/api/types'
 /** web/admin_users.py; every change needs a fresh login (stores/reauth.ts) */
 const USERS = '/api/admin/users'
 
-export const createUser = (username: string, password: string, role: Role | null) =>
-  postJson<ManagedUser>(USERS, { username, password, role })
+/** `roles`: all of them, empty for none */
+export const createUser = (username: string, password: string, roles: readonly Role[]) =>
+  postJson<ManagedUser>(USERS, { username, password, roles })
 
-export const changeUser = (userId: number, changes: { role?: Role | null; active?: boolean }) =>
+/** `roles`: the complete list afterwards, empty for none */
+export const changeUser = (userId: number, changes: { roles?: readonly Role[]; active?: boolean }) =>
   patchJson<ManagedUser>(`${USERS}/${userId}`, changes)
 
 export const setStartPassword = (userId: number, password: string) => putJson<ManagedUser>(`${USERS}/${userId}/password`, { password })

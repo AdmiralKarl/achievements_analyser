@@ -169,7 +169,7 @@ function run(action: UserAction, user: ManagedUser): Promise<void> {
         <thead>
           <tr>
             <th>{{ t('admin.users.columns.name') }}</th>
-            <th>{{ t('admin.users.columns.role') }}</th>
+            <th>{{ t('admin.users.columns.roles') }}</th>
             <th class="d-none d-sm-table-cell">{{ t('admin.users.columns.status') }}</th>
             <th class="d-none d-md-table-cell">{{ t('admin.users.columns.accounts') }}</th>
             <th class="d-none d-md-table-cell">{{ t('admin.users.columns.created') }}</th>

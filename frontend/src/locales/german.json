@@ -962,7 +962,7 @@
       },
       "columns": {
         "name": "Name",
-        "role": "Rolle",
+        "roles": "Rollen",
         "status": "Status",
         "accounts": "Steam-Accounts",
         "created": "Angelegt",
@@ -971,7 +971,8 @@
       "you": "Du",
       "roles": {
         "admin": "Admin",
-        "user_manager": "Nutzerverwalter"
+        "user_manager": "Nutzerverwalter",
+        "queue_manager": "Queue-Verwalter"
       },
       "status": {
         "active": "Aktiv",
@@ -997,7 +998,7 @@
       "done": {
         "created": "{name} ist angelegt und kann sich anmelden.",
         "password": "{name} hat ein neues Startpasswort und ist überall abgemeldet.",
-        "role": "{name} ist jetzt {role}.",
+        "roles": "Rollen von {name}: {roles}.",
         "noRole": "{name} hat keine Rolle mehr.",
         "activated": "{name} kann sich wieder anmelden.",
         "deactivated": "{name} ist deaktiviert und überall abgemeldet.",
@@ -1015,9 +1016,8 @@
       "passwordShort": "Das Startpasswort braucht mindestens {min} Zeichen.",
       "passwordRefused": "Dieses Passwort wird nicht angenommen.",
       "showPassword": "Passwort zeigen",
-      "role": "Rolle",
-      "noRole": "Ohne Rolle",
-      "roleHelp": "Nutzerverwalter legen Nutzer ohne Rolle an und verwalten sie. Admins gibt es nur über die Konsole.",
+      "roles": "Rollen",
+      "rolesHelp": "Ohne Häkchen hat der Nutzer keine Rolle. Nutzerverwalter legen Nutzer ohne Rolle an und verwalten sie, Queue-Verwalter steuern die Task-Queue. Admins gibt es nur über die Konsole.",
       "create": {
         "title": "Nutzer anlegen",
         "confirm": "Anlegen"
@@ -1029,7 +1029,7 @@
         "confirm": "Passwort setzen"
       },
       "roleDialog": {
-        "title": "Rolle von {name}",
+        "title": "Rollen von {name}",
         "confirm": "Speichern"
       },
       "deactivate": {

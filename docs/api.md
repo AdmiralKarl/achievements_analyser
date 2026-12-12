@@ -155,8 +155,8 @@ Who may manage whom is decided in `user_admin.py`. `403 forbidden` for a user or
 | Endpoint | Method | Access | Arguments | Effect on the server | Purpose | Answer |
 |---|---|---|---|---|---|---|
 | `/api/admin/users` | GET | USER_MANAGER | – | READ | All web users, whether the caller may manage each, and the roles the caller may grant | `UserList` |
-| `/api/admin/users` | POST | USER_MANAGER (fresh login) | Body: `username`, `password`, `role` (`null` or `user_manager`) | CREATE `web_user`, `web_user_role` | Create a user with a start password | `ManagedUser`, status `201`; `409 name_taken` for a taken name |
-| `/api/admin/users/<user_id>` | PATCH | USER_MANAGER (fresh login) | Path: `user_id`<br>Body: `role` and/or `active` | UPDATE `web_user_role`, `web_user`; deactivating ends all sessions of the user | Change the role, deactivate or activate | `ManagedUser` |
+| `/api/admin/users` | POST | USER_MANAGER (fresh login) | Body: `username`, `password`, `roles` (list of the roles in `grantable_roles`, may be empty) | CREATE `web_user`, `web_user_role` | Create a user with a start password | `ManagedUser`, status `201`; `409 name_taken` for a taken name |
+| `/api/admin/users/<user_id>` | PATCH | USER_MANAGER (fresh login) | Path: `user_id`<br>Body: `roles` (the complete list afterwards, may be empty) and/or `active` | UPDATE `web_user_role`, `web_user`; deactivating ends all sessions of the user | Change the roles, deactivate or activate | `ManagedUser` |
 | `/api/admin/users/<user_id>` | DELETE | USER_MANAGER (fresh login) | Path: `user_id` | DELETE `web_user`, with the groups the user created, their links and roles | Delete a user | `DeletedUser` |
 | `/api/admin/users/<user_id>/password` | PUT | USER_MANAGER (fresh login) | Path: `user_id`<br>Body: `password` | UPDATE `web_user`: new hash, ends all sessions and the lock | Set a new start password | `ManagedUser` |
 | `/api/admin/users/<user_id>/lock` | DELETE | USER_MANAGER (fresh login) | Path: `user_id` | UPDATE `web_user`: ends the lock after wrong passwords | Lift the lock | `ManagedUser` |

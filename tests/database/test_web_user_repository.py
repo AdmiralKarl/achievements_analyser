@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from achievements_analyser.database.user_models import WebUser
+from achievements_analyser.database.user_models import RoleName, WebUser
 from achievements_analyser.database.web_user_repository import WebUserRepository
 
 pytestmark = pytest.mark.db
@@ -83,3 +83,20 @@ def test_rename_refuses_a_taken_name_whatever_the_case(session: Session) -> None
     # The savepoint keeps the transaction usable
     assert repository.rename(user.id, "Alice2")
     assert session.scalar(select(WebUser.username).where(WebUser.id == user.id)) == "Alice2"
+
+
+def test_set_roles_replaces_all_roles(session: Session) -> None:
+    user = _add_user(session)
+    repository = WebUserRepository(session)
+
+    def roles() -> list[str]:
+        stored = repository.user(user.id)
+        assert stored is not None
+        return stored.roles
+
+    repository.set_roles(user.id, {RoleName.USER_MANAGER, RoleName.QUEUE_MANAGER})
+    assert roles() == ["queue_manager", "user_manager"]
+    repository.set_roles(user.id, {RoleName.QUEUE_MANAGER})
+    assert roles() == ["queue_manager"]
+    repository.set_roles(user.id, set())
+    assert roles() == []

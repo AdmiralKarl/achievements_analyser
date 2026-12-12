@@ -97,3 +97,8 @@ def test_deleting_a_role_keeps_its_users(session: Session) -> None:
 
     stored = session.scalars(select(WebUser).where(WebUser.username == "alice")).one()
     assert stored.roles == []
+
+
+@pytest.mark.db
+def test_the_migrations_create_exactly_the_roles_the_code_knows(session: Session) -> None:
+    assert set(session.scalars(select(Role.name))) == set(RoleName)

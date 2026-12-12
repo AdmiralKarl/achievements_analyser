@@ -2,10 +2,11 @@
 
 import uuid
 from collections import defaultdict
+from collections.abc import Collection
 from datetime import timedelta
 from typing import Final, Optional, Protocol
 
-from sqlalchemy import case, delete, func, insert, or_, select, update
+from sqlalchemy import case, delete, func, insert, literal, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -22,11 +23,13 @@ class WebUserStore(Protocol):
 
     def user(self, user_id: int, lock: bool = False) -> Optional[StoredUser]: ...
 
-    def add(self, username: str, password_hash: str, role: Optional[RoleName]) -> Optional[int]:
+    def add(self, username: str, password_hash: str, roles: Collection[RoleName]) -> Optional[int]:
         """The id of the new, active user; None if the name is taken, whatever the case."""
         ...
 
-    def set_role(self, user_id: int, role: Optional[RoleName]) -> None: ...
+    def set_roles(self, user_id: int, roles: Collection[RoleName]) -> None:
+        """Exactly these roles afterwards; an empty collection takes every role away."""
+        ...
 
     def set_active(self, user_id: int, active: bool) -> None:
         """Deactivating also ends all sessions of the user."""
@@ -78,7 +81,7 @@ class WebUserRepository:
         found = self._stored(user_id, lock)
         return found[0] if found else None
 
-    def add(self, username: str, password_hash: str, role: Optional[RoleName]) -> Optional[int]:
+    def add(self, username: str, password_hash: str, roles: Collection[RoleName]) -> Optional[int]:
         try:
             # A savepoint: after a taken name the caller's transaction goes on, and no error with the name is logged
             with self._session.begin_nested():
@@ -91,7 +94,7 @@ class WebUserRepository:
             if self.USERNAME_INDEX not in str(error.orig):
                 raise
             return None
-        self.set_role(user_id, role)
+        self.set_roles(user_id, roles)
         return user_id
 
     def rename(self, user_id: int, username: str) -> bool:
@@ -105,11 +108,11 @@ class WebUserRepository:
             return False
         return True
 
-    def set_role(self, user_id: int, role: Optional[RoleName]) -> None:
+    def set_roles(self, user_id: int, roles: Collection[RoleName]) -> None:
         self._session.execute(delete(WEB_USER_ROLE).where(WEB_USER_ROLE.c.web_user_id == user_id))
-        if role is not None:
-            role_id = select(Role.id).where(Role.name == role).scalar_subquery()
-            self._session.execute(insert(WEB_USER_ROLE).values(web_user_id=user_id, role_id=role_id))
+        if roles:
+            role_ids = select(literal(user_id), Role.id).where(Role.name.in_(roles))
+            self._session.execute(insert(WEB_USER_ROLE).from_select(["web_user_id", "role_id"], role_ids))
 
     def set_active(self, user_id: int, active: bool) -> None:
         values: dict[str, object] = {"active": active}
