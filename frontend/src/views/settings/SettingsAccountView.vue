@@ -7,7 +7,7 @@
  * (stores/reauth.ts), and the change is sent once more.
  */
 import { BAlert, BButton, BCard, BFormGroup, BFormInput } from 'bootstrap-vue-next'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 
 import { PASSWORD_MIN, passwordTooShort, USERNAME_MAX, USERNAME_MIN, usernameProblem } from '@/accountRules'
 import { ApiError } from '@/api/client'
@@ -27,6 +27,13 @@ function fieldMessages(error: unknown, texts: Record<string, string>): { fields:
     if (Object.keys(fields).length > 0) return { fields, general: null }
   }
   return { fields: {}, general: errorMessage(error) }
+}
+
+/** After a failed submit the first field with an error gets the focus, so a screen reader reads its message */
+async function focusFirstError(fields: [id: string, error: string | null | undefined][]): Promise<void> {
+  await nextTick()
+  const first = fields.find(([, error]) => error)
+  if (first) document.getElementById(first[0])?.focus()
 }
 
 // ---------- Username ----------
@@ -49,7 +56,11 @@ async function saveUsername(): Promise<void> {
   usernameSaved.value = false
   usernameServerError.value = null
   usernameGeneralError.value = null
-  if (usernameRuleError.value !== null || usernameUnchanged.value) return
+  if (usernameUnchanged.value) return
+  if (usernameRuleError.value !== null) {
+    await focusUsernameError()
+    return
+  }
   usernameBusy.value = true
   try {
     const name = username.value.trim()
@@ -62,15 +73,19 @@ async function saveUsername(): Promise<void> {
     // 409: another user took it after the server checked it.
     if (caught instanceof ApiError && caught.code === 'name_taken') {
       usernameServerError.value = t('settings.account.username.taken')
+      await focusUsernameError()
       return
     }
     const { fields, general } = fieldMessages(caught, { username: t('settings.account.username.taken') })
     usernameServerError.value = fields.username ?? null
     usernameGeneralError.value = general
+    await focusUsernameError()
   } finally {
     usernameBusy.value = false
   }
 }
+
+const focusUsernameError = () => focusFirstError([['settings-username', usernameError.value]])
 
 function onUsernameInput(): void {
   usernameServerError.value = null
@@ -108,7 +123,10 @@ async function savePassword(): Promise<void> {
   passwordSaved.value = false
   passwordServerErrors.value = {}
   passwordGeneralError.value = null
-  if (Object.keys(passwordRuleErrors.value).length > 0) return
+  if (Object.keys(passwordRuleErrors.value).length > 0) {
+    await focusPasswordError()
+    return
+  }
   passwordBusy.value = true
   try {
     await auth.changePassword(currentPassword.value, newPassword.value, newPasswordConfirm.value)
@@ -124,10 +142,18 @@ async function savePassword(): Promise<void> {
     passwordServerErrors.value = fields
     passwordGeneralError.value = general
     currentPassword.value = ''
+    await focusPasswordError()
   } finally {
     passwordBusy.value = false
   }
 }
+
+const focusPasswordError = () =>
+  focusFirstError([
+    ['settings-password', passwordErrors.value.password],
+    ['settings-new-password', passwordErrors.value.new_password],
+    ['settings-new-password-confirm', passwordErrors.value.new_password_confirm],
+  ])
 
 function onPasswordInput(field: string): void {
   passwordServerErrors.value = Object.fromEntries(Object.entries(passwordServerErrors.value).filter(([name]) => name !== field))
@@ -153,18 +179,21 @@ const state = (error: string | null | undefined) => (error ? false : null)
         :state="state(usernameError)"
         class="mb-3"
       >
-        <BFormInput
-          id="settings-username"
-          v-model="username"
-          size="sm"
-          autocomplete="username"
-          autocapitalize="none"
-          spellcheck="false"
-          :state="state(usernameError)"
-          @input="onUsernameInput"
-        />
+        <template #default="{ ariaDescribedby }">
+          <BFormInput
+            id="settings-username"
+            v-model="username"
+            :aria-describedby="ariaDescribedby ?? undefined"
+            size="sm"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            :state="state(usernameError)"
+            @input="onUsernameInput"
+          />
+        </template>
       </BFormGroup>
-      <BAlert :model-value="usernameGeneralError !== null" variant="danger" class="py-2 small">{{ usernameGeneralError }}</BAlert>
+      <BAlert :model-value="usernameGeneralError !== null" variant="danger" class="py-2 small" role="alert">{{ usernameGeneralError }}</BAlert>
       <div class="d-flex align-items-center gap-3">
         <BButton type="submit" size="sm" variant="primary" class="text-nowrap" :disabled="usernameBusy || usernameUnchanged">
           {{ t('settings.account.save') }}
@@ -189,15 +218,18 @@ const state = (error: string | null | undefined) => (error ? false : null)
         :state="state(passwordErrors.password)"
         class="mb-2"
       >
-        <BFormInput
-          id="settings-password"
-          v-model="currentPassword"
-          type="password"
-          size="sm"
-          autocomplete="current-password"
-          :state="state(passwordErrors.password)"
-          @input="onPasswordInput('password')"
-        />
+        <template #default="{ ariaDescribedby }">
+          <BFormInput
+            id="settings-password"
+            v-model="currentPassword"
+            :aria-describedby="ariaDescribedby ?? undefined"
+            type="password"
+            size="sm"
+            autocomplete="current-password"
+            :state="state(passwordErrors.password)"
+            @input="onPasswordInput('password')"
+          />
+        </template>
       </BFormGroup>
       <BFormGroup
         :label="t('settings.account.password.new')"
@@ -208,15 +240,18 @@ const state = (error: string | null | undefined) => (error ? false : null)
         :state="state(passwordErrors.new_password)"
         class="mb-2"
       >
-        <BFormInput
-          id="settings-new-password"
-          v-model="newPassword"
-          type="password"
-          size="sm"
-          autocomplete="new-password"
-          :state="state(passwordErrors.new_password)"
-          @input="onPasswordInput('new_password')"
-        />
+        <template #default="{ ariaDescribedby }">
+          <BFormInput
+            id="settings-new-password"
+            v-model="newPassword"
+            :aria-describedby="ariaDescribedby ?? undefined"
+            type="password"
+            size="sm"
+            autocomplete="new-password"
+            :state="state(passwordErrors.new_password)"
+            @input="onPasswordInput('new_password')"
+          />
+        </template>
       </BFormGroup>
       <BFormGroup
         :label="t('settings.account.password.confirm')"
@@ -226,17 +261,20 @@ const state = (error: string | null | undefined) => (error ? false : null)
         :state="state(passwordErrors.new_password_confirm)"
         class="mb-3"
       >
-        <BFormInput
-          id="settings-new-password-confirm"
-          v-model="newPasswordConfirm"
-          type="password"
-          size="sm"
-          autocomplete="new-password"
-          :state="state(passwordErrors.new_password_confirm)"
-          @input="onPasswordInput('new_password_confirm')"
-        />
+        <template #default="{ ariaDescribedby }">
+          <BFormInput
+            id="settings-new-password-confirm"
+            v-model="newPasswordConfirm"
+            :aria-describedby="ariaDescribedby ?? undefined"
+            type="password"
+            size="sm"
+            autocomplete="new-password"
+            :state="state(passwordErrors.new_password_confirm)"
+            @input="onPasswordInput('new_password_confirm')"
+          />
+        </template>
       </BFormGroup>
-      <BAlert :model-value="passwordGeneralError !== null" variant="danger" class="py-2 small">{{ passwordGeneralError }}</BAlert>
+      <BAlert :model-value="passwordGeneralError !== null" variant="danger" class="py-2 small" role="alert">{{ passwordGeneralError }}</BAlert>
       <div class="d-flex align-items-center gap-3">
         <BButton type="submit" size="sm" variant="primary" class="text-nowrap" :disabled="passwordBusy">{{ t('settings.account.password.submit') }}</BButton>
         <span v-if="passwordSaved" class="small text-success" role="status">
