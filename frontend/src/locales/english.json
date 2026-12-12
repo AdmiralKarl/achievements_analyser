@@ -96,7 +96,7 @@
     "not_found": "Not found.",
     "internal_error": "Something went wrong on the server. Please try again later.",
     "invalid_parameter": "Invalid value: {parameter}",
-    "name_taken": "There is already a group with this name.",
+    "name_taken": "This name is already taken.",
     "reauth_required": "Please confirm your password first.",
     "too_many_attempts": "Too many wrong passwords. Please try again later.",
     "unreachable": "The server cannot be reached. Please try again later."
@@ -927,6 +927,7 @@
       "confirm": "Compare"
     },
     "name": "Name",
+    "nameTaken": "There is already a group with this name.",
     "players": "Players",
     "count": "{count} of at most {max}",
     "remove": "Remove {name}",

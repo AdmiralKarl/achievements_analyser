@@ -90,7 +90,7 @@ async function confirm(): Promise<void> {
     open.value = false
     emit('saved', saved)
   } catch (caught) {
-    if (caught instanceof ApiError && caught.code === 'name_taken') nameError.value = errorMessage(caught)
+    if (caught instanceof ApiError && caught.code === 'name_taken') nameError.value = t('groupDialog.nameTaken')
     else saveError.value = errorMessage(caught)
   } finally {
     busy.value = false
