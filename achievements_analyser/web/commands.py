@@ -65,10 +65,11 @@ def register_commands(app: Flask, security: Security) -> None:
 
     @app.cli.command("create-user")
     @click.argument("username")
-    @click.password_option(help="Asked for twice and hidden if not given.")
     @click.option("--admin", is_flag=True, help="Give the user the admin role.")
-    def create_user_command(username: str, password: str, admin: bool) -> None:
-        """Create a web user who can log in right away."""
+    def create_user_command(username: str, admin: bool) -> None:
+        """Create a web user who can log in right away. Asks for the password twice, hidden."""
+        # No --password option: on the command line it would end up in the shell history and the process list
+        password: str = click.prompt("Password", hide_input=True, confirmation_prompt=True)
         try:
             stored = create_web_user(security, username, password, admin)
         except UserCreationError as error:
