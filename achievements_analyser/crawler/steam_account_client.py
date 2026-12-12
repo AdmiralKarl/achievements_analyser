@@ -31,8 +31,12 @@ class SteamAccountClient(SteamHttp):
     FALLBACK_PROBE_APP: Final = 440  # Team Fortress 2
     PROBE_CALLS: Final = PROBE_CANDIDATES + 1  # at most, in game_details_public
 
-    STEAM_ID: Final = re.compile(r"7656119\d{10}")
-    PROFILE_URL: Final = re.compile(r"(?:https?://)?steamcommunity\.com/profiles/(7656119\d{10})/?")
+    # Universe "public", type "individual", instance 1; the lower 32 bits are the account number
+    FIRST_STEAM_ID: Final = 0x0110000100000000
+    LAST_STEAM_ID: Final = FIRST_STEAM_ID + 0xFFFFFFFF
+    # [0-9], because \d also matches other Unicode digits
+    STEAM_ID: Final = re.compile(r"[0-9]{17}")
+    PROFILE_URL: Final = re.compile(r"(?:https?://)?steamcommunity\.com/profiles/([0-9]{17})/?")
     VANITY_URL: Final = re.compile(r"(?:https?://)?steamcommunity\.com/id/([A-Za-z0-9_-]+)/?")
     VANITY_FOUND: Final = 1  # "success" of ResolveVanityURL; unknown names get 42
 
@@ -54,12 +58,16 @@ class SteamAccountClient(SteamHttp):
         """
         ref = ref.strip()
         if self.STEAM_ID.fullmatch(ref):
-            return ref
-        if match := self.PROFILE_URL.fullmatch(ref):
-            return match.group(1)
-        if match := self.VANITY_URL.fullmatch(ref):
+            steam_id = ref
+        elif match := self.PROFILE_URL.fullmatch(ref):
+            steam_id = match.group(1)
+        elif match := self.VANITY_URL.fullmatch(ref):
             return self._resolve_vanity(match.group(1))
-        raise ValueError(f"Not a SteamID64 or Steam profile URL: {ref!r}")
+        else:
+            raise ValueError(f"Not a SteamID64 or Steam profile URL: {ref!r}")
+        if not self.FIRST_STEAM_ID <= int(steam_id) <= self.LAST_STEAM_ID:
+            raise ValueError(f"Not a SteamID64 of a player: {ref!r}")
+        return steam_id
 
     def fetch_profile(self, external_id: str) -> AccountProfile:
         data = self._get_keyed(self.PLAYER_SUMMARIES_URL, {"steamids": external_id})

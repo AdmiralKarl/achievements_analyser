@@ -124,9 +124,39 @@ def test_unknown_custom_url_raises():
         _client(session).resolve_account_id("https://steamcommunity.com/id/nobody")
 
 
-@pytest.mark.parametrize("ref", ["hallo", "12345", "https://store.steampowered.com/app/620", "https://steamcommunity.com/groups/x"])
+@pytest.mark.parametrize(
+    "ref",
+    [
+        "hallo",
+        "12345",
+        "https://store.steampowered.com/app/620",
+        "https://steamcommunity.com/groups/x",
+        "7656119" + "\u0660" * 9 + "\u0663",  # Arabic-Indic digits
+        "https://steamcommunity.com/profiles/7656119" + "\uff10" * 9 + "\uff13",  # fullwidth digits
+    ],
+)
 def test_anything_else_is_rejected(ref: str):
     with pytest.raises(ValueError, match="Not a SteamID64"):
+        _client(FakeSession()).resolve_account_id(ref)
+
+
+# The first and the last player account, and one after the prefix 7656119
+@pytest.mark.parametrize("steam_id", ["76561197960265728", "76561202255233023", "76561200000000000"])
+def test_whole_range_of_player_ids_is_accepted(steam_id: str):
+    assert _client(FakeSession()).resolve_account_id(steam_id) == steam_id
+
+
+@pytest.mark.parametrize(
+    "ref",
+    [
+        "76561197960265727",
+        "76561202255233024",
+        "10358279100000000",  # a group
+        "https://steamcommunity.com/profiles/76561190000000000",
+    ],
+)
+def test_ids_outside_the_player_range_are_rejected(ref: str):
+    with pytest.raises(ValueError, match="Not a SteamID64 of a player"):
         _client(FakeSession()).resolve_account_id(ref)
 
 
