@@ -1,7 +1,7 @@
 """Database access for the sync table: the queue of account syncs, single games and their counters."""
 
 from datetime import timedelta
-from typing import Any, Final, Optional
+from typing import Any, Optional
 
 from sqlalchemy import and_, cast, delete, exists, func, literal, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -16,8 +16,6 @@ from achievements_analyser.sync_enums import SyncKind, SyncStatus, SyncTrigger
 
 class SyncRepository:
     """SyncStore over SQLAlchemy. Committing is up to the caller."""
-
-    ENDED: Final = (SyncStatus.FINISHED, SyncStatus.FAILED, SyncStatus.ABORTED)
 
     def __init__(self, db_session: Session) -> None:
         self._db_session = db_session
@@ -127,6 +125,16 @@ class SyncRepository:
         )
         return ended is not None
 
+    def cancel(self, sync_id: int) -> bool:
+        """Cancel a waiting or running sync; False if it has ended already. Its tasks stop at their next is_running."""
+        cancelled = self._db_session.scalar(
+            update(SyncRun)
+            .where(SyncRun.id == sync_id, SyncRun.status.in_([status for status in SyncStatus if not status.has_ended]))
+            .values(status=SyncStatus.CANCELLED, finished_at=func.now())
+            .returning(SyncRun.id)
+        )
+        return cancelled is not None
+
     def enqueue_due(self, interval: timedelta) -> int:
         recently_synced = exists().where(
             SyncRun.account_id == PlayerAccount.id,
@@ -154,7 +162,7 @@ class SyncRepository:
     def delete_ended_before(self, age: timedelta) -> int:
         deleted = self._db_session.scalars(
             delete(SyncRun)
-            .where(SyncRun.status.in_(self.ENDED), SyncRun.finished_at < func.now() - age)
+            .where(SyncRun.status.in_([status for status in SyncStatus if status.has_ended]), SyncRun.finished_at < func.now() - age)
             .returning(SyncRun.id)
         )
         return len(deleted.all())

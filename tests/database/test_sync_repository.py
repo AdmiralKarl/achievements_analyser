@@ -128,6 +128,32 @@ def test_end_leaves_an_ended_sync_alone(session: Session) -> None:
     assert _reload(session, sync).status is SyncStatus.ABORTED
 
 
+@pytest.mark.parametrize("status", [SyncStatus.WAITING, SyncStatus.RUNNING])
+def test_cancel_cancels_a_waiting_or_running_sync(session: Session, status: SyncStatus) -> None:
+    sync = _sync(session, status=status)
+
+    assert SyncRepository(session).cancel(sync.id)
+
+    sync = _reload(session, sync)
+    assert sync.status is SyncStatus.CANCELLED
+    assert sync.finished_at is not None
+    assert not SyncRepository(session).is_running(sync.id)
+
+
+def test_cancel_leaves_an_ended_sync_alone(session: Session) -> None:
+    sync = _sync(session, status=SyncStatus.FAILED)
+
+    assert not SyncRepository(session).cancel(sync.id)
+    assert _reload(session, sync).status is SyncStatus.FAILED
+
+
+def test_a_cancelled_sync_lets_the_account_wait_again(session: Session) -> None:
+    sync = _sync(session, status=SyncStatus.WAITING)
+    SyncRepository(session).cancel(sync.id)
+
+    _sync(session, status=SyncStatus.WAITING)
+
+
 INTERVAL = timedelta(hours=24)
 HISTORY = timedelta(days=90)
 NOW = datetime.now(UTC)
@@ -182,10 +208,11 @@ def test_delete_ended_before_keeps_recent_and_active_syncs(session: Session) -> 
     account = _account(session, "1")
     old = _ended_sync(session, account, SyncStatus.ABORTED, HISTORY + timedelta(days=1))
     session.add(SyncFailedGame(sync_id=old.id, app_id=620, reason="time limit"))
+    _ended_sync(session, account, SyncStatus.CANCELLED, HISTORY + timedelta(days=2))
     recent = _ended_sync(session, account, SyncStatus.FINISHED, HISTORY - timedelta(days=1))
     running = _sync(session, "1", status=SyncStatus.RUNNING)
 
-    assert SyncRepository(session).delete_ended_before(HISTORY) == 1
+    assert SyncRepository(session).delete_ended_before(HISTORY) == 2
     assert sorted(session.scalars(select(SyncRun.id))) == sorted([recent.id, running.id])
     assert session.scalars(select(SyncFailedGame)).all() == []
 

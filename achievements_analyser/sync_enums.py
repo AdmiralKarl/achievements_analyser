@@ -18,6 +18,12 @@ class SyncStatus(StrEnum):
     FINISHED = "finished"  # every game task ended; some of them may have failed
     FAILED = "failed"  # fetching the account or planning the sync failed
     ABORTED = "aborted"  # ran too long and was given up
+    CANCELLED = "cancelled"  # stopped by hand; games stored by then stay
+
+    @property
+    def has_ended(self) -> bool:
+        """Every status but waiting and running"""
+        return self not in (SyncStatus.WAITING, SyncStatus.RUNNING)
 
 
 class SyncTrigger(StrEnum):
