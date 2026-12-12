@@ -10,13 +10,13 @@ from typing import Final
 
 import redis
 
-from achievements_analyser.rate_limit import RateLimitError
+from achievements_analyser.rate_limit import RateLimitError, RateLimitUsage
 
 logger = logging.getLogger(__name__)
 
 
 class RedisTokenBucket:
-    """RateLimiter: a Lua script refills, takes a token and counts the calls of the day, all in one atomic step."""
+    """RateLimiter and RateLimitMonitor: a Lua script refills, takes a token and counts the calls of the day, all in one atomic step."""
 
     KEY_PREFIX: Final = "steam"
     # 1: no burst after a quiet phase, the calls stay evenly spaced
@@ -85,3 +85,14 @@ class RedisTokenBucket:
             self._client.set(self.cooldown_key, "1", px=int(seconds * 1000))
         except redis.RedisError as error:
             raise RateLimitError(f"Redis is not reachable: {error}") from error
+
+    def usage(self) -> RateLimitUsage:
+        try:
+            pipeline = self._client.pipeline(transaction=False)
+            pipeline.get(self.day_key())
+            pipeline.pttl(self.cooldown_key)
+            calls, cooldown_ms = pipeline.execute()
+        except redis.RedisError as error:
+            raise RateLimitError(f"Redis is not reachable: {error}") from error
+        # PTTL is negative without the key
+        return RateLimitUsage(int(calls or 0), self._daily_warning, max(int(cooldown_ms), 0) / 1000)

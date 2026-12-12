@@ -8,7 +8,7 @@ import redis
 from redis.backoff import NoBackoff
 from redis.retry import Retry
 
-from achievements_analyser.rate_limit import RateLimitError
+from achievements_analyser.rate_limit import RateLimitError, RateLimitUsage
 from achievements_analyser.redis_rate_limit import RedisTokenBucket
 
 
@@ -114,6 +114,20 @@ def test_warns_once_when_the_daily_threshold_is_reached(redis_client: redis.Redi
     assert [record.getMessage() for record in caplog.records] == ["2 calls to the Steam Web API today (UTC)"]
 
 
+@pytest.mark.db
+def test_usage_tells_the_calls_of_today_and_the_cooldown(redis_client: redis.Redis) -> None:
+    bucket = RedisTokenBucket(redis_client, calls_per_second=1000, daily_warning=80)
+    assert bucket.usage() == RateLimitUsage(calls_today=0, daily_warning=80, cooldown_seconds=0)
+
+    for _ in range(3):
+        bucket.acquire()
+    bucket.start_cooldown(60)
+
+    usage = bucket.usage()
+    assert (usage.calls_today, usage.daily_warning) == (3, 80)
+    assert 59 < usage.cooldown_seconds <= 60
+
+
 def test_script_is_part_of_the_package() -> None:
     assert "redis.call('TIME')" in RedisTokenBucket.load_script()
 
@@ -132,3 +146,8 @@ def test_unreachable_redis_is_a_rate_limit_error() -> None:
 def test_cooldown_without_redis_is_a_rate_limit_error() -> None:
     with pytest.raises(RateLimitError, match="Redis is not reachable"):
         _unreachable().start_cooldown(60)
+
+
+def test_usage_without_redis_is_a_rate_limit_error() -> None:
+    with pytest.raises(RateLimitError, match="Redis is not reachable"):
+        _unreachable().usage()
