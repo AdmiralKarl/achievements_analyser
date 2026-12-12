@@ -4,9 +4,11 @@ Guiding rule: without a login the server reveals as little as possible. Only use
 session cookie; no registration, no password reset, no email, no auth tokens, no remember-me cookie.
 """
 
+import re
 import time
+import unicodedata
 from datetime import timedelta
-from typing import Any, Final, NoReturn
+from typing import Any, Final, NoReturn, Optional
 
 from flask import Flask, Request, current_app
 from flask_login import user_logged_out
@@ -15,6 +17,7 @@ from flask_security import (
     LoginForm,
     Security,
     SQLAlchemySessionUserDatastore,
+    UsernameUtil,
     VerifyForm,
     check_and_update_authn_fresh,
     current_user,
@@ -73,6 +76,39 @@ class LockAwareChangePasswordForm(ChangePasswordForm):
         return False
 
 
+class LatinUsernameUtil(UsernameUtil):
+    """Usernames of Latin letters (with umlauts and accents), digits and _ - ., starting and ending with a letter or digit.
+
+    NFKC comes first, so e.g. fullwidth letters become the plain ones and then meet the unique index. Flask-Security's
+    own class allows the letters and digits of every script, which makes names that only look alike.
+    """
+
+    MIN_LENGTH: Final = 4
+    MAX_LENGTH: Final = 32
+    # Latin-1 Supplement, Latin Extended-A and -B, Latin Extended Additional; without the click letters and the
+    # "two with stroke" of Extended-B, which look like | ! and 2. Same rule in frontend/src/accountRules.ts.
+    LETTERS: Final = "A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u01ba\u01bc-\u01bf\u01c4-\u024f\u1e00-\u1eff"
+    PATTERN: Final = re.compile(f"[{LETTERS}0-9](?:[{LETTERS}0-9_.-]*[{LETTERS}0-9])?")
+    NOT_ALLOWED: Final = (
+        "Username can contain only Latin letters, digits, _ - and ., and must start and end with a letter or digit"
+    )
+
+    def normalize(self, username: str) -> Optional[str]:
+        """For the login: no check, so a name from before a rule change still finds its user."""
+        return unicodedata.normalize("NFKC", username.strip()) or None
+
+    def validate(self, username: str) -> tuple[Optional[str], Optional[str]]:
+        """(message, normalized name); the message is None if the name is valid. Empty input gives (None, None)."""
+        name = self.normalize(username)
+        if name is None:
+            return None, None
+        if not self.MIN_LENGTH <= len(name) <= self.MAX_LENGTH:
+            return get_message("USERNAME_INVALID_LENGTH", min=self.MIN_LENGTH, max=self.MAX_LENGTH)[0], name
+        if not self.PATTERN.fullmatch(name):
+            return self.NOT_ALLOWED, None
+        return None, name
+
+
 def _refuse_if_locked(locked: bool) -> None:
     # Before the password is checked: during a lock nothing is counted anyway (web/login_lockout.py). Unlike the login
     # this may tell that the account is locked: whoever gets here is logged in already.
@@ -101,8 +137,7 @@ def security_config(web_env: WebEnv, freshness: timedelta) -> dict[str, Any]:
         "SECURITY_CONFIRMABLE": False,
         "SECURITY_CHANGEABLE": True,
         "SECURITY_SEND_PASSWORD_CHANGE_EMAIL": False,
-        # Change username needs a fresh login (SECURITY_FRESHNESS below). Same rules as for new names (4–32 letters
-        # or digits).
+        # Change username needs a fresh login (SECURITY_FRESHNESS below). Same rules as for new names.
         "SECURITY_CHANGE_USERNAME": True,
         "SECURITY_SEND_USERNAME_CHANGE_EMAIL": False,
         # No IP addresses or login times stored
@@ -156,6 +191,7 @@ def init_security(app: Flask, datastore: SQLAlchemySessionUserDatastore) -> Secu
         login_form=SessionOnlyLoginForm,
         verify_form=LockAwareVerifyForm,
         change_password_form=LockAwareChangePasswordForm,
+        username_util_cls=LatinUsernameUtil,
     )
     # Always answer in JSON, never with Flask-Security's HTML forms: the frontend is a separate JS app
     security.want_json(_always_json)

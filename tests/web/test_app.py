@@ -89,6 +89,14 @@ def test_failed_logins_all_get_the_same_answer(add_user: AddUser, login: Login) 
 
 
 @pytest.mark.db
+def test_login_normalizes_the_name(add_user: AddUser, login: Login) -> None:
+    add_user("Admin")
+
+    # Fullwidth letters, NFKC makes them plain
+    assert login("\uff41\uff44\uff4d\uff49\uff4e", PASSWORD).status_code == 200
+
+
+@pytest.mark.db
 def test_logout_ends_the_session(add_user: AddUser, login: Login, client: FlaskClient) -> None:
     add_user()
     login("alice", PASSWORD)

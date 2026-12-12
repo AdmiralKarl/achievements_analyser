@@ -349,9 +349,10 @@
       "username": {
         "title": "Change username",
         "new": "New username",
-        "help": "{min} to {max} letters or digits. You will sign in with it from now on.",
+        "help": "{min} to {max} characters: Latin letters (also with umlauts and accents), digits and _ - . (not at the start or end). You will sign in with it from now on.",
         "length": "The username needs {min} to {max} characters.",
-        "chars": "Letters and digits only, no spaces or special characters.",
+        "chars": "Only Latin letters (also with umlauts and accents), digits and _ - . are allowed (no spaces).",
+        "edge": "The first and the last character must be a letter or a digit.",
         "taken": "This username is already taken.",
         "saved": "Username changed."
       },
@@ -997,7 +998,7 @@
     },
     "dialogs": {
       "username": "Username",
-      "usernameHelp": "{min} to {max} letters or digits. The user logs in with it.",
+      "usernameHelp": "{min} to {max} characters: Latin letters (also with umlauts and accents), digits and _ - . (not at the start or end). The user logs in with it.",
       "usernameRefused": "This username is not accepted.",
       "startPassword": "Start password",
       "newStartPassword": "New start password",

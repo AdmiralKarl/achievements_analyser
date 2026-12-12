@@ -349,9 +349,10 @@
       "username": {
         "title": "Benutzername ändern",
         "new": "Neuer Benutzername",
-        "help": "{min} bis {max} Buchstaben oder Ziffern. Damit meldest du dich künftig an.",
+        "help": "{min} bis {max} Zeichen: lateinische Buchstaben (auch mit Umlauten und Akzenten), Ziffern und _ - . (nicht am Anfang oder Ende). Damit meldest du dich künftig an.",
         "length": "Der Benutzername braucht {min} bis {max} Zeichen.",
-        "chars": "Nur Buchstaben und Ziffern, keine Leer- oder Sonderzeichen.",
+        "chars": "Erlaubt sind lateinische Buchstaben (auch mit Umlauten und Akzenten), Ziffern und _ - . (keine Leerzeichen).",
+        "edge": "Am Anfang und am Ende muss ein Buchstabe oder eine Ziffer stehen.",
         "taken": "Dieser Benutzername ist schon vergeben.",
         "saved": "Benutzername geändert."
       },
@@ -997,7 +998,7 @@
     },
     "dialogs": {
       "username": "Benutzername",
-      "usernameHelp": "{min} bis {max} Buchstaben oder Ziffern. Damit meldet sich der Nutzer an.",
+      "usernameHelp": "{min} bis {max} Zeichen: lateinische Buchstaben (auch mit Umlauten und Akzenten), Ziffern und _ - . (nicht am Anfang oder Ende). Damit meldet sich der Nutzer an.",
       "usernameRefused": "Dieser Benutzername wird nicht angenommen.",
       "startPassword": "Startpasswort",
       "newStartPassword": "Neues Startpasswort",

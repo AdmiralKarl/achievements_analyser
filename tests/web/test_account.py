@@ -255,7 +255,7 @@ def test_change_username(client: FlaskClient, add_user: AddUser) -> None:
 
 @pytest.mark.db
 @pytest.mark.usefixtures("logged_in")
-@pytest.mark.parametrize("username", ["abc", "a" * 33, "with space", "émoji🙂"])
+@pytest.mark.parametrize("username", ["abc", "a" * 33, "with space", "émoji🙂", "_alice2", "Дмитрий"])
 def test_change_username_checks_the_name(client: FlaskClient, username: str) -> None:
     response = client.post(CHANGE_USERNAME_URL, json={"username": username}, headers=_headers(client))
 
