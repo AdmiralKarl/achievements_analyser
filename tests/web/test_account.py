@@ -3,7 +3,7 @@
 Tests marked db run against the PostgreSQL test container.
 """
 
-from typing import Final
+from typing import Any, Final
 
 import pytest
 from flask import Flask
@@ -251,6 +251,33 @@ def test_change_username(client: FlaskClient, add_user: AddUser) -> None:
     assert changed.status_code == 200
     # Still logged in, under the new name
     assert client.get("/api/me").get_json()["username"] == "Alice2"
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+def test_a_name_taken_meanwhile_gives_409(
+    client: FlaskClient,
+    add_user: AddUser,
+    datastore: SQLAlchemySessionUserDatastore,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    add_user("carol")
+    find_user = datastore.find_user
+
+    def not_finding_names(case_insensitive: bool = False, **kwargs: Any) -> object:
+        # As if carol took the name after Flask-Security checked that it is free
+        return None if "username" in kwargs else find_user(case_insensitive, **kwargs)
+
+    monkeypatch.setattr(datastore, "find_user", not_finding_names)
+
+    response = client.post(CHANGE_USERNAME_URL, json={"username": "CAROL"}, headers=_headers(client))
+
+    assert response.status_code == 409
+    assert response.get_json()["response"]["code"] == "name_taken"
+    assert "carol" not in caplog.text.lower()
+    monkeypatch.undo()
+    assert client.get("/api/me").get_json()["username"] == "alice"
 
 
 @pytest.mark.db

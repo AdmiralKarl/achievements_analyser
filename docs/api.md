@@ -70,7 +70,7 @@ The column Answer names the class in `achievements_analyser/dto/` that describes
 | `/api/auth/change` | GET | USER | – | SESSION: stores a CSRF token | Form data of the password change, not used by the frontend |
 | `/api/auth/change` | POST | USER | Body: `password`, `new_password`, `new_password_confirm` | UPDATE `web_user`: new password hash; a wrong current password counts as at the login, while locked the answer is `429`<br>SESSION: ends all other sessions of the user, this one stays logged in | Change the own password |
 | `/api/auth/change-username` | GET | USER (fresh login) | – | SESSION: stores a CSRF token | Form data of the name change, not used by the frontend |
-| `/api/auth/change-username` | POST | USER (fresh login) | Body: `username` | UPDATE `web_user`: new username | Change the own username |
+| `/api/auth/change-username` | POST | USER (fresh login) | Body: `username` | UPDATE `web_user`: new username; a name another user took meanwhile gives `409 name_taken`, a name taken before a `400` with `field_errors` | Change the own username |
 | `/api/auth/verify` | GET | USER | – | SESSION: stores a CSRF token | Form data of the password check, not used by the frontend |
 | `/api/auth/verify` | POST | USER | Body: `password` | SESSION: the login counts as fresh again<br>UPDATE `web_user`: wrong passwords count as at the login, while locked the answer is `429` | Enter the password again, before a change that needs a fresh login |
 

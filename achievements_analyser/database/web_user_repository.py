@@ -3,7 +3,7 @@
 import uuid
 from collections import defaultdict
 from datetime import timedelta
-from typing import Optional, Protocol
+from typing import Final, Optional, Protocol
 
 from sqlalchemy import case, delete, func, insert, or_, select, update
 from sqlalchemy.exc import IntegrityError
@@ -44,6 +44,8 @@ class WebUserStore(Protocol):
 
 
 class WebUserRepository:
+    USERNAME_INDEX: Final = "ix_web_user_username_lower"
+
     def __init__(self, session: Session) -> None:
         self._session = session
 
@@ -86,11 +88,22 @@ class WebUserRepository:
                     .returning(WebUser.id)
                 ).one()
         except IntegrityError as error:
-            if "ix_web_user_username_lower" not in str(error.orig):
+            if self.USERNAME_INDEX not in str(error.orig):
                 raise
             return None
         self.set_role(user_id, role)
         return user_id
+
+    def rename(self, user_id: int, username: str) -> bool:
+        """False if the name is taken, whatever the case. Like add, in a savepoint, so nothing with the name is logged."""
+        try:
+            with self._session.begin_nested():
+                self._update(user_id, username=username)
+        except IntegrityError as error:
+            if self.USERNAME_INDEX not in str(error.orig):
+                raise
+            return False
+        return True
 
     def set_role(self, user_id: int, role: Optional[RoleName]) -> None:
         self._session.execute(delete(WEB_USER_ROLE).where(WEB_USER_ROLE.c.web_user_id == user_id))

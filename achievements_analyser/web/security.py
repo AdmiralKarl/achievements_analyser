@@ -14,6 +14,7 @@ from flask import Flask, Request, current_app
 from flask_login import user_logged_out
 from flask_security import (
     ChangePasswordForm,
+    ChangeUsernameForm,
     LoginForm,
     Security,
     SQLAlchemySessionUserDatastore,
@@ -27,6 +28,7 @@ from flask_security import (
 from flask_security.utils import get_message
 from flask_wtf import CSRFProtect
 
+from achievements_analyser.database.web_user_repository import WebUserRepository
 from achievements_analyser.settings import WebEnv
 from achievements_analyser.web.errors import ApiError, ErrorCode
 
@@ -107,6 +109,23 @@ class LatinUsernameUtil(UsernameUtil):
         if not self.PATTERN.fullmatch(name):
             return self.NOT_ALLOWED, None
         return None, name
+
+
+class RaceSafeChangeUsernameForm(ChangeUsernameForm):
+    """Changing the own username (POST /api/auth/change-username): a name taken meanwhile gives 409 name_taken.
+
+    Flask-Security checks that the name is free and saves it at the end of the request; if two users take the same
+    name at once, the unique index refuses the second at the commit, with a 500 and the name in the log. So the new name
+    is written here, in a savepoint, before the view saves it once more.
+    """
+
+    def validate(self, extra_validators: Any = None) -> bool:
+        if not super().validate(extra_validators):
+            return False
+        datastore: SQLAlchemySessionUserDatastore = current_app.extensions["security"].datastore
+        if not WebUserRepository(datastore.db).rename(current_user.id, self.username.data):
+            raise ApiError(409, ErrorCode.NAME_TAKEN, {"parameter": "username"})
+        return True
 
 
 def _refuse_if_locked(locked: bool) -> None:
@@ -191,6 +210,7 @@ def init_security(app: Flask, datastore: SQLAlchemySessionUserDatastore) -> Secu
         login_form=SessionOnlyLoginForm,
         verify_form=LockAwareVerifyForm,
         change_password_form=LockAwareChangePasswordForm,
+        change_username_form=RaceSafeChangeUsernameForm,
         username_util_cls=LatinUsernameUtil,
     )
     # Always answer in JSON, never with Flask-Security's HTML forms: the frontend is a separate JS app

@@ -58,7 +58,12 @@ async function saveUsername(): Promise<void> {
     usernameTouched.value = false
     usernameSaved.value = true
   } catch (caught) {
-    // The rules above passed, so a refused name is taken (also in another spelling of upper and lower case)
+    // The rules above passed, so a refused name is taken (also in another spelling of upper and lower case).
+    // 409: another user took it after the server checked it.
+    if (caught instanceof ApiError && caught.code === 'name_taken') {
+      usernameServerError.value = t('settings.account.username.taken')
+      return
+    }
     const { fields, general } = fieldMessages(caught, { username: t('settings.account.username.taken') })
     usernameServerError.value = fields.username ?? null
     usernameGeneralError.value = general

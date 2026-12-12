@@ -71,3 +71,15 @@ def test_counting_starts_again_once_the_lock_has_ended(session: Session) -> None
 
     assert not locked
     assert user.failed_login_count == 1
+
+
+def test_rename_refuses_a_taken_name_whatever_the_case(session: Session) -> None:
+    user = _add_user(session)
+    session.add(WebUser(username="carol", password="argon2-hash", active=True, fs_uniquifier="u-carol"))
+    session.flush()
+    repository = WebUserRepository(session)
+
+    assert not repository.rename(user.id, "CAROL")
+    # The savepoint keeps the transaction usable
+    assert repository.rename(user.id, "Alice2")
+    assert session.scalar(select(WebUser.username).where(WebUser.id == user.id)) == "Alice2"
