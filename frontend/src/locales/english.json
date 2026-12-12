@@ -71,10 +71,10 @@
   },
   "auth": {
     "title": "Please sign in",
-    "username": "Username",
+    "username": "Sign-in name",
     "password": "Password",
     "submit": "Sign in",
-    "failed": "Sign-in failed. Please check username and password.",
+    "failed": "Sign-in failed. Please check sign-in name and password.",
     "logout": "Sign out",
     "logoutFailed": {
       "title": "Sign-out failed",
@@ -351,10 +351,10 @@
         "hint": "This is the name you sign in with. After saving, only the new name works.",
         "new": "New sign-in name",
         "help": "{min} to {max} characters: Latin letters (also with umlauts and accents), digits and _ - . (not at the start or end).",
-        "length": "The username needs {min} to {max} characters.",
+        "length": "The sign-in name needs {min} to {max} characters.",
         "chars": "Only Latin letters (also with umlauts and accents), digits and _ - . are allowed (no spaces).",
         "edge": "The first and the last character must be a letter or a digit.",
-        "taken": "This username is already taken.",
+        "taken": "This sign-in name is already taken.",
         "saved": "Sign-in name changed. From now on, sign in with the new name.",
         "confirm": {
           "title": "Really change your sign-in name?",
@@ -1007,9 +1007,9 @@
       }
     },
     "dialogs": {
-      "username": "Username",
+      "username": "Sign-in name",
       "usernameHelp": "{min} to {max} characters: Latin letters (also with umlauts and accents), digits and _ - . (not at the start or end). The user logs in with it.",
-      "usernameRefused": "This username is not accepted.",
+      "usernameRefused": "This sign-in name is not accepted.",
       "startPassword": "Start password",
       "newStartPassword": "New start password",
       "passwordHelp": "At least {min} characters. Pass it on yourself, the page will not show it again.",

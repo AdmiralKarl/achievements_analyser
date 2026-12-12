@@ -71,10 +71,10 @@
   },
   "auth": {
     "title": "Bitte anmelden",
-    "username": "Benutzername",
+    "username": "Anmeldename",
     "password": "Passwort",
     "submit": "Anmelden",
-    "failed": "Anmeldung fehlgeschlagen. Bitte Benutzername und Passwort prüfen.",
+    "failed": "Anmeldung fehlgeschlagen. Bitte Anmeldename und Passwort prüfen.",
     "logout": "Abmelden",
     "logoutFailed": {
       "title": "Abmelden fehlgeschlagen",
@@ -351,10 +351,10 @@
         "hint": "Das ist der Name, mit dem du dich anmeldest. Nach dem Speichern gilt nur noch der neue Name.",
         "new": "Neuer Anmeldename",
         "help": "{min} bis {max} Zeichen: lateinische Buchstaben (auch mit Umlauten und Akzenten), Ziffern und _ - . (nicht am Anfang oder Ende).",
-        "length": "Der Benutzername braucht {min} bis {max} Zeichen.",
+        "length": "Der Anmeldename braucht {min} bis {max} Zeichen.",
         "chars": "Erlaubt sind lateinische Buchstaben (auch mit Umlauten und Akzenten), Ziffern und _ - . (keine Leerzeichen).",
         "edge": "Am Anfang und am Ende muss ein Buchstabe oder eine Ziffer stehen.",
-        "taken": "Dieser Benutzername ist schon vergeben.",
+        "taken": "Dieser Anmeldename ist schon vergeben.",
         "saved": "Anmeldename geändert. Melde dich ab jetzt mit dem neuen Namen an.",
         "confirm": {
           "title": "Anmeldenamen wirklich ändern?",
@@ -1007,9 +1007,9 @@
       }
     },
     "dialogs": {
-      "username": "Benutzername",
+      "username": "Anmeldename",
       "usernameHelp": "{min} bis {max} Zeichen: lateinische Buchstaben (auch mit Umlauten und Akzenten), Ziffern und _ - . (nicht am Anfang oder Ende). Damit meldet sich der Nutzer an.",
-      "usernameRefused": "Dieser Benutzername wird nicht angenommen.",
+      "usernameRefused": "Dieser Anmeldename wird nicht angenommen.",
       "startPassword": "Startpasswort",
       "newStartPassword": "Neues Startpasswort",
       "passwordHelp": "Mindestens {min} Zeichen. Gib es selbst weiter, die Seite zeigt es später nicht mehr.",
