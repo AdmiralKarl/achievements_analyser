@@ -53,7 +53,7 @@ The column Answer names the class in `achievements_analyser/dto/` that describes
 | `CREATE`, `UPDATE`, `DELETE` | writes to the named table |
 | `SESSION` | changes the login session or its cookies |
 | `FILE` | reads a file of the built frontend |
-| `TASK` | puts a task into the task queue. Not in use yet. |
+| `TASK` | puts a task into the task queue |
 | `QUEUE` | asks the task queue and Redis: workers, waiting tasks, calls to Steam |
 | `STEAM` | makes a request to Steam. Not in use yet, only the command line does that today. |
 
@@ -171,6 +171,8 @@ The task queue as `QueueControl` (`queue_control.py`) sees it, and the syncs in 
 |---|---|---|---|---|---|---|
 | `/api/admin/queue/overview` | GET | QUEUE_MANAGER | – | READ, QUEUE (the workers' answer is up to 5 s old) | Workers, waiting tasks, calls to Steam today, syncs of the last 24 hours | `QueueOverview` |
 | `/api/admin/queue/syncs/active` | GET | QUEUE_MANAGER | Query: `lang` | READ | Running syncs, and the waiting ones in the order they start | `ActiveSyncs` |
+| `/api/admin/queue/accounts` | POST | QUEUE_MANAGER | Body: `profile` (SteamID64, `…/profiles/<id>` or `…/id/<name>`), `name` (1–64 characters without control characters, spaces around it are dropped) | CREATE `sync_run`, TASK | Add an account: queue its first sync, before the scheduled ones. The sync saves it, a private one too. A known account is only noticed by its SteamID64 (`409 account_known`, details `account_id` and `name`); one given by a custom link is synced and keeps its name | `SyncQueued`, status `201`; `409 sync_active` if a sync of the same profile waits or runs |
+| `/api/admin/queue/accounts/<account_id>/sync` | POST | QUEUE_MANAGER | Path: `account_id` | CREATE `sync_run`, TASK | Sync a known account now, before the scheduled ones | `SyncQueued`, status `201`; `409 sync_active` |
 | `/api/admin/queue/syncs/ended` | GET | QUEUE_MANAGER | Query: `lang` | READ | Every ended sync the history keeps (`history_days`), the newest first, with its failed games | `[QueueSync]` |
 
 ## Frontend (`web/frontend.py`)

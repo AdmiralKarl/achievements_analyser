@@ -6,14 +6,27 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, Optional
 
 from flask import Blueprint
+from flask_security import current_user
 from sqlalchemy.orm import Session
 
 from achievements_analyser.database.queue_repository import QueueRepository
-from achievements_analyser.dto.queue import QueueOverview, QueueWorker, SteamCalls
+from achievements_analyser.database.sync_repository import SyncRepository
+from achievements_analyser.database.transactions import RequestTransactions
+from achievements_analyser.dto.queue import QueueOverview, QueueWorker, SteamCalls, SyncQueued
+from achievements_analyser.queue_admin import (
+    AccountKnownError,
+    InvalidAccountNameError,
+    InvalidProfileError,
+    QueueAdminService,
+    QueuedSync,
+    UnknownAccountError,
+)
 from achievements_analyser.queue_control import QueueControl, QueueUnreachableError
 from achievements_analyser.rate_limit import RateLimitError, RateLimitMonitor
+from achievements_analyser.stores import SyncActiveError
 from achievements_analyser.task_queue import names
-from achievements_analyser.web.params import language_param
+from achievements_analyser.web.errors import ApiError, ErrorCode
+from achievements_analyser.web.params import body_value, language_param
 from achievements_analyser.web.security import API_PREFIX
 
 
@@ -27,6 +40,9 @@ class QueueBackends:
 
 def queue_blueprint(session: Callable[[], Session], backends: QueueBackends) -> Blueprint:
     blueprint = Blueprint("queue", __name__, url_prefix=f"{API_PREFIX}/admin/queue")
+
+    def admin() -> QueueAdminService:
+        return QueueAdminService(RequestTransactions(session, SyncRepository), backends.control)
 
     @blueprint.get("/overview")
     def overview() -> dict[str, Any]:
@@ -46,7 +62,37 @@ def queue_blueprint(session: Callable[[], Session], backends: QueueBackends) -> 
     def ended_syncs() -> list[dict[str, Any]]:
         return [sync.to_json() for sync in QueueRepository(session()).ended_syncs(language_param())]
 
+    @blueprint.post("/accounts")
+    def add_account() -> tuple[dict[str, Any], int]:
+        profile, name = body_value("profile", str), body_value("name", str)
+        try:
+            queued = admin().add_account(current_user.id, profile, name)
+        except InvalidProfileError:
+            raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": "profile"}) from None
+        except InvalidAccountNameError:
+            raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": "name"}) from None
+        except AccountKnownError as error:
+            details = {"account_id": str(error.account.account_id), "name": error.account.name}
+            raise ApiError(409, ErrorCode.ACCOUNT_KNOWN, details) from None
+        except SyncActiveError:
+            raise ApiError(409, ErrorCode.SYNC_ACTIVE) from None
+        return _queued(queued), 201
+
+    @blueprint.post("/accounts/<int:account_id>/sync")
+    def sync_account(account_id: int) -> tuple[dict[str, Any], int]:
+        try:
+            queued = admin().sync_account(current_user.id, account_id)
+        except UnknownAccountError:
+            raise ApiError(404, ErrorCode.NOT_FOUND) from None
+        except SyncActiveError:
+            raise ApiError(409, ErrorCode.SYNC_ACTIVE) from None
+        return _queued(queued), 201
+
     return blueprint
+
+
+def _queued(queued: QueuedSync) -> dict[str, Any]:
+    return SyncQueued(sync_id=queued.sync_id, sent=queued.sent).to_json()
 
 
 def _queue_state(control: QueueControl) -> tuple[Optional[list[QueueWorker]], Optional[dict[str, int]]]:

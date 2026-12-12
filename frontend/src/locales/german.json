@@ -97,6 +97,8 @@
     "internal_error": "Auf dem Server ist ein Fehler aufgetreten. Bitte später erneut versuchen.",
     "invalid_parameter": "Ungültiger Wert: {parameter}",
     "name_taken": "Dieser Name ist schon vergeben.",
+    "account_known": "Diesen Account gibt es schon als „{name}“. Abgleichen kannst du ihn unter „Spieler“.",
+    "sync_active": "Für diesen Account läuft schon ein Abgleich oder er wartet.",
     "reauth_required": "Bitte bestätige zuerst dein Passwort.",
     "too_many_attempts": "Zu viele falsche Passwörter. Bitte später erneut versuchen.",
     "unreachable": "Der Server ist nicht erreichbar. Bitte später erneut versuchen."

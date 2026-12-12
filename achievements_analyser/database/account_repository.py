@@ -61,8 +61,6 @@ class AccountRepository:
                 last_logoff=profile.last_logoff,
                 avatar_url=profile.avatar_url,
             )
-            if name is not None:
-                self._assign(account, name=name)
             account.visibility_checked_at = func.now()
             account.last_fetched_at = func.now()
         self._db_session.flush()

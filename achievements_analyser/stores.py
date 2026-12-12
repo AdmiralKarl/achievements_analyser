@@ -11,7 +11,7 @@ from typing import Optional, Protocol
 from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameState, Privacy
 from achievements_analyser.game_dto import GameSchema, SchemaState, SkippedApp, StoreItem
 from achievements_analyser.game_enums import AchievementsStatus, Platform
-from achievements_analyser.sync_dto import GameOutcome, StartedSync
+from achievements_analyser.sync_dto import GameOutcome, KnownAccount, StartedSync
 from achievements_analyser.sync_enums import SyncStatus
 
 
@@ -72,7 +72,8 @@ class AccountStore(Protocol):
     """What the account sync needs from the database."""
 
     def save_account(self, platform: Platform, profile: AccountProfile, privacy: Privacy, name: Optional[str]) -> int:
-        """Create or update the account and return its id. `name` None keeps the stored name.
+        """Create or update the account and return its id. `name` only names a new account: a known one keeps its name,
+        also if it was added again under another (e.g. by a profile link that turned out to be a known account).
 
         Raises AccountNameMissingError if the account is new and `name` is None.
         """
@@ -160,4 +161,22 @@ class SyncStore(Protocol):
 
     def delete_ended_before(self, age: timedelta) -> int:
         """Delete the syncs that ended longer than `age` ago, with their failed games. Returns how many."""
+        ...
+
+
+class SyncActiveError(Exception):
+    """A sync of the same account waits or runs already."""
+
+
+class QueueAdminStore(Protocol):
+    """What the queue area needs from the database to start syncs by hand."""
+
+    def find_account(self, external_id: str) -> Optional[KnownAccount]: ...
+
+    def account_external_id(self, account_id: int) -> Optional[str]: ...
+
+    def add_account_sync(
+        self, external_id: str, account_id: Optional[int], new_account_name: Optional[str], requested_by: int
+    ) -> int:
+        """Add a waiting manual account sync and return its id. Raises SyncActiveError."""
         ...

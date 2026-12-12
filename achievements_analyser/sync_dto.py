@@ -37,3 +37,9 @@ class GameOutcome:
     def __post_init__(self) -> None:
         if (self.counter is SyncCounter.FAILED) != (self.reason is not None):
             raise ValueError("A reason belongs to FAILED and only to FAILED")
+
+
+@dataclass(slots=True, frozen=True)
+class KnownAccount:
+    account_id: int
+    name: str

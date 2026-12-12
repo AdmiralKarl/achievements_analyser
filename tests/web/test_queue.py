@@ -1,7 +1,7 @@
 """/api/admin/queue against the PostgreSQL test container, with fakes of the queue and the rate limit."""
 
 from datetime import UTC, datetime, timedelta
-from typing import Any, Final
+from typing import Any, Final, Optional
 
 import pytest
 from flask.testing import FlaskClient
@@ -18,7 +18,7 @@ from achievements_analyser.sync_enums import SyncKind, SyncStatus, SyncTrigger
 from achievements_analyser.task_queue import names
 from tests.factories import make_game
 from tests.fakes import FakeQueueControl, FakeRateLimitMonitor
-from tests.web.web_testing import PASSWORD, AddUser, Login
+from tests.web.web_testing import PASSWORD, AddUser, Login, csrf_token
 
 pytestmark = pytest.mark.db
 
@@ -167,3 +167,98 @@ def test_ended_syncs_the_newest_first_with_who_asked(client: FlaskClient, connec
 def _user_id(connection: Connection, username: str) -> int:
     with Session(connection) as session:
         return session.execute(select(WebUser.id).where(WebUser.username == username)).scalar_one()
+
+
+def _post(client: FlaskClient, path: str, body: Optional[object] = None) -> Any:
+    return client.post(f"{QUEUE}{path}", json=body, headers={"X-XSRF-Token": csrf_token(client)})
+
+
+def _syncs(connection: Connection) -> list[tuple[Optional[str], Optional[int], Optional[str], SyncTrigger, Optional[int]]]:
+    with Session(connection) as session:
+        rows = session.scalars(select(SyncRun).order_by(SyncRun.id))
+        return [(row.external_id, row.account_id, row.new_account_name, row.trigger, row.requested_by) for row in rows]
+
+
+def _known_account(connection: Connection) -> int:
+    [account_id] = _add(
+        connection,
+        PlayerAccount(platform=Platform.STEAM, external_id="76561198000000042", name="Gorgo", display_name="G",
+                      is_public=True, game_details_public=True),
+    )
+    return account_id
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_add_account_queues_its_first_sync_and_starts_the_queue(
+    client: FlaskClient, connection: Connection, queue_control: FakeQueueControl
+) -> None:
+    response = _post(client, "/accounts", {"profile": "https://steamcommunity.com/id/klaus", "name": " Klaus "})
+
+    assert response.status_code == 201
+    assert response.get_json() == {"sync_id": response.get_json()["sync_id"], "sent": True}
+    assert _syncs(connection) == [
+        ("https://steamcommunity.com/id/klaus", None, "Klaus", SyncTrigger.MANUAL, _user_id(connection, "tomas"))
+    ]
+    assert queue_control.starts == 1
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_add_account_names_a_known_account(client: FlaskClient, connection: Connection) -> None:
+    account_id = _known_account(connection)
+
+    response = _post(client, "/accounts", {"profile": "76561198000000042", "name": "Klaus"})
+
+    assert response.status_code == 409
+    assert response.get_json()["response"]["code"] == "account_known"
+    assert response.get_json()["response"]["details"] == {"account_id": str(account_id), "name": "Gorgo"}
+    assert _syncs(connection) == []
+
+
+@pytest.mark.usefixtures("queue_manager")
+@pytest.mark.parametrize(
+    ("body", "parameter"),
+    [
+        ({"profile": "gorgo", "name": "Klaus"}, "profile"),
+        ({"profile": "76561198000000001", "name": "x" * 65}, "name"),
+        ({"profile": "76561198000000001", "name": "Kla\0us"}, "name"),
+        ({"profile": "76561198000000001"}, "name"),
+    ],
+)
+def test_add_account_checks_profile_and_name(client: FlaskClient, body: dict[str, str], parameter: str) -> None:
+    response = _post(client, "/accounts", body)
+
+    assert response.status_code == 400
+    assert response.get_json()["response"]["details"] == {"parameter": parameter}
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_sync_now_queues_a_manual_sync_once(
+    client: FlaskClient, connection: Connection, queue_control: FakeQueueControl
+) -> None:
+    account_id = _known_account(connection)
+
+    assert _post(client, f"/accounts/{account_id}/sync").status_code == 201
+    second = _post(client, f"/accounts/{account_id}/sync")
+
+    assert second.status_code == 409
+    assert second.get_json()["response"]["code"] == "sync_active"
+    assert [sync[:4] for sync in _syncs(connection)] == [("76561198000000042", account_id, None, SyncTrigger.MANUAL)]
+    assert queue_control.starts == 1
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_sync_now_without_the_queue_still_waits(
+    client: FlaskClient, connection: Connection, queue_control: FakeQueueControl
+) -> None:
+    queue_control.unreachable = True
+    account_id = _known_account(connection)
+
+    response = _post(client, f"/accounts/{account_id}/sync")
+
+    assert (response.status_code, response.get_json()["sent"]) == (201, False)
+    assert len(_syncs(connection)) == 1
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_sync_now_of_an_unknown_account(client: FlaskClient) -> None:
+    assert _post(client, "/accounts/999999/sync").status_code == 404

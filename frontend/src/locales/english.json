@@ -97,6 +97,8 @@
     "internal_error": "Something went wrong on the server. Please try again later.",
     "invalid_parameter": "Invalid value: {parameter}",
     "name_taken": "This name is already taken.",
+    "account_known": "This account is already known as “{name}”. You can sync it under “Players”.",
+    "sync_active": "A sync of this account is already running or waiting.",
     "reauth_required": "Please confirm your password first.",
     "too_many_attempts": "Too many wrong passwords. Please try again later.",
     "unreachable": "The server cannot be reached. Please try again later."

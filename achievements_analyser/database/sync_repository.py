@@ -10,12 +10,14 @@ from sqlalchemy.orm import Session
 
 from achievements_analyser.database.models import PlayerAccount
 from achievements_analyser.database.sync_models import SyncFailedGame, SyncRun
-from achievements_analyser.sync_dto import GameOutcome, StartedSync, SyncCounter
+from achievements_analyser.game_enums import Platform
+from achievements_analyser.stores import SyncActiveError
+from achievements_analyser.sync_dto import GameOutcome, KnownAccount, StartedSync, SyncCounter
 from achievements_analyser.sync_enums import SyncKind, SyncStatus, SyncTrigger
 
 
 class SyncRepository:
-    """SyncStore over SQLAlchemy. Committing is up to the caller."""
+    """SyncStore and QueueAdminStore over SQLAlchemy. Committing is up to the caller."""
 
     def __init__(self, db_session: Session) -> None:
         self._db_session = db_session
@@ -158,6 +160,39 @@ class SyncRepository:
             .returning(SyncRun.id)
         )
         return len(inserted.all())
+
+    def find_account(self, external_id: str) -> Optional[KnownAccount]:
+        row = self._db_session.execute(
+            select(PlayerAccount.id, PlayerAccount.name).where(
+                PlayerAccount.platform == Platform.STEAM, PlayerAccount.external_id == external_id
+            )
+        ).one_or_none()
+        return None if row is None else KnownAccount(account_id=row.id, name=row.name)
+
+    def account_external_id(self, account_id: int) -> Optional[str]:
+        return self._db_session.scalar(select(PlayerAccount.external_id).where(PlayerAccount.id == account_id))
+
+    def add_account_sync(
+        self, external_id: str, account_id: Optional[int], new_account_name: Optional[str], requested_by: int
+    ) -> int:
+        sync_id = self._db_session.scalar(
+            insert(SyncRun)
+            .values(
+                kind=SyncKind.ACCOUNT,
+                external_id=external_id,
+                account_id=account_id,
+                new_account_name=new_account_name,
+                status=SyncStatus.WAITING,
+                trigger=SyncTrigger.MANUAL,
+                requested_by=requested_by,
+            )
+            # ix_sync_run_one_active_per_account, the only index a new row can collide with
+            .on_conflict_do_nothing()
+            .returning(SyncRun.id)
+        )
+        if sync_id is None:
+            raise SyncActiveError(f"A sync of {external_id} waits or runs already")
+        return sync_id
 
     def delete_ended_before(self, age: timedelta) -> int:
         deleted = self._db_session.scalars(

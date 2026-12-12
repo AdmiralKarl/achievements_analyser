@@ -87,3 +87,8 @@ class ActiveSyncs(ApiDto, frozen=True):
         list[QueueSync],
         Meta(description="in the order they start: single games, then account syncs by hand, then by schedule"),
     ]
+
+
+class SyncQueued(ApiDto, frozen=True):
+    sync_id: int
+    sent: Annotated[bool, Meta(description="false: the queue was not reachable, beat starts the sync within 5 minutes")]

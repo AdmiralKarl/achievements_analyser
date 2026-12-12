@@ -20,6 +20,10 @@ class ErrorCode(StrEnum):
     # Specific errors
     INVALID_PARAMETER = "invalid_parameter"
     NAME_TAKEN = "name_taken"
+    # 409 in the queue area: the account is in the database already (details: account_id, name)
+    ACCOUNT_KNOWN = "account_known"
+    # 409 in the queue area: a sync of the account waits or runs already
+    SYNC_ACTIVE = "sync_active"
     # 403: the password must be entered again first (POST /api/auth/verify), see web/security.py
     REAUTH_REQUIRED = "reauth_required"
     # 429: too many wrong passwords, the account is locked for a while (web/login_lockout.py)

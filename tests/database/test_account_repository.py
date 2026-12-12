@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from typing import Optional
 
 import pytest
 from sqlalchemy import event, func, select, text
@@ -68,14 +69,15 @@ def test_new_account_without_name_raises(session: Session):
         AccountRepository(session).save_account(Platform.STEAM, PROFILE, PUBLIC, None)
 
 
-def test_update_keeps_name_and_changes_display_name(session: Session, statements: list[str]):
+@pytest.mark.parametrize("new_name", [None, "Another name"])
+def test_update_keeps_name_and_changes_display_name(session: Session, statements: list[str], new_name: Optional[str]):
     repository = AccountRepository(session)
     account_id = repository.save_account(Platform.STEAM, PROFILE, PUBLIC, "Dave")
     session.expire_all()
     statements.clear()
 
     later = AccountProfile(STEAM_ID, "Dave7070", last_logoff=None, avatar_url=None)
-    assert repository.save_account(Platform.STEAM, later, PRIVATE, None) == account_id
+    assert repository.save_account(Platform.STEAM, later, PRIVATE, new_name) == account_id
 
     assert not [s for s in statements if s.upper().startswith("DELETE")]
     account = session.get_one(PlayerAccount, account_id)

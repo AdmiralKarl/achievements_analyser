@@ -90,7 +90,7 @@ class AccountSyncService:
         """Step [2]: save the account and work out which games the follow-up tasks have to handle.
 
         Of an account whose games a stranger does not see, only name, picture and privacy are saved; what was stored
-        before stays. `name` is needed for a new account (else AccountNameMissingError); for a known one, None keeps the stored name.
+        before stays. `name` is needed for a new account (else AccountNameMissingError); a known one keeps its stored name.
         Writes no owned games: a game may not be in the database yet, link_game does that.
         """
         external_id = fetched.profile.external_id
