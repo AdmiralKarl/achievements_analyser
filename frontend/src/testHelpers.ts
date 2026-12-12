@@ -5,16 +5,22 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 
 export interface FakeRequest {
   path: string
+  /** Aborted when the caller no longer wants the answer, or after the timeout */
+  signal: AbortSignal | null
   answer: (data: unknown, status?: number) => Promise<void>
 }
 
 /** Replaces fetch; the returned list gets every request, and a test answers them when it wants to. Undo: vi.unstubAllGlobals */
 export function stubFetch(): FakeRequest[] {
   const requests: FakeRequest[] = []
-  vi.stubGlobal('fetch', (path: string) =>
-    new Promise<Response>((resolve) => {
+  vi.stubGlobal('fetch', (path: string, init?: RequestInit) =>
+    new Promise<Response>((resolve, reject) => {
+      const signal = init?.signal ?? null
+      // Like the real fetch: an abort ends the request with the signal's reason
+      signal?.addEventListener('abort', () => reject(signal.reason as Error))
       requests.push({
         path,
+        signal,
         answer: async (data, status = 200) => {
           resolve(Response.json(data, { status }))
           // By then the composable has seen it

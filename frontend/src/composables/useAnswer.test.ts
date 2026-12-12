@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { nextTick, ref } from 'vue'
+import { effectScope, nextTick, ref } from 'vue'
 
+import { REQUEST_TIMEOUT_MS } from '@/api/client'
 import { useAnswer } from '@/composables/useAnswer'
 import { i18n } from '@/i18n'
-import { stubFetch, type FakeRequest } from '@/testHelpers'
+import { settled, stubFetch, type FakeRequest } from '@/testHelpers'
 
 let requests: FakeRequest[]
 
@@ -115,4 +116,37 @@ test('asks for the same path again on reload, and the newer of two answers count
   await request(1).answer('new')
   await request(0).answer('old')
   expect([data.value, loading.value]).toEqual(['new', false])
+})
+
+test('aborts the older request when the path changes or on reload, and shows no error for it', async () => {
+  const path = ref('/api/a')
+  const { error, reload } = useAnswer<string>(path)
+  path.value = '/api/b'
+  await nextTick()
+  expect(request(0).signal?.aborted).toBe(true)
+
+  reload()
+  expect([request(1).signal?.aborted, request(2).signal?.aborted]).toEqual([true, false])
+  await settled()
+  expect(error.value).toBeNull()
+})
+
+test('aborts the request when its scope ends, e.g. the page is left', async () => {
+  const scope = effectScope()
+  const answer = scope.run(() => useAnswer<string>('/api/a'))
+  scope.stop()
+  expect(request(0).signal?.aborted).toBe(true)
+  await settled()
+  expect(answer?.error.value).toBeNull()
+})
+
+test('a request that hangs ends after the timeout as "server not reachable"', async () => {
+  vi.useFakeTimers()
+  try {
+    const { loading, error } = useAnswer<string>('/api/a')
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS)
+    expect([loading.value, error.value]).toEqual([false, i18n.global.t('errors.unreachable')])
+  } finally {
+    vi.useRealTimers()
+  }
 })

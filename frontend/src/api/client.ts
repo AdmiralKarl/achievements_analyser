@@ -44,26 +44,40 @@ let running = 0
 /** Whether an answer is still to come */
 export const isWaiting = (): boolean => running > 0
 
-/** `expectUnauthorized`: a 401 is a normal answer here (GET /api/me before login), no handler call. */
-export function getJson<T>(path: string, { expectUnauthorized = false } = {}): Promise<T> {
-  return request<T>('GET', path, undefined, undefined, expectUnauthorized)
+/** A request that hangs longer than this ends with an error, so nothing shows "loading" forever. */
+export const REQUEST_TIMEOUT_MS = 30_000
+
+interface GetOptions {
+  /** A 401 is a normal answer here (GET /api/me before login), no handler call. */
+  expectUnauthorized?: boolean
+  /** Ends the request early, e.g. when its answer is no longer wanted */
+  signal?: AbortSignal
+}
+
+interface RequestOptions extends GetOptions {
+  body?: unknown
+  csrfToken?: string
+}
+
+export function getJson<T>(path: string, options: GetOptions = {}): Promise<T> {
+  return request<T>('GET', path, options)
 }
 
 /** For requests that change something; without a token it uses the one from the cookie. */
 export async function postJson<T>(path: string, body?: unknown, csrfToken?: string): Promise<T> {
-  return request<T>('POST', path, body, csrfToken ?? (await currentCsrfToken()))
+  return request<T>('POST', path, { body, csrfToken: csrfToken ?? (await currentCsrfToken()) })
 }
 
 export async function patchJson<T>(path: string, body: unknown): Promise<T> {
-  return request<T>('PATCH', path, body, await currentCsrfToken())
+  return request<T>('PATCH', path, { body, csrfToken: await currentCsrfToken() })
 }
 
 export async function putJson<T>(path: string, body: unknown): Promise<T> {
-  return request<T>('PUT', path, body, await currentCsrfToken())
+  return request<T>('PUT', path, { body, csrfToken: await currentCsrfToken() })
 }
 
 export async function deleteJson<T>(path: string): Promise<T> {
-  return request<T>('DELETE', path, undefined, await currentCsrfToken())
+  return request<T>('DELETE', path, { csrfToken: await currentCsrfToken() })
 }
 
 /** A token straight from the server. The login needs it: after the session expired, the cookie may be stale. */
@@ -82,9 +96,7 @@ async function currentCsrfToken(): Promise<string> {
 async function request<T>(
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: string,
-  body?: unknown,
-  csrfToken?: string,
-  expectUnauthorized = false,
+  { body, csrfToken, expectUnauthorized = false, signal }: RequestOptions,
 ): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (body !== undefined) {
@@ -98,7 +110,7 @@ async function request<T>(
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
     credentials: 'same-origin',
-  })
+  }, signal)
   if (!response.ok) {
     if (response.status === 401 && !expectUnauthorized && onUnauthorized !== null) {
       onUnauthorized()
@@ -112,13 +124,21 @@ async function request<T>(
   return data as T
 }
 
-async function send(path: string, options: RequestInit): Promise<{ response: Response; data: unknown }> {
+async function send(path: string, options: RequestInit, signal?: AbortSignal): Promise<{ response: Response; data: unknown }> {
+  // An own timer rather than AbortSignal.timeout: it also covers reading the body, and tests can fake it
+  const ended = new AbortController()
+  const timer = setTimeout(() => ended.abort(new DOMException('No answer in time', 'TimeoutError')), REQUEST_TIMEOUT_MS)
+  if (signal?.aborted) ended.abort(signal.reason)
+  signal?.addEventListener('abort', () => ended.abort(signal.reason), { once: true })
   running += 1
   try {
-    const response = await fetch(path, options)
+    const response = await fetch(path, { ...options, signal: ended.signal })
     const data: unknown = await response.json().catch(() => null)
+    // Ended while the body was read: that is no empty answer
+    if (ended.signal.aborted) throw ended.signal.reason
     return { response, data }
   } finally {
     running -= 1
+    clearTimeout(timer)
   }
 }
