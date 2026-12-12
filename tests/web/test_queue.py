@@ -5,15 +5,18 @@ from typing import Any, Final
 
 import pytest
 from flask.testing import FlaskClient
-from sqlalchemy import Connection
+from sqlalchemy import Connection, select
 from sqlalchemy.orm import Session
 
-from achievements_analyser.database.sync_models import SyncRun
-from achievements_analyser.database.user_models import RoleName
+from achievements_analyser.database.models import PlayerAccount
+from achievements_analyser.database.sync_models import SyncFailedGame, SyncRun
+from achievements_analyser.database.user_models import RoleName, WebUser
+from achievements_analyser.game_enums import Language, Platform
 from achievements_analyser.queue_control import WorkerState
 from achievements_analyser.rate_limit import RateLimitUsage
 from achievements_analyser.sync_enums import SyncKind, SyncStatus, SyncTrigger
 from achievements_analyser.task_queue import names
+from tests.factories import make_game
 from tests.fakes import FakeQueueControl, FakeRateLimitMonitor
 from tests.web.web_testing import PASSWORD, AddUser, Login
 
@@ -86,3 +89,81 @@ def test_overview_without_redis_says_so_instead_of_failing(
 @pytest.mark.usefixtures("queue_manager")
 def test_without_a_cooldown_there_is_no_end(client: FlaskClient) -> None:
     assert _overview(client)["steam"]["cooldown_until"] is None
+
+
+def _add(connection: Connection, *rows: object) -> list[int]:
+    """Adds the rows in this order and returns their ids."""
+    with Session(connection, join_transaction_mode="create_savepoint") as session:
+        for row in rows:
+            session.add(row)
+            session.flush()
+        ids = [getattr(row, "id", 0) for row in rows]
+        session.commit()
+    return ids
+
+
+def _get(client: FlaskClient, path: str) -> Any:
+    response = client.get(f"{QUEUE}{path}")
+    assert response.status_code == 200
+    return response.get_json()
+
+
+def _account_sync(
+    external_id: str, status: SyncStatus, trigger: SyncTrigger = SyncTrigger.SCHEDULE, **values: Any
+) -> SyncRun:
+    return SyncRun(kind=SyncKind.ACCOUNT, external_id=external_id, status=status, trigger=trigger, **values)
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_active_syncs_in_the_order_they_start(client: FlaskClient, connection: Connection) -> None:
+    now = datetime.now(UTC)
+    [account_id, *sync_ids] = _add(
+        connection,
+        PlayerAccount(platform=Platform.STEAM, external_id="1", name="Frieda", display_name="F", is_public=True,
+                      game_details_public=True),
+        make_game(620, names={Language.ENGLISH: "Portal 2", Language.GERMAN: "Portal 2 (de)"}),
+        _account_sync("2", SyncStatus.WAITING, created_at=now - timedelta(minutes=40)),
+        _account_sync("3", SyncStatus.WAITING, trigger=SyncTrigger.MANUAL, new_account_name="Max",
+                      created_at=now - timedelta(minutes=3)),
+        SyncRun(kind=SyncKind.GAME, app_id=620, status=SyncStatus.WAITING, trigger=SyncTrigger.MANUAL),
+        _account_sync("1", SyncStatus.RUNNING, started_at=now - timedelta(minutes=15), planned=182, done=74, failed=1),
+    )
+    [_, scheduled, manual, game, running] = sync_ids
+    _add(connection, SyncFailedGame(sync_id=running, app_id=620, reason="Steam answered 503 three times"))
+    with Session(connection, join_transaction_mode="create_savepoint") as session:
+        session.get_one(SyncRun, running).account_id = account_id
+        session.commit()
+
+    active = _get(client, "/syncs/active?lang=german")
+
+    [frieda] = active["running"]
+    assert (frieda["sync_id"], frieda["account"], frieda["planned"], frieda["done"]) == (
+        running, {"account_id": account_id, "name": "Frieda", "visibility": "public"}, 182, 74
+    )
+    assert frieda["failed_games"] == [{"app_id": 620, "name": "Portal 2 (de)", "reason": "Steam answered 503 three times"}]
+    assert [sync["sync_id"] for sync in active["waiting"]] == [game, manual, scheduled]
+    assert (active["waiting"][0]["game_name"], active["waiting"][1]["new_account_name"]) == ("Portal 2 (de)", "Max")
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_ended_syncs_the_newest_first_with_who_asked(client: FlaskClient, connection: Connection) -> None:
+    now = datetime.now(UTC)
+    [old, new] = _add(
+        connection,
+        _account_sync("1", SyncStatus.ABORTED, finished_at=now - timedelta(hours=5), error="no progress for 27 minutes"),
+        _account_sync("1", SyncStatus.CANCELLED, finished_at=now - timedelta(hours=1), trigger=SyncTrigger.MANUAL,
+                      requested_by=_user_id(connection, "tomas")),
+        _account_sync("1", SyncStatus.WAITING),
+    )[:2]
+
+    ended = _get(client, "/syncs/ended")
+
+    assert [(sync["sync_id"], sync["status"], sync["requested_by"]) for sync in ended] == [
+        (new, "cancelled", "tomas"), (old, "aborted", None)
+    ]
+    assert ended[1]["error"] == "no progress for 27 minutes"
+
+
+def _user_id(connection: Connection, username: str) -> int:
+    with Session(connection) as session:
+        return session.execute(select(WebUser.id).where(WebUser.username == username)).scalar_one()

@@ -1,14 +1,24 @@
 """Reading for the queue area: syncs, accounts and games as the queue sees them."""
 
+from collections import defaultdict
+from collections.abc import Sequence
 from datetime import timedelta
-from typing import Final
+from typing import Final, Optional
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import ColumnElement, Select, and_, func, select
 from sqlalchemy.orm import Session
 
-from achievements_analyser.database.sync_models import SyncRun
-from achievements_analyser.dto.queue import EndedSyncCounts
-from achievements_analyser.sync_enums import SyncStatus
+from achievements_analyser.database.account_visibility import visibility
+from achievements_analyser.database.models import PlayerAccount
+from achievements_analyser.database.sync_models import SyncFailedGame, SyncRun
+from achievements_analyser.database.translated_names import game_name
+from achievements_analyser.database.user_models import WebUser
+from achievements_analyser.dto.queue import ActiveSyncs, EndedSyncCounts, FailedGame, QueueSync, SyncAccount
+from achievements_analyser.game_enums import Language
+from achievements_analyser.sync_enums import SyncKind, SyncStatus
+
+# The sync, the username, the account's name and visibility, the game's name
+type SyncQuery = Select[SyncRun, str, str, str, str]
 
 
 class QueueRepository:
@@ -28,3 +38,96 @@ class QueueRepository:
             ).where(SyncRun.finished_at > func.now() - self.LAST_DAY)
         ).one()
         return EndedSyncCounts(ended=row[0], with_failed_games=row[1], failed=row[2])
+
+    def active_syncs(self, language: Language) -> ActiveSyncs:
+        running = self._syncs(
+            self._select(language).where(SyncRun.status == SyncStatus.RUNNING).order_by(SyncRun.started_at, SyncRun.id),
+            language,
+        )
+        waiting = self._syncs(
+            self._select(language)
+            .where(SyncRun.status == SyncStatus.WAITING)
+            # Single games go to their own queue at once; account syncs as start_next takes them
+            .order_by(SyncRun.kind == SyncKind.ACCOUNT, SyncRun.trigger, SyncRun.created_at, SyncRun.id),
+            language,
+        )
+        return ActiveSyncs(running=running, waiting=waiting)
+
+    def ended_syncs(self, language: Language) -> list[QueueSync]:
+        ended = [status for status in SyncStatus if status.has_ended]
+        query = self._select(language).where(SyncRun.status.in_(ended)).order_by(SyncRun.finished_at.desc(), SyncRun.id.desc())
+        return self._syncs(query, language)
+
+    @staticmethod
+    def _select(language: Language) -> SyncQuery:
+        return (
+            select(
+                SyncRun,
+                WebUser.username,
+                PlayerAccount.name,
+                visibility().label("visibility"),
+                game_name(SyncRun.app_id.expression, language).label("game_name"),
+            )
+            .outerjoin(WebUser, WebUser.id == SyncRun.requested_by)
+            .outerjoin(PlayerAccount, PlayerAccount.id == SyncRun.account_id)
+        )
+
+    def _syncs(self, query: SyncQuery, language: Language) -> list[QueueSync]:
+        rows = self._db_session.execute(query).all()
+        failed_games = self._failed_games([row.SyncRun.id for row in rows if row.SyncRun.failed], language)
+        return [
+            self._sync(row.SyncRun, row.username, row.name, row.visibility, row.game_name, failed_games[row.SyncRun.id])
+            for row in rows
+        ]
+
+    @staticmethod
+    def _sync(
+        sync: SyncRun,
+        username: Optional[str],
+        account_name: Optional[str],
+        account_visibility: Optional[str],
+        name_of_game: Optional[str],
+        failed_games: list[FailedGame],
+    ) -> QueueSync:
+        account = None
+        if sync.account_id is not None and account_name is not None and account_visibility is not None:
+            account = SyncAccount(account_id=sync.account_id, name=account_name, visibility=account_visibility)
+        return QueueSync(
+            sync_id=sync.id,
+            kind=sync.kind.value,
+            status=sync.status.value,
+            trigger=sync.trigger.value,
+            requested_by=username,
+            account=account,
+            external_id=sync.external_id,
+            new_account_name=sync.new_account_name,
+            app_id=sync.app_id,
+            game_name=name_of_game,
+            created_at=sync.created_at,
+            started_at=sync.started_at,
+            finished_at=sync.finished_at,
+            planned=sync.planned,
+            done=sync.done,
+            imported=sync.imported,
+            updated=sync.updated,
+            linked=sync.linked,
+            skipped=sync.skipped,
+            hidden=sync.hidden,
+            failed=sync.failed,
+            error=sync.error,
+            failed_games=failed_games,
+        )
+
+    def _failed_games(self, sync_ids: Sequence[int], language: Language) -> defaultdict[int, list[FailedGame]]:
+        found: defaultdict[int, list[FailedGame]] = defaultdict(list)
+        if not sync_ids:
+            return found
+        name: ColumnElement[str] = game_name(SyncFailedGame.app_id.expression, language)
+        rows = self._db_session.execute(
+            select(SyncFailedGame.sync_id, SyncFailedGame.app_id, name, SyncFailedGame.reason)
+            .where(SyncFailedGame.sync_id.in_(sync_ids))
+            .order_by(SyncFailedGame.sync_id, SyncFailedGame.app_id)
+        ).all()
+        for sync_id, app_id, game, reason in rows:
+            found[sync_id].append(FailedGame(app_id=app_id, name=game, reason=reason))
+        return found

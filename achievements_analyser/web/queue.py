@@ -13,6 +13,7 @@ from achievements_analyser.dto.queue import QueueOverview, QueueWorker, SteamCal
 from achievements_analyser.queue_control import QueueControl, QueueUnreachableError
 from achievements_analyser.rate_limit import RateLimitError, RateLimitMonitor
 from achievements_analyser.task_queue import names
+from achievements_analyser.web.params import language_param
 from achievements_analyser.web.security import API_PREFIX
 
 
@@ -36,6 +37,14 @@ def queue_blueprint(session: Callable[[], Session], backends: QueueBackends) -> 
             steam=_steam_calls(backends.rate_limits),
             last_day=QueueRepository(session()).last_day(),
         ).to_json()
+
+    @blueprint.get("/syncs/active")
+    def active_syncs() -> dict[str, Any]:
+        return QueueRepository(session()).active_syncs(language_param()).to_json()
+
+    @blueprint.get("/syncs/ended")
+    def ended_syncs() -> list[dict[str, Any]]:
+        return [sync.to_json() for sync in QueueRepository(session()).ended_syncs(language_param())]
 
     return blueprint
 

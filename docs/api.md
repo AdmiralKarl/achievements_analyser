@@ -170,6 +170,8 @@ The task queue as `QueueControl` (`queue_control.py`) sees it, and the syncs in 
 | Endpoint | Method | Access | Arguments | Effect on the server | Purpose | Answer |
 |---|---|---|---|---|---|---|
 | `/api/admin/queue/overview` | GET | QUEUE_MANAGER | – | READ, QUEUE (the workers' answer is up to 5 s old) | Workers, waiting tasks, calls to Steam today, syncs of the last 24 hours | `QueueOverview` |
+| `/api/admin/queue/syncs/active` | GET | QUEUE_MANAGER | Query: `lang` | READ | Running syncs, and the waiting ones in the order they start | `ActiveSyncs` |
+| `/api/admin/queue/syncs/ended` | GET | QUEUE_MANAGER | Query: `lang` | READ | Every ended sync the history keeps (`history_days`), the newest first, with its failed games | `[QueueSync]` |
 
 ## Frontend (`web/frontend.py`)
 

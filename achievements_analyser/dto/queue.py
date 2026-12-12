@@ -37,3 +37,53 @@ class QueueOverview(ApiDto, frozen=True):
     ]
     steam: Annotated[Optional[SteamCalls], Meta(description="null if the rate limit cannot be read")]
     last_day: Annotated[EndedSyncCounts, Meta(description="syncs that ended in the last 24 hours")]
+
+
+class SyncAccount(ApiDto, frozen=True):
+    account_id: int
+    name: str
+    visibility: str
+
+
+class FailedGame(ApiDto, frozen=True):
+    app_id: int
+    name: Annotated[Optional[str], Meta(description="null for a game that is not in the database")]
+    reason: str
+
+
+class QueueSync(ApiDto, frozen=True):
+    """A row of the sync table: an account sync or a single game."""
+
+    sync_id: int
+    kind: str
+    status: str
+    trigger: str
+    requested_by: Annotated[Optional[str], Meta(description="username; null for the schedule or a deleted user")]
+    account: Annotated[
+        Optional[SyncAccount], Meta(description="null for a game, and for an account not yet saved or deleted since")
+    ]
+    external_id: Annotated[Optional[str], Meta(description="as entered: SteamID64 or profile link; only accounts")]
+    new_account_name: Annotated[Optional[str], Meta(description="only for an account added by hand")]
+    app_id: Annotated[Optional[int], Meta(description="only a single game")]
+    game_name: Optional[str]
+    created_at: datetime
+    started_at: Optional[datetime]
+    finished_at: Optional[datetime]
+    planned: Annotated[int, Meta(description="games of the sync, known once it is planned")]
+    done: int
+    imported: int
+    updated: int
+    linked: int
+    skipped: int
+    hidden: int
+    failed: int
+    error: Annotated[Optional[str], Meta(description="why the sync itself failed, was aborted or cancelled")]
+    failed_games: list[FailedGame]
+
+
+class ActiveSyncs(ApiDto, frozen=True):
+    running: list[QueueSync]
+    waiting: Annotated[
+        list[QueueSync],
+        Meta(description="in the order they start: single games, then account syncs by hand, then by schedule"),
+    ]
