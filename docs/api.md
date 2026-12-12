@@ -20,6 +20,7 @@ The column Answer names the class in `achievements_analyser/dto/` that describes
 | `PUBLIC` | no login |
 | `USER` | logged in, no role needed |
 | `USER_MANAGER` | logged in with the role `user_manager` or `admin`, otherwise `403` |
+| `QUEUE_MANAGER` | logged in with the role `queue_manager` or `admin`, otherwise `403` |
 
 - The login is a session cookie. Without it every path under `/api` answers `401`, also paths that do not exist. Only `/api/auth/login` is open.
 - `fresh login` means that the password was entered within the last 10 minutes (at the login or with `POST /api/auth/verify`), otherwise the answer is `403` with the code `reauth_required`. Not `401`: that would mean the session has ended.
@@ -53,6 +54,7 @@ The column Answer names the class in `achievements_analyser/dto/` that describes
 | `SESSION` | changes the login session or its cookies |
 | `FILE` | reads a file of the built frontend |
 | `TASK` | puts a task into the task queue. Not in use yet. |
+| `QUEUE` | asks the task queue and Redis: workers, waiting tasks, calls to Steam |
 | `STEAM` | makes a request to Steam. Not in use yet, only the command line does that today. |
 
 - `READ` is left out where an endpoint also writes.
@@ -160,6 +162,14 @@ Who may manage whom is decided in `user_admin.py`. `403 forbidden` for a user or
 | `/api/admin/users/<user_id>` | DELETE | USER_MANAGER (fresh login) | Path: `user_id` | DELETE `web_user`, with the groups the user created, their links and roles | Delete a user | `DeletedUser` |
 | `/api/admin/users/<user_id>/password` | PUT | USER_MANAGER (fresh login) | Path: `user_id`<br>Body: `password` | UPDATE `web_user`: new hash, ends all sessions and the lock | Set a new start password | `ManagedUser` |
 | `/api/admin/users/<user_id>/lock` | DELETE | USER_MANAGER (fresh login) | Path: `user_id` | UPDATE `web_user`: ends the lock after wrong passwords | Lift the lock | `ManagedUser` |
+
+## Queue (`web/queue.py`)
+
+The task queue as `QueueControl` (`queue_control.py`) sees it, and the syncs in the database. No fresh login (PLAN.md T15).
+
+| Endpoint | Method | Access | Arguments | Effect on the server | Purpose | Answer |
+|---|---|---|---|---|---|---|
+| `/api/admin/queue/overview` | GET | QUEUE_MANAGER | – | READ, QUEUE (the workers' answer is up to 5 s old) | Workers, waiting tasks, calls to Steam today, syncs of the last 24 hours | `QueueOverview` |
 
 ## Frontend (`web/frontend.py`)
 

@@ -4,7 +4,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Optional
 
-from achievements_analyser.rate_limit import RateLimitError
+from achievements_analyser.queue_control import QueueUnreachableError, WorkerState
+from achievements_analyser.rate_limit import RateLimitError, RateLimitUsage
 
 
 class FakeTransactions[StoreT]:
@@ -49,3 +50,51 @@ class FakeRateLimiter:
 
     def start_cooldown(self, seconds: float) -> None:
         self.cooldowns.append(seconds)
+
+
+class FakeQueueControl:
+    """Records what was sent; with `unreachable` every call fails."""
+
+    def __init__(
+        self,
+        workers: tuple[WorkerState, ...] = (),
+        waiting: Optional[dict[str, int]] = None,
+        unreachable: bool = False,
+    ) -> None:
+        self.worker_states = workers
+        self.waiting = waiting or {}
+        self.unreachable = unreachable
+        self.starts = 0
+        self.games: list[int] = []
+
+    def _check(self) -> None:
+        if self.unreachable:
+            raise QueueUnreachableError("fake queue is unreachable")
+
+    def start_next_sync(self) -> None:
+        self._check()
+        self.starts += 1
+
+    def import_game(self, sync_id: int) -> None:
+        self._check()
+        self.games.append(sync_id)
+
+    def workers(self) -> tuple[WorkerState, ...]:
+        self._check()
+        return self.worker_states
+
+    def waiting_tasks(self) -> dict[str, int]:
+        self._check()
+        return dict(self.waiting)
+
+
+class FakeRateLimitMonitor:
+    """Gives `current`; set it to None and the limiter counts as unreachable."""
+
+    def __init__(self) -> None:
+        self.current: Optional[RateLimitUsage] = RateLimitUsage(calls_today=0, daily_warning=80_000, cooldown_seconds=0)
+
+    def usage(self) -> RateLimitUsage:
+        if self.current is None:
+            raise RateLimitError("fake limiter is unreachable")
+        return self.current

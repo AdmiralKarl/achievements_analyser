@@ -7,20 +7,24 @@
 Without a login only the frontend (web/frontend.py) and the login itself answer; everything under /api needs one.
 The frontend is built with npm in frontend/ (npm run build, or npm run watch during development).
 
-Needs DB_* (see settings.py), SECRET_KEY, SECURITY_PASSWORD_SALT, SECURE_COOKIES and CONFIG_FILE, from the shell or
-.env.
+Needs DB_* (see settings.py), SECRET_KEY, SECURITY_PASSWORD_SALT, SECURE_COOKIES, REDIS_HOST, REDIS_PORT and CONFIG_FILE,
+from the shell or .env.
 """
 
 from datetime import timedelta
 from typing import Optional
 
+import redis
 from flask import Flask
 from flask_security import SQLAlchemySessionUserDatastore
 from sqlalchemy.orm import Session, scoped_session, sessionmaker
 
 from achievements_analyser.database.connection import create_db_engine, create_session_factory
 from achievements_analyser.database.user_models import Role, WebUser
-from achievements_analyser.settings import AppConfig, DatabaseEnv, WebEnv, load_env_file
+from achievements_analyser.redis_rate_limit import RedisTokenBucket
+from achievements_analyser.settings import AppConfig, DatabaseEnv, RedisEnv, WebEnv, load_env_file
+from achievements_analyser.task_queue.celery_config import build_celery
+from achievements_analyser.task_queue.celery_queue_control import CeleryQueueControl
 from achievements_analyser.web.access import init_access
 from achievements_analyser.web.account import account_blueprint
 from achievements_analyser.web.achievements import achievements_blueprint
@@ -31,6 +35,7 @@ from achievements_analyser.web.games import games_blueprint
 from achievements_analyser.web.groups import groups_blueprint
 from achievements_analyser.web.login_lockout import LoginLockout
 from achievements_analyser.web.player_accounts import player_accounts_blueprint
+from achievements_analyser.web.queue import QueueBackends, queue_blueprint
 from achievements_analyser.web.security import init_security, security_config
 from achievements_analyser.web.stats import stats_blueprint
 
@@ -39,12 +44,13 @@ def create_app(
     web_env: Optional[WebEnv] = None,
     session_factory: Optional[sessionmaker[Session]] = None,
     config: Optional[AppConfig] = None,
+    queue: Optional[QueueBackends] = None,
 ) -> Flask:
     """Build the app. Without arguments (as `flask --app` calls it) everything is read from the environment.
 
-    Tests pass their own environment, config and a session factory bound to their test database.
+    Tests pass their own environment, config, a session factory bound to their test database and fakes of the queue.
     """
-    if web_env is None or session_factory is None or config is None:
+    if web_env is None or session_factory is None or config is None or queue is None:
         load_env_file()
     if config is None:
         config = AppConfig.from_env()
@@ -52,6 +58,8 @@ def create_app(
         web_env = WebEnv.from_env()
     if session_factory is None:
         session_factory = create_session_factory(create_db_engine(DatabaseEnv.from_env().url))
+    if queue is None:
+        queue = _queue_backends(RedisEnv.from_env(), config)
 
     # No static route of Flask's own: web/frontend.py serves the built frontend
     app = Flask(__name__, static_folder=None)
@@ -76,6 +84,16 @@ def create_app(
     app.register_blueprint(achievements_blueprint(db_session))
     app.register_blueprint(groups_blueprint(db_session))
     app.register_blueprint(admin_users_blueprint(db_session, security))
+    app.register_blueprint(queue_blueprint(db_session, queue))
     init_frontend(app, web_env.frontend_dir)
     register_commands(app, security)
     return app
+
+
+def _queue_backends(redis_env: RedisEnv, config: AppConfig) -> QueueBackends:
+    """Opens no connection yet: Redis is asked on the first request that needs it."""
+    client = redis.Redis.from_url(redis_env.url)
+    return QueueBackends(
+        control=CeleryQueueControl(build_celery("achievements_analyser", redis_env, read_results=False), client),
+        rate_limits=RedisTokenBucket(client, config.steam.calls_per_second, config.steam.daily_warning),
+    )

@@ -11,13 +11,31 @@ from sqlalchemy.orm import sessionmaker
 from werkzeug.test import TestResponse
 
 from achievements_analyser.web.app import create_app
+from achievements_analyser.web.queue import QueueBackends
+from tests.fakes import FakeQueueControl, FakeRateLimitMonitor
 from tests.web.web_testing import LOGIN_URL, PASSWORD, TEST_CONFIG, TEST_WEB_ENV, AddUser, Login, csrf_token
 
 
 @pytest.fixture
-def offline_app() -> Flask:
+def queue_control() -> FakeQueueControl:
+    return FakeQueueControl()
+
+
+@pytest.fixture
+def rate_limits() -> FakeRateLimitMonitor:
+    return FakeRateLimitMonitor()
+
+
+@pytest.fixture
+def queue_backends(queue_control: FakeQueueControl, rate_limits: FakeRateLimitMonitor) -> QueueBackends:
+    """A test changes what the queue answers through queue_control and rate_limits."""
+    return QueueBackends(queue_control, rate_limits)
+
+
+@pytest.fixture
+def offline_app(queue_backends: QueueBackends) -> Flask:
     """An app without a database, for everything that never touches it."""
-    return create_app(TEST_WEB_ENV, sessionmaker(), TEST_CONFIG)
+    return create_app(TEST_WEB_ENV, sessionmaker(), TEST_CONFIG, queue_backends)
 
 
 @pytest.fixture
@@ -30,9 +48,11 @@ def connection(engine: Engine) -> Iterator[Connection]:
 
 
 @pytest.fixture
-def app(connection: Connection) -> Flask:
+def app(connection: Connection, queue_backends: QueueBackends) -> Flask:
     # A commit by the app only releases a savepoint, the outer transaction stays open
-    return create_app(TEST_WEB_ENV, sessionmaker(bind=connection, join_transaction_mode="create_savepoint"), TEST_CONFIG)
+    return create_app(
+        TEST_WEB_ENV, sessionmaker(bind=connection, join_transaction_mode="create_savepoint"), TEST_CONFIG, queue_backends
+    )
 
 
 @pytest.fixture

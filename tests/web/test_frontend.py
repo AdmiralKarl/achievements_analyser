@@ -9,6 +9,7 @@ from sqlalchemy.orm import sessionmaker
 
 from achievements_analyser.web.app import create_app
 from achievements_analyser.web.frontend import ASSET_CACHE_CONTROL, FRONTEND_CSP, INDEX_CACHE_CONTROL
+from achievements_analyser.web.queue import QueueBackends
 from tests.web.web_testing import TEST_CONFIG, TEST_WEB_ENV
 
 INDEX_HTML = '<!DOCTYPE html><html><head><script type="module" src="/assets/index-a1b2c3.js"></script></head></html>'
@@ -16,12 +17,12 @@ ASSET_JS = "console.log('app')"
 
 
 @pytest.fixture
-def frontend(tmp_path: Path) -> FlaskClient:
+def frontend(tmp_path: Path, queue_backends: QueueBackends) -> FlaskClient:
     """An app without a database whose frontend is a small fake build in tmp_path."""
     (tmp_path / "assets").mkdir()
     (tmp_path / "index.html").write_text(INDEX_HTML, encoding="utf-8")
     (tmp_path / "assets" / "index-a1b2c3.js").write_text(ASSET_JS, encoding="utf-8")
-    return create_app(replace(TEST_WEB_ENV, frontend_dir=tmp_path), sessionmaker(), TEST_CONFIG).test_client()
+    return create_app(replace(TEST_WEB_ENV, frontend_dir=tmp_path), sessionmaker(), TEST_CONFIG, queue_backends).test_client()
 
 
 @pytest.mark.parametrize("path", ["/", "/accounts", "/accounts/76561198000000003/games"])
@@ -75,9 +76,9 @@ def test_api_paths_never_fall_through_to_the_frontend(frontend: FlaskClient, pat
     assert response.is_json
 
 
-def test_without_a_build_the_app_still_starts(tmp_path: Path) -> None:
+def test_without_a_build_the_app_still_starts(tmp_path: Path, queue_backends: QueueBackends) -> None:
     """E.g. a fresh checkout before npm run build: the API works, the frontend answers 404."""
-    client = create_app(replace(TEST_WEB_ENV, frontend_dir=tmp_path), sessionmaker(), TEST_CONFIG).test_client()
+    client = create_app(replace(TEST_WEB_ENV, frontend_dir=tmp_path), sessionmaker(), TEST_CONFIG, queue_backends).test_client()
 
     assert client.get("/").status_code == 404
     assert client.get("/api/me").status_code == 401

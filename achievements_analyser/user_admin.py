@@ -7,7 +7,7 @@ without a role and grants nothing. A user may have several roles.
 
 from collections.abc import Collection
 from dataclasses import dataclass
-from typing import Final, Optional
+from typing import Optional
 
 from achievements_analyser.database.user_models import RoleName
 from achievements_analyser.database.web_user_repository import WebUserStore
@@ -40,12 +40,9 @@ def refusal(actor_roles: Collection[str], target_roles: Collection[str]) -> Opti
     return Refusal.HAS_ROLE
 
 
-# Admin is only given on the command line
-GRANTED_BY_ADMINS: Final = (RoleName.USER_MANAGER, RoleName.QUEUE_MANAGER)
-
-
 def grantable_roles(actor_roles: Collection[str]) -> list[RoleName]:
-    return list(GRANTED_BY_ADMINS) if RoleName.ADMIN in actor_roles else []
+    """An admin grants every other role, a new one too; admin itself is only given on the command line."""
+    return [role for role in RoleName if role is not RoleName.ADMIN] if RoleName.ADMIN in actor_roles else []
 
 
 class UserAdminService:

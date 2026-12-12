@@ -13,9 +13,10 @@ from sqlalchemy.orm import sessionmaker
 from werkzeug.test import TestResponse
 
 from achievements_analyser.database.user_models import RoleName
-from achievements_analyser.web.access import Access, endpoint_access, has_access, route_access
+from achievements_analyser.web.access import Access, endpoint_access, route_access
 from achievements_analyser.web.app import create_app
 from achievements_analyser.web.errors import ApiError, ErrorCode, code_for_status
+from achievements_analyser.web.queue import QueueBackends
 from tests.web.web_testing import LOGIN_URL, PASSWORD, TEST_CONFIG, TEST_WEB_ENV, AddUser, Login, csrf_token
 
 WRITING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
@@ -53,21 +54,22 @@ def test_security_headers_are_on_every_response(offline_app: Flask) -> None:
         assert "Strict-Transport-Security" not in response.headers
 
 
-def test_hsts_only_with_secure_cookies() -> None:
+def test_hsts_only_with_secure_cookies(queue_backends: QueueBackends) -> None:
     web_env = replace(TEST_WEB_ENV, secure_cookies=True)
-    response = create_app(web_env, sessionmaker(), TEST_CONFIG).test_client().get("/api/auth/login")
+    response = create_app(web_env, sessionmaker(), TEST_CONFIG, queue_backends).test_client().get("/api/auth/login")
 
     assert response.headers["Strict-Transport-Security"] == "max-age=31536000; includeSubDomains"
 
 
 @pytest.mark.db
-def test_login_over_https(connection: Connection, add_user: AddUser) -> None:
+def test_login_over_https(connection: Connection, add_user: AddUser, queue_backends: QueueBackends) -> None:
     """Over HTTPS the CSRF check also wants a referrer, and our own header decides whether the browser sends one."""
     add_user()
     https_app = create_app(
         replace(TEST_WEB_ENV, secure_cookies=True),
         sessionmaker(bind=connection, join_transaction_mode="create_savepoint"),
         TEST_CONFIG,
+        queue_backends,
     )
     client, site = https_app.test_client(), "https://localhost"
     login_page = client.get(LOGIN_URL, base_url=site)
@@ -149,6 +151,7 @@ def test_csrf_token_is_checked_without_any_decorator(app: Flask, add_user: AddUs
         ("groups.create", Access.USER),
         (None, Access.USER),
         ("admin_users.users", Access.USER_MANAGER),
+        ("queue.overview", Access.QUEUE_MANAGER),
     ],
 )
 def test_access_of_an_endpoint(endpoint: Optional[str], access: Access) -> None:
@@ -159,21 +162,47 @@ def test_access_of_an_endpoint(endpoint: Optional[str], access: Access) -> None:
     ("roles", "allowed"), [((), False), (("user_manager",), True), (("admin",), True), (("other",), False)]
 )
 def test_user_manager_endpoints_also_let_admins_in(roles: tuple[str, ...], allowed: bool) -> None:
-    assert has_access(Access.USER_MANAGER, roles) is allowed
-    assert has_access(Access.USER, roles)
+    assert Access.USER_MANAGER.allows(roles) is allowed
+    assert Access.USER.allows(roles)
+
+
+@pytest.mark.parametrize(
+    ("roles", "allowed"),
+    [((), False), (("queue_manager",), True), (("admin",), True), (("user_manager",), False)],
+)
+def test_queue_manager_endpoints_also_let_admins_in(roles: tuple[str, ...], allowed: bool) -> None:
+    assert Access.QUEUE_MANAGER.allows(roles) is allowed
 
 
 @pytest.mark.db
-@pytest.mark.parametrize(("roles", "status"), [((), 403), ((RoleName.USER_MANAGER,), 200), ((RoleName.ADMIN,), 200)])
+@pytest.mark.parametrize(
+    ("blueprint", "roles", "status"),
+    [
+        ("admin_users", (), 403),
+        ("admin_users", (RoleName.USER_MANAGER,), 200),
+        ("admin_users", (RoleName.ADMIN,), 200),
+        ("admin_users", (RoleName.QUEUE_MANAGER,), 403),
+        ("queue", (), 403),
+        ("queue", (RoleName.QUEUE_MANAGER,), 200),
+        ("queue", (RoleName.ADMIN,), 200),
+        ("queue", (RoleName.USER_MANAGER,), 403),
+    ],
+)
 def test_role_is_checked_for_the_whole_blueprint(
-    app: Flask, add_user: AddUser, login: Login, client: FlaskClient, roles: tuple[RoleName, ...], status: int
+    app: Flask,
+    add_user: AddUser,
+    login: Login,
+    client: FlaskClient,
+    blueprint: str,
+    roles: tuple[RoleName, ...],
+    status: int,
 ) -> None:
     """The view itself checks nothing: the login gate finds the role by the blueprint of the endpoint."""
-    app.add_url_rule("/api/admin/users/probe", endpoint="admin_users.probe", view_func=lambda: {"done": True})
+    app.add_url_rule(f"/api/probe/{blueprint}", endpoint=f"{blueprint}.probe", view_func=lambda: {"done": True})
     add_user(roles=roles)
     login("alice", PASSWORD)
 
-    response = client.get("/api/admin/users/probe")
+    response = client.get(f"/api/probe/{blueprint}")
 
     assert response.status_code == status
     if status == 403:

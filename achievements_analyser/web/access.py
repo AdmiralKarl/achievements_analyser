@@ -54,12 +54,28 @@ class Access(StrEnum):
     PUBLIC = "PUBLIC"  # no login
     USER = "USER"  # logged in, no role needed
     USER_MANAGER = "USER_MANAGER"
+    QUEUE_MANAGER = "QUEUE_MANAGER"
+
+    @property
+    def role(self) -> Optional[RoleName]:
+        """The role it needs besides admin; None: no role needed."""
+        match self:
+            case Access.USER_MANAGER:
+                return RoleName.USER_MANAGER
+            case Access.QUEUE_MANAGER:
+                return RoleName.QUEUE_MANAGER
+            case _:
+                return None
+
+    def allows(self, roles: Collection[str]) -> bool:
+        """Whether a logged-in user with these roles may call an endpoint with this access."""
+        # admin passes every role check (CONVENTIONS.md §11)
+        return self.role is None or self.role in roles or RoleName.ADMIN in roles
 
 
-ROLE_BLUEPRINTS: Final[Mapping[str, Access]] = MappingProxyType({"admin_users": Access.USER_MANAGER})
-# admin passes every role check (CONVENTIONS.md §11)
-ROLES_FOR: Final[Mapping[Access, frozenset[RoleName]]] = MappingProxyType({
-    Access.USER_MANAGER: frozenset({RoleName.USER_MANAGER, RoleName.ADMIN}),
+ROLE_BLUEPRINTS: Final[Mapping[str, Access]] = MappingProxyType({
+    "admin_users": Access.USER_MANAGER,
+    "queue": Access.QUEUE_MANAGER,
 })
 
 
@@ -79,12 +95,6 @@ def endpoint_access(endpoint: Optional[str]) -> Access:
         return Access.PUBLIC
     blueprint = endpoint.rpartition(".")[0] if endpoint else ""
     return ROLE_BLUEPRINTS.get(blueprint, Access.USER)
-
-
-def has_access(access: Access, roles: Collection[str]) -> bool:
-    """Whether a logged-in user with these roles may call an endpoint with this access."""
-    needed = ROLES_FOR.get(access)
-    return needed is None or not needed.isdisjoint(roles)
 
 
 def route_access(app: Flask) -> list[RouteAccess]:
@@ -111,7 +121,7 @@ def init_access(app: Flask, secure_cookies: bool) -> None:
             return None
         if not _logged_in_by_session():
             return error_response(401)
-        if not has_access(endpoint_access(request.endpoint), {role.name for role in current_user.roles}):
+        if not endpoint_access(request.endpoint).allows({role.name for role in current_user.roles}):
             return error_response(403)
         # Only after the login gate: without a login a missing token must not tell that a path exists.
         # Ignores reading methods; raises CSRFError (400) for a missing or wrong token.
