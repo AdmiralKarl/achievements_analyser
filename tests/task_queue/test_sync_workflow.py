@@ -1,5 +1,7 @@
 """The account sync as a whole: a real worker (thread, solo pool) against Redis and PostgreSQL in test containers.
 
+The tests send through CeleryQueueControl, as the web app does.
+
 Steam is a fake. The data is committed, because the worker uses its own connections; each test empties the tables.
 """
 
@@ -10,7 +12,7 @@ from datetime import timedelta
 from typing import Optional
 
 import pytest
-from celery import Celery
+import redis
 from celery.contrib.testing.worker import start_worker
 from sqlalchemy import Engine, select, text
 from sqlalchemy.orm import Session, sessionmaker
@@ -25,10 +27,13 @@ from achievements_analyser.database.sync_repository import SyncRepository
 from achievements_analyser.database.transactions import SessionTransactions
 from achievements_analyser.game_enums import Language
 from achievements_analyser.game_import import GameImportService
+from achievements_analyser.queue_control import WorkerState
 from achievements_analyser.settings import RedisEnv
 from achievements_analyser.sync_enums import SyncKind, SyncStatus, SyncTrigger
 from achievements_analyser.sync_queue import SyncQueueService
 from achievements_analyser.task_queue import names
+from achievements_analyser.task_queue.celery_config import build_celery
+from achievements_analyser.task_queue.celery_queue_control import CeleryQueueControl
 from achievements_analyser.task_queue.steam_task import SteamTask
 from achievements_analyser.task_queue.tasks import WorkerDeps
 from achievements_analyser.task_queue.time_limits import TaskTimeLimits
@@ -50,7 +55,7 @@ def db(engine: Engine) -> Iterator[sessionmaker[Session]]:
 
 
 @contextmanager
-def _worker(db: sessionmaker[Session], redis_env: RedisEnv, steam: FakeSteam) -> Iterator[Celery]:
+def _worker(db: sessionmaker[Session], redis_env: RedisEnv, steam: FakeSteam) -> Iterator[CeleryQueueControl]:
     deps = WorkerDeps(
         game_import=GameImportService(steam, SessionTransactions(db, GameRepository), (LANGUAGE,)),
         account_sync=AccountSyncService(
@@ -61,13 +66,15 @@ def _worker(db: sessionmaker[Session], redis_env: RedisEnv, steam: FakeSteam) ->
         ),
     )
     app = build_worker_celery(redis_env, deps)
+    client = redis.Redis.from_url(redis_env.url)
     with start_worker(app, queues=(names.QUEUE_BACKGROUND, names.QUEUE_INTERACTIVE), perform_ping_check=False):
-        yield app
+        yield CeleryQueueControl(build_celery("web", redis_env, read_results=False), client)
+    client.close()
 
 
-def _wait_for(db: sessionmaker[Session], app: Celery, *sync_ids: int) -> list[SyncRun]:
+def _wait_for(db: sessionmaker[Session], queue: CeleryQueueControl, *sync_ids: int) -> list[SyncRun]:
     """Start the queue and wait until every sync has ended."""
-    app.send_task(names.START_NEXT_SYNC)
+    queue.start_next_sync()
     deadline = time.monotonic() + TIMEOUT_SECONDS
     while time.monotonic() < deadline:
         with db() as session:
@@ -104,8 +111,8 @@ def test_sync_imports_links_and_counts_every_game(db: sessionmaker[Session], red
     )
     sync_id = _add_sync(db, STEAM_ID)
 
-    with _worker(db, redis_env, steam) as app:
-        [ended] = _wait_for(db, app, sync_id)
+    with _worker(db, redis_env, steam) as queue:
+        [ended] = _wait_for(db, queue, sync_id)
 
     assert ended.status is SyncStatus.FINISHED
     assert ended.account_id is not None
@@ -127,8 +134,8 @@ def test_failed_fetch_fails_the_sync_and_the_next_one_starts(db: sessionmaker[Se
     # Manual syncs go first, though this one waits for a shorter time
     unknown_id = _add_sync(db, STEAM_ID, SyncTrigger.MANUAL)
 
-    with _worker(db, redis_env, steam) as app:
-        unknown, hidden = _wait_for(db, app, unknown_id, hidden_id)
+    with _worker(db, redis_env, steam) as queue:
+        unknown, hidden = _wait_for(db, queue, unknown_id, hidden_id)
 
     assert unknown.status is SyncStatus.FAILED
     assert unknown.error is not None
@@ -148,8 +155,8 @@ def test_a_bug_in_a_game_task_fails_the_sync(db: sessionmaker[Session], redis_en
     sync_id = _add_sync(db, STEAM_ID)
     next_id = _add_sync(db, OTHER_STEAM_ID)
 
-    with _worker(db, redis_env, steam) as app:
-        failed, following = _wait_for(db, app, sync_id, next_id)
+    with _worker(db, redis_env, steam) as queue:
+        failed, following = _wait_for(db, queue, sync_id, next_id)
 
     assert failed.status is SyncStatus.FAILED
     assert failed.error is not None
@@ -158,13 +165,14 @@ def test_a_bug_in_a_game_task_fails_the_sync(db: sessionmaker[Session], redis_en
     assert (following.status, following.planned, following.done, following.linked) == (SyncStatus.FINISHED, 0, 0, 0)
 
 
-@pytest.mark.parametrize(("steam", "status", "imported"), [
-    (FakeSteam(achievements={10: ("ACH_A",)}), SyncStatus.FINISHED, 1),
-    # A bug: as the web app sends it, with fail_sync as link_error
-    (FakeSteam(broken={10}), SyncStatus.FAILED, 0),
+@pytest.mark.parametrize(("steam", "status", "imported", "error"), [
+    (FakeSteam(achievements={10: ("ACH_A",)}), SyncStatus.FINISHED, 1, None),
+    # A bug: fail_sync reads the error from the results, although the sender does not wait for them
+    (FakeSteam(broken={10}), SyncStatus.FAILED, 0, "RuntimeError"),
 ])
 def test_single_game_in_the_interactive_queue(
-    db: sessionmaker[Session], redis_env: RedisEnv, steam: FakeSteam, status: SyncStatus, imported: int
+    db: sessionmaker[Session], redis_env: RedisEnv, steam: FakeSteam, status: SyncStatus, imported: int,
+    error: Optional[str],
 ) -> None:
     with db.begin() as session:
         row = SyncRun(kind=SyncKind.GAME, app_id=10, status=SyncStatus.WAITING, trigger=SyncTrigger.MANUAL)
@@ -172,12 +180,20 @@ def test_single_game_in_the_interactive_queue(
         session.flush()
         sync_id = row.id
 
-    with _worker(db, redis_env, steam) as app:
-        app.send_task(
-            names.IMPORT_SINGLE_GAME,
-            args=(sync_id,),
-            link_error=app.signature(names.FAIL_SYNC, args=(sync_id,), immutable=True),
-        )
-        [ended] = _wait_for(db, app, sync_id)
+    with _worker(db, redis_env, steam) as queue:
+        queue.import_game(sync_id)
+        [ended] = _wait_for(db, queue, sync_id)
 
     assert (ended.status, ended.planned, ended.imported) == (status, 1, imported)
+    assert (ended.error or "").split(":")[0] == (error or "")
+
+
+def test_the_running_worker_answers(db: sessionmaker[Session], redis_env: RedisEnv) -> None:
+    redis.Redis.from_url(redis_env.url).delete(CeleryQueueControl.CACHE_KEY)
+
+    with _worker(db, redis_env, FakeSteam()) as queue:
+        [worker] = queue.workers()
+
+    assert worker == WorkerState(
+        name=worker.name, queues=(names.QUEUE_BACKGROUND, names.QUEUE_INTERACTIVE), busy=0, slots=1
+    )

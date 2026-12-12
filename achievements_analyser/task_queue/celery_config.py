@@ -44,9 +44,14 @@ def celery_settings() -> dict[str, Any]:
     }
 
 
-def build_celery(main: str, redis_env: RedisEnv) -> Celery:
-    """An app with the shared settings and no tasks. set_as_current=False: nothing may find it through current_app."""
-    app = Celery(main, broker=redis_env.url, backend=redis_env.url, set_as_current=False)
+def build_celery(main: str, redis_env: RedisEnv, read_results: bool = True) -> Celery:
+    """An app with the shared settings and no tasks. set_as_current=False: nothing may find it through current_app.
+
+    Without `read_results` the app sends tasks without waiting for their results; the workers store them anyway.
+    """
+    # The Redis backend subscribes to the result of every task sent, and keeps it until the result is read
+    backend = redis_env.url if read_results else None
+    app = Celery(main, broker=redis_env.url, backend=backend, set_as_current=False)
     app.conf.update(celery_settings())
     return app
 
