@@ -5,9 +5,11 @@
  * are on the settings page (T4); whose view a page shows is switched on the page itself (AccountPicker).
  * "My watchlist" joins with the watchlist, postponed to version 2.0 (PLAN_frontend/PLAN.md, T8).
  */
-import { BDropdownDivider, BDropdownItem, BDropdownItemButton, BNavItemDropdown } from 'bootstrap-vue-next'
+import { BDropdownDivider, BDropdownItem, BDropdownItemButton, BModal, BNavItemDropdown } from 'bootstrap-vue-next'
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import { errorMessage } from '@/api/errorMessage'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import { useI18n } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
@@ -16,8 +18,18 @@ const { t } = useI18n()
 const auth = useAuthStore()
 const router = useRouter()
 
+/** Why the last logout failed; the user is still logged in then */
+const logoutError = ref<string | null>(null)
+const logoutFailed = ref(false)
+
 async function logout(): Promise<void> {
-  await auth.logout()
+  try {
+    await auth.logout()
+  } catch (error) {
+    logoutError.value = errorMessage(error)
+    logoutFailed.value = true
+    return
+  }
   await router.push({ name: 'login' })
 }
 </script>
@@ -49,4 +61,18 @@ async function logout(): Promise<void> {
       <i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>{{ t('auth.logout') }}
     </BDropdownItemButton>
   </BNavItemDropdown>
+  <BModal
+    v-model="logoutFailed"
+    :title="t('auth.logoutFailed.title')"
+    title-tag="h2"
+    title-class="h5"
+    ok-only
+    :ok-title="t('common.close')"
+    :header-close-label="t('common.close')"
+    button-size="sm"
+    lazy
+  >
+    <p class="small mb-2">{{ t('auth.logoutFailed.text') }}</p>
+    <p class="small mb-0" role="alert">{{ logoutError }}</p>
+  </BModal>
 </template>

@@ -56,8 +56,16 @@ export const useAuthStore = defineStore('auth', () => {
     await load()
   }
 
+  /** Throws if the server cannot be reached or fails; then the session is still valid. */
   async function logout(): Promise<void> {
-    await postJson('/api/auth/logout')
+    try {
+      await postJson('/api/auth/logout')
+    } catch (error) {
+      // The session had ended already (expired, or logged out on another device)
+      if (!(error instanceof ApiError && error.status === 401)) {
+        throw error
+      }
+    }
     user.value = null
   }
 

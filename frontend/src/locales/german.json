@@ -75,7 +75,11 @@
     "password": "Passwort",
     "submit": "Anmelden",
     "failed": "Anmeldung fehlgeschlagen. Bitte Benutzername und Passwort prüfen.",
-    "logout": "Abmelden"
+    "logout": "Abmelden",
+    "logoutFailed": {
+      "title": "Abmelden fehlgeschlagen",
+      "text": "Du bist noch angemeldet. Bitte versuche es gleich noch einmal, besonders an einem fremden Gerät."
+    }
   },
   "reauth": {
     "title": "Passwort bestätigen",

@@ -75,7 +75,11 @@
     "password": "Password",
     "submit": "Sign in",
     "failed": "Sign-in failed. Please check username and password.",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "logoutFailed": {
+      "title": "Sign-out failed",
+      "text": "You are still signed in. Please try again in a moment, especially on a device that is not yours."
+    }
   },
   "reauth": {
     "title": "Confirm your password",
