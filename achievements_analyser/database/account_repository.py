@@ -18,6 +18,7 @@ from achievements_analyser.database.models import (
     UnlockedAchievement,
 )
 from achievements_analyser.game_enums import AchievementsStatus, Platform
+from achievements_analyser.stores import AccountNameMissingError
 
 
 class AccountRepository:
@@ -32,7 +33,7 @@ class AccountRepository:
         ).one_or_none()
         if account is None:
             if name is None:
-                raise ValueError(f"A new account needs a name ({platform} {profile.external_id})")
+                raise AccountNameMissingError(f"A new account needs a name ({platform} {profile.external_id})")
             # last_fetched_at comes from the server_default
             account = PlayerAccount(
                 platform=platform,

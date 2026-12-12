@@ -12,6 +12,7 @@ from achievements_analyser.account_dto import AccountProfile, AchievementUnlock,
 from achievements_analyser.database.account_repository import AccountRepository
 from achievements_analyser.database.models import Game, OwnedGame, PlayerAccount, UnlockedAchievement
 from achievements_analyser.game_enums import AchievementsStatus, Platform
+from achievements_analyser.stores import AccountNameMissingError
 from tests.factories import make_achievement, make_game, make_set
 
 pytestmark = pytest.mark.db
@@ -63,7 +64,7 @@ def test_new_account_is_created(session: Session):
 
 
 def test_new_account_without_name_raises(session: Session):
-    with pytest.raises(ValueError, match="needs a name"):
+    with pytest.raises(AccountNameMissingError, match="needs a name"):
         AccountRepository(session).save_account(Platform.STEAM, PROFILE, PUBLIC, None)
 
 

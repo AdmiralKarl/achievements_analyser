@@ -10,7 +10,12 @@ from achievements_analyser.account_dto import AccountProfile, AchievementUnlock,
 from achievements_analyser.crawler.steam_http import SteamApiError, SteamHttp
 from achievements_analyser.crawler.steam_profile_page_client import SteamProfilePageClient
 from achievements_analyser.game_enums import Platform
-from achievements_analyser.platform_api import AccountNotFoundError, AchievementsHiddenError, GamesHiddenError
+from achievements_analyser.platform_api import (
+    AccountNotFoundError,
+    AchievementsHiddenError,
+    GamesHiddenError,
+    InvalidAccountRefError,
+)
 from achievements_analyser.rate_limit import RateLimiter
 
 
@@ -54,7 +59,7 @@ class SteamAccountClient(SteamHttp):
     def resolve_account_id(self, ref: str) -> str:
         """SteamID64 for a SteamID64, a /profiles/<id> URL or a custom /id/<name> URL.
 
-        Raises ValueError if `ref` is none of these, AccountNotFoundError for an unknown custom URL.
+        Raises InvalidAccountRefError if `ref` is none of these, AccountNotFoundError for an unknown custom URL.
         """
         ref = ref.strip()
         if self.STEAM_ID.fullmatch(ref):
@@ -64,9 +69,9 @@ class SteamAccountClient(SteamHttp):
         elif match := self.VANITY_URL.fullmatch(ref):
             return self._resolve_vanity(match.group(1))
         else:
-            raise ValueError(f"Not a SteamID64 or Steam profile URL: {ref!r}")
+            raise InvalidAccountRefError(f"Not a SteamID64 or Steam profile URL: {ref!r}")
         if not self.FIRST_STEAM_ID <= int(steam_id) <= self.LAST_STEAM_ID:
-            raise ValueError(f"Not a SteamID64 of a player: {ref!r}")
+            raise InvalidAccountRefError(f"Not a SteamID64 of a player: {ref!r}")
         return steam_id
 
     def fetch_profile(self, external_id: str) -> AccountProfile:

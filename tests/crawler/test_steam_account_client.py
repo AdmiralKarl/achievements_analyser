@@ -10,7 +10,12 @@ from achievements_analyser.account_dto import AccountProfile, AchievementUnlock,
 from achievements_analyser.crawler.steam_account_client import SteamAccountClient
 from achievements_analyser.crawler.steam_http import SteamApiError
 from achievements_analyser.crawler.steam_profile_page_client import SteamProfilePageClient
-from achievements_analyser.platform_api import AccountNotFoundError, AchievementsHiddenError, GamesHiddenError
+from achievements_analyser.platform_api import (
+    AccountNotFoundError,
+    AchievementsHiddenError,
+    GamesHiddenError,
+    InvalidAccountRefError,
+)
 from tests.fakes import FakeRateLimiter
 
 STEAM_ID = "76561198000000003"
@@ -136,7 +141,7 @@ def test_unknown_custom_url_raises():
     ],
 )
 def test_anything_else_is_rejected(ref: str):
-    with pytest.raises(ValueError, match="Not a SteamID64"):
+    with pytest.raises(InvalidAccountRefError, match="Not a SteamID64"):
         _client(FakeSession()).resolve_account_id(ref)
 
 
@@ -156,7 +161,7 @@ def test_whole_range_of_player_ids_is_accepted(steam_id: str):
     ],
 )
 def test_ids_outside_the_player_range_are_rejected(ref: str):
-    with pytest.raises(ValueError, match="Not a SteamID64 of a player"):
+    with pytest.raises(InvalidAccountRefError, match="Not a SteamID64 of a player"):
         _client(FakeSession()).resolve_account_id(ref)
 
 

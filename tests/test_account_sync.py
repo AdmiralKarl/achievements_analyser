@@ -21,6 +21,7 @@ from achievements_analyser.account_dto import (
 from achievements_analyser.account_sync import AccountSyncService, LinkResult
 from achievements_analyser.game_enums import AchievementsStatus, Platform
 from achievements_analyser.platform_api import AchievementsHiddenError, GamesHiddenError
+from achievements_analyser.stores import AccountNameMissingError
 from tests.fakes import FakeTransactions
 
 STEAM_ID = "76561198000000003"
@@ -121,7 +122,7 @@ class FakeStore:
 
     def save_account(self, platform: Platform, profile: AccountProfile, privacy: Privacy, name: Optional[str]) -> int:
         if name is None and not self.known_account:
-            raise ValueError("A new account needs a name")
+            raise AccountNameMissingError("A new account needs a name")
         self.saved_accounts.append((platform, profile, privacy, name))
         return ACCOUNT_ID
 
@@ -266,7 +267,7 @@ def test_plan_leaves_out_recently_skipped_apps_but_still_links_them():
 
 
 def test_new_account_needs_a_name():
-    with pytest.raises(ValueError, match="needs a name"):
+    with pytest.raises(AccountNameMissingError, match="needs a name"):
         _plan(FakeApi(), FakeStore(known_account=False))
 
 

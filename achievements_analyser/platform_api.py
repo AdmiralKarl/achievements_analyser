@@ -56,6 +56,10 @@ class AchievementsHiddenError(PlatformApiError):
     """
 
 
+class InvalidAccountRefError(ValueError):
+    """The text is neither an account id nor a profile URL of the platform."""
+
+
 class GameDataApi(Protocol):
     """What the game import needs from a platform: achievement schema and store data."""
 
@@ -84,7 +88,7 @@ class PlayerAccountApi(Protocol):
     def platform(self) -> Platform: ...
 
     def resolve_account_id(self, ref: str) -> str:
-        """The platform's account id for an id or profile URL. Raises ValueError for anything else."""
+        """The platform's account id for an id or profile URL. Raises InvalidAccountRefError for anything else."""
         ...
 
     def fetch_profile(self, external_id: str) -> AccountProfile:

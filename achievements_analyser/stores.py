@@ -27,6 +27,10 @@ class GameNotFoundError(LookupError):
     """The game is not in the database."""
 
 
+class AccountNameMissingError(ValueError):
+    """A new account cannot be saved without a name."""
+
+
 class GameStore(Protocol):
     """What the game import needs from the database."""
 
@@ -70,7 +74,7 @@ class AccountStore(Protocol):
     def save_account(self, platform: Platform, profile: AccountProfile, privacy: Privacy, name: Optional[str]) -> int:
         """Create or update the account and return its id. `name` None keeps the stored name.
 
-        Raises ValueError if the account is new and `name` is None.
+        Raises AccountNameMissingError if the account is new and `name` is None.
         """
         ...
 
