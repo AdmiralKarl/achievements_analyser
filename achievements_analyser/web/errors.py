@@ -24,6 +24,10 @@ class ErrorCode(StrEnum):
     ACCOUNT_KNOWN = "account_known"
     # 409 in the queue area: a sync of the account waits or runs already
     SYNC_ACTIVE = "sync_active"
+    # 409 in the queue area: the sync has ended already, there is nothing to cancel
+    SYNC_ENDED = "sync_ended"
+    # 503: the task queue (Redis) is not reachable, the task was not sent
+    QUEUE_UNREACHABLE = "queue_unreachable"
     # 403: the password must be entered again first (POST /api/auth/verify), see web/security.py
     REAUTH_REQUIRED = "reauth_required"
     # 429: too many wrong passwords, the account is locked for a while (web/login_lockout.py)

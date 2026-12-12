@@ -8,10 +8,10 @@ from flask.testing import FlaskClient
 from sqlalchemy import Connection, select
 from sqlalchemy.orm import Session
 
-from achievements_analyser.database.models import PlayerAccount
+from achievements_analyser.database.models import PlayerAccount, SkippedApp
 from achievements_analyser.database.sync_models import SyncFailedGame, SyncRun
 from achievements_analyser.database.user_models import RoleName, WebUser
-from achievements_analyser.game_enums import Language, Platform
+from achievements_analyser.game_enums import Language, Platform, SkipReason
 from achievements_analyser.queue_control import WorkerState
 from achievements_analyser.rate_limit import RateLimitUsage
 from achievements_analyser.sync_enums import SyncKind, SyncStatus, SyncTrigger
@@ -262,3 +262,93 @@ def test_sync_now_without_the_queue_still_waits(
 @pytest.mark.usefixtures("queue_manager")
 def test_sync_now_of_an_unknown_account(client: FlaskClient) -> None:
     assert _post(client, "/accounts/999999/sync").status_code == 404
+
+
+def _status(connection: Connection, sync_id: int) -> tuple[SyncStatus, Optional[str], bool]:
+    with Session(connection) as session:
+        sync = session.get_one(SyncRun, sync_id)
+        return sync.status, sync.error, sync.finished_at is not None
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_cancel_ends_a_running_account_sync_and_starts_the_next(
+    client: FlaskClient, connection: Connection, queue_control: FakeQueueControl
+) -> None:
+    [sync_id] = _add(connection, _account_sync("76561198000000001", SyncStatus.RUNNING))
+
+    first, second = _post(client, f"/syncs/{sync_id}/cancel"), _post(client, f"/syncs/{sync_id}/cancel")
+
+    assert first.status_code == 204
+    assert (second.status_code, second.get_json()["response"]["code"]) == (409, "sync_ended")
+    assert _status(connection, sync_id) == (SyncStatus.CANCELLED, None, True)
+    assert queue_control.starts == 1
+    assert _post(client, "/syncs/999999/cancel").status_code == 404
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_retry_starts_an_ended_account_sync_as_a_new_manual_one(
+    client: FlaskClient, connection: Connection, queue_control: FakeQueueControl
+) -> None:
+    [failed, running] = _add(
+        connection,
+        _account_sync("https://steamcommunity.com/id/klaus", SyncStatus.FAILED, new_account_name="Klaus"),
+        _account_sync("76561198000000001", SyncStatus.RUNNING),
+    )
+
+    response = _post(client, f"/syncs/{failed}/retry")
+
+    assert response.status_code == 201
+    assert _syncs(connection)[-1] == (
+        "https://steamcommunity.com/id/klaus", None, "Klaus", SyncTrigger.MANUAL, _user_id(connection, "tomas")
+    )
+    assert queue_control.starts == 1
+    assert _post(client, f"/syncs/{failed}/retry").get_json()["response"]["code"] == "sync_active"
+    assert _post(client, f"/syncs/{running}/retry").status_code == 409
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_import_game_queues_a_single_game_sync(
+    client: FlaskClient, connection: Connection, queue_control: FakeQueueControl
+) -> None:
+    _add(connection, make_game(620))
+
+    response = _post(client, "/games/620/import")
+
+    assert response.status_code == 201
+    sync_id = response.get_json()["sync_id"]
+    assert queue_control.games == [sync_id]
+    with Session(connection) as session:
+        sync = session.get_one(SyncRun, sync_id)
+        assert (sync.kind, sync.app_id, sync.status, sync.trigger) == (
+            SyncKind.GAME, 620, SyncStatus.WAITING, SyncTrigger.MANUAL
+        )
+    assert _post(client, "/games/620/import").get_json()["response"]["code"] == "sync_active"
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_import_game_knows_skipped_apps_and_games_that_failed(client: FlaskClient, connection: Connection) -> None:
+    [sync_id, *_] = _add(
+        connection,
+        _account_sync("76561198000000001", SyncStatus.FINISHED),
+        SkippedApp(app_id=500, reason=SkipReason.UNSUPPORTED_TYPE, achievement_count=0),
+    )
+    _add(connection, SyncFailedGame(sync_id=sync_id, app_id=501, reason="timeout"))
+
+    assert _post(client, "/games/500/import").status_code == 201
+    assert _post(client, "/games/501/import").status_code == 201
+    assert _post(client, "/games/502/import").status_code == 404
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_import_game_without_the_queue_fails_the_sync(
+    client: FlaskClient, connection: Connection, queue_control: FakeQueueControl
+) -> None:
+    _add(connection, make_game(620))
+    queue_control.unreachable = True
+
+    response = _post(client, "/games/620/import")
+
+    assert (response.status_code, response.get_json()["response"]["code"]) == (503, "queue_unreachable")
+    with Session(connection) as session:
+        [sync] = session.scalars(select(SyncRun).where(SyncRun.app_id == 620))
+        assert (sync.status, sync.error) == (SyncStatus.FAILED, "the task queue was not reachable")

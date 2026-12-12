@@ -19,7 +19,10 @@ from achievements_analyser.queue_admin import (
     InvalidProfileError,
     QueueAdminService,
     QueuedSync,
+    SyncEndedError,
     UnknownAccountError,
+    UnknownAppError,
+    UnknownSyncError,
 )
 from achievements_analyser.queue_control import QueueControl, QueueUnreachableError
 from achievements_analyser.rate_limit import RateLimitError, RateLimitMonitor
@@ -86,6 +89,40 @@ def queue_blueprint(session: Callable[[], Session], backends: QueueBackends) -> 
             raise ApiError(404, ErrorCode.NOT_FOUND) from None
         except SyncActiveError:
             raise ApiError(409, ErrorCode.SYNC_ACTIVE) from None
+        return _queued(queued), 201
+
+    @blueprint.post("/syncs/<int:sync_id>/cancel")
+    def cancel_sync(sync_id: int) -> tuple[str, int]:
+        try:
+            admin().cancel(sync_id)
+        except UnknownSyncError:
+            raise ApiError(404, ErrorCode.NOT_FOUND) from None
+        except SyncEndedError:
+            raise ApiError(409, ErrorCode.SYNC_ENDED) from None
+        return "", 204
+
+    @blueprint.post("/syncs/<int:sync_id>/retry")
+    def retry_sync(sync_id: int) -> tuple[dict[str, Any], int]:
+        try:
+            queued = admin().retry(current_user.id, sync_id)
+        except UnknownSyncError:
+            raise ApiError(404, ErrorCode.NOT_FOUND) from None
+        except SyncActiveError:
+            raise ApiError(409, ErrorCode.SYNC_ACTIVE) from None
+        except QueueUnreachableError:
+            raise ApiError(503, ErrorCode.QUEUE_UNREACHABLE) from None
+        return _queued(queued), 201
+
+    @blueprint.post("/games/<int:app_id>/import")
+    def import_game(app_id: int) -> tuple[dict[str, Any], int]:
+        try:
+            queued = admin().import_game(current_user.id, app_id)
+        except UnknownAppError:
+            raise ApiError(404, ErrorCode.NOT_FOUND) from None
+        except SyncActiveError:
+            raise ApiError(409, ErrorCode.SYNC_ACTIVE) from None
+        except QueueUnreachableError:
+            raise ApiError(503, ErrorCode.QUEUE_UNREACHABLE) from None
         return _queued(queued), 201
 
     return blueprint

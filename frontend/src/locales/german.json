@@ -98,7 +98,9 @@
     "invalid_parameter": "Ungültiger Wert: {parameter}",
     "name_taken": "Dieser Name ist schon vergeben.",
     "account_known": "Diesen Account gibt es schon als „{name}“. Abgleichen kannst du ihn unter „Spieler“.",
-    "sync_active": "Für diesen Account läuft schon ein Abgleich oder er wartet.",
+    "sync_active": "Hierfür wartet oder läuft schon ein Abgleich.",
+    "sync_ended": "Dieser Abgleich ist schon beendet.",
+    "queue_unreachable": "Die Warteschlange ist gerade nicht erreichbar. Versuch es später noch einmal.",
     "reauth_required": "Bitte bestätige zuerst dein Passwort.",
     "too_many_attempts": "Zu viele falsche Passwörter. Bitte später erneut versuchen.",
     "unreachable": "Der Server ist nicht erreichbar. Bitte später erneut versuchen."

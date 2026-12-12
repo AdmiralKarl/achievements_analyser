@@ -1,4 +1,4 @@
-"""Starting syncs by hand in the queue area (T15): add an account, sync a known one now."""
+"""Syncs by hand in the queue area (T15): add an account, sync a known one now, cancel, start again, import a game."""
 
 import logging
 import re
@@ -7,8 +7,9 @@ from dataclasses import dataclass
 from typing import Final
 
 from achievements_analyser.queue_control import QueueControl, QueueUnreachableError
-from achievements_analyser.stores import QueueAdminStore, Transactions
-from achievements_analyser.sync_dto import KnownAccount
+from achievements_analyser.stores import QueueAdminStore, SyncActiveError, Transactions
+from achievements_analyser.sync_dto import KnownAccount, SyncTarget
+from achievements_analyser.sync_enums import SyncKind
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,18 @@ class AccountKnownError(Exception):
 
 class UnknownAccountError(LookupError):
     pass
+
+
+class UnknownSyncError(LookupError):
+    pass
+
+
+class UnknownAppError(LookupError):
+    """Neither a game, nor a skipped app, nor a game that failed in a sync."""
+
+
+class SyncEndedError(Exception):
+    """The sync has ended already, there is nothing to cancel."""
 
 
 @dataclass(slots=True, frozen=True)
@@ -90,6 +103,65 @@ class QueueAdminService:
                 raise UnknownAccountError(f"No account {account_id}")
             sync_id = store.add_account_sync(external_id, account_id, None, requested_by)
         return QueuedSync(sync_id, self._start_queue())
+
+    def cancel(self, sync_id: int) -> None:
+        """Games stored by then stay. A scheduled account is queued again by the next run of the schedule."""
+        with self._db() as store:
+            target = self._target(store, sync_id)
+            if not store.cancel(sync_id):
+                raise SyncEndedError(f"Sync {sync_id} has ended already")
+        if target.kind is SyncKind.ACCOUNT:
+            # The queue does not notice by itself that no account sync runs any more
+            self._start_queue()
+
+    def retry(self, requested_by: int, sync_id: int) -> QueuedSync:
+        """Start an ended sync once more, as a new manual one."""
+        with self._db() as store:
+            target = self._target(store, sync_id)
+            if not target.status.has_ended:
+                raise SyncActiveError(f"Sync {sync_id} waits or runs still")
+            new_id = self._add_again(store, target, requested_by) if target.kind is SyncKind.ACCOUNT else None
+        if new_id is not None:
+            return QueuedSync(new_id, self._start_queue())
+        if target.app_id is None:
+            raise ValueError(f"A game sync without app_id: {target}")
+        return self.import_game(requested_by, target.app_id)
+
+    def import_game(self, requested_by: int, app_id: int) -> QueuedSync:
+        """Import the game again (store data, achievements, percentages), in its own queue before any account sync.
+
+        Raises QueueUnreachableError; the sync is failed then, nobody would ever start it.
+        """
+        with self._db() as store:
+            if not store.knows_app(app_id):
+                raise UnknownAppError(f"App {app_id} is not known")
+            sync_id = store.add_game_sync(app_id, requested_by)
+        try:
+            self._queue.import_game(sync_id)
+        except QueueUnreachableError:
+            with self._db() as store:
+                store.fail_waiting(sync_id, "the task queue was not reachable")
+            raise
+        return QueuedSync(sync_id, sent=True)
+
+    @staticmethod
+    def _target(store: QueueAdminStore, sync_id: int) -> SyncTarget:
+        target = store.sync_target(sync_id)
+        if target is None:
+            raise UnknownSyncError(f"No sync {sync_id}")
+        return target
+
+    @staticmethod
+    def _add_again(store: QueueAdminStore, target: SyncTarget, requested_by: int) -> int:
+        if target.external_id is None:
+            raise ValueError(f"An account sync without external_id: {target}")
+        account_id = target.account_id
+        if account_id is None:
+            # A new account may have been saved since, e.g. by a sync that failed later
+            known = store.find_account(target.external_id)
+            account_id = None if known is None else known.account_id
+        name = target.new_account_name if account_id is None else None
+        return store.add_account_sync(target.external_id, account_id, name, requested_by)
 
     def _start_queue(self) -> bool:
         # After the commit: the worker must see the new row

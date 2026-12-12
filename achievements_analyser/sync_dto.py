@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Optional
 
+from achievements_analyser.sync_enums import SyncKind, SyncStatus
+
 
 class SyncCounter(StrEnum):
     """A counter of sync_run; the value is the column name."""
@@ -43,3 +45,15 @@ class GameOutcome:
 class KnownAccount:
     account_id: int
     name: str
+
+
+@dataclass(slots=True, frozen=True)
+class SyncTarget:
+    """What a sync is about, to start it once more."""
+
+    kind: SyncKind
+    status: SyncStatus
+    external_id: Optional[str]
+    account_id: Optional[int]
+    new_account_name: Optional[str]
+    app_id: Optional[int]

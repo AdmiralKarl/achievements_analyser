@@ -98,7 +98,9 @@
     "invalid_parameter": "Invalid value: {parameter}",
     "name_taken": "This name is already taken.",
     "account_known": "This account is already known as “{name}”. You can sync it under “Players”.",
-    "sync_active": "A sync of this account is already running or waiting.",
+    "sync_active": "A sync of this is already waiting or running.",
+    "sync_ended": "This sync has already ended.",
+    "queue_unreachable": "The task queue cannot be reached right now. Please try again later.",
     "reauth_required": "Please confirm your password first.",
     "too_many_attempts": "Too many wrong passwords. Please try again later.",
     "unreachable": "The server cannot be reached. Please try again later."

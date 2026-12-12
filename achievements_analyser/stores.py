@@ -11,7 +11,7 @@ from typing import Optional, Protocol
 from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameState, Privacy
 from achievements_analyser.game_dto import GameSchema, SchemaState, SkippedApp, StoreItem
 from achievements_analyser.game_enums import AchievementsStatus, Platform
-from achievements_analyser.sync_dto import GameOutcome, KnownAccount, StartedSync
+from achievements_analyser.sync_dto import GameOutcome, KnownAccount, StartedSync, SyncTarget
 from achievements_analyser.sync_enums import SyncStatus
 
 
@@ -165,7 +165,7 @@ class SyncStore(Protocol):
 
 
 class SyncActiveError(Exception):
-    """A sync of the same account waits or runs already."""
+    """A sync of the same account or game waits or runs already."""
 
 
 class QueueAdminStore(Protocol):
@@ -179,4 +179,22 @@ class QueueAdminStore(Protocol):
         self, external_id: str, account_id: Optional[int], new_account_name: Optional[str], requested_by: int
     ) -> int:
         """Add a waiting manual account sync and return its id. Raises SyncActiveError."""
+        ...
+
+    def sync_target(self, sync_id: int) -> Optional[SyncTarget]: ...
+
+    def cancel(self, sync_id: int) -> bool:
+        """Cancel a waiting or running sync; False if it has ended already."""
+        ...
+
+    def knows_app(self, app_id: int) -> bool:
+        """Whether the app is a game, a skipped app or a game that failed in a sync."""
+        ...
+
+    def add_game_sync(self, app_id: int, requested_by: int) -> int:
+        """Add a waiting single-game sync and return its id. Raises SyncActiveError if one of the app waits or runs."""
+        ...
+
+    def fail_waiting(self, sync_id: int, error: str) -> None:
+        """End a sync that never started, e.g. because it could not be sent."""
         ...

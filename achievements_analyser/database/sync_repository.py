@@ -8,11 +8,11 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from achievements_analyser.database.models import PlayerAccount
+from achievements_analyser.database.models import Game, PlayerAccount, SkippedApp
 from achievements_analyser.database.sync_models import SyncFailedGame, SyncRun
 from achievements_analyser.game_enums import Platform
 from achievements_analyser.stores import SyncActiveError
-from achievements_analyser.sync_dto import GameOutcome, KnownAccount, StartedSync, SyncCounter
+from achievements_analyser.sync_dto import GameOutcome, KnownAccount, StartedSync, SyncCounter, SyncTarget
 from achievements_analyser.sync_enums import SyncKind, SyncStatus, SyncTrigger
 
 
@@ -193,6 +193,47 @@ class SyncRepository:
         if sync_id is None:
             raise SyncActiveError(f"A sync of {external_id} waits or runs already")
         return sync_id
+
+    def sync_target(self, sync_id: int) -> Optional[SyncTarget]:
+        row = self._db_session.execute(
+            select(
+                SyncRun.kind, SyncRun.status, SyncRun.external_id, SyncRun.account_id, SyncRun.new_account_name,
+                SyncRun.app_id,
+            ).where(SyncRun.id == sync_id)
+        ).one_or_none()
+        return None if row is None else SyncTarget(*row)
+
+    def knows_app(self, app_id: int) -> bool:
+        known = or_(
+            exists().where(Game.app_id == app_id),
+            exists().where(SkippedApp.app_id == app_id),
+            exists().where(SyncFailedGame.app_id == app_id),
+        )
+        return self._db_session.scalar(select(known)) is True
+
+    def add_game_sync(self, app_id: int, requested_by: int) -> int:
+        # No index guards it, unlike accounts: two clicks at the same moment may both pass, which only costs a call
+        active = select(SyncRun.id).where(
+            SyncRun.kind == SyncKind.GAME,
+            SyncRun.app_id == app_id,
+            SyncRun.status.in_([status for status in SyncStatus if not status.has_ended]),
+        )
+        if self._db_session.scalar(active.limit(1)) is not None:
+            raise SyncActiveError(f"A sync of app {app_id} waits or runs already")
+        sync = SyncRun(
+            kind=SyncKind.GAME, app_id=app_id, status=SyncStatus.WAITING, trigger=SyncTrigger.MANUAL,
+            requested_by=requested_by,
+        )
+        self._db_session.add(sync)
+        self._db_session.flush()
+        return sync.id
+
+    def fail_waiting(self, sync_id: int, error: str) -> None:
+        self._db_session.execute(
+            update(SyncRun)
+            .where(SyncRun.id == sync_id, SyncRun.status == SyncStatus.WAITING)
+            .values(status=SyncStatus.FAILED, finished_at=func.now(), error=error)
+        )
 
     def delete_ended_before(self, age: timedelta) -> int:
         deleted = self._db_session.scalars(
