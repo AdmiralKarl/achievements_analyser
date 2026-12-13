@@ -13,7 +13,8 @@
     "players": "Spieler",
     "groups": "Gruppen",
     "achievements": "Erfolge",
-    "admin": "Admin"
+    "admin": "Admin",
+    "queue": "Queue"
   },
   "footer": {
     "source": "Daten von Steam. Nicht mit Valve verbunden."
@@ -109,7 +110,8 @@
     "sortBy": "Nach {column} sortieren",
     "loading": "Lädt …",
     "cancel": "Abbrechen",
-    "close": "Schließen"
+    "close": "Schließen",
+    "retry": "Erneut versuchen"
   },
   "games": {
     "nav": {
@@ -1049,6 +1051,48 @@
         "deactivateHint": "Soll sich der Nutzer nur nicht mehr anmelden können, reicht Deaktivieren.",
         "deactivateInstead": "Lieber deaktivieren",
         "confirm": "Endgültig löschen"
+      }
+    }
+  },
+  "queue": {
+    "title": "Task-Queue",
+    "subtitle": "Abgleiche mit Steam",
+    "app": "App {appId}",
+    "nav": {
+      "label": "Bereiche der Queue",
+      "overview": "Übersicht"
+    },
+    "live": {
+      "on": "Aktualisiert sich alle {seconds} s",
+      "off": "Angehalten",
+      "loadedAt": "Stand {time}",
+      "stop": "Anhalten",
+      "go": "Fortsetzen"
+    },
+    "overview": {
+      "unreachable": "Die Warteschlange ist nicht erreichbar. Was die Worker tun, ist unbekannt, und neue Abgleiche starten erst, wenn sie wieder da ist.",
+      "noWorker": "Kein Worker antwortet. Abgleiche werden eingereiht, aber nicht bearbeitet.",
+      "cooldown": "Steam-Pause bis {time}. Steam hat mit 429 (zu viele Anfragen) geantwortet. Alle Tasks warten so lange, danach geht es von selbst weiter.",
+      "running": "Läuft gerade",
+      "nothing": "nichts",
+      "waiting": "Geplant",
+      "byHand": "davon {count} von Hand",
+      "lastDay": "Letzte 24 Stunden",
+      "lastDayProblems": "{withFailedGames} mit gescheiterten Spielen, {failed} gescheitert",
+      "workers": "Worker",
+      "unknown": "unbekannt",
+      "noneAnswers": "keiner antwortet",
+      "slots": "{busy} von {slots} Plätzen belegt",
+      "queues": "Queues: {queues}",
+      "waitingTasks": "Wartende Tasks: {list}",
+      "steam": {
+        "title": "Steam-Aufrufe heute (UTC)",
+        "limits": "Warnschwelle {warning} · Limit von Steam {limit}",
+        "bar": "{calls} von {limit} Aufrufen",
+        "overWarning": "Über der Warnschwelle. Abgleiche laufen weiter, ein hartes Limit gibt es noch nicht.",
+        "pause": "Pause nach 429 bis {time}",
+        "noPause": "Keine Pause",
+        "unreachable": "Der Zähler ist gerade nicht lesbar."
       }
     }
   }

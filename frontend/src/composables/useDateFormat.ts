@@ -24,6 +24,7 @@ export function useDateFormat() {
   const dateTime = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }))
   const date = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }))
   const time = computed(() => new Intl.DateTimeFormat(locale.value, { timeStyle: 'short' }))
+  const clock = computed(() => new Intl.DateTimeFormat(locale.value, { timeStyle: 'medium' }))
   const day = (options: Intl.DateTimeFormatOptions) => {
     const format = computed(() => new Intl.DateTimeFormat(locale.value, { ...options, timeZone: 'UTC' }))
     return (value: string) => format.value.format(new Date(value))
@@ -46,6 +47,8 @@ export function useDateFormat() {
     formatDate: (iso: string) => date.value.format(new Date(iso)),
     /** "14:30" */
     formatTime: (iso: string) => time.value.format(new Date(iso)),
+    /** "14:30:05", e.g. when a page that refreshes itself was loaded */
+    formatClock: (iso: string) => clock.value.format(new Date(iso)),
     /** A day: "26.11.2026" */
     formatDay: day({ dateStyle: 'medium' }),
     /** A day: "Donnerstag, 26. November 2026" */

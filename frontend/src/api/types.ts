@@ -584,3 +584,56 @@ export interface UserList {
   /** The roles the logged-in user may give */
   grantable_roles: Role[]
 }
+
+/** GET /api/admin/queue/overview (web/queue.py) */
+export interface QueueOverview {
+  /** The workers that answer and take account syncs; null if the queue cannot be reached */
+  workers: { name: string; queues: string[]; busy: number; slots: number }[] | null
+  /** Tasks per queue not yet taken by a worker; null as for workers */
+  waiting_tasks: Record<string, number> | null
+  /** null if the rate limit cannot be read */
+  steam: { calls_today: number; daily_warning: number; cooldown_until: string | null } | null
+  /** Syncs that ended in the last 24 hours */
+  last_day: { ended: number; with_failed_games: number; failed: number }
+}
+
+/** A row of the sync table (QueueSync in dto/queue.py): an account sync or a single game */
+export interface QueueSync {
+  sync_id: number
+  kind: 'account' | 'game'
+  status: 'waiting' | 'running' | 'finished' | 'failed' | 'aborted' | 'cancelled'
+  trigger: 'manual' | 'schedule'
+  /** Username; null for the schedule or a deleted user */
+  requested_by: string | null
+  /** null for a game, and for an account not yet saved or deleted since */
+  account: { account_id: number; name: string; visibility: AccountVisibility } | null
+  /** As entered: SteamID64 or profile link; only accounts */
+  external_id: string | null
+  /** Only for an account added by hand */
+  new_account_name: string | null
+  /** Only a single game */
+  app_id: number | null
+  game_name: string | null
+  created_at: string
+  started_at: string | null
+  finished_at: string | null
+  /** Games of the sync, known once it is planned */
+  planned: number
+  done: number
+  imported: number
+  updated: number
+  linked: number
+  skipped: number
+  hidden: number
+  failed: number
+  /** Why the sync itself failed, was aborted or cancelled */
+  error: string | null
+  failed_games: { app_id: number; name: string | null; reason: string }[]
+}
+
+/** GET /api/admin/queue/syncs/active */
+export interface ActiveSyncs {
+  running: QueueSync[]
+  /** In the order they start: single games, then account syncs by hand, then by schedule */
+  waiting: QueueSync[]
+}

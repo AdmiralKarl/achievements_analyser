@@ -19,6 +19,7 @@ const CHANGE_USERNAME_PATH = '/api/auth/change-username'
 const CHANGE_PASSWORD_PATH = '/api/auth/change'
 
 const USER_ADMIN_ROLES: readonly Role[] = ['admin', 'user_manager']
+const QUEUE_ROLES: readonly Role[] = ['admin', 'queue_manager']
 
 /** Who is logged in. The session itself is the server's cookie; this only mirrors it for the interface. */
 export const useAuthStore = defineStore('auth', () => {
@@ -27,6 +28,7 @@ export const useAuthStore = defineStore('auth', () => {
   const loggedIn = computed(() => user.value !== null)
   /** Only decides what the interface shows; the server checks the role itself on every /api/admin request */
   const managesUsers = computed(() => user.value?.roles.some((role) => USER_ADMIN_ROLES.includes(role)) ?? false)
+  const managesQueue = computed(() => user.value?.roles.some((role) => QUEUE_ROLES.includes(role)) ?? false)
   const linkedAccounts = computed(() => user.value?.accounts ?? [])
   /** null without linked accounts, and after the main account was unlinked (no other one is promoted) */
   const mainAccount = computed(() => linkedAccounts.value.find((account) => account.is_main) ?? null)
@@ -122,6 +124,7 @@ export const useAuthStore = defineStore('auth', () => {
     user,
     loggedIn,
     managesUsers,
+    managesQueue,
     linkedAccounts,
     mainAccount,
     load,

@@ -106,3 +106,18 @@ describe('changeUsername', () => {
     expect(auth.user.username).toBe('Alice2')
   })
 })
+
+describe('roles', () => {
+  it.each([
+    [[], false, false],
+    [['user_manager'], true, false],
+    [['queue_manager'], false, true],
+    [['user_manager', 'queue_manager'], true, true],
+    [['admin'], true, true],
+  ] as const)('%j manages users %s and the queue %s', (roles, users, queue) => {
+    const auth = useAuthStore()
+    auth.user = { username: 'alice', roles: [...roles], accounts: [] }
+
+    expect([auth.managesUsers, auth.managesQueue]).toEqual([users, queue])
+  })
+})

@@ -13,7 +13,8 @@
     "players": "Players",
     "groups": "Groups",
     "achievements": "Achievements",
-    "admin": "Admin"
+    "admin": "Admin",
+    "queue": "Queue"
   },
   "footer": {
     "source": "Data from Steam. Not affiliated with Valve."
@@ -109,7 +110,8 @@
     "sortBy": "Sort by {column}",
     "loading": "Loading …",
     "cancel": "Cancel",
-    "close": "Close"
+    "close": "Close",
+    "retry": "Try again"
   },
   "games": {
     "nav": {
@@ -1049,6 +1051,48 @@
         "deactivateHint": "If the user should only no longer log in, deactivating is enough.",
         "deactivateInstead": "Deactivate instead",
         "confirm": "Delete for good"
+      }
+    }
+  },
+  "queue": {
+    "title": "Task queue",
+    "subtitle": "Syncs with Steam",
+    "app": "App {appId}",
+    "nav": {
+      "label": "Areas of the queue",
+      "overview": "Overview"
+    },
+    "live": {
+      "on": "Refreshes every {seconds} s",
+      "off": "Stopped",
+      "loadedAt": "As of {time}",
+      "stop": "Stop",
+      "go": "Go on"
+    },
+    "overview": {
+      "unreachable": "The task queue cannot be reached. What the workers do is unknown, and new syncs start only once it is back.",
+      "noWorker": "No worker answers. Syncs are queued but not worked on.",
+      "cooldown": "Steam pause until {time}. Steam answered 429 (too many requests). All tasks wait until then and go on by themselves.",
+      "running": "Running",
+      "nothing": "nothing",
+      "waiting": "Planned",
+      "byHand": "{count} of them by hand",
+      "lastDay": "Last 24 hours",
+      "lastDayProblems": "{withFailedGames} with failed games, {failed} failed",
+      "workers": "Workers",
+      "unknown": "unknown",
+      "noneAnswers": "none answers",
+      "slots": "{busy} of {slots} slots busy",
+      "queues": "Queues: {queues}",
+      "waitingTasks": "Waiting tasks: {list}",
+      "steam": {
+        "title": "Calls to Steam today (UTC)",
+        "limits": "Warning at {warning} · Steam's limit {limit}",
+        "bar": "{calls} of {limit} calls",
+        "overWarning": "Above the warning threshold. Syncs go on; there is no hard limit yet.",
+        "pause": "Pause after 429 until {time}",
+        "noPause": "No pause",
+        "unreachable": "The counter cannot be read right now."
       }
     }
   }

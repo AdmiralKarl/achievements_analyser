@@ -50,6 +50,7 @@ describe('formatRelative', () => {
 test('points in time are shown in the browser’s time zone', () => {
   expect(format.formatDate('2026-12-03T23:30:00Z')).toBe('04.12.2026')
   expect(format.formatTime('2026-12-03T23:30:00Z')).toBe('00:30')
+  expect(format.formatClock('2026-12-03T23:30:05Z')).toBe('00:30:05')
 })
 
 test('a day stays that day in every time zone', () => {

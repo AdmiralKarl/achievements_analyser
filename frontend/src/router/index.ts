@@ -14,6 +14,8 @@ declare module 'vue-router' {
     public?: boolean
     /** Only for user managers and admins; others are sent to the start page. The API checks the role itself. */
     managesUsers?: boolean
+    /** Only for queue managers and admins, like managesUsers */
+    managesQueue?: boolean
     /** Message key of the page title, for pages that share a view (AchievementsView, GamesView) */
     title?: MessageKey
     /** Message key of the subtitle below it (AchievementsView, GamesView) */
@@ -186,6 +188,13 @@ const router = createRouter({
       ],
     },
     {
+      // The task queue (T15); a navbar entry of its own, not under /admin
+      path: '/queue',
+      component: () => import('@/views/QueueView.vue'),
+      meta: { managesQueue: true },
+      children: [{ path: '', name: 'queue-overview', component: () => import('@/views/queue/QueueOverviewView.vue') }],
+    },
+    {
       path: '/login',
       name: 'login',
       component: LoginView,
@@ -208,7 +217,7 @@ router.beforeEach(async (to): Promise<RouteLocationRaw | true> => {
   if (to.name === 'login' && auth.loggedIn) {
     return { name: 'home' }
   }
-  if (to.meta.managesUsers && !auth.managesUsers) {
+  if ((to.meta.managesUsers && !auth.managesUsers) || (to.meta.managesQueue && !auth.managesQueue)) {
     return { name: 'home' }
   }
   return true
