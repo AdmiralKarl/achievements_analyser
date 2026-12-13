@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 
 import type { QueueSync } from '@/api/types'
-import { syncName } from '@/queueSync'
+import { hasProblem, syncEta, syncName, syncProgress, syncResult } from '@/queueSync'
 
 const SYNC: QueueSync = {
   sync_id: 1,
@@ -37,4 +37,40 @@ test.each([
   [{ kind: 'game' as const, app_id: 620 }, null],
 ])('%j is about %s', (fields, name) => {
   expect(syncName({ ...SYNC, ...fields })).toBe(name)
+})
+
+const MINUTE = 60_000
+const START = Date.parse('2026-12-13T10:00:00Z')
+
+test('progress in whole percent, 0 before the plan', () => {
+  expect(syncProgress({ ...SYNC, planned: 0 })).toBe(0)
+  expect(syncProgress({ ...SYNC, planned: 3, done: 2 })).toBe(66)
+  expect(syncProgress({ ...SYNC, planned: 3, done: 3 })).toBe(100)
+})
+
+test.each([
+  [{ planned: 1, done: 0 }, { kind: 'soon' }],
+  [{ planned: 50, done: 50 }, { kind: 'soon' }],
+  [{ planned: 50, done: 9 }, { kind: 'computing' }],
+  [{ planned: 50, done: 10, started_at: null }, { kind: 'computing' }],
+])('%j: %j', (fields, eta) => {
+  expect(syncEta({ ...SYNC, started_at: '2026-12-13T10:00:00Z', ...fields }, START + 20 * MINUTE)).toEqual(eta)
+})
+
+test('the end from the time per done game since the start', () => {
+  // 10 games in 20 minutes: 2 minutes each, 30 left
+  const eta = syncEta({ ...SYNC, planned: 40, done: 10, started_at: '2026-12-13T10:00:00Z' }, START + 20 * MINUTE)
+
+  expect(eta).toEqual({ kind: 'at', endsAt: START + 80 * MINUTE, minutesLeft: 60 })
+})
+
+test.each([
+  [{ status: 'failed' as const }, 'failed', true],
+  [{ status: 'aborted' as const }, 'aborted', true],
+  [{ status: 'cancelled' as const, failed: 2 }, 'cancelled', false],
+  [{ status: 'finished' as const, failed: 2 }, 'gamesFailed', true],
+  [{ status: 'finished' as const }, 'finished', false],
+])('%j ended as %s, a problem: %s', (fields, result, problem) => {
+  expect(syncResult({ ...SYNC, ...fields })).toBe(result)
+  expect(hasProblem({ ...SYNC, ...fields })).toBe(problem)
 })

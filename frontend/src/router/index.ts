@@ -192,7 +192,10 @@ const router = createRouter({
       path: '/queue',
       component: () => import('@/views/QueueView.vue'),
       meta: { managesQueue: true },
-      children: [{ path: '', name: 'queue-overview', component: () => import('@/views/queue/QueueOverviewView.vue') }],
+      children: [
+        { path: '', name: 'queue-overview', component: () => import('@/views/queue/QueueOverviewView.vue') },
+        { path: 'syncs', name: 'queue-syncs', component: () => import('@/views/queue/QueueSyncsView.vue') },
+      ],
     },
     {
       path: '/login',

@@ -1,0 +1,14 @@
+/** Actions of the queue area (web/queue.py); reading goes through useAnswer */
+import { postJson } from '@/api/client'
+
+const QUEUE_PATH = '/api/admin/queue'
+
+/** POST answer of a new sync; `sent` false: the queue was not reachable, the schedule starts it within 5 minutes */
+export interface SyncQueued {
+  sync_id: number
+  sent: boolean
+}
+
+export const cancelSync = (syncId: number) => postJson<null>(`${QUEUE_PATH}/syncs/${syncId}/cancel`)
+export const retrySync = (syncId: number) => postJson<SyncQueued>(`${QUEUE_PATH}/syncs/${syncId}/retry`)
+export const importGame = (appId: number) => postJson<SyncQueued>(`${QUEUE_PATH}/games/${appId}/import`)

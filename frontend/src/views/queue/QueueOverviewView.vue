@@ -11,18 +11,18 @@ import { useAnswer } from '@/composables/useAnswer'
 import { useAutoRefresh } from '@/composables/useAutoRefresh'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
-import { useI18n } from '@/i18n'
+import { languageOf, useI18n } from '@/i18n'
 import { syncName } from '@/queueSync'
 
 /** Steam's limit per key and day; the warning threshold comes from the config file */
 const STEAM_DAILY_LIMIT = 100_000
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { formatNumber } = useNumberFormat()
 const { formatTime } = useDateFormat()
 
 const overview = useAnswer<QueueOverview>('/api/admin/queue/overview')
-const syncs = useAnswer<ActiveSyncs>('/api/admin/queue/syncs/active')
+const syncs = useAnswer<ActiveSyncs>(() => `/api/admin/queue/syncs/active?lang=${encodeURIComponent(languageOf(locale.value))}`)
 function reload(): void {
   overview.reload()
   syncs.reload()

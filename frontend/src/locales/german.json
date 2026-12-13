@@ -1060,7 +1060,8 @@
     "app": "App {appId}",
     "nav": {
       "label": "Bereiche der Queue",
-      "overview": "Übersicht"
+      "overview": "Übersicht",
+      "syncs": "Abgleiche"
     },
     "live": {
       "on": "Aktualisiert sich alle {seconds} s",
@@ -1094,6 +1095,82 @@
         "noPause": "Keine Pause",
         "unreachable": "Der Zähler ist gerade nicht lesbar."
       }
+    },
+    "syncs": {
+      "running": "Läuft gerade",
+      "noneRunning": "Gerade läuft nichts.",
+      "waiting": "Geplant",
+      "waitingOrder": "in der Reihenfolge, in der es drankommt",
+      "noneWaiting": "Nichts geplant.",
+      "ended": "Fertig",
+      "endedHint": "letzte 90 Tage",
+      "noneEnded": "Keine beendeten Abgleiche.",
+      "reload": "Neu laden",
+      "new": "neu",
+      "byHand": "von Hand",
+      "schedule": "Zeitplan",
+      "deletedUser": "gelöschter Nutzer",
+      "startedAt": "gestartet {time}",
+      "cancel": "Abbrechen",
+      "cancelOf": "Abgleich von {name} abbrechen",
+      "gameRuns": "Holt Store-Daten, Erfolge und Prozente neu.",
+      "progress": "Fortschritt",
+      "gamesDone": "{done} von {planned} Spielen",
+      "eta": "Ende etwa {time}",
+      "minutesLeft": "(noch ~{minutes} min)",
+      "etaSoon": "gleich fertig",
+      "etaComputing": "Ende wird berechnet …",
+      "counters": {
+        "imported": "neu",
+        "updated": "aktualisiert",
+        "linked": "verknüpft",
+        "skipped": "übersprungen",
+        "hidden": "verborgen",
+        "failed": "gescheitert"
+      },
+      "results": {
+        "finished": "Fertig",
+        "failed": "Gescheitert",
+        "aborted": "Abgebrochen",
+        "cancelled": "Von Hand abgebrochen",
+        "gamesFailed": "Fertig, {count} Spiel gescheitert | Fertig, {count} Spiele gescheitert"
+      },
+      "filter": "Beendete Abgleiche filtern",
+      "filters": {
+        "all": "Alle",
+        "problems": "Mit Problemen"
+      },
+      "columns": {
+        "what": "Was",
+        "result": "Ergebnis",
+        "finished": "Ende",
+        "duration": "Dauer",
+        "games": "Spiele",
+        "failed": "Gescheitert",
+        "details": "Details",
+        "trigger": "Ausgelöst",
+        "queued": "Eingereiht",
+        "actions": "Aktionen"
+      },
+      "underAMinute": "< 1 min",
+      "minutes": "{minutes} min",
+      "details": "Details zu Abgleich #{id}",
+      "number": "Abgleich #{id}",
+      "queuedAt": "eingereiht {time}",
+      "failedGames": "Gescheiterte Spiele:",
+      "importGame": "neu holen",
+      "importGameAgain": "Neu holen",
+      "retry": "Erneut starten",
+      "queued": "{name} ist eingereiht.",
+      "queuedLater": "{name} ist eingereiht. Die Warteschlange war nicht erreichbar, der Zeitplan startet den Abgleich in spätestens 5 Minuten."
+    },
+    "cancelDialog": {
+      "title": "Abgleich von {name} abbrechen?",
+      "keep": "Weiterlaufen lassen",
+      "running": "{done} von {planned} Spielen sind schon gespeichert und bleiben. Die übrigen kommen erst beim nächsten Abgleich dran.",
+      "waiting": "Der Abgleich wartet noch und wird aus der Liste genommen.",
+      "schedule": "Der Zeitplan reiht den Account beim nächsten Durchlauf wieder ein.",
+      "done": "Der Abgleich von {name} ist abgebrochen."
     }
   }
 }

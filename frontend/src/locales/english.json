@@ -1060,7 +1060,8 @@
     "app": "App {appId}",
     "nav": {
       "label": "Areas of the queue",
-      "overview": "Overview"
+      "overview": "Overview",
+      "syncs": "Syncs"
     },
     "live": {
       "on": "Refreshes every {seconds} s",
@@ -1094,6 +1095,82 @@
         "noPause": "No pause",
         "unreachable": "The counter cannot be read right now."
       }
+    },
+    "syncs": {
+      "running": "Running",
+      "noneRunning": "Nothing is running.",
+      "waiting": "Planned",
+      "waitingOrder": "in the order they start",
+      "noneWaiting": "Nothing planned.",
+      "ended": "Ended",
+      "endedHint": "last 90 days",
+      "noneEnded": "No ended syncs.",
+      "reload": "Reload",
+      "new": "new",
+      "byHand": "by hand",
+      "schedule": "Schedule",
+      "deletedUser": "deleted user",
+      "startedAt": "started {time}",
+      "cancel": "Cancel",
+      "cancelOf": "Cancel the sync of {name}",
+      "gameRuns": "Fetches store data, achievements and percentages again.",
+      "progress": "Progress",
+      "gamesDone": "{done} of {planned} games",
+      "eta": "Ends about {time}",
+      "minutesLeft": "(~{minutes} min left)",
+      "etaSoon": "about done",
+      "etaComputing": "Working out the end …",
+      "counters": {
+        "imported": "new",
+        "updated": "updated",
+        "linked": "linked",
+        "skipped": "skipped",
+        "hidden": "hidden",
+        "failed": "failed"
+      },
+      "results": {
+        "finished": "Done",
+        "failed": "Failed",
+        "aborted": "Aborted",
+        "cancelled": "Cancelled by hand",
+        "gamesFailed": "Done, {count} game failed | Done, {count} games failed"
+      },
+      "filter": "Filter ended syncs",
+      "filters": {
+        "all": "All",
+        "problems": "With problems"
+      },
+      "columns": {
+        "what": "What",
+        "result": "Result",
+        "finished": "End",
+        "duration": "Duration",
+        "games": "Games",
+        "failed": "Failed",
+        "details": "Details",
+        "trigger": "Started by",
+        "queued": "Queued",
+        "actions": "Actions"
+      },
+      "underAMinute": "< 1 min",
+      "minutes": "{minutes} min",
+      "details": "Details of sync #{id}",
+      "number": "Sync #{id}",
+      "queuedAt": "queued {time}",
+      "failedGames": "Failed games:",
+      "importGame": "fetch again",
+      "importGameAgain": "Fetch again",
+      "retry": "Start again",
+      "queued": "{name} is queued.",
+      "queuedLater": "{name} is queued. The task queue could not be reached; the schedule starts the sync within 5 minutes."
+    },
+    "cancelDialog": {
+      "title": "Cancel the sync of {name}?",
+      "keep": "Keep it running",
+      "running": "{done} of {planned} games are stored already and stay. The others wait for the next sync.",
+      "waiting": "The sync is still waiting and is taken off the list.",
+      "schedule": "The schedule queues the account again on its next run.",
+      "done": "The sync of {name} is cancelled."
     }
   }
 }
