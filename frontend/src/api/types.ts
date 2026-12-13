@@ -687,6 +687,27 @@ export interface HiddenData {
   visibility_checked_at: string | null
 }
 
+/** A group a deleted account leaves */
+export interface TiedGroup {
+  group_id: number
+  name: string
+  /** With the account */
+  members: number
+}
+
+/** GET /api/admin/queue/accounts/<id>/ties: what goes with an account when it is deleted */
+export interface AccountTies {
+  account_id: number
+  name: string
+  /** Stored games it owns */
+  games: number
+  unlocks: number
+  /** By name */
+  groups: TiedGroup[]
+  /** Usernames of the web users who linked the account, by name */
+  linked_by: string[]
+}
+
 /** A stored game that no account showing its games owns */
 export interface OrphanGame {
   app_id: number

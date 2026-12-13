@@ -51,6 +51,15 @@ class FakeQueueAdminStore:
         self.syncs.append((external_id, account_id, new_account_name, requested_by))
         return len(self.syncs)
 
+    def delete_account(self, account_id: int) -> bool:
+        external_id = self.external_ids.get(account_id)
+        if external_id is None:
+            return False
+        if external_id in self.active:
+            raise SyncActiveError(external_id)
+        del self.external_ids[account_id], self.accounts[account_id]
+        return True
+
     def sync_target(self, sync_id: int) -> Optional[SyncTarget]:
         return self.targets.get(sync_id)
 
@@ -221,6 +230,34 @@ def test_retry_of_a_new_account_names_it_again() -> None:
     service.retry(3, 5)
 
     assert store.syncs == [("https://steamcommunity.com/id/klaus", None, "Klaus", 3)]
+
+
+def test_retry_refuses_a_known_account_that_was_deleted_since() -> None:
+    service, store = _service()
+    store.targets[5] = _target(SyncKind.ACCOUNT, SyncStatus.FINISHED, external_id="76561198000000001")
+
+    with pytest.raises(UnknownAccountError):
+        service.retry(3, 5)
+    assert store.syncs == []
+
+
+def test_delete_account() -> None:
+    service, store = _service()
+
+    service.delete_account(7)
+
+    assert store.find_account(STEAM_ID) is None
+    with pytest.raises(UnknownAccountError):
+        service.delete_account(7)
+
+
+def test_delete_account_refuses_while_a_sync_of_it_waits_or_runs() -> None:
+    service, store = _service()
+    store.active.add(STEAM_ID)
+
+    with pytest.raises(SyncActiveError):
+        service.delete_account(7)
+    assert store.find_account(STEAM_ID) is not None
 
 
 def test_retry_of_a_game_imports_it_again() -> None:

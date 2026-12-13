@@ -30,8 +30,8 @@ from achievements_analyser.stores import SyncActiveError
 from achievements_analyser.task_queue import names
 from achievements_analyser.web.access import is_admin
 from achievements_analyser.web.errors import ApiError, ErrorCode
-from achievements_analyser.web.params import body_value, flag_param, language_param, page_params, search_param
-from achievements_analyser.web.security import API_PREFIX
+from achievements_analyser.web.params import MAX_ID, body_value, flag_param, language_param, page_params, search_param
+from achievements_analyser.web.security import API_PREFIX, require_fresh_login
 
 GAMES_PAGE_SIZE: Final = 25
 GAMES_MAX_PAGE_SIZE: Final = 100
@@ -110,6 +110,25 @@ def queue_blueprint(session: Callable[[], Session], backends: QueueBackends, syn
             raise ApiError(409, ErrorCode.SYNC_ACTIVE) from None
         return _queued(queued), 201
 
+    @blueprint.get("/accounts/<int:account_id>/ties")
+    def account_ties(account_id: int) -> dict[str, Any]:
+        ties = QueueRepository(session()).account_ties(_account_id(account_id))
+        if ties is None:
+            raise ApiError(404, ErrorCode.NOT_FOUND)
+        return ties.to_json()
+
+    @blueprint.delete("/accounts/<int:account_id>")
+    def delete_account(account_id: int) -> tuple[str, int]:
+        # Takes everything stored of a player; a new sync would take long to fetch it again
+        require_fresh_login()
+        try:
+            admin().delete_account(_account_id(account_id))
+        except UnknownAccountError:
+            raise ApiError(404, ErrorCode.NOT_FOUND) from None
+        except SyncActiveError:
+            raise ApiError(409, ErrorCode.SYNC_ACTIVE) from None
+        return "", 204
+
     @blueprint.post("/accounts/<int:account_id>/sync")
     def sync_account(account_id: int) -> tuple[dict[str, Any], int]:
         try:
@@ -134,7 +153,7 @@ def queue_blueprint(session: Callable[[], Session], backends: QueueBackends, syn
     def retry_sync(sync_id: int) -> tuple[dict[str, Any], int]:
         try:
             queued = admin().retry(current_user.id, sync_id)
-        except UnknownSyncError:
+        except (UnknownSyncError, UnknownAccountError):
             raise ApiError(404, ErrorCode.NOT_FOUND) from None
         except SyncActiveError:
             raise ApiError(409, ErrorCode.SYNC_ACTIVE) from None
@@ -155,6 +174,13 @@ def queue_blueprint(session: Callable[[], Session], backends: QueueBackends, syn
         return _queued(queued), 201
 
     return blueprint
+
+
+def _account_id(account_id: int) -> int:
+    # A larger id would make the query fail instead of finding nothing
+    if account_id > MAX_ID:
+        raise ApiError(404, ErrorCode.NOT_FOUND)
+    return account_id
 
 
 def _queued(queued: QueuedSync) -> dict[str, Any]:

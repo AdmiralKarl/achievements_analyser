@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Every stored account with the state of its syncs (T15). Searched in the browser (CONVENTIONS.md §12); `?q=` fills
- * the search, e.g. from "add account" for an account that is known already.
+ * the search, e.g. from "add account" for an account that is known already. An account can be deleted while no sync of
+ * it waits or runs.
  */
 import { BAlert, BButton } from 'bootstrap-vue-next'
 import { computed, ref, watch } from 'vue'
@@ -10,6 +11,7 @@ import { useRoute } from 'vue-router'
 import { errorMessage } from '@/api/errorMessage'
 import { syncAccount } from '@/api/queue'
 import type { ActiveSyncs, QueuePlayer, QueueSync } from '@/api/types'
+import AccountDeleteDialog from '@/components/AccountDeleteDialog.vue'
 import AddAccountButton from '@/components/AddAccountButton.vue'
 import AutoRefreshBar from '@/components/AutoRefreshBar.vue'
 import ErrorAlert from '@/components/ErrorAlert.vue'
@@ -21,6 +23,7 @@ import { useFuzzySearch } from '@/composables/useFuzzySearch'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useI18n } from '@/i18n'
 import { syncProgress } from '@/queueSync'
+import { useReauthStore } from '@/stores/reauth'
 
 const { t } = useI18n()
 const { formatNumber } = useNumberFormat()
@@ -80,6 +83,29 @@ async function syncNow(player: QueuePlayer): Promise<void> {
   }
 }
 
+// Deleting needs a fresh password; asked before the dialog, so nobody reads it in vain
+const reauth = useReauthStore()
+const deleting = ref<QueuePlayer | null>(null)
+const deleteOpen = ref(false)
+async function askDelete(player: QueuePlayer): Promise<void> {
+  if (busy.value) return
+  busy.value = true
+  doneMessage.value = actionError.value = null
+  try {
+    if (!(await reauth.ensureFresh())) return
+    deleting.value = player
+    deleteOpen.value = true
+  } catch (caught) {
+    actionError.value = errorMessage(caught)
+  } finally {
+    busy.value = false
+  }
+}
+function deleted(message: string): void {
+  doneMessage.value = message
+  reload()
+}
+
 const VISIBILITY_ICONS = { public: 'bi-globe', profile_private: 'bi-lock', game_details_hidden: 'bi-eye-slash', unknown: 'bi-question-circle' } as const
 </script>
 
@@ -132,9 +158,22 @@ const VISIBILITY_ICONS = { public: 'bi-globe', profile_private: 'bi-lock', game_
               <span v-if="syncState(player)" :class="['small', syncOf.get(player.account_id)?.status === 'running' ? 'text-info-emphasis' : 'text-body-secondary']">
                 <i :class="['bi me-1', syncOf.get(player.account_id)?.status === 'running' ? 'bi-arrow-repeat' : 'bi-hourglass']" aria-hidden="true"></i>{{ syncState(player) }}
               </span>
-              <BButton v-else size="sm" variant="outline-primary" :disabled="busy" @click="syncNow(player)">
-                <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ t('queue.players.syncNow') }}
-              </BButton>
+              <template v-else>
+                <BButton size="sm" variant="outline-primary" :disabled="busy" @click="syncNow(player)">
+                  <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ t('queue.players.syncNow') }}
+                </BButton>
+                <BButton
+                  size="sm"
+                  variant="outline-danger"
+                  class="ms-1"
+                  :disabled="busy"
+                  :title="t('queue.players.delete.button', { name: player.name })"
+                  :aria-label="t('queue.players.delete.button', { name: player.name })"
+                  @click="askDelete(player)"
+                >
+                  <i class="bi bi-trash" aria-hidden="true"></i>
+                </BButton>
+              </template>
             </td>
           </tr>
         </tbody>
@@ -143,6 +182,7 @@ const VISIBILITY_ICONS = { public: 'bi-globe', profile_private: 'bi-lock', game_
     <p class="small text-body-secondary">{{ t('queue.players.hint') }}</p>
   </template>
   <p v-else-if="players.loading.value" class="text-body-secondary">{{ t('common.loading') }}</p>
+  <AccountDeleteDialog v-if="deleting" :key="deleting.account_id" v-model="deleteOpen" :account-id="deleting.account_id" :name="deleting.name" @done="deleted" />
 </template>
 
 <style scoped>

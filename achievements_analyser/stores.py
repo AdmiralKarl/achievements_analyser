@@ -175,6 +175,10 @@ class QueueAdminStore(Protocol):
 
     def account_external_id(self, account_id: int) -> Optional[str]: ...
 
+    def delete_account(self, account_id: int) -> bool:
+        """With what is stored of it; False if it does not exist. Raises SyncActiveError if a sync of it waits or runs."""
+        ...
+
     def add_account_sync(
         self, external_id: str, account_id: Optional[int], new_account_name: Optional[str], requested_by: int
     ) -> int:

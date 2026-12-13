@@ -1,5 +1,6 @@
 """/api/admin/queue against the PostgreSQL test container, with fakes of the queue and the rate limit."""
 
+import time
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final, Optional
 
@@ -8,9 +9,10 @@ from flask.testing import FlaskClient
 from sqlalchemy import Connection, select
 from sqlalchemy.orm import Session
 
+from achievements_analyser.database.group_models import AccountGroup, AccountGroupMember
 from achievements_analyser.database.models import OwnedGame, PlayerAccount, SkippedApp, UnlockedAchievement
 from achievements_analyser.database.sync_models import SyncFailedGame, SyncRun
-from achievements_analyser.database.user_models import RoleName, WebUser
+from achievements_analyser.database.user_models import RoleName, WebUser, WebUserLinkedAccount
 from achievements_analyser.game_enums import Language, Platform, SkipReason
 from achievements_analyser.queue_control import WorkerState
 from achievements_analyser.rate_limit import RateLimitUsage
@@ -518,3 +520,76 @@ def test_hidden_data_tells_admin_who_owns_the_orphans(
     assert response.status_code == 200
     owners = {game["app_id"]: game["hidden_owner_ids"] for game in response.get_json()["orphans"]}
     assert owners == {400: sorted([ids["hidden"], ids["unknown"]]), 700: []}
+
+
+def _tied_account(connection: Connection) -> tuple[int, int]:
+    """Ada owns 620 with an unlock, is in "Koop" with Bob and linked by tomas; a finished sync of hers. Ids of Ada and Bob."""
+    tomas = _user_id(connection, "tomas")
+    [ada, bob, _, koop, solo] = _add(
+        connection,
+        _account("76561198000000001", "Ada", is_public=True, game_details_public=True),
+        _account("76561198000000002", "Bob", is_public=True, game_details_public=True),
+        make_game(620, sets=[make_set(achievements=[make_achievement("WIN")])]),
+        AccountGroup(name="Koop", created_by=tomas),
+        AccountGroup(name="Solo", created_by=tomas),
+    )
+    _add(
+        connection,
+        OwnedGame(account_id=ada, app_id=620, playtime_minutes=0),
+        UnlockedAchievement(account_id=ada, app_id=620, api_name="WIN", unlocked_at=None),
+        AccountGroupMember(group_id=koop, account_id=ada),
+        AccountGroupMember(group_id=koop, account_id=bob),
+        AccountGroupMember(group_id=solo, account_id=ada),
+        WebUserLinkedAccount(web_user_id=tomas, account_id=ada),
+        _account_sync("76561198000000001", SyncStatus.FINISHED, account_id=ada, finished_at=datetime.now(UTC)),
+    )
+    return ada, bob
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_account_ties_name_what_goes_with_the_account(client: FlaskClient, connection: Connection) -> None:
+    ada, _ = _tied_account(connection)
+
+    response = client.get(f"{QUEUE}/accounts/{ada}/ties")
+
+    assert response.status_code == 200
+    ties = response.get_json()
+    assert (ties["name"], ties["games"], ties["unlocks"], ties["linked_by"]) == ("Ada", 1, 1, ["tomas"])
+    assert [(group["name"], group["members"]) for group in ties["groups"]] == [("Koop", 2), ("Solo", 1)]
+    assert client.get(f"{QUEUE}/accounts/{2**31}/ties").status_code == 404
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_deleting_an_account_takes_what_is_stored_of_it(client: FlaskClient, connection: Connection) -> None:
+    ada, bob = _tied_account(connection)
+
+    response = client.delete(f"{QUEUE}/accounts/{ada}", headers={"X-XSRF-Token": csrf_token(client)})
+
+    assert response.status_code == 204
+    with Session(connection) as session:
+        assert session.scalars(select(PlayerAccount.id)).all() == [bob]
+        assert session.scalars(select(OwnedGame.account_id)).all() == []
+        assert session.scalars(select(UnlockedAchievement.account_id)).all() == []
+        assert session.scalars(select(AccountGroupMember.account_id)).all() == [bob]
+        assert session.scalars(select(WebUserLinkedAccount.account_id)).all() == []
+        assert session.execute(select(SyncRun.account_id, SyncRun.external_id)).all() == [(None, "76561198000000001")]
+        assert session.scalars(select(AccountGroup.name).order_by(AccountGroup.name)).all() == ["Koop", "Solo"]
+    assert client.delete(f"{QUEUE}/accounts/{ada}", headers={"X-XSRF-Token": csrf_token(client)}).status_code == 404
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_deleting_an_account_waits_for_its_sync_and_a_fresh_login(client: FlaskClient, connection: Connection) -> None:
+    [ada] = _add(connection, _account("76561198000000001", "Ada", is_public=True, game_details_public=True))
+    [sync] = _add(connection, _account_sync("76561198000000001", SyncStatus.WAITING, account_id=ada))
+    headers = {"X-XSRF-Token": csrf_token(client)}
+
+    response = client.delete(f"{QUEUE}/accounts/{ada}", headers=headers)
+    assert (response.status_code, response.get_json()["response"]["code"]) == (409, "sync_active")
+
+    _post(client, f"/syncs/{sync}/cancel")
+    with client.session_transaction() as session:
+        session["fs_paa"] = time.time() - 3600
+    response = client.delete(f"{QUEUE}/accounts/{ada}", headers=headers)
+    assert (response.status_code, response.get_json()["response"]["code"]) == (403, "reauth_required")
+    with Session(connection) as session:
+        assert session.scalars(select(PlayerAccount.id)).all() == [ada]

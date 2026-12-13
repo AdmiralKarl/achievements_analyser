@@ -104,6 +104,12 @@ class QueueAdminService:
             sync_id = store.add_account_sync(external_id, account_id, None, requested_by)
         return QueuedSync(sync_id, self._start_queue())
 
+    def delete_account(self, account_id: int) -> None:
+        """With what is stored of it. Not while a sync of it waits or runs (SyncActiveError): its tasks would fail."""
+        with self._db() as store:
+            if not store.delete_account(account_id):
+                raise UnknownAccountError(f"No account {account_id}")
+
     def cancel(self, sync_id: int) -> None:
         """Games stored by then stay. A scheduled account is queued again by the next run of the schedule."""
         with self._db() as store:
@@ -161,6 +167,9 @@ class QueueAdminService:
             known = store.find_account(target.external_id)
             account_id = None if known is None else known.account_id
         name = target.new_account_name if account_id is None else None
+        if account_id is None and name is None:
+            # A sync of a known account that was deleted since; without a name it would fail
+            raise UnknownAccountError(f"The account {target.external_id} was deleted")
         return store.add_account_sync(target.external_id, account_id, name, requested_by)
 
     def _start_queue(self) -> bool:

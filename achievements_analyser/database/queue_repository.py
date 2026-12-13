@@ -10,6 +10,7 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session, aliased
 
 from achievements_analyser.database.account_visibility import shows_games, visibility
+from achievements_analyser.database.group_models import AccountGroup, AccountGroupMember
 from achievements_analyser.database.models import (
     Achievement,
     Game,
@@ -20,8 +21,9 @@ from achievements_analyser.database.models import (
 )
 from achievements_analyser.database.sync_models import SyncFailedGame, SyncRun
 from achievements_analyser.database.translated_names import game_name
-from achievements_analyser.database.user_models import WebUser
+from achievements_analyser.database.user_models import WebUser, WebUserLinkedAccount
 from achievements_analyser.dto.queue import (
+    AccountTies,
     ActiveSyncs,
     EndedSyncCounts,
     FailedGame,
@@ -35,6 +37,7 @@ from achievements_analyser.dto.queue import (
     QueuePlayer,
     QueueSync,
     SyncAccount,
+    TiedGroup,
 )
 from achievements_analyser.game_enums import Language, SkipReason
 from achievements_analyser.sync_enums import SyncKind, SyncStatus
@@ -114,6 +117,41 @@ class QueueRepository:
             )
             for account_id, name, external_id, account_visibility, game_count, fetched_at, finished_at in rows
         ]
+
+    def account_ties(self, account_id: int) -> Optional[AccountTies]:
+        """None if the account does not exist."""
+        name = self._db_session.scalar(select(PlayerAccount.name).where(PlayerAccount.id == account_id))
+        if name is None:
+            return None
+        games = select(func.count()).where(OwnedGame.account_id == account_id).scalar_subquery()
+        unlocks = select(func.count()).where(UnlockedAchievement.account_id == account_id).scalar_subquery()
+        game_count, unlock_count = self._db_session.execute(select(games, unlocks)).one()
+        members = (
+            select(func.count())
+            .where(AccountGroupMember.group_id == AccountGroup.id)
+            .correlate(AccountGroup)
+            .scalar_subquery()
+        )
+        groups = self._db_session.execute(
+            select(AccountGroup.id, AccountGroup.name, members)
+            .join(AccountGroupMember, AccountGroupMember.group_id == AccountGroup.id)
+            .where(AccountGroupMember.account_id == account_id)
+            .order_by(func.lower(AccountGroup.name), AccountGroup.id)
+        ).all()
+        linked_by = self._db_session.scalars(
+            select(WebUser.username)
+            .join(WebUserLinkedAccount, WebUserLinkedAccount.web_user_id == WebUser.id)
+            .where(WebUserLinkedAccount.account_id == account_id)
+            .order_by(func.lower(WebUser.username))
+        ).all()
+        return AccountTies(
+            account_id=account_id,
+            name=name,
+            games=game_count,
+            unlocks=unlock_count,
+            groups=[TiedGroup(group_id=group_id, name=group, members=count) for group_id, group, count in groups],
+            linked_by=list(linked_by),
+        )
 
     def hidden_data(self, language: Language, with_owners: bool) -> HiddenDataOverview:
         """Accounts that hide their games now but have games stored from before, and the orphans: stored games that no

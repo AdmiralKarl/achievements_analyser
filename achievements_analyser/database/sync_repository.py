@@ -172,6 +172,22 @@ class SyncRepository:
     def account_external_id(self, account_id: int) -> Optional[str]:
         return self._db_session.scalar(select(PlayerAccount.external_id).where(PlayerAccount.id == account_id))
 
+    def delete_account(self, account_id: int) -> bool:
+        # The lock waits for a sync row being added for the account and keeps new ones out until the commit
+        external_id = self._db_session.scalar(
+            select(PlayerAccount.external_id).where(PlayerAccount.id == account_id).with_for_update()
+        )
+        if external_id is None:
+            return False
+        active = exists().where(
+            SyncRun.external_id == external_id, SyncRun.status.in_([status for status in SyncStatus if not status.has_ended])
+        )
+        if self._db_session.scalar(select(active)):
+            raise SyncActiveError(f"A sync of {external_id} waits or runs")
+        # Owned games, unlocks, group members and links go with it; syncs keep their row without the account
+        self._db_session.execute(delete(PlayerAccount).where(PlayerAccount.id == account_id))
+        return True
+
     def add_account_sync(
         self, external_id: str, account_id: Optional[int], new_account_name: Optional[str], requested_by: int
     ) -> int:

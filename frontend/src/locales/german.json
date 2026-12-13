@@ -1212,7 +1212,18 @@
       "running": "läuft, {percent} %",
       "waiting": "wartet",
       "syncNow": "Jetzt abgleichen",
-      "hint": "Jeder Account in der Datenbank. Solange ein Abgleich läuft oder wartet, steht sein Zustand statt des Knopfs da. Ein Abgleich von Hand kommt vor denen aus dem Zeitplan dran."
+      "hint": "Jeder Account in der Datenbank. Solange ein Abgleich läuft oder wartet, steht sein Zustand statt der Knöpfe da; dann lässt sich der Account auch nicht löschen. Ein Abgleich von Hand kommt vor denen aus dem Zeitplan dran.",
+      "delete": {
+        "button": "{name} löschen",
+        "title": "{name} löschen?",
+        "text": "Gelöscht werden der Account, sein Besitz an {games} gespeicherten Spielen und {unlocks} Freischaltungen. Die Spiele selbst bleiben; die, die sonst niemand besitzt, stehen danach unter „Tote Daten“.",
+        "groups": "Er verlässt diese Gruppe: | Er verlässt diese {count} Gruppen:",
+        "tooFew": "danach nur noch {count} Spieler | danach nur noch {count} Spieler",
+        "linkedBy": "Als eigenen Account verknüpft hat ihn: | Als eigenen Account verknüpft haben ihn {count} Nutzer:",
+        "again": "Das lässt sich nicht rückgängig machen. Der Account kann später neu hinzugefügt werden, dann holt ein Abgleich alles wieder.",
+        "confirm": "Endgültig löschen",
+        "done": "{name} wurde gelöscht."
+      }
     },
     "games": {
       "search": "Name ab {min} Zeichen oder App-ID",

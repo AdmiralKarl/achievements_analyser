@@ -1212,7 +1212,18 @@
       "running": "running, {percent} %",
       "waiting": "waiting",
       "syncNow": "Sync now",
-      "hint": "Every account in the database. While a sync runs or waits, its state stands in place of the button. A sync by hand comes before the scheduled ones."
+      "hint": "Every account in the database. While a sync runs or waits, its state stands in place of the buttons; the account cannot be deleted then. A sync by hand comes before the scheduled ones.",
+      "delete": {
+        "button": "Delete {name}",
+        "title": "Delete {name}?",
+        "text": "This deletes the account, its ownership of {games} stored games and {unlocks} unlocks. The games themselves stay; those nobody else owns are listed under “Dead data” afterwards.",
+        "groups": "It leaves this group: | It leaves these {count} groups:",
+        "tooFew": "then only {count} player | then only {count} players",
+        "linkedBy": "Linked as their own account by: | Linked as their own account by {count} users:",
+        "again": "This cannot be undone. The account can be added again later; a sync then fetches everything again.",
+        "confirm": "Delete for good",
+        "done": "{name} was deleted."
+      }
     },
     "games": {
       "search": "Name from {min} characters, or app id",

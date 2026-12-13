@@ -162,3 +162,20 @@ class OrphanGame(ApiDto, frozen=True):
 class HiddenDataOverview(ApiDto, frozen=True):
     accounts: list[HiddenData]
     orphans: Annotated[list[OrphanGame], Meta(description="stored games that no account showing its games owns")]
+
+
+class TiedGroup(ApiDto, frozen=True):
+    group_id: int
+    name: str
+    members: Annotated[int, Meta(description="with the account")]
+
+
+class AccountTies(ApiDto, frozen=True):
+    """What goes with an account when it is deleted"""
+
+    account_id: int
+    name: str
+    games: Annotated[int, Meta(description="stored games it owns")]
+    unlocks: int
+    groups: Annotated[list[TiedGroup], Meta(description="by name; the account leaves them")]
+    linked_by: Annotated[list[str], Meta(description="usernames of the web users who linked the account, by name")]
