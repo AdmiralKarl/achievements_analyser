@@ -50,3 +50,24 @@
   --app-activity-4: #74c8f8;
   --app-activity-5: #d3f0ff;
 }
+
+/* Bootstrap keeps the light colors of these table rows in dark mode; text meant for a dark page is unreadable on them */
+[data-bs-theme='dark'] .table-warning,
+[data-bs-theme='dark'] .table-danger {
+  --bs-table-color: var(--bs-body-color);
+  --bs-table-striped-color: var(--bs-body-color);
+  --bs-table-active-color: var(--bs-body-color);
+  --bs-table-hover-color: var(--bs-body-color);
+}
+
+[data-bs-theme='dark'] .table-warning {
+  --bs-table-bg: var(--bs-warning-bg-subtle);
+  --bs-table-border-color: var(--bs-warning-border-subtle);
+  --bs-table-hover-bg: var(--bs-warning-border-subtle);
+}
+
+[data-bs-theme='dark'] .table-danger {
+  --bs-table-bg: var(--bs-danger-bg-subtle);
+  --bs-table-border-color: var(--bs-danger-border-subtle);
+  --bs-table-hover-bg: var(--bs-danger-border-subtle);
+}
