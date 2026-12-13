@@ -17,14 +17,19 @@ export function syncProgress(sync: QueueSync): number {
   return sync.planned > 0 ? Math.floor((sync.done / sync.planned) * 100) : 0
 }
 
-export type SyncEta = { kind: 'soon' } | { kind: 'computing' } | { kind: 'at'; endsAt: number; minutesLeft: number }
+export type SyncEta =
+  | { kind: 'planning' }
+  | { kind: 'soon' }
+  | { kind: 'computing' }
+  | { kind: 'at'; endsAt: number; minutesLeft: number }
 
 /**
  * When a running account sync is about done: time since its start ÷ done games × open games. `now` in milliseconds.
- * "soon" for at most one planned game, "computing" before MIN_DONE_FOR_ETA games are done.
+ * "planning" while no game is planned yet, "soon" for one planned game, "computing" before MIN_DONE_FOR_ETA games are done.
  */
 export function syncEta(sync: QueueSync, now: number): SyncEta {
-  if (sync.planned <= 1 || sync.done >= sync.planned) return { kind: 'soon' }
+  if (sync.planned === 0) return { kind: 'planning' }
+  if (sync.planned === 1 || sync.done >= sync.planned) return { kind: 'soon' }
   if (sync.done < MIN_DONE_FOR_ETA || sync.started_at === null) return { kind: 'computing' }
   const left = ((now - new Date(sync.started_at).getTime()) / sync.done) * (sync.planned - sync.done)
   return { kind: 'at', endsAt: now + left, minutesLeft: Math.max(1, Math.round(left / 60_000)) }

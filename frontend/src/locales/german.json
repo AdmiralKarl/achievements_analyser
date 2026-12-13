@@ -1123,6 +1123,7 @@
       "minutesLeft": "(noch ~{minutes} min)",
       "etaSoon": "gleich fertig",
       "etaComputing": "Ende wird berechnet …",
+      "planning": "Spiele werden ermittelt …",
       "counters": {
         "imported": "neu",
         "updated": "aktualisiert",

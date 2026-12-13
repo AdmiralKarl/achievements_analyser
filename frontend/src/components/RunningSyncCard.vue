@@ -46,7 +46,8 @@ const eta = computed(() => syncEta(sync, now))
           <span class="num small fw-semibold">{{ progress }} %</span>
         </div>
         <div class="d-flex flex-wrap justify-content-between gap-2 mt-1">
-          <span class="small">
+          <span v-if="eta.kind === 'planning'" class="small">{{ t('queue.syncs.planning') }}</span>
+          <span v-else class="small">
             {{ t('queue.syncs.gamesDone', { done: formatNumber(sync.done), planned: formatNumber(sync.planned) }) }} ·
             <template v-if="eta.kind === 'at'">
               {{ t('queue.syncs.eta', { time: formatTime(new Date(eta.endsAt).toISOString()) }) }}

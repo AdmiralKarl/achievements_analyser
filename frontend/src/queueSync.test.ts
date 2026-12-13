@@ -49,6 +49,7 @@ test('progress in whole percent, 0 before the plan', () => {
 })
 
 test.each([
+  [{ planned: 0, done: 0 }, { kind: 'planning' }],
   [{ planned: 1, done: 0 }, { kind: 'soon' }],
   [{ planned: 50, done: 50 }, { kind: 'soon' }],
   [{ planned: 50, done: 9 }, { kind: 'computing' }],
