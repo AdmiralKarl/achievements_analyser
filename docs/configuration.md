@@ -31,6 +31,7 @@ Web app, worker and beat write lines of text to stdout, for example:
 ```
 
 - Time in UTC, level, process (tells the worker's processes apart), logger, message.
+- The `DETAIL` of PostgreSQL errors shows as `(hidden)`: PostgreSQL puts values of the row there, such as a password hash.
 - `LOG_LEVEL` applies to every logger, those of Celery and the other packages too. Celery's `-l` has no effect.
 - `DEBUG` only for troubleshooting: the application writes no debug lines of its own, so it adds only the internals of other packages, such as the addresses of the Steam calls.
 - Under `flask run` the development server also logs every request with its address. The migrations log as `alembic.ini` says and do not read `LOG_LEVEL`.
