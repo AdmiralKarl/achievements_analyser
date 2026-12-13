@@ -31,7 +31,7 @@ docker compose exec web flask create-user <name> --admin
 - `config update` creates `deploy/config/config.toml` with the recommended values.
 - `up -d` starts the database, runs the migrations and then starts web app, worker and beat.
 - `create-user` asks for the password of the first admin.
-- `docker compose ps -a` runs the healthcheck (`beat` has no healthcheck).
+- `docker compose ps -a` shows the health of every service (`beat` has no healthcheck).
 
 ## Changing the config file
 
@@ -66,3 +66,27 @@ docker compose up -d
 ```
 
 Likewise for `app_owner`, `app_worker` and `postgres` (`POSTGRES_PASSWORD`).
+
+## Backup
+
+```
+./backup.sh <folder>
+```
+
+Writes a dump of the database (`pg_dump` custom format, readable only by its owner) as `achievements-<UTC time>.dump` into the folder and prints its path.
+
+## Restore
+
+Into a new, empty volume:
+
+```
+docker compose down
+docker volume rm achievements_postgres-data
+docker compose up -d --wait postgres
+docker compose exec -T postgres pg_restore -U postgres -d achievements --single-transaction < <folder>/achievements-<UTC time>.dump
+docker compose up -d
+```
+
+- `up -d --wait postgres` returns once `postgres-init/` has created the roles with the passwords from `.env`; the restore needs them.
+- `--single-transaction`: on an error nothing is restored.
+- The dump must come from the same or an older version of the code. `migrate` brings an older one up to date; a newer one makes `migrate` fail.
