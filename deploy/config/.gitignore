@@ -1,0 +1,3 @@
+# Keeps the folder in git, so it exists before compose mounts it; config.toml stays out
+*
+!.gitignore

@@ -2,7 +2,7 @@
 
 Two sources, both read once at start; a change needs a restart.
 
-- **Environment variables** for secrets and the environment: from the shell or `.env` next to `compose.yaml`. If a variable is set in both, the shell value applies. Each entry point only asks for the variables it uses.
+- **Environment variables** for secrets and the environment: from the shell or `.env` next to `compose.yaml`. If a variable is set in both, the shell value applies. Each entry point only asks for the variables it uses. In Docker, compose hands each service its variables, with its own database user ([deployment.md](deployment.md)).
 - **The config file** for operating values (TOML). Every entry point reads all of it, so a broken file shows up everywhere at once.
 
 Nothing has a default: a missing or empty value stops the start with a message that names the variable or field, never its value.

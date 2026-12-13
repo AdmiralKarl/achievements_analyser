@@ -39,6 +39,7 @@ ENV FRONTEND_DIST=/app/frontend \
 RUN useradd --uid 1000 --no-create-home --shell /usr/sbin/nologin app
 USER app
 
+# Port 8000 also appears in deploy/compose.yaml (ports, healthcheck of web)
 EXPOSE 8000
 # No access log: it would write every request with its query string.
 # Heartbeat files in /dev/shm: on the container's overlay file system they can block the workers.
