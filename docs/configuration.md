@@ -56,3 +56,7 @@ The fields with their description, lower bound and recommended value are `LoginC
 ### `[sync]`
 
 How often the task queue syncs the accounts. Beat looks for due accounts once an hour, so `interval_hours` takes effect to the hour at best. A sync fetches only what is older than the `*_max_age_days`; lower values mean more Steam calls per sync. Once a day beat deletes the rows of the sync table that ended more than `history_days` ago.
+
+### `[web]`
+
+Only the web app reads it. `statement_timeout_seconds` is how long one database query of a request may run; then PostgreSQL cancels it and the request ends with `500` and a traceback in the log. Worker syncs and migrations have no limit.

@@ -6,7 +6,7 @@ from typing import Final, Protocol
 from flask.testing import FlaskClient
 from werkzeug.test import TestResponse
 
-from achievements_analyser.settings import AppConfig, LoginConfig, SteamApiConfig, SyncConfig, WebEnv
+from achievements_analyser.settings import AppConfig, LoginConfig, SteamApiConfig, SyncConfig, WebConfig, WebEnv
 from achievements_analyser.web.security import AUTH_URL_PREFIX
 
 # Plain HTTP in tests, so the cookies must work without Secure
@@ -16,6 +16,7 @@ TEST_CONFIG: Final = AppConfig(
     login=LoginConfig(max_failures=5, lock_minutes=15, reauth_minutes=10),
     steam=SteamApiConfig(calls_per_second=1.0, daily_warning=80_000),
     sync=SyncConfig(interval_hours=24, game_max_age_days=7, skip_max_age_days=30, unlocks_max_age_days=30, history_days=90),
+    web=WebConfig(statement_timeout_seconds=15),
 )
 LOGIN_URL: Final = f"{AUTH_URL_PREFIX}/login"
 LOGOUT_URL: Final = f"{AUTH_URL_PREFIX}/logout"

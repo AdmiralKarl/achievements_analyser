@@ -220,12 +220,24 @@ class SyncConfig(Struct, frozen=True, forbid_unknown_fields=True):
     ]
 
 
+class WebConfig(Struct, frozen=True, forbid_unknown_fields=True):
+    statement_timeout_seconds: Annotated[
+        int,
+        Meta(
+            ge=1,
+            description="Longest a database query of the web app may run before PostgreSQL cancels it",
+            extra={"recommended": 15},
+        ),
+    ]
+
+
 class AppConfig(Struct, frozen=True, forbid_unknown_fields=True):
     """The config file. Every field is required; the recommended values are only for achievements-config."""
 
     login: LoginConfig
     steam: SteamApiConfig
     sync: SyncConfig
+    web: WebConfig
 
     @classmethod
     def from_env(cls, env: Optional[Mapping[str, str]] = None) -> Self:

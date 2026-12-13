@@ -62,7 +62,9 @@ def create_app(
     if web_env is None:
         web_env = WebEnv.from_env()
     if session_factory is None:
-        session_factory = create_session_factory(create_db_engine(DatabaseEnv.from_env().url))
+        # Only here: a sync in the worker or a migration may run longer than any request should
+        statement_timeout = timedelta(seconds=config.web.statement_timeout_seconds)
+        session_factory = create_session_factory(create_db_engine(DatabaseEnv.from_env().url, statement_timeout))
     if queue is None:
         queue = _queue_backends(RedisEnv.from_env(), config)
 

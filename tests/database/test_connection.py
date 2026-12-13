@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 
 import pytest
 from sqlalchemy import Engine, create_engine, text
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy.exc import DBAPIError, OperationalError
 
 from achievements_analyser.database.connection import create_db_engine
 
@@ -55,3 +55,28 @@ def test_a_dead_pooled_connection_is_replaced(engine: Engine) -> None:
     db_engine.dispose()
 
     assert new_pid != pid
+
+
+def _statement_timeout(engine: Engine) -> str:
+    with engine.connect() as connection:
+        return connection.execute(text("SHOW statement_timeout")).scalar_one()
+
+
+@pytest.mark.db
+def test_statement_timeout_cancels_a_long_query(engine: Engine) -> None:
+    db_engine = create_db_engine(engine.url, timedelta(seconds=1))
+    with db_engine.connect() as connection, pytest.raises(OperationalError, match="statement timeout"):
+        connection.execute(text("SELECT pg_sleep(5)"))
+    timeout = _statement_timeout(db_engine)
+    db_engine.dispose()
+
+    assert timeout == "1s"
+
+
+@pytest.mark.db
+def test_without_statement_timeout_a_query_may_run_as_long_as_it_takes(engine: Engine) -> None:
+    db_engine = create_db_engine(engine.url)
+    timeout = _statement_timeout(db_engine)
+    db_engine.dispose()
+
+    assert timeout == "0"
