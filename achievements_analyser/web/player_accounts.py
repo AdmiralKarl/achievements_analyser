@@ -9,14 +9,12 @@ from datetime import date
 from typing import Any, Final, Optional
 
 from flask import Blueprint
-from flask_security import current_user
 from sqlalchemy.orm import Session
 
 from achievements_analyser.database.account_stats_repository import AccountStatsRepository
 from achievements_analyser.database.achievement_list_repository import AchievementListRepository
 from achievements_analyser.database.percentage_bins import BIN_WIDTH
 from achievements_analyser.database.unlock_feed_repository import UnlockFeedRepository
-from achievements_analyser.database.user_models import RoleName
 from achievements_analyser.dto.account_stats import AccountInfo, AccountOverview, AccountPercentageHistogram
 from achievements_analyser.dto.achievement_list import (
     AccountRarestPage,
@@ -33,6 +31,7 @@ from achievements_analyser.dto.unlock_feed import (
     WeekdayOfWeek,
 )
 from achievements_analyser.game_enums import Language
+from achievements_analyser.web.access import is_admin
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.params import (
     MAX_ID,
@@ -63,7 +62,7 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
     @blueprint.get("")
     def accounts() -> list[dict[str, Any]]:
         # The whole list: it grows with the accounts someone adds by hand, not with the database (CONVENTIONS.md §12)
-        return [info.to_json() for info in AccountStatsRepository(session()).accounts(_shows_hidden())]
+        return [info.to_json() for info in AccountStatsRepository(session()).accounts(is_admin())]
 
     @blueprint.get("/<int:account_id>")
     def account(account_id: int) -> dict[str, Any]:
@@ -74,7 +73,7 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
         # Parameters first: an invalid lang answers 400 before the account is looked up
         language = language_param()
         repository = AccountStatsRepository(session())
-        summary = _found(lambda found: repository.summary(found, _shows_hidden()), account_id)
+        summary = _found(lambda found: repository.summary(found, is_admin()), account_id)
         if summary.games is None or summary.progress is None:
             return PRIVATE_OVERVIEW.to_json()
         return AccountOverview.of(summary.games, summary.progress, repository.rarity(account_id, language)).to_json()
@@ -135,7 +134,7 @@ def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
         query = UnlockFeedQuery(
             members=None,
             account_id=account_id,
-            show_hidden=_shows_hidden(),
+            show_hidden=is_admin(),
             time_zone=time_zone_param(feed.knows_time_zone),
             period=_period_param(),
             app_id=id_param("app_id"),
@@ -216,13 +215,8 @@ def _shows_data(account: AccountInfo) -> bool:
     return account.data_shown
 
 
-def _shows_hidden() -> bool:
-    """admin sees what was stored of a private account on its pages; lists over all players still leave it out."""
-    return any(role.name == RoleName.ADMIN for role in current_user.roles)
-
-
 def _account_or_404(repository: AccountStatsRepository, account_id: int) -> AccountInfo:
-    return _found(lambda found: repository.account(found, _shows_hidden()), account_id)
+    return _found(lambda found: repository.account(found, is_admin()), account_id)
 
 
 def _found[T](find: Callable[[int], Optional[T]], account_id: int) -> T:

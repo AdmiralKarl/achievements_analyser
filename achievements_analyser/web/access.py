@@ -97,6 +97,16 @@ def endpoint_access(endpoint: Optional[str]) -> Access:
     return ROLE_BLUEPRINTS.get(blueprint, Access.USER)
 
 
+def current_roles() -> set[str]:
+    """The role names of the logged-in user."""
+    return {role.name for role in current_user.roles}
+
+
+def is_admin() -> bool:
+    """For endpoints that show admin more than the others, e.g. the stored data of private accounts."""
+    return RoleName.ADMIN in current_roles()
+
+
 def route_access(app: Flask) -> list[RouteAccess]:
     """Every route of the app, one entry per method, sorted by path. Without HEAD and OPTIONS, which Flask adds itself."""
     routes = [
@@ -121,7 +131,7 @@ def init_access(app: Flask, secure_cookies: bool) -> None:
             return None
         if not _logged_in_by_session():
             return error_response(401)
-        if not endpoint_access(request.endpoint).allows({role.name for role in current_user.roles}):
+        if not endpoint_access(request.endpoint).allows(current_roles()):
             return error_response(403)
         # Only after the login gate: without a login a missing token must not tell that a path exists.
         # Ignores reading methods; raises CSRFError (400) for a missing or wrong token.
