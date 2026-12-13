@@ -108,6 +108,9 @@ services:
     <<: *app
     command: ["celery", "-A", "achievements_analyser.task_queue.celery_main", "worker", "-Q", "background,interactive", "-c", "4"]
     environment: *worker-env
+    # On SIGTERM Celery lets the running tasks end and puts the reserved ones back; the message of a killed task
+    # would only come back after the visibility timeout. Covers the longest hard time limit (380 s).
+    stop_grace_period: 7m
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -127,6 +130,7 @@ services:
     profiles: [interactive-worker]
     command: ["celery", "-A", "achievements_analyser.task_queue.celery_main", "worker", "-Q", "interactive", "-c", "1", "-n", "interactive@%h"]
     environment: *worker-env
+    stop_grace_period: 7m
     depends_on:
       migrate:
         condition: service_completed_successfully

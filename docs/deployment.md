@@ -51,6 +51,8 @@ docker compose run --rm config check  # check the config file
 
 A change of `config.toml` takes effect after `docker compose restart web worker beat`.
 
+Stopping a worker (`stop`, `restart`, or `up -d` with a new image) waits until its running tasks have ended, at most 7 minutes (`stop_grace_period`). Usually that takes seconds. Tasks the worker has reserved but not started go back to the queue.
+
 ## New version
 
 ```
