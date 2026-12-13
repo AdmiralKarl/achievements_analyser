@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The ended syncs, sorted in the browser (CONVENTIONS.md §12; the server keeps history_days of them). A row opens to
- * the error, the failed games and a button to start it again.
+ * the error, a button to start it again and the failed games.
  */
 import { BButton } from 'bootstrap-vue-next'
 import { computed, ref } from 'vue'
@@ -17,7 +17,7 @@ import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useOpenRow } from '@/composables/useOpenRow'
 import { useSorting, type SortValue } from '@/composables/useSorting'
 import { useI18n } from '@/i18n'
-import { hasProblem, SYNC_RESULTS, syncName, syncResult } from '@/queueSync'
+import { FAILED_GAMES_SHOWN, hasProblem, shownFailedGames, SYNC_RESULTS, syncName, syncResult } from '@/queueSync'
 
 const { syncs, busy } = defineProps<{
   syncs: readonly QueueSync[]
@@ -70,6 +70,8 @@ const rows = computed(() =>
     .sort(sorting.comparator(value, (a, b) => b.sync_id - a.sync_id)),
 )
 const { isOpen, toggleRow } = useOpenRow(filter)
+/** Syncs whose failed games are all listed */
+const allFailedShown = ref(new Set<number>())
 const rowClass = (sync: QueueSync) => ({ failed: 'table-danger', aborted: 'table-danger', gamesFailed: 'table-warning' })[syncResult(sync) as string]
 
 function formatDuration(sync: QueueSync): string {
@@ -139,26 +141,34 @@ function formatDuration(sync: QueueSync): string {
           <tr v-if="isOpen(String(sync.sync_id))">
             <td colspan="7" class="small">
               <div v-if="sync.error" class="text-danger-emphasis mb-1"><i class="bi bi-x-octagon me-1" aria-hidden="true"></i>{{ sync.error }}</div>
-              <template v-if="sync.failed_games.length">
-                <div class="mb-1">{{ t('queue.syncs.failedGames') }}</div>
-                <ul class="mb-2">
-                  <li v-for="game in sync.failed_games" :key="game.app_id">
-                    {{ game.name ?? t('queue.app', { appId: game.app_id }) }} <span class="text-body-secondary num">{{ game.app_id }}</span>: {{ game.reason }}
-                    <BButton variant="link" size="sm" class="p-0 ms-1 align-baseline" :disabled="busy" @click="emit('importGame', game.app_id)">
-                      {{ t('queue.syncs.importGame') }}
-                    </BButton>
-                  </li>
-                </ul>
-              </template>
               <div v-if="sync.kind === 'account'" class="mb-1"><SyncCounters :sync="sync" /></div>
               <div class="text-body-secondary">
                 {{ t('queue.syncs.number', { id: sync.sync_id }) }} · {{ t('queue.syncs.queuedAt', { time: formatDateTime(sync.created_at) }) }} ·
                 <SyncTriggerLabel :sync="sync" />
                 <template v-if="sync.external_id && sync.account === null"> · {{ sync.external_id }}</template>
               </div>
+              <!-- Above the failed games, which can be many -->
               <BButton v-if="hasProblem(sync)" size="sm" variant="outline-primary" class="mt-2" :disabled="busy" @click="emit('retry', sync)">
                 <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>{{ t(sync.kind === 'game' ? 'queue.syncs.importGameAgain' : 'queue.syncs.retry') }}
               </BButton>
+              <template v-if="sync.failed_games.length">
+                <div class="mt-2 mb-1">{{ t('queue.syncs.failedGames') }}</div>
+                <ul class="mb-1">
+                  <li v-for="game in shownFailedGames(sync, allFailedShown.has(sync.sync_id))" :key="game.app_id">
+                    {{ game.name ?? t('queue.app', { appId: game.app_id }) }} <span class="text-body-secondary num">{{ game.app_id }}</span>: {{ game.reason }}
+                    <BButton variant="link" size="sm" class="p-0 ms-1 align-baseline" :disabled="busy" @click="emit('importGame', game.app_id)">
+                      {{ t('queue.syncs.importGame') }}
+                    </BButton>
+                  </li>
+                </ul>
+                <a
+                  v-if="sync.failed_games.length > FAILED_GAMES_SHOWN && !allFailedShown.has(sync.sync_id)"
+                  href="#"
+                  @click.prevent="allFailedShown.add(sync.sync_id)"
+                >
+                  {{ t('queue.syncs.allFailedGames', { count: formatNumber(sync.failed_games.length) }) }}
+                </a>
+              </template>
             </td>
           </tr>
         </template>

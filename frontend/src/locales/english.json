@@ -1161,6 +1161,7 @@
       "number": "Sync #{id}",
       "queuedAt": "queued {time}",
       "failedGames": "Failed games:",
+      "allFailedGames": "Show all {count}",
       "importGame": "fetch again",
       "importGameAgain": "Fetch again",
       "retry": "Start again",

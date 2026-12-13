@@ -30,6 +30,13 @@ export function syncEta(sync: QueueSync, now: number): SyncEta {
   return { kind: 'at', endsAt: now + left, minutesLeft: Math.max(1, Math.round(left / 60_000)) }
 }
 
+/** Failed games listed before the link to all of them */
+export const FAILED_GAMES_SHOWN = 10
+
+export function shownFailedGames(sync: QueueSync, all: boolean): QueueSync['failed_games'] {
+  return all ? sync.failed_games : sync.failed_games.slice(0, FAILED_GAMES_SHOWN)
+}
+
 /** How an ended sync went, from worst to best: the order of the column "result" */
 export const SYNC_RESULTS = ['failed', 'aborted', 'gamesFailed', 'cancelled', 'finished'] as const
 export type SyncResult = (typeof SYNC_RESULTS)[number]

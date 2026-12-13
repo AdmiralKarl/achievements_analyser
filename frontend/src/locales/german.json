@@ -1161,6 +1161,7 @@
       "number": "Abgleich #{id}",
       "queuedAt": "eingereiht {time}",
       "failedGames": "Gescheiterte Spiele:",
+      "allFailedGames": "Alle {count} zeigen",
       "importGame": "neu holen",
       "importGameAgain": "Neu holen",
       "retry": "Erneut starten",

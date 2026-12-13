@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 
 import type { QueueSync } from '@/api/types'
-import { hasProblem, syncEta, syncName, syncProgress, syncResult } from '@/queueSync'
+import { FAILED_GAMES_SHOWN, hasProblem, shownFailedGames, syncEta, syncName, syncProgress, syncResult } from '@/queueSync'
 
 const SYNC: QueueSync = {
   sync_id: 1,
@@ -62,6 +62,14 @@ test('the end from the time per done game since the start', () => {
   const eta = syncEta({ ...SYNC, planned: 40, done: 10, started_at: '2026-12-13T10:00:00Z' }, START + 20 * MINUTE)
 
   expect(eta).toEqual({ kind: 'at', endsAt: START + 80 * MINUTE, minutesLeft: 60 })
+})
+
+test('the first failed games, or all of them', () => {
+  const failed_games = Array.from({ length: FAILED_GAMES_SHOWN + 3 }, (_, i) => ({ app_id: i, name: null, reason: 'x' }))
+  const sync = { ...SYNC, failed_games }
+
+  expect(shownFailedGames(sync, false).map((game) => game.app_id)).toEqual(failed_games.slice(0, FAILED_GAMES_SHOWN).map((game) => game.app_id))
+  expect(shownFailedGames(sync, true)).toHaveLength(FAILED_GAMES_SHOWN + 3)
 })
 
 test.each([
