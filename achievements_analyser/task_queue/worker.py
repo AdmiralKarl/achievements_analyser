@@ -19,9 +19,9 @@ from achievements_analyser.database.sync_repository import SyncRepository
 from achievements_analyser.database.transactions import SessionTransactions
 from achievements_analyser.game_import import GameImportService
 from achievements_analyser.redis_rate_limit import RedisTokenBucket
-from achievements_analyser.settings import AppConfig, DatabaseEnv, RedisEnv, SteamEnv, load_env_file
+from achievements_analyser.settings import AppConfig, DatabaseEnv, LogEnv, RedisEnv, SteamEnv, load_env_file
 from achievements_analyser.sync_queue import SyncQueueService
-from achievements_analyser.task_queue.celery_config import build_celery
+from achievements_analyser.task_queue.celery_config import build_celery, use_own_logging
 from achievements_analyser.task_queue.tasks import WorkerDeps, register_tasks
 from achievements_analyser.task_queue.time_limits import TaskTimeLimits
 
@@ -40,6 +40,7 @@ def create_worker_celery(env: Optional[Mapping[str, str]] = None) -> Celery:
     steam_env = SteamEnv.from_env(env)
     config = AppConfig.from_env(env)
     session_factory = create_session_factory(create_db_engine(DatabaseEnv.from_env(env).url))
+    use_own_logging(LogEnv.from_env(env))
 
     limiter = RedisTokenBucket(
         redis.Redis.from_url(redis_env.url), config.steam.calls_per_second, config.steam.daily_warning

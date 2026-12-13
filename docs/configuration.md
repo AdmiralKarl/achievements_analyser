@@ -17,9 +17,23 @@ Nothing has a default: a missing or empty value stops the start with a message t
 | `SECURE_COOKIES` | web | `true` behind HTTPS, `false` only for local development; no other spelling |
 | `FRONTEND_DIST` | web (optional) | folder of the built frontend; without it `frontend/dist` in the repository |
 | `STEAM_API_KEY` | worker | Steam Web API key |
+| `LOG_LEVEL` | web, worker, beat | `DEBUG`, `INFO`, `WARNING` or `ERROR`, no other spelling; recommended: `INFO`. See [Logging](#logging) |
 | `REDIS_HOST`, `REDIS_PORT` | web, worker, beat | Redis: broker and results of the task queue, Steam rate limit; `compose.yaml` uses the same port. The web app sends tasks and reads the state of the queue and the rate limit |
 
 The migrations need neither `DB_*` nor the config file when they run with `-x url=...` or get a connection from the tests.
+
+## Logging
+
+Web app, worker and beat write lines of text to stdout, for example:
+
+```
+2026-12-13T17:50:01.123Z INFO ForkPoolWorker-2 achievements_analyser.account_sync: ...
+```
+
+- Time in UTC, level, process (tells the worker's processes apart), logger, message.
+- `LOG_LEVEL` applies to every logger, those of Celery and the other packages too. Celery's `-l` has no effect.
+- `DEBUG` only for troubleshooting: the application writes no debug lines of its own, so it adds only the internals of other packages, such as the addresses of the Steam calls.
+- Under `flask run` the development server also logs every request with its address. The migrations log as `alembic.ini` says and do not read `LOG_LEVEL`.
 
 ## The config file
 

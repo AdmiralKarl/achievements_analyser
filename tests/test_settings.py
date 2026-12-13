@@ -7,6 +7,7 @@ from achievements_analyser.settings import (
     AppConfig,
     ConfigError,
     DatabaseEnv,
+    LogEnv,
     LoginConfig,
     RedisEnv,
     SteamApiConfig,
@@ -76,6 +77,24 @@ def test_missing_redis_variable_is_named(name: str) -> None:
 
     with pytest.raises(ConfigError, match=name):
         RedisEnv.from_env(env)
+
+
+@pytest.mark.parametrize("level", ["DEBUG", "INFO", "WARNING", "ERROR"])
+def test_log_level_is_read(level: str) -> None:
+    assert LogEnv.from_env({"LOG_LEVEL": level}).level == level
+
+
+@pytest.mark.parametrize("level", ["info", "Warning", "CRITICAL", "10"])
+def test_other_log_level_is_named_without_its_value(level: str) -> None:
+    with pytest.raises(ConfigError, match="LOG_LEVEL") as error:
+        LogEnv.from_env({"LOG_LEVEL": level})
+
+    assert level not in str(error.value)
+
+
+def test_missing_log_level_is_named() -> None:
+    with pytest.raises(ConfigError, match="LOG_LEVEL"):
+        LogEnv.from_env({})
 
 
 WEB_ENV = {"SECRET_KEY": "k" * 32, "SECURITY_PASSWORD_SALT": "s" * 32, "SECURE_COOKIES": "true"}

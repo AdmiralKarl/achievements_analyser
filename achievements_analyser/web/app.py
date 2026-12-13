@@ -7,8 +7,8 @@
 Without a login only the frontend (web/frontend.py) and the login itself answer; everything under /api needs one.
 The frontend is built with npm in frontend/ (npm run build, or npm run watch during development).
 
-Needs DB_* (see settings.py), SECRET_KEY, SECURITY_PASSWORD_SALT, SECURE_COOKIES, REDIS_HOST, REDIS_PORT and CONFIG_FILE,
-from the shell or .env.
+Needs DB_* (see settings.py), SECRET_KEY, SECURITY_PASSWORD_SALT, SECURE_COOKIES, REDIS_HOST, REDIS_PORT, CONFIG_FILE and
+LOG_LEVEL, from the shell or .env.
 """
 
 from datetime import timedelta
@@ -21,8 +21,9 @@ from sqlalchemy.orm import Session, scoped_session, sessionmaker
 
 from achievements_analyser.database.connection import create_db_engine, create_session_factory
 from achievements_analyser.database.user_models import Role, WebUser
+from achievements_analyser.log_setup import configure_logging
 from achievements_analyser.redis_rate_limit import RedisTokenBucket
-from achievements_analyser.settings import AppConfig, DatabaseEnv, RedisEnv, WebEnv, load_env_file
+from achievements_analyser.settings import AppConfig, DatabaseEnv, LogEnv, RedisEnv, WebEnv, load_env_file
 from achievements_analyser.task_queue.celery_config import build_celery
 from achievements_analyser.task_queue.celery_queue_control import CeleryQueueControl
 from achievements_analyser.web.access import init_access
@@ -49,9 +50,13 @@ def create_app(
     """Build the app. Without arguments (as `flask --app` calls it) everything is read from the environment.
 
     Tests pass their own environment, config, a session factory bound to their test database and fakes of the queue.
+    Logging is set up only without arguments, so tests keep pytest's.
     """
     if web_env is None or session_factory is None or config is None or queue is None:
         load_env_file()
+    if web_env is None and session_factory is None and config is None and queue is None:
+        # Before Flask(): app.logger adds a handler of its own if none is set up when it is first used
+        configure_logging(LogEnv.from_env().level)
     if config is None:
         config = AppConfig.from_env()
     if web_env is None:

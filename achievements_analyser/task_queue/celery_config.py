@@ -5,8 +5,10 @@ from typing import Any, Final, Optional
 
 from celery import Celery
 from celery.schedules import crontab
+from celery.signals import setup_logging
 
-from achievements_analyser.settings import AppConfig, RedisEnv, load_env_file
+from achievements_analyser.log_setup import configure_logging
+from achievements_analyser.settings import AppConfig, LogEnv, RedisEnv, load_env_file
 from achievements_analyser.task_queue import names
 
 # Redis delivers a message again if it stays unacknowledged this long, while the first run may still go on.
@@ -59,6 +61,19 @@ def build_celery(main: str, redis_env: RedisEnv, read_results: bool = True) -> C
     return app
 
 
+def use_own_logging(log_env: LogEnv) -> None:
+    """Our logging instead of Celery's: once a receiver answers setup_logging, Celery sets up none and ignores -l.
+
+    The signal only comes when `celery worker` or `celery beat` starts, never when an app is just built.
+    """
+
+    def setup(**_kwargs: object) -> None:
+        configure_logging(log_env.level)
+
+    # weak=False: nothing else refers to the closure, a weak reference would let it vanish before the signal
+    setup_logging.connect(setup, weak=False)
+
+
 def beat_schedule() -> dict[str, dict[str, Any]]:
     """Fixed in code, the intervals of the work itself are in the config file.
 
@@ -90,6 +105,7 @@ def create_beat_celery(env: Optional[Mapping[str, str]] = None) -> Celery:
     redis_env = RedisEnv.from_env(env)
     # Unused so far, but every entry point stops at a broken config file
     AppConfig.from_env(env)
+    use_own_logging(LogEnv.from_env(env))
     app = build_celery("achievements_analyser", redis_env)
     app.conf.beat_schedule = beat_schedule()
     return app

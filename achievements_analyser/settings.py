@@ -148,6 +148,17 @@ class RedisEnv(_EnvGroup, frozen=True, rename={"host": "REDIS_HOST", "port": "RE
         return f"redis://{self.host}:{self.port}/0"
 
 
+class LogEnv(_EnvGroup, frozen=True, rename={"level": "LOG_LEVEL"}):
+    LEVELS: ClassVar[tuple[str, ...]] = ("DEBUG", "INFO", "WARNING", "ERROR")
+
+    level: str
+
+    def __post_init__(self) -> None:
+        # Checked here instead of with a Literal: msgspec's message would repeat the value
+        if self.level not in self.LEVELS:
+            raise ConfigError(f"Environment variable LOG_LEVEL must be one of {', '.join(self.LEVELS)}")
+
+
 def config_file_path(env: Optional[Mapping[str, str]] = None) -> Path:
     """Where the config file is: CONFIG_FILE, the same for every entry point and achievements-config."""
     return Path(_require(_environment(env), "CONFIG_FILE"))

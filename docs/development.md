@@ -44,6 +44,7 @@ celery -A achievements_analyser.task_queue.beat_main flower --address=127.0.0.1
 ```
 
 - The worker always listens on both queues, so no task is left behind.
+- `LOG_LEVEL` sets what they log, `-l` is not needed ([configuration.md](configuration.md#logging)).
 - The worker starts 4 processes unless `-c` says otherwise. More do not make a sync faster: all of them share `[steam] calls_per_second`, and the more wait for a call, the more games fail on the waiting time.
 - Optional, a second worker only for the short tasks in `interactive`: it takes them at once instead of after the next background task.
   `celery -A achievements_analyser.task_queue.celery_main worker -Q interactive -c 1 -n interactive@%h`
