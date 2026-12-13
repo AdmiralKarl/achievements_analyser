@@ -1,6 +1,6 @@
 # Development setup
 
-1. Copy the variables from [configuration.md](configuration.md) into `.env` and fill them in, among them `CONFIG_FILE`, for example the `config.toml` next to `compose.yaml` (ignored by git).
+1. Copy the variables marked for development in [configuration.md](configuration.md#environment-variables) into `.env` and fill them in, among them `CONFIG_FILE`, for example the `config.toml` next to `compose.yaml` (ignored by git).
 2. In a new virtual environment, from the repository: `pip install -r requirements-dev.txt`, then `pip install --no-deps -e .` (see [Package versions](#package-versions)). Run the second command again after every change to `[project.scripts]` in `pyproject.toml`.
 3. `achievements-config update`
 4. `docker compose up -d`, then `alembic upgrade head`.

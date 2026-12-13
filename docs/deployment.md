@@ -4,54 +4,47 @@
 
 | Service | What it does |
 |---|---|
-| `postgres` | the database; `postgres-init/` creates the roles on the first start |
-| `redis` | broker of the task queue, Steam rate limit |
-| `migrate` | `alembic upgrade head` as the owner of the tables (`app_owner`), then it ends; web app and workers wait for it |
-| `web` | gunicorn with 3 processes on port 8000 in the container |
-| `worker` | both queues, `-c 4` |
-| `worker-interactive` | optional, only `interactive`, `-c 1`: `docker compose --profile interactive-worker up -d` |
-| `beat` | the schedules; exactly once |
-| `config` | `achievements-config`, the only service that may write the config file |
+| `postgres` | Main Database. On the first start (empty volume) `postgres-init/` creates one database role each for migrations, web app and workers. |
+| `redis` | Redis: the queue of the background tasks. |
+| `migrate` | Brings the database schema to the current version. |
+| `web` | The web app (website and API). |
+| `worker` | Runs the background tasks |
+| `worker-interactive` | Optional second worker only for short tasks a user waits for.<br> Start: `docker compose --profile interactive-worker up -d`. |
+| `beat` | Starts the scheduled tasks. |
+| `config` | Creates and checks the config file. |
 
-Only `web` publishes a port, the others are reachable only from each other.
+## Server setup
 
-## Variables
-
-In `deploy/.env` (ignored by git). Compose stops with a message if one is missing or empty. Each service gets only what it reads; hosts, ports, user names and `CONFIG_FILE` are set in `compose.yaml`.
-
-| Variable | Meaning |
-|---|---|
-| `POSTGRES_PASSWORD` | superuser `postgres`; only for work inside the postgres container |
-| `OWNER_DB_PASSWORD`, `WEB_DB_PASSWORD`, `WORKER_DB_PASSWORD` | the roles `app_owner` (migrate), `app_web`, `app_worker` |
-| `SECRET_KEY`, `SECURITY_PASSWORD_SALT`, `SECURE_COOKIES`, `STEAM_API_KEY`, `LOG_LEVEL` | as in [configuration.md](configuration.md) |
-| `WEB_ADDRESS`, `WEB_PORT` | where the web app listens on the host, for the reverse proxy; recommended `127.0.0.1` unless the proxy runs on another machine |
-
-- The database passwords are set when `postgres` starts on an empty volume. Changing them later in `.env` alone breaks the login: change them in the database too, e.g. `docker compose exec postgres psql -U postgres -c "ALTER ROLE app_web PASSWORD '...'"`.
-- `SECURE_COOKIES=true` needs HTTPS in front. Without it (a first try on one's own machine over `http://127.0.0.1`) only `false` allows a login.
+- Docker with the Compose plugin, the repository cloned with git.
+- `deploy/.env` (ignored by git) with the variables marked ✓ under Docker in [configuration.md](configuration.md#environment-variables). Compose names any that is missing or empty.
+- `deploy/config/` writable for UID 1000, the user in the container.
 
 ## First start
 
 ```
+docker compose build
 docker compose run --rm config update
 docker compose up -d
 docker compose exec web flask create-user <name> --admin
 ```
 
-- `config update` creates `deploy/config/config.toml` with the recommended values. The container runs as UID 1000, so `deploy/config/` must be writable for it.
-- `up -d` builds the image, starts the database, runs the migrations and then starts web app, worker and beat.
+- `config update` creates `deploy/config/config.toml` with the recommended values.
+- `up -d` starts the database, runs the migrations and then starts web app, worker and beat.
 - `create-user` asks for the password of the first admin.
+- `docker compose ps -a` runs the healthcheck (`beat` has no healthcheck).
 
-## Everyday
+## Changing the config file
+
+After editing `config/config.toml`:
 
 ```
-docker compose ps                     # state and health of every service
-docker compose logs -f web worker     # their log lines
-docker compose run --rm config check  # check the config file
+docker compose run --rm config check
+docker compose restart web worker beat
 ```
 
-A change of `config.toml` takes effect after `docker compose restart web worker beat`.
+`check` reports missing, unknown and invalid fields before the restart; with an invalid file the services would not start.
 
-Stopping a worker (`stop`, `restart`, or `up -d` with a new image) waits until its running tasks have ended, at most 7 minutes (`stop_grace_period`). Usually that takes seconds. Tasks the worker has reserved but not started go back to the queue.
+Stopping a worker (`stop`, `restart`, or `up -d` with a new image) waits until its running tasks have ended: usually seconds, at most 7 minutes.
 
 ## New version
 
@@ -62,4 +55,14 @@ docker compose run --rm config update
 docker compose up -d
 ```
 
-`config update` before the start: a new version may require new fields. `up -d` runs the migrations of the new version first.
+
+## Database passwords
+
+The init script sets them only on an empty volume. To change one, first in the database, then in `.env`:
+
+```
+docker compose exec postgres psql -U postgres -c '\password app_web'
+docker compose up -d
+```
+
+Likewise for `app_owner`, `app_worker` and `postgres` (`POSTGRES_PASSWORD`).

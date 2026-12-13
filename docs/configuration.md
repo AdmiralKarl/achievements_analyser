@@ -2,23 +2,29 @@
 
 Two sources, both read once at start; a change needs a restart.
 
-- **Environment variables** for secrets and the environment: from the shell or `.env` next to `compose.yaml`. If a variable is set in both, the shell value applies. Each entry point only asks for the variables it uses. In Docker, compose hands each service its variables, with its own database user ([deployment.md](deployment.md)).
+- **Environment variables** for secrets and the environment. If a variable is set in the shell and in `.env`, the shell value applies. Each entry point only asks for the variables it uses; in Docker, compose hands each service only those.
 - **The config file** for operating values (TOML). Every entry point reads all of it, so a broken file shows up everywhere at once.
 
 Nothing has a default: a missing or empty value stops the start with a message that names the variable or field, never its value.
 
 ## Environment variables
 
-| Variable | Read by | Meaning |
-|---|---|---|
-| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | web, worker, migrations | PostgreSQL connection; `compose.yaml` uses the same values |
-| `CONFIG_FILE` | web, worker, beat, migrations, `achievements-config` | path of the config file, e.g. `/config/config.toml` in a container |
-| `SECRET_KEY`, `SECURITY_PASSWORD_SALT` | web | sign the session cookies; at least 32 characters, e.g. `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
-| `SECURE_COOKIES` | web | `true` behind HTTPS, `false` only for local development; no other spelling |
-| `FRONTEND_DIST` | web (optional) | folder of the built frontend; without it `frontend/dist` in the repository |
-| `STEAM_API_KEY` | worker | Steam Web API key |
-| `LOG_LEVEL` | web, worker, beat | `DEBUG`, `INFO`, `WARNING` or `ERROR`, no other spelling; recommended: `INFO`. See [Logging](#logging) |
-| `REDIS_HOST`, `REDIS_PORT` | web, worker, beat | Redis: broker and results of the task queue, Steam rate limit; `compose.yaml` uses the same port. The web app sends tasks and reads the state of the queue and the rate limit |
+Development: `.env` in the repository root. Docker: `deploy/.env` ([deployment.md](deployment.md)). In the columns: ✓ set it there, *compose* or *image* sets it, – not used.
+
+| Variable | Read by | Development | Docker | Meaning |
+|---|---|---|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_NAME` | web, worker, migrations | ✓ | *compose* | PostgreSQL connection; the development `compose.yaml` uses the same values |
+| `DB_USER`, `DB_PASSWORD` | web, worker, migrations | ✓ | *compose* | in development also the superuser of the database container; in Docker one role per service, see the next row |
+| `OWNER_DB_PASSWORD`, `WEB_DB_PASSWORD`, `WORKER_DB_PASSWORD` | migrate, web, worker | – | ✓ | the roles `app_owner`, `app_web`, `app_worker`; set only on an empty volume, to change them see [Database passwords](deployment.md#database-passwords) |
+| `POSTGRES_PASSWORD` | postgres container | – | ✓ | superuser `postgres`; only for work inside the container |
+| `CONFIG_FILE` | web, worker, beat, migrations, `achievements-config` | ✓ | *compose* | path of the config file |
+| `SECRET_KEY`, `SECURITY_PASSWORD_SALT` | web | ✓ | ✓ | sign the session cookies; at least 32 characters, e.g. `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
+| `SECURE_COOKIES` | web | ✓ | ✓ | `true` behind HTTPS, `false` only for local development; no other spelling |
+| `FRONTEND_DIST` | web | optional | *image* | folder of the built frontend; without it `frontend/dist` in the repository |
+| `STEAM_API_KEY` | worker | ✓ | ✓ | Steam Web API key |
+| `LOG_LEVEL` | web, worker, beat | ✓ | ✓ | `DEBUG`, `INFO`, `WARNING` or `ERROR`, no other spelling; recommended: `INFO`. See [Logging](#logging) |
+| `REDIS_HOST`, `REDIS_PORT` | web, worker, beat | ✓ | *compose* | Redis: broker and results of the task queue, Steam rate limit; the development `compose.yaml` uses the same port. The web app sends tasks and reads the state of the queue and the rate limit |
+| `WEB_ADDRESS`, `WEB_PORT` | `web` port in compose | – | ✓ | where the web app listens on the host, for the reverse proxy; recommended `127.0.0.1` unless the proxy runs on another machine |
 
 The migrations need neither `DB_*` nor the config file when they run with `-x url=...` or get a connection from the tests.
 
