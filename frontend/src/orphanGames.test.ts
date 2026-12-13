@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 
 import type { HiddenData, OrphanGame } from '@/api/types'
-import { ownersOf } from '@/orphanGames'
+import { ownersOf, unownedCount } from '@/orphanGames'
 
 const account = (account_id: number, name: string): HiddenData => ({
   account_id,
@@ -31,4 +31,8 @@ test.each([
   ['an unknown id left out', [3, 1], ['georg']],
 ])('%s', (_case, ids, names) => {
   expect(ownersOf(orphan(ids), ACCOUNTS)?.map((owner) => owner.name) ?? null).toEqual(names)
+})
+
+test('only orphans without any owner count as unowned', () => {
+  expect(unownedCount([orphan([]), orphan([1]), orphan(null), { ...orphan(null), hidden_owners: 0 }])).toBe(2)
 })

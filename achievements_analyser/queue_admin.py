@@ -110,6 +110,11 @@ class QueueAdminService:
             if not store.delete_account(account_id):
                 raise UnknownAccountError(f"No account {account_id}")
 
+    def delete_unowned_games(self) -> int:
+        """Games no account owns; how many were deleted. A sync that brings one back stores it anew."""
+        with self._db() as store:
+            return store.delete_unowned_games()
+
     def cancel(self, sync_id: int) -> None:
         """Games stored by then stay. A scheduled account is queued again by the next run of the schedule."""
         with self._db() as store:

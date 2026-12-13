@@ -1,5 +1,6 @@
 /** Actions of the queue area (web/queue.py); reading goes through useAnswer */
 import { deleteJson, postJson } from '@/api/client'
+import type { OrphansDeleted } from '@/api/types'
 
 const QUEUE_PATH = '/api/admin/queue'
 
@@ -15,3 +16,4 @@ export const importGame = (appId: number) => postJson<SyncQueued>(`${QUEUE_PATH}
 export const addAccount = (profile: string, name: string) => postJson<SyncQueued>(`${QUEUE_PATH}/accounts`, { profile, name })
 export const syncAccount = (accountId: number) => postJson<SyncQueued>(`${QUEUE_PATH}/accounts/${accountId}/sync`)
 export const deleteAccount = (accountId: number) => deleteJson<null>(`${QUEUE_PATH}/accounts/${accountId}`)
+export const deleteOrphans = () => deleteJson<OrphansDeleted>(`${QUEUE_PATH}/orphans`)

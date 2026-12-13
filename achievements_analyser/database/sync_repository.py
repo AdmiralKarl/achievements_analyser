@@ -8,7 +8,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from achievements_analyser.database.models import Game, PlayerAccount, SkippedApp
+from achievements_analyser.database.models import Game, OwnedGame, PlayerAccount, SkippedApp
 from achievements_analyser.database.sync_models import SyncFailedGame, SyncRun
 from achievements_analyser.game_enums import Platform
 from achievements_analyser.stores import SyncActiveError
@@ -226,6 +226,13 @@ class SyncRepository:
             exists().where(SyncFailedGame.app_id == app_id),
         )
         return self._db_session.scalar(select(known)) is True
+
+    def delete_unowned_games(self) -> int:
+        # Checked by the database at this moment, not by a list shown before; owned_game is RESTRICT anyway
+        deleted = self._db_session.scalars(
+            delete(Game).where(~exists().where(OwnedGame.app_id == Game.app_id)).returning(Game.app_id)
+        ).all()
+        return len(deleted)
 
     def add_game_sync(self, app_id: int, requested_by: int) -> int:
         # No index guards it, unlike accounts: two clicks at the same moment may both pass, which only costs a call

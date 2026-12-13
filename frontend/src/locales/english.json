@@ -1265,7 +1265,14 @@
           "fetched": "Last fetched",
           "owners": "Hidden owners"
         },
-        "noOwner": "none"
+        "noOwner": "none",
+        "delete": {
+          "button": "Delete {count} game without an owner | Delete {count} games without an owner",
+          "title": "Delete {count} game without an owner? | Delete {count} games without an owner?",
+          "text": "This deletes the games no account owns (“none”), with their achievements and texts. Games with hidden owners stay. If an account owns one again later, its sync fetches it anew; that may take a while.",
+          "confirm": "Delete for good",
+          "done": "{count} game deleted. | {count} games deleted."
+        }
       }
     }
   }

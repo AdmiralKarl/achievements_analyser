@@ -72,6 +72,9 @@ class FakeQueueAdminStore:
     def knows_app(self, app_id: int) -> bool:
         return app_id in self.apps
 
+    def delete_unowned_games(self) -> int:
+        return 3
+
     def add_game_sync(self, app_id: int, requested_by: int) -> int:
         if any(app == app_id for app, _ in self.game_syncs):
             raise SyncActiveError(str(app_id))

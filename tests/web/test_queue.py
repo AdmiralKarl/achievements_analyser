@@ -10,7 +10,7 @@ from sqlalchemy import Connection, select
 from sqlalchemy.orm import Session
 
 from achievements_analyser.database.group_models import AccountGroup, AccountGroupMember
-from achievements_analyser.database.models import OwnedGame, PlayerAccount, SkippedApp, UnlockedAchievement
+from achievements_analyser.database.models import Game, OwnedGame, PlayerAccount, SkippedApp, UnlockedAchievement
 from achievements_analyser.database.sync_models import SyncFailedGame, SyncRun
 from achievements_analyser.database.user_models import RoleName, WebUser, WebUserLinkedAccount
 from achievements_analyser.game_enums import Language, Platform, SkipReason
@@ -593,3 +593,31 @@ def test_deleting_an_account_waits_for_its_sync_and_a_fresh_login(client: FlaskC
     assert (response.status_code, response.get_json()["response"]["code"]) == (403, "reauth_required")
     with Session(connection) as session:
         assert session.scalars(select(PlayerAccount.id)).all() == [ada]
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_deleting_orphans_takes_only_games_nobody_owns(client: FlaskClient, connection: Connection) -> None:
+    ids = _hidden_data(connection)
+    headers = {"X-XSRF-Token": csrf_token(client)}
+
+    response = client.delete(f"{QUEUE}/orphans", headers=headers)
+
+    assert (response.status_code, response.get_json()) == (200, {"deleted": 1})
+    with Session(connection) as session:
+        # 700 was owned by nobody; 400 by hidden accounts only, which keep it
+        assert session.scalars(select(Game.app_id).order_by(Game.app_id)).all() == [400, 620]
+        assert session.scalars(select(OwnedGame.app_id).where(OwnedGame.account_id == ids["hidden"])).all() != []
+    assert client.delete(f"{QUEUE}/orphans", headers=headers).get_json() == {"deleted": 0}
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_deleting_orphans_needs_a_fresh_login(client: FlaskClient, connection: Connection) -> None:
+    _hidden_data(connection)
+    with client.session_transaction() as session:
+        session["fs_paa"] = time.time() - 3600
+
+    response = client.delete(f"{QUEUE}/orphans", headers={"X-XSRF-Token": csrf_token(client)})
+
+    assert (response.status_code, response.get_json()["response"]["code"]) == (403, "reauth_required")
+    with Session(connection) as session:
+        assert session.scalars(select(Game.app_id).order_by(Game.app_id)).all() == [400, 620, 700]

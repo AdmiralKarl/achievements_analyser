@@ -7,3 +7,6 @@ export function ownersOf(game: OrphanGame, accounts: readonly HiddenData[]): Hid
   const byId = new Map(accounts.map((account) => [account.account_id, account]))
   return game.hidden_owner_ids.flatMap((id) => byId.get(id) ?? [])
 }
+
+/** Orphans no account owns any more; only these can be deleted */
+export const unownedCount = (orphans: readonly OrphanGame[]): number => orphans.filter((game) => game.hidden_owners === 0).length

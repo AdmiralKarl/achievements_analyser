@@ -179,3 +179,7 @@ class AccountTies(ApiDto, frozen=True):
     unlocks: int
     groups: Annotated[list[TiedGroup], Meta(description="by name; the account leaves them")]
     linked_by: Annotated[list[str], Meta(description="usernames of the web users who linked the account, by name")]
+
+
+class OrphansDeleted(ApiDto, frozen=True):
+    deleted: Annotated[int, Meta(description="games no account owned")]

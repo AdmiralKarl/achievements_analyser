@@ -195,6 +195,10 @@ class QueueAdminStore(Protocol):
         """Whether the app is a game, a skipped app or a game that failed in a sync."""
         ...
 
+    def delete_unowned_games(self) -> int:
+        """Delete the stored games no account owns, with their achievements and texts; return how many."""
+        ...
+
     def add_game_sync(self, app_id: int, requested_by: int) -> int:
         """Add a waiting single-game sync and return its id. Raises SyncActiveError if one of the app waits or runs."""
         ...

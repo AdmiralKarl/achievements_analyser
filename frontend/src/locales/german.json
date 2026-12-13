@@ -1265,7 +1265,14 @@
           "fetched": "Zuletzt geholt",
           "owners": "Private Besitzer"
         },
-        "noOwner": "keiner"
+        "noOwner": "keiner",
+        "delete": {
+          "button": "{count} Spiel ohne Besitzer löschen | {count} Spiele ohne Besitzer löschen",
+          "title": "{count} Spiel ohne Besitzer löschen? | {count} Spiele ohne Besitzer löschen?",
+          "text": "Gelöscht werden die Spiele, die kein Account besitzt („keiner“), mit ihren Erfolgen und Texten. Spiele mit privaten Besitzern bleiben. Besitzt ein Account ein Spiel später wieder, holt sein Abgleich es neu; das kann dauern.",
+          "confirm": "Endgültig löschen",
+          "done": "{count} Spiel gelöscht. | {count} Spiele gelöscht."
+        }
       }
     }
   }

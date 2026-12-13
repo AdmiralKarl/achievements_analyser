@@ -12,7 +12,14 @@ from sqlalchemy.orm import Session
 from achievements_analyser.database.queue_repository import QueueRepository
 from achievements_analyser.database.sync_repository import SyncRepository
 from achievements_analyser.database.transactions import RequestTransactions
-from achievements_analyser.dto.queue import QueueGameQuery, QueueOverview, QueueWorker, SteamCalls, SyncQueued
+from achievements_analyser.dto.queue import (
+    OrphansDeleted,
+    QueueGameQuery,
+    QueueOverview,
+    QueueWorker,
+    SteamCalls,
+    SyncQueued,
+)
 from achievements_analyser.queue_admin import (
     AccountKnownError,
     InvalidAccountNameError,
@@ -93,6 +100,12 @@ def queue_blueprint(session: Callable[[], Session], backends: QueueBackends, syn
             page_size=page_size,
         )
         return QueueRepository(session()).games(language, query).to_json()
+
+    @blueprint.delete("/orphans")
+    def delete_orphans() -> dict[str, Any]:
+        # Can take many games at once, and fetching them again takes long
+        require_fresh_login()
+        return OrphansDeleted(deleted=admin().delete_unowned_games()).to_json()
 
     @blueprint.post("/accounts")
     def add_account() -> tuple[dict[str, Any], int]:

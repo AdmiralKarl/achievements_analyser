@@ -724,6 +724,12 @@ export interface OrphanGame {
   hidden_owner_ids: number[] | null
 }
 
+/** DELETE /api/admin/queue/orphans */
+export interface OrphansDeleted {
+  /** Games no account owned */
+  deleted: number
+}
+
 /** GET /api/admin/queue/hidden-data */
 export interface HiddenDataOverview {
   accounts: HiddenData[]
