@@ -8,7 +8,7 @@ from flask.testing import FlaskClient
 from sqlalchemy import Connection, select
 from sqlalchemy.orm import Session
 
-from achievements_analyser.database.models import OwnedGame, PlayerAccount, SkippedApp
+from achievements_analyser.database.models import OwnedGame, PlayerAccount, SkippedApp, UnlockedAchievement
 from achievements_analyser.database.sync_models import SyncFailedGame, SyncRun
 from achievements_analyser.database.user_models import RoleName, WebUser
 from achievements_analyser.game_enums import Language, Platform, SkipReason
@@ -16,7 +16,7 @@ from achievements_analyser.queue_control import WorkerState
 from achievements_analyser.rate_limit import RateLimitUsage
 from achievements_analyser.sync_enums import SyncKind, SyncStatus, SyncTrigger
 from achievements_analyser.task_queue import names
-from tests.factories import make_game
+from tests.factories import make_achievement, make_game, make_set
 from tests.fakes import FakeQueueControl, FakeRateLimitMonitor
 from tests.web.web_testing import PASSWORD, AddUser, Login, csrf_token
 
@@ -386,3 +386,108 @@ def test_players_by_name_with_games_and_the_next_scheduled_sync(client: FlaskCli
         bert, "bert", "76561198000000002", 2
     )
     assert datetime.fromisoformat(second["next_sync_at"]) == finished + timedelta(hours=24)
+
+
+def _fetched(game: Any, at: datetime) -> Any:
+    game.last_fetched_at = at
+    return game
+
+
+@pytest.fixture
+def queue_games(connection: Connection) -> None:
+    """501 failed on its first import, 10 failed after its last import, 400 before it, 500 is skipped."""
+    now = datetime.now(UTC)
+    [sync_id, *_] = _add(
+        connection,
+        _account_sync("76561198000000001", SyncStatus.FINISHED, finished_at=now - timedelta(days=5)),
+        _fetched(make_game(10, names={Language.ENGLISH: "Team Fortress Classic"}), now - timedelta(days=9)),
+        _fetched(make_game(400, names={Language.ENGLISH: "Portal"}), now - timedelta(days=4)),
+        _fetched(make_game(620, names={Language.ENGLISH: "Portal 2"}), now - timedelta(days=1)),
+        SkippedApp(app_id=500, reason=SkipReason.UNSUPPORTED_TYPE, detail="dlc", achievement_count=3,
+                   checked_at=now - timedelta(days=2)),
+    )
+    _add(
+        connection,
+        SyncFailedGame(sync_id=sync_id, app_id=501, reason="timeout"),
+        SyncFailedGame(sync_id=sync_id, app_id=10, reason="schema missing"),
+        SyncFailedGame(sync_id=sync_id, app_id=400, reason="old error"),
+    )
+
+
+def _games(client: FlaskClient, query: str = "") -> dict[str, Any]:
+    response = client.get(f"{QUEUE}/games?lang=english{query}")
+    assert response.status_code == 200
+    return response.get_json()
+
+
+@pytest.mark.usefixtures("queue_manager", "queue_games")
+def test_games_the_longest_unfetched_first_with_their_problems(client: FlaskClient) -> None:
+    page = _games(client)
+
+    assert (page["total"], page["all_games"], page["with_problems"], page["page"]) == (5, 5, 3, 1)
+    assert [(game["app_id"], game["name"], game["problem"]) for game in page["items"]] == [
+        (501, None, {"kind": "failed", "reason": "timeout", "detail": None}),
+        (10, "Team Fortress Classic", {"kind": "failed", "reason": "schema missing", "detail": None}),
+        (400, "Portal", None),
+        (500, None, {"kind": "skipped", "reason": "unsupported_type", "detail": "dlc"}),
+        (620, "Portal 2", None),
+    ]
+    assert page["items"][0]["fetched_at"] is None
+    assert [game["achievements"] for game in page["items"]][2:4] == [0, 3]
+
+
+@pytest.mark.usefixtures("queue_manager", "queue_games")
+@pytest.mark.parametrize(
+    ("query", "app_ids", "total"),
+    [
+        ("&problems=1", [501, 10, 500], 3),
+        ("&q=portal", [400, 620], 2),
+        ("&q=%20Portal%202%20", [620], 1),
+        ("&q=10", [10], 1),
+        ("&q=portal&problems=1", [], 0),
+        ("&page=2&page_size=2", [400, 500], 5),
+    ],
+)
+def test_games_search_filter_and_pages(client: FlaskClient, query: str, app_ids: list[int], total: int) -> None:
+    page = _games(client, query)
+
+    assert [game["app_id"] for game in page["items"]] == app_ids
+    assert (page["total"], page["all_games"], page["with_problems"]) == (total, 5, 3)
+
+
+def _account(external_id: str, name: str, **values: Any) -> PlayerAccount:
+    return PlayerAccount(platform=Platform.STEAM, external_id=external_id, name=name, display_name=name, **values)
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_hidden_data_counts_what_is_stored_of_accounts_that_hide_their_games(
+    client: FlaskClient, connection: Connection
+) -> None:
+    early, late = datetime(2026, 10, 1, tzinfo=UTC), datetime(2026, 11, 1, tzinfo=UTC)
+    [shown, private, hidden, unknown, empty, *_] = _add(
+        connection,
+        _account("76561198000000001", "Shown", is_public=True, game_details_public=True),
+        _account("76561198000000002", "Private", is_public=False, game_details_public=None, hidden_since=late),
+        _account("76561198000000003", "Hidden", is_public=True, game_details_public=False, hidden_since=early,
+                 visibility_checked_at=late),
+        _account("76561198000000004", "Unknown", is_public=True, game_details_public=None),
+        _account("76561198000000005", "Empty", is_public=False, game_details_public=None, hidden_since=early),
+        make_game(620, sets=[make_set(achievements=[make_achievement("WIN"), make_achievement("LOSE")])]),
+        make_game(400),
+    )
+    owned = [OwnedGame(account_id=account, app_id=app, playtime_minutes=0)
+             for account, app in ((shown, 620), (private, 620), (hidden, 620), (hidden, 400), (unknown, 400))]
+    unlocks = [UnlockedAchievement(account_id=account, app_id=620, api_name=api_name, unlocked_at=None)
+               for account, api_name in ((shown, "WIN"), (hidden, "WIN"), (hidden, "LOSE"), (private, "WIN"))]
+    _add(connection, *owned, *unlocks)
+
+    response = client.get(f"{QUEUE}/hidden-data")
+
+    assert response.status_code == 200
+    rows = [(row["account_id"], row["visibility"], row["games"]) for row in response.get_json()]
+    assert rows == [(hidden, "game_details_hidden", 2), (private, "profile_private", 1), (unknown, "unknown", 1)]
+    first = response.get_json()[0]
+    assert datetime.fromisoformat(first["hidden_since"]) == early
+    assert datetime.fromisoformat(first["visibility_checked_at"]) == late
+    assert [row["unlocks"] for row in response.get_json()] == [2, 1, 0]
+    assert empty not in [row[0] for row in rows]

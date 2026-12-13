@@ -3,13 +3,21 @@
 from collections import defaultdict
 from collections.abc import Sequence
 from datetime import timedelta
-from typing import Final, Optional
+from typing import Any, Final, Optional
 
-from sqlalchemy import ColumnElement, Select, and_, func, select
+from sqlalchemy import ColumnElement, Row, Select, String, and_, case, cast, func, or_, select, union
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
-from achievements_analyser.database.account_visibility import visibility
-from achievements_analyser.database.models import OwnedGame, PlayerAccount
+from achievements_analyser.database.account_visibility import shows_games, visibility
+from achievements_analyser.database.models import (
+    Achievement,
+    Game,
+    OwnedGame,
+    PlayerAccount,
+    SkippedApp,
+    UnlockedAchievement,
+)
 from achievements_analyser.database.sync_models import SyncFailedGame, SyncRun
 from achievements_analyser.database.translated_names import game_name
 from achievements_analyser.database.user_models import WebUser
@@ -17,11 +25,16 @@ from achievements_analyser.dto.queue import (
     ActiveSyncs,
     EndedSyncCounts,
     FailedGame,
+    GameProblem,
+    HiddenData,
+    QueueGame,
+    QueueGamePage,
+    QueueGameQuery,
     QueuePlayer,
     QueueSync,
     SyncAccount,
 )
-from achievements_analyser.game_enums import Language
+from achievements_analyser.game_enums import Language, SkipReason
 from achievements_analyser.sync_enums import SyncKind, SyncStatus
 
 # The sync, the username, the account's name and visibility, the game's name
@@ -99,6 +112,123 @@ class QueueRepository:
             )
             for account_id, name, external_id, account_visibility, game_count, fetched_at, finished_at in rows
         ]
+
+    def hidden_data(self) -> list[HiddenData]:
+        """Accounts that hide their games now, with how much is stored of them from before; the longest hidden first."""
+        unlocks = (
+            select(func.count())
+            .where(UnlockedAchievement.account_id == PlayerAccount.id)
+            .correlate(PlayerAccount)
+            .scalar_subquery()
+        )
+        rows = self._db_session.execute(
+            select(
+                PlayerAccount.id,
+                PlayerAccount.name,
+                visibility(),
+                PlayerAccount.hidden_since,
+                func.count(OwnedGame.app_id),
+                unlocks,
+                PlayerAccount.visibility_checked_at,
+            )
+            .join(OwnedGame, OwnedGame.account_id == PlayerAccount.id)
+            .where(~shows_games())
+            .group_by(PlayerAccount.id)
+            .order_by(PlayerAccount.hidden_since.asc().nulls_last(), func.lower(PlayerAccount.name), PlayerAccount.id)
+        ).all()
+        return [
+            HiddenData(
+                account_id=account_id,
+                name=name,
+                visibility=account_visibility,
+                hidden_since=hidden_since,
+                games=games,
+                unlocks=unlock_count,
+                visibility_checked_at=checked_at,
+            )
+            for account_id, name, account_visibility, hidden_since, games, unlock_count, checked_at in rows
+        ]
+
+    def games(self, language: Language, query: QueueGameQuery) -> QueueGamePage:
+        """Stored games, skipped apps and games that failed in a sync; the longest unfetched first."""
+        games = self._game_rows(language).subquery()
+        has_problem = or_(games.c.failed, games.c.skip_reason.is_not(None))
+        all_games, with_problems = self._db_session.execute(
+            select(func.count(), func.count().filter(has_problem)).select_from(games)
+        ).one()
+        hits = select(games)
+        if query.problems_only:
+            hits = hits.where(has_problem)
+        if query.text is not None:
+            hits = hits.where(
+                or_(
+                    func.strpos(func.lower(games.c.name), query.text.lower()) > 0,
+                    cast(games.c.app_id, String) == query.text,
+                )
+            )
+        total = self._db_session.scalar(select(func.count()).select_from(hits.subquery())) or 0
+        rows = self._db_session.execute(
+            hits.order_by(games.c.fetched_at.asc().nulls_first(), games.c.app_id)
+            .limit(query.page_size)
+            .offset((query.page - 1) * query.page_size)
+        ).all()
+        return QueueGamePage(
+            items=[self._game(row) for row in rows],
+            total=total,
+            page=query.page,
+            page_size=query.page_size,
+            all_games=all_games,
+            with_problems=with_problems,
+        )
+
+    @staticmethod
+    def _game_rows(language: Language) -> Select[*tuple[Any, ...]]:
+        failed_at = func.coalesce(SyncRun.finished_at, func.now())
+        # The last failure of each app
+        failures = (
+            select(SyncFailedGame.app_id, SyncFailedGame.reason, failed_at.label("failed_at"))
+            .join(SyncRun, SyncRun.id == SyncFailedGame.sync_id)
+            .ext(distinct_on(SyncFailedGame.app_id))
+            .order_by(SyncFailedGame.app_id, failed_at.desc())
+            .subquery()
+        )
+        apps = union(select(Game.app_id), select(SkippedApp.app_id), select(SyncFailedGame.app_id)).subquery()
+        achievements = (
+            select(func.count())
+            .where(Achievement.app_id == apps.c.app_id, Achievement.archived.is_(False))
+            .correlate(apps)
+            .scalar_subquery()
+        )
+        # GREATEST skips NULL: a skipped app was checked, a stored game fetched
+        fetched_at = func.greatest(Game.last_fetched_at, SkippedApp.checked_at)
+        failed = and_(failures.c.failed_at.is_not(None), or_(fetched_at.is_(None), failures.c.failed_at > fetched_at))
+        return (
+            select(
+                apps.c.app_id,
+                game_name(apps.c.app_id, language).label("name"),
+                case((Game.app_id.is_not(None), achievements), else_=SkippedApp.achievement_count).label("achievements"),
+                fetched_at.label("fetched_at"),
+                failed.label("failed"),
+                failures.c.reason.label("failure"),
+                SkippedApp.reason.label("skip_reason"),
+                SkippedApp.detail.label("skip_detail"),
+            )
+            .select_from(apps)
+            .outerjoin(Game, Game.app_id == apps.c.app_id)
+            .outerjoin(SkippedApp, SkippedApp.app_id == apps.c.app_id)
+            .outerjoin(failures, failures.c.app_id == apps.c.app_id)
+        )
+
+    @staticmethod
+    def _game(row: Row[Any]) -> QueueGame:
+        problem = None
+        if row.failed:
+            problem = GameProblem(kind="failed", reason=row.failure)
+        elif row.skip_reason is not None:
+            problem = GameProblem(kind="skipped", reason=SkipReason(row.skip_reason).value, detail=row.skip_detail)
+        return QueueGame(
+            app_id=row.app_id, name=row.name, achievements=row.achievements, fetched_at=row.fetched_at, problem=problem
+        )
 
     @staticmethod
     def _select(language: Language) -> SyncQuery:

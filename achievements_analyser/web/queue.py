@@ -3,16 +3,16 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Any, Optional
+from typing import Any, Final, Optional
 
-from flask import Blueprint
+from flask import Blueprint, request
 from flask_security import current_user
 from sqlalchemy.orm import Session
 
 from achievements_analyser.database.queue_repository import QueueRepository
 from achievements_analyser.database.sync_repository import SyncRepository
 from achievements_analyser.database.transactions import RequestTransactions
-from achievements_analyser.dto.queue import QueueOverview, QueueWorker, SteamCalls, SyncQueued
+from achievements_analyser.dto.queue import QueueGameQuery, QueueOverview, QueueWorker, SteamCalls, SyncQueued
 from achievements_analyser.queue_admin import (
     AccountKnownError,
     InvalidAccountNameError,
@@ -29,8 +29,14 @@ from achievements_analyser.rate_limit import RateLimitError, RateLimitMonitor
 from achievements_analyser.stores import SyncActiveError
 from achievements_analyser.task_queue import names
 from achievements_analyser.web.errors import ApiError, ErrorCode
-from achievements_analyser.web.params import body_value, language_param
+from achievements_analyser.web.params import body_value, flag_param, language_param, page_params, search_param
 from achievements_analyser.web.security import API_PREFIX
+
+GAMES_PAGE_SIZE: Final = 25
+GAMES_MAX_PAGE_SIZE: Final = 100
+# The browser asks from 3 characters on; a whole app id may be shorter (e.g. 10)
+GAMES_SEARCH_MIN_LENGTH: Final = 1
+GAMES_SEARCH_MAX_LENGTH: Final = 100
 
 
 @dataclass(frozen=True)
@@ -69,6 +75,23 @@ def queue_blueprint(session: Callable[[], Session], backends: QueueBackends, syn
     @blueprint.get("/accounts")
     def players() -> list[dict[str, Any]]:
         return [player.to_json() for player in QueueRepository(session()).players(sync_interval)]
+
+    @blueprint.get("/hidden-data")
+    def hidden_data() -> list[dict[str, Any]]:
+        return [account.to_json() for account in QueueRepository(session()).hidden_data()]
+
+    @blueprint.get("/games")
+    def games() -> dict[str, Any]:
+        language = language_param()
+        page, page_size = page_params(GAMES_PAGE_SIZE, GAMES_MAX_PAGE_SIZE)
+        searched = request.args.get("q", "").strip() != ""
+        query = QueueGameQuery(
+            text=search_param("q", GAMES_SEARCH_MIN_LENGTH, GAMES_SEARCH_MAX_LENGTH) if searched else None,
+            problems_only=flag_param("problems"),
+            page=page,
+            page_size=page_size,
+        )
+        return QueueRepository(session()).games(language, query).to_json()
 
     @blueprint.post("/accounts")
     def add_account() -> tuple[dict[str, Any], int]:

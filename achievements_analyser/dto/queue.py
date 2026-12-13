@@ -1,5 +1,6 @@
 """The queue area (T15)."""
 
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Annotated, Optional
 
@@ -105,3 +106,44 @@ class QueuePlayer(ApiDto, frozen=True):
         Optional[datetime],
         Meta(description="last finished sync plus interval_hours; null: due at the next run of the schedule"),
     ]
+
+
+class GameProblem(ApiDto, frozen=True):
+    kind: Annotated[str, Meta(description="failed: the last import failed; skipped: the import does not store the app")]
+    reason: Annotated[str, Meta(description="failed: the error; skipped: a SkipReason")]
+    detail: Optional[str] = None
+
+
+@dataclass(slots=True, frozen=True)
+class QueueGameQuery:
+    text: Optional[str]  # part of the name, or the whole app id
+    problems_only: bool
+    page: int  # from 1
+    page_size: int
+
+
+class QueueGame(ApiDto, frozen=True):
+    app_id: int
+    name: Annotated[Optional[str], Meta(description="null for an app that was never stored")]
+    achievements: Annotated[Optional[int], Meta(description="not archived; of a skipped app as the import saw it")]
+    fetched_at: Annotated[Optional[datetime], Meta(description="last import or check; null if it never succeeded")]
+    problem: Optional[GameProblem]
+
+
+class QueueGamePage(ApiDto, frozen=True):
+    items: list[QueueGame]
+    total: Annotated[int, Meta(description="hits over all pages")]
+    page: int
+    page_size: int
+    all_games: Annotated[int, Meta(description="without search and filter")]
+    with_problems: Annotated[int, Meta(description="without search")]
+
+
+class HiddenData(ApiDto, frozen=True):
+    account_id: int
+    name: str
+    visibility: str
+    hidden_since: Annotated[Optional[datetime], Meta(description="null if the account was never seen showing its games")]
+    games: Annotated[int, Meta(description="stored games nobody is shown")]
+    unlocks: Annotated[int, Meta(description="stored unlocks nobody is shown")]
+    visibility_checked_at: Optional[datetime]
