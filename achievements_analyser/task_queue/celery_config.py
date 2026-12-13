@@ -16,6 +16,8 @@ VISIBILITY_TIMEOUT_SECONDS: Final = 3600
 RESULT_EXPIRES_SECONDS: Final = 3600
 DEFAULT_SOFT_TIME_LIMIT_SECONDS: Final = 240
 DEFAULT_TIME_LIMIT_SECONDS: Final = 300
+# All processes share the calls to Steam; more of them only wait longer for a call, until it times out. -c overrides it.
+WORKER_CONCURRENCY: Final = 4
 
 
 def celery_settings() -> dict[str, Any]:
@@ -30,6 +32,7 @@ def celery_settings() -> dict[str, Any]:
         "task_reject_on_worker_lost": True,
         # A worker process reserves no task beyond the one it runs
         "worker_prefetch_multiplier": 1,
+        "worker_concurrency": WORKER_CONCURRENCY,
         "broker_transport_options": {"visibility_timeout": VISIBILITY_TIMEOUT_SECONDS},
         "task_soft_time_limit": DEFAULT_SOFT_TIME_LIMIT_SECONDS,
         "task_time_limit": DEFAULT_TIME_LIMIT_SECONDS,
