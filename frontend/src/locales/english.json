@@ -1062,7 +1062,8 @@
       "label": "Areas of the queue",
       "overview": "Overview",
       "syncs": "Syncs",
-      "players": "Players"
+      "players": "Players",
+      "games": "Games"
     },
     "live": {
       "on": "Refreshes every {seconds} s",
@@ -1209,6 +1210,25 @@
       "waiting": "waiting",
       "syncNow": "Sync now",
       "hint": "Every account in the database. While a sync runs or waits, its state stands in place of the button. A sync by hand comes before the scheduled ones."
+    },
+    "games": {
+      "search": "Name from {min} characters, or app id",
+      "filter": "Filter games",
+      "hits": "{count} hit | {count} hits",
+      "none": "No game matches.",
+      "columns": {
+        "game": "Game",
+        "achievements": "Achievements",
+        "fetched": "Last fetched",
+        "problem": "Problem"
+      },
+      "never": "never",
+      "running": "running",
+      "skip": {
+        "store_unavailable": "not in the store",
+        "unsupported_type": "not a game"
+      },
+      "hint": "The game fetched longest ago is at the top. Yellow: its last import failed. Grey: the app is not stored. “Fetch again” comes before every account sync."
     }
   }
 }

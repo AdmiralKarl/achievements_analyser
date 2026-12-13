@@ -651,3 +651,26 @@ export interface QueuePlayer {
   /** Last finished sync plus interval_hours; null: due at the next run of the schedule */
   next_sync_at: string | null
 }
+
+/** A game of GET /api/admin/queue/games, also an app the import skipped or that never got stored */
+export interface QueueGame {
+  app_id: number
+  /** null for an app that was never stored */
+  name: string | null
+  achievements: number | null
+  /** Last import or check; null if it never succeeded */
+  fetched_at: string | null
+  /** failed: the last import failed, reason is the error; skipped: not stored, reason is a SkipReason */
+  problem: { kind: 'failed' | 'skipped'; reason: string; detail: string | null } | null
+}
+
+export interface QueueGamePage {
+  items: QueueGame[]
+  total: number
+  page: number
+  page_size: number
+  /** Without search and filter */
+  all_games: number
+  /** Without search */
+  with_problems: number
+}

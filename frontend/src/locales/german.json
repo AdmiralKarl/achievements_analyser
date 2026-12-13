@@ -1062,7 +1062,8 @@
       "label": "Bereiche der Queue",
       "overview": "Übersicht",
       "syncs": "Abgleiche",
-      "players": "Spieler"
+      "players": "Spieler",
+      "games": "Spiele"
     },
     "live": {
       "on": "Aktualisiert sich alle {seconds} s",
@@ -1209,6 +1210,25 @@
       "waiting": "wartet",
       "syncNow": "Jetzt abgleichen",
       "hint": "Jeder Account in der Datenbank. Solange ein Abgleich läuft oder wartet, steht sein Zustand statt des Knopfs da. Ein Abgleich von Hand kommt vor denen aus dem Zeitplan dran."
+    },
+    "games": {
+      "search": "Name ab {min} Zeichen oder App-ID",
+      "filter": "Spiele filtern",
+      "hits": "{count} Treffer | {count} Treffer",
+      "none": "Kein Spiel passt.",
+      "columns": {
+        "game": "Spiel",
+        "achievements": "Erfolge",
+        "fetched": "Zuletzt geholt",
+        "problem": "Problem"
+      },
+      "never": "nie",
+      "running": "läuft",
+      "skip": {
+        "store_unavailable": "nicht im Store",
+        "unsupported_type": "kein Spiel"
+      },
+      "hint": "Das am längsten nicht geholte Spiel steht oben. Gelb: der letzte Import ist gescheitert. Grau: die App wird nicht gespeichert. „Neu holen“ kommt vor jedem Account-Abgleich dran."
     }
   }
 }

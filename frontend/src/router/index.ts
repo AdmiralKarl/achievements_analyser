@@ -196,6 +196,7 @@ const router = createRouter({
         { path: '', name: 'queue-overview', component: () => import('@/views/queue/QueueOverviewView.vue') },
         { path: 'syncs', name: 'queue-syncs', component: () => import('@/views/queue/QueueSyncsView.vue') },
         { path: 'players', name: 'queue-players', component: () => import('@/views/queue/QueuePlayersView.vue') },
+        { path: 'games', name: 'queue-games', component: () => import('@/views/queue/QueueGamesView.vue') },
       ],
     },
     {
