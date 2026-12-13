@@ -1,9 +1,37 @@
 # Development setup
 
 1. Copy the variables from [configuration.md](configuration.md) into `.env` and fill them in, among them `CONFIG_FILE`, for example the `config.toml` next to `compose.yaml` (ignored by git).
-2. `pip install -e .` in the repository. Run it again after every change to `[project.scripts]` in `pyproject.toml`.
+2. In a new virtual environment, from the repository: `pip install -r requirements-dev.txt`, then `pip install --no-deps -e .` (see [Package versions](#package-versions)). Run the second command again after every change to `[project.scripts]` in `pyproject.toml`.
 3. `achievements-config update`
 4. `docker compose up -d`, then `alembic upgrade head`.
+
+## Package versions
+
+`pyproject.toml` names the packages, two generated files pin every version with its hashes. Commit them with the change of `pyproject.toml`, never edit them by hand.
+
+- `requirements.txt`: what the application needs to run, the Docker image installs it.
+- `requirements-dev.txt`: the same versions plus the extras `test`, `lint` and `dev` (pytest, ruff, Pyright, Flower, pip-tools). It is pinned against `requirements.txt`, so a package in both has the same version.
+
+After a change of the dependencies in `pyproject.toml`, or to update the versions (add `--upgrade`, or `--upgrade-package <name>` for one package), from the repository:
+
+```
+pip-compile --generate-hashes --strip-extras -o requirements.txt pyproject.toml
+pip-compile --generate-hashes --strip-extras --allow-unsafe --extra test --extra lint --extra dev -c requirements.txt -o requirements-dev.txt pyproject.toml
+```
+
+Always both and in this order: the second file takes its versions from the first. pip-compile asks PyPI for the versions, so it needs the network.
+
+Then bring the virtual environment in line:
+
+```
+pip-sync --dry-run requirements-dev.txt
+pip-sync requirements-dev.txt
+pip install --no-deps -e .
+```
+
+- `pip-sync` installs, updates and removes until the environment holds exactly what the file lists; `--dry-run` only shows that. It never removes pip, setuptools, wheel or pip-tools itself.
+- It also removes the project itself, because the file cannot list an editable install. The last command puts it back without touching the other packages.
+- `--allow-unsafe` pins setuptools and pip too, which pip-tools needs; `requirements.txt` has neither.
 
 ## Task queue
 
@@ -20,7 +48,7 @@ celery -A achievements_analyser.task_queue.beat_main flower --address=127.0.0.1
 - Optional, a second worker only for the short tasks in `interactive`: it takes them at once instead of after the next background task.
   `celery -A achievements_analyser.task_queue.celery_main worker -Q interactive -c 1 -n interactive@%h`
 - Beat runs exactly once, otherwise every schedule fires twice. It keeps the time of the last runs in `celerybeat-schedule` (ignored by git).
-- Flower is optional (in the extra `dev`: `pip install -e .[dev]`) and shows tasks and workers at http://127.0.0.1:5555. It can stop workers, so it listens only on this machine (`--address=127.0.0.1`). It shows the single tasks only if the worker sends events (`-E`).
+- Flower is optional (in the extra `dev`, so in `requirements-dev.txt`) and shows tasks and workers at http://127.0.0.1:5555. It can stop workers, so it listens only on this machine (`--address=127.0.0.1`). It shows the single tasks only if the worker sends events (`-E`).
 
 ### Account syncs
 

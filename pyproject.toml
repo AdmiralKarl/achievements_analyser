@@ -44,10 +44,13 @@ lint = [
     "ruff",
     # types of Celery for Pyright
     "celery-types",
+    "pyright",
 ]
 dev = [
     # looks into the task queue while developing; can stop workers, so only on 127.0.0.1
     "flower",
+    # pins the versions: requirements.txt and requirements-dev.txt (docs/development.md)
+    "pip-tools",
 ]
 
 [tool.setuptools.packages.find]
