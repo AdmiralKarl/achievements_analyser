@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /** Giving a user roles or taking them away (T14); only roles the logged-in user may give are offered. */
 import { BAlert, BModal } from 'bootstrap-vue-next'
-import { computed, ref, useId, watch } from 'vue'
+import { computed, ref, useId } from 'vue'
 
 import { errorMessage } from '@/api/errorMessage'
 import type { ManagedUser, Role } from '@/api/types'
@@ -17,12 +17,12 @@ const emit = defineEmits<{ done: [message: string] }>()
 const { t } = useI18n()
 const id = useId()
 const roles = ref<Role[]>([])
-const { busy, error, send } = useUserChange(open, (message) => emit('done', message))
+const { busy, error, send } = useUserChange(
+  open,
+  (message) => emit('done', message),
+  () => (roles.value = user.roles.filter((role) => grantableRoles.includes(role))),
+)
 const generalError = computed(() => (error.value === null ? null : errorMessage(error.value)))
-
-watch(open, (isOpen) => {
-  if (isOpen) roles.value = user.roles.filter((role) => grantableRoles.includes(role))
-})
 
 async function confirm(): Promise<void> {
   const name = user.username

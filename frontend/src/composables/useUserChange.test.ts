@@ -73,3 +73,18 @@ test('opening again clears the old error', async () => {
 
   expect(error.value).toBeNull()
 })
+
+test('reset runs each time the dialog opens, also if it is open when it is created', async () => {
+  const open = ref(true)
+  const reset = vi.fn()
+  useUserChange(open, vi.fn(), reset)
+  expect(reset).toHaveBeenCalledTimes(1)
+
+  open.value = false
+  await settled()
+  expect(reset).toHaveBeenCalledTimes(1)
+
+  open.value = true
+  await settled()
+  expect(reset).toHaveBeenCalledTimes(2)
+})

@@ -28,14 +28,15 @@ const password = ref('')
 const roles = ref<Role[]>([])
 const usernameError = ref<string | null>(null)
 const passwordError = ref<string | null>(null)
-const { busy, error, send } = useUserChange(open, (message) => emit('done', message))
-
-watch(open, (isOpen) => {
-  if (!isOpen) return
-  username.value = password.value = ''
-  roles.value = []
-  usernameError.value = passwordError.value = null
-})
+const { busy, error, send } = useUserChange(
+  open,
+  (message) => emit('done', message),
+  () => {
+    username.value = password.value = ''
+    roles.value = []
+    usernameError.value = passwordError.value = null
+  },
+)
 
 const FIELDS = ['username', 'password'] as const
 const generalError = computed(() => (error.value === null || refusedField(error.value, FIELDS) ? null : errorMessage(error.value)))

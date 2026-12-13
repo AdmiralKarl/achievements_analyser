@@ -21,13 +21,14 @@ const id = useId()
 const field = useTemplateRef<InstanceType<typeof StartPasswordField>>('field')
 const password = ref('')
 const fieldError = ref<string | null>(null)
-const { busy, error, send } = useUserChange(open, (message) => emit('done', message))
-
-watch(open, (isOpen) => {
-  if (!isOpen) return
-  password.value = ''
-  fieldError.value = null
-})
+const { busy, error, send } = useUserChange(
+  open,
+  (message) => emit('done', message),
+  () => {
+    password.value = ''
+    fieldError.value = null
+  },
+)
 
 const FIELDS = ['password'] as const
 const generalError = computed(() => (error.value === null || refusedField(error.value, FIELDS) ? null : errorMessage(error.value)))
