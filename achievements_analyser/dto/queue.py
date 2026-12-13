@@ -144,6 +144,21 @@ class HiddenData(ApiDto, frozen=True):
     name: str
     visibility: str
     hidden_since: Annotated[Optional[datetime], Meta(description="null if the account was never seen showing its games")]
-    games: Annotated[int, Meta(description="stored games nobody is shown")]
     unlocks: Annotated[int, Meta(description="stored unlocks nobody is shown")]
     visibility_checked_at: Optional[datetime]
+
+
+class OrphanGame(ApiDto, frozen=True):
+    app_id: int
+    name: Optional[str]
+    name_english: Optional[str]
+    header_url: Optional[str]
+    achievements: Annotated[int, Meta(description="not archived")]
+    fetched_at: Annotated[datetime, Meta(description="last import")]
+    hidden_owners: Annotated[int, Meta(description="accounts that own it but hide their games; 0: no stored account owns it, e.g. its owners were deleted")]
+    hidden_owner_ids: Annotated[Optional[list[int]], Meta(description="these accounts, all in `accounts`; null unless admin")]
+
+
+class HiddenDataOverview(ApiDto, frozen=True):
+    accounts: list[HiddenData]
+    orphans: Annotated[list[OrphanGame], Meta(description="stored games that no account showing its games owns")]

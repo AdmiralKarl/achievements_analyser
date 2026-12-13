@@ -1234,16 +1234,28 @@
       "hint": "Das am längsten nicht geholte Spiel steht oben. Gelb: der letzte Import ist gescheitert. Grau: die App wird nicht gespeichert. „Neu holen“ kommt vor jedem Account-Abgleich dran."
     },
     "hidden": {
-      "intro": "Accounts, die ihr Profil oder ihre Spieldetails verborgen haben. Was vorher von ihnen gespeichert wurde, bleibt in der Datenbank, wird aber nirgends gezeigt.",
-      "none": "Kein verborgener Account hat gespeicherte Spiele.",
+      "intro": "Accounts, die ihr Profil oder ihre Spieldetails verborgen haben. Was sie besitzen und freigeschaltet haben, bleibt in der Datenbank, wird aber nirgends gezeigt. Die Spiele selbst bleiben auf den Spielseiten sichtbar.",
+      "none": "Kein verborgener Account hat gespeicherte Daten.",
       "columns": {
         "since": "Verborgen seit",
-        "games": "Spiele",
         "unlocks": "Freischaltungen",
         "checked": "Zuletzt geprüft"
       },
       "unknownSince": "nie sichtbar gesehen",
-      "total": "Zusammen"
+      "total": "Zusammen",
+      "orphans": {
+        "title": "Spiele ohne sichtbaren Besitzer",
+        "intro": "Gespeicherte Spiele, die kein Account mit sichtbaren Spielen besitzt. Sie bleiben auf ihren Spielseiten sichtbar. „Private Besitzer“ zählt die verborgenen Accounts, denen das Spiel gehört; „keiner“ heißt, kein gespeicherter Account besitzt es, etwa weil seine Besitzer gelöscht wurden.",
+        "none": "Jedes gespeicherte Spiel besitzt mindestens ein Account mit sichtbaren Spielen.",
+        "owners": "{count} privater Besitzer | {count} private Besitzer",
+        "sort": {
+          "name": "Spiel",
+          "achievements": "Erfolge",
+          "fetched": "Zuletzt geholt",
+          "owners": "Private Besitzer"
+        },
+        "noOwner": "keiner"
+      }
     }
   }
 }

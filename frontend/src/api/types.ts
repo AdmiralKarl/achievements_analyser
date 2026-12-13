@@ -675,16 +675,37 @@ export interface QueueGamePage {
   with_problems: number
 }
 
-/** GET /api/admin/queue/hidden-data: an account that hides its games, with the counts of what is stored of it */
+/** An account that hides its games, with the count of what is stored of it */
 export interface HiddenData {
   account_id: number
   name: string
   visibility: AccountVisibility
   /** null if the account was never seen showing its games */
   hidden_since: string | null
-  /** Stored games nobody is shown */
-  games: number
   /** Stored unlocks nobody is shown */
   unlocks: number
   visibility_checked_at: string | null
+}
+
+/** A stored game that no account showing its games owns */
+export interface OrphanGame {
+  app_id: number
+  name: string | null
+  name_english: string | null
+  header_url: string | null
+  /** Not archived */
+  achievements: number
+  /** Last import */
+  fetched_at: string
+  /** Accounts that own it but hide their games; 0: no stored account owns it, e.g. its owners were deleted */
+  hidden_owners: number
+  /** These accounts, all in HiddenDataOverview.accounts; null unless admin */
+  hidden_owner_ids: number[] | null
+}
+
+/** GET /api/admin/queue/hidden-data */
+export interface HiddenDataOverview {
+  accounts: HiddenData[]
+  /** Stored games that no account showing its games owns */
+  orphans: OrphanGame[]
 }

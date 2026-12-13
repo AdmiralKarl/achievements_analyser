@@ -28,6 +28,7 @@ from achievements_analyser.queue_control import QueueControl, QueueUnreachableEr
 from achievements_analyser.rate_limit import RateLimitError, RateLimitMonitor
 from achievements_analyser.stores import SyncActiveError
 from achievements_analyser.task_queue import names
+from achievements_analyser.web.access import is_admin
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.params import body_value, flag_param, language_param, page_params, search_param
 from achievements_analyser.web.security import API_PREFIX
@@ -77,8 +78,8 @@ def queue_blueprint(session: Callable[[], Session], backends: QueueBackends, syn
         return [player.to_json() for player in QueueRepository(session()).players(sync_interval)]
 
     @blueprint.get("/hidden-data")
-    def hidden_data() -> list[dict[str, Any]]:
-        return [account.to_json() for account in QueueRepository(session()).hidden_data()]
+    def hidden_data() -> dict[str, Any]:
+        return QueueRepository(session()).hidden_data(language_param(), with_owners=is_admin()).to_json()
 
     @blueprint.get("/games")
     def games() -> dict[str, Any]:

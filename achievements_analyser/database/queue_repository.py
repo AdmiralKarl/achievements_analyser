@@ -5,9 +5,9 @@ from collections.abc import Sequence
 from datetime import timedelta
 from typing import Any, Final, Optional
 
-from sqlalchemy import ColumnElement, Row, Select, String, and_, case, cast, func, or_, select, union
+from sqlalchemy import ColumnElement, Row, Select, String, and_, case, cast, exists, func, or_, select, union
 from sqlalchemy.dialects.postgresql import distinct_on
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from achievements_analyser.database.account_visibility import shows_games, visibility
 from achievements_analyser.database.models import (
@@ -27,6 +27,8 @@ from achievements_analyser.dto.queue import (
     FailedGame,
     GameProblem,
     HiddenData,
+    HiddenDataOverview,
+    OrphanGame,
     QueueGame,
     QueueGamePage,
     QueueGameQuery,
@@ -113,27 +115,73 @@ class QueueRepository:
             for account_id, name, external_id, account_visibility, game_count, fetched_at, finished_at in rows
         ]
 
-    def hidden_data(self) -> list[HiddenData]:
-        """Accounts that hide their games now, with how much is stored of them from before; the longest hidden first."""
+    def hidden_data(self, language: Language, with_owners: bool) -> HiddenDataOverview:
+        """Accounts that hide their games now but have games stored from before, and the orphans: stored games that no
+        account showing its games owns. `with_owners`: which of these accounts own each orphan.
+        """
+        shown_owner = aliased(OwnedGame)
+        orphan = ~exists().where(
+            shown_owner.app_id == Game.app_id, shown_owner.account_id == PlayerAccount.id, shows_games()
+        )
+        # An orphan has no other owners
+        hidden_owners = select(func.count()).where(OwnedGame.app_id == Game.app_id).scalar_subquery()
+        rows = self._db_session.execute(
+            select(
+                Game.app_id,
+                game_name(Game.app_id.expression, language),
+                game_name(Game.app_id.expression, Language.ENGLISH),
+                Game.header_url,
+                self._achievement_count(Game.app_id.expression),
+                Game.last_fetched_at,
+                hidden_owners,
+            )
+            .where(orphan)
+            .order_by(Game.app_id)
+        ).all()
+        owner_ids: Optional[dict[int, list[int]]] = None
+        if with_owners:
+            owner_ids = {}
+            for app_id, account_id in self._db_session.execute(
+                select(OwnedGame.app_id, OwnedGame.account_id)
+                .join(Game, Game.app_id == OwnedGame.app_id)
+                .where(orphan)
+                .order_by(OwnedGame.account_id)
+            ):
+                owner_ids.setdefault(app_id, []).append(account_id)
+        orphans = [
+            OrphanGame(
+                app_id=app_id,
+                name=name,
+                name_english=name_english,
+                header_url=header_url,
+                achievements=achievements,
+                fetched_at=fetched_at,
+                hidden_owners=owners,
+                hidden_owner_ids=None if owner_ids is None else owner_ids.get(app_id, []),
+            )
+            for app_id, name, name_english, header_url, achievements, fetched_at, owners in rows
+        ]
+        return HiddenDataOverview(accounts=self._hidden_accounts(), orphans=orphans)
+
+    def _hidden_accounts(self) -> list[HiddenData]:
+        """The longest hidden first."""
         unlocks = (
             select(func.count())
             .where(UnlockedAchievement.account_id == PlayerAccount.id)
             .correlate(PlayerAccount)
             .scalar_subquery()
         )
+        stores_games = exists().where(OwnedGame.account_id == PlayerAccount.id)
         rows = self._db_session.execute(
             select(
                 PlayerAccount.id,
                 PlayerAccount.name,
                 visibility(),
                 PlayerAccount.hidden_since,
-                func.count(OwnedGame.app_id),
                 unlocks,
                 PlayerAccount.visibility_checked_at,
             )
-            .join(OwnedGame, OwnedGame.account_id == PlayerAccount.id)
-            .where(~shows_games())
-            .group_by(PlayerAccount.id)
+            .where(~shows_games(), stores_games)
             .order_by(PlayerAccount.hidden_since.asc().nulls_last(), func.lower(PlayerAccount.name), PlayerAccount.id)
         ).all()
         return [
@@ -142,12 +190,20 @@ class QueueRepository:
                 name=name,
                 visibility=account_visibility,
                 hidden_since=hidden_since,
-                games=games,
                 unlocks=unlock_count,
                 visibility_checked_at=checked_at,
             )
-            for account_id, name, account_visibility, hidden_since, games, unlock_count, checked_at in rows
+            for account_id, name, account_visibility, hidden_since, unlock_count, checked_at in rows
         ]
+
+    @staticmethod
+    def _achievement_count(app_id: ColumnElement[Any]) -> ColumnElement[int]:
+        """Not archived"""
+        return (
+            select(func.count())
+            .where(Achievement.app_id == app_id, Achievement.archived.is_(False))
+            .scalar_subquery()
+        )
 
     def games(self, language: Language, query: QueueGameQuery) -> QueueGamePage:
         """Stored games, skipped apps and games that failed in a sync; the longest unfetched first."""

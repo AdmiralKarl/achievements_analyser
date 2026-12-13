@@ -459,35 +459,62 @@ def _account(external_id: str, name: str, **values: Any) -> PlayerAccount:
     return PlayerAccount(platform=Platform.STEAM, external_id=external_id, name=name, display_name=name, **values)
 
 
-@pytest.mark.usefixtures("queue_manager")
-def test_hidden_data_counts_what_is_stored_of_accounts_that_hide_their_games(
-    client: FlaskClient, connection: Connection
-) -> None:
-    early, late = datetime(2026, 10, 1, tzinfo=UTC), datetime(2026, 11, 1, tzinfo=UTC)
+EARLY: Final = datetime(2026, 10, 1, tzinfo=UTC)
+LATE: Final = datetime(2026, 11, 1, tzinfo=UTC)
+
+
+def _hidden_data(connection: Connection) -> dict[str, int]:
+    """Shown owns 620; the hidden accounts own 620 and 400; 700 belongs to nobody. Returns the account ids by name."""
     [shown, private, hidden, unknown, empty, *_] = _add(
         connection,
         _account("76561198000000001", "Shown", is_public=True, game_details_public=True),
-        _account("76561198000000002", "Private", is_public=False, game_details_public=None, hidden_since=late),
-        _account("76561198000000003", "Hidden", is_public=True, game_details_public=False, hidden_since=early,
-                 visibility_checked_at=late),
+        _account("76561198000000002", "Private", is_public=False, game_details_public=None, hidden_since=LATE),
+        _account("76561198000000003", "Hidden", is_public=True, game_details_public=False, hidden_since=EARLY,
+                 visibility_checked_at=LATE),
         _account("76561198000000004", "Unknown", is_public=True, game_details_public=None),
-        _account("76561198000000005", "Empty", is_public=False, game_details_public=None, hidden_since=early),
+        _account("76561198000000005", "Empty", is_public=False, game_details_public=None, hidden_since=EARLY),
         make_game(620, sets=[make_set(achievements=[make_achievement("WIN"), make_achievement("LOSE")])]),
-        make_game(400),
+        make_game(400, names={Language.ENGLISH: "Zeta"}),
+        make_game(700, names={Language.ENGLISH: "Alpha"}, sets=[make_set(achievements=[make_achievement("A")])]),
     )
     owned = [OwnedGame(account_id=account, app_id=app, playtime_minutes=0)
              for account, app in ((shown, 620), (private, 620), (hidden, 620), (hidden, 400), (unknown, 400))]
     unlocks = [UnlockedAchievement(account_id=account, app_id=620, api_name=api_name, unlocked_at=None)
                for account, api_name in ((shown, "WIN"), (hidden, "WIN"), (hidden, "LOSE"), (private, "WIN"))]
     _add(connection, *owned, *unlocks)
+    return {"shown": shown, "private": private, "hidden": hidden, "unknown": unknown, "empty": empty}
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_hidden_data_counts_what_is_stored_of_accounts_that_hide_their_games(
+    client: FlaskClient, connection: Connection
+) -> None:
+    ids = _hidden_data(connection)
 
     response = client.get(f"{QUEUE}/hidden-data")
 
     assert response.status_code == 200
-    rows = [(row["account_id"], row["visibility"], row["games"]) for row in response.get_json()]
-    assert rows == [(hidden, "game_details_hidden", 2), (private, "profile_private", 1), (unknown, "unknown", 1)]
-    first = response.get_json()[0]
-    assert datetime.fromisoformat(first["hidden_since"]) == early
-    assert datetime.fromisoformat(first["visibility_checked_at"]) == late
-    assert [row["unlocks"] for row in response.get_json()] == [2, 1, 0]
-    assert empty not in [row[0] for row in rows]
+    body = response.get_json()
+    rows = [(row["account_id"], row["visibility"], row["unlocks"]) for row in body["accounts"]]
+    assert rows == [(ids["hidden"], "game_details_hidden", 2), (ids["private"], "profile_private", 1),
+                    (ids["unknown"], "unknown", 0)]
+    assert datetime.fromisoformat(body["accounts"][0]["hidden_since"]) == EARLY
+    assert datetime.fromisoformat(body["accounts"][0]["visibility_checked_at"]) == LATE
+    # 400 only the hidden accounts own, 700 nobody; which accounts these are only admin sees
+    orphans = [(game["app_id"], game["name"], game["achievements"], game["hidden_owners"], game["hidden_owner_ids"])
+               for game in body["orphans"]]
+    assert orphans == [(400, "Zeta", 0, 2, None), (700, "Alpha", 1, 0, None)]
+
+
+def test_hidden_data_tells_admin_who_owns_the_orphans(
+    client: FlaskClient, connection: Connection, add_user: AddUser, login: Login
+) -> None:
+    add_user("georg", roles=[RoleName.ADMIN])
+    assert login("georg", PASSWORD).status_code == 200
+    ids = _hidden_data(connection)
+
+    response = client.get(f"{QUEUE}/hidden-data")
+
+    assert response.status_code == 200
+    owners = {game["app_id"]: game["hidden_owner_ids"] for game in response.get_json()["orphans"]}
+    assert owners == {400: sorted([ids["hidden"], ids["unknown"]]), 700: []}
