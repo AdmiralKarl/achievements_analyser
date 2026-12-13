@@ -9,6 +9,7 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import { errorMessage } from '@/api/errorMessage'
 import { importGame, retrySync, type SyncQueued } from '@/api/queue'
 import type { ActiveSyncs, QueueSync } from '@/api/types'
+import AddAccountButton from '@/components/AddAccountButton.vue'
 import AutoRefreshBar from '@/components/AutoRefreshBar.vue'
 import EndedSyncsTable from '@/components/EndedSyncsTable.vue'
 import ErrorAlert from '@/components/ErrorAlert.vue'
@@ -45,6 +46,7 @@ function askCancel(sync: QueueSync): void {
   cancelling.value = sync
   cancelOpen.value = true
 }
+/** After cancelling or adding: both lists may have changed */
 function cancelled(message: string): void {
   doneMessage.value = message
   active.reload()
@@ -81,7 +83,10 @@ const refetch = (appId: number) => queue(() => importGame(appId), t('queue.app',
   <ErrorAlert :message="active.error.value" :retry="active.reload" :busy="active.loading.value" />
 
   <template v-if="active.data.value">
-    <h2 class="h5">{{ t('queue.syncs.running') }}</h2>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      <h2 class="h5 mb-0 me-auto">{{ t('queue.syncs.running') }}</h2>
+      <AddAccountButton @done="cancelled" />
+    </div>
     <RunningSyncCard v-for="sync in active.data.value.running" :key="sync.sync_id" :sync="sync" :now="activeAt" @cancel="askCancel(sync)" />
     <div v-if="active.data.value.running.length === 0" class="card">
       <div class="card-body text-center text-body-secondary py-3">{{ t('queue.syncs.noneRunning') }}</div>

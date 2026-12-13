@@ -1171,6 +1171,24 @@
       "waiting": "The sync is still waiting and is taken off the list.",
       "schedule": "The schedule queues the account again on its next run.",
       "done": "The sync of {name} is cancelled."
+    },
+    "addDialog": {
+      "title": "Add account",
+      "confirm": "Add and sync",
+      "profile": "Steam profile",
+      "profilePlaceholder": "76561198… or https://steamcommunity.com/id/…",
+      "profileHelp": "SteamID64 or link to the profile (…/profiles/… or …/id/…).",
+      "profileInvalid": "This is neither a SteamID64 (17 digits, starting with 7656119) nor a link to a Steam profile.",
+      "nameLabel": "Name",
+      "nameHelp": "The player is shown under this name here, whatever their Steam name. At most {max} characters.",
+      "name": {
+        "empty": "Please enter a name.",
+        "length": "At most {max} characters.",
+        "control": "The name contains control characters."
+      },
+      "nameInvalid": "The name is empty, longer than {max} characters or contains control characters.",
+      "noPreview": "There is no preview. The sync is queued at once. If Steam does not know the profile, it fails with a reason and shows under “Ended”. A private account is added too, with name and avatar.",
+      "done": "{name} is queued and comes before the scheduled syncs."
     }
   }
 }

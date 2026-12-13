@@ -4,6 +4,7 @@ import { BAlert } from 'bootstrap-vue-next'
 import { computed, ref, watch } from 'vue'
 
 import type { ActiveSyncs, QueueOverview } from '@/api/types'
+import AddAccountButton from '@/components/AddAccountButton.vue'
 import AutoRefreshBar from '@/components/AutoRefreshBar.vue'
 import ErrorAlert from '@/components/ErrorAlert.vue'
 import StatCard from '@/components/StatCard.vue'
@@ -28,6 +29,11 @@ function reload(): void {
   syncs.reload()
 }
 const auto = useAutoRefresh(reload)
+const doneMessage = ref<string | null>(null)
+function added(message: string): void {
+  doneMessage.value = message
+  syncs.reload()
+}
 const loadedAt = ref<string | null>(null)
 watch(overview.data, () => (loadedAt.value = new Date().toISOString()))
 
@@ -58,8 +64,14 @@ const waitingTasks = computed(() =>
 </script>
 
 <template>
+  <BAlert :model-value="doneMessage !== null" variant="success" dismissible class="py-2" role="status" @update:model-value="doneMessage = null">
+    <i class="bi bi-check-circle me-1" aria-hidden="true"></i>{{ doneMessage }}
+  </BAlert>
   <ErrorAlert :message="error" :retry="reload" :busy="loading" />
-  <AutoRefreshBar :on="auto.on.value" :loaded-at="loadedAt" @toggle="auto.toggle" />
+  <div class="d-flex flex-wrap align-items-start gap-2">
+    <AutoRefreshBar :on="auto.on.value" :loaded-at="loadedAt" class="flex-grow-1" @toggle="auto.toggle" />
+    <AddAccountButton class="mb-3" @done="added" />
+  </div>
 
   <template v-if="overview.data.value">
     <BAlert :model-value="workers === null" variant="danger">

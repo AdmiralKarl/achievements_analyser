@@ -21,3 +21,19 @@ export function usernameProblem(name: string): 'length' | 'chars' | 'edge' | nul
 }
 
 export const passwordTooShort = (password: string): boolean => length(password) < PASSWORD_MIN
+
+/** As on the server (queue_admin.py, QueueAdminService) */
+export const ACCOUNT_NAME_MAX = 64
+const CONTROL = /\p{Cc}/u
+// SteamID64, a link to /profiles/<id> or to a custom /id/<name>; with or without https:// and www.
+const STEAM_PROFILE = /^(?:7656119[0-9]{10}|(?:https?:\/\/)?(?:www\.)?steamcommunity\.com\/(?:profiles\/7656119[0-9]{10}|id\/[A-Za-z0-9_-]{2,32})\/?)$/
+
+/** The name a player is shown under, as the server checks it: without spaces around it */
+export function accountNameProblem(name: string): 'empty' | 'length' | 'control' | null {
+  const trimmed = name.trim()
+  if (trimmed === '') return 'empty'
+  if (length(trimmed) > ACCOUNT_NAME_MAX) return 'length'
+  return CONTROL.test(trimmed) ? 'control' : null
+}
+
+export const isSteamProfile = (profile: string): boolean => STEAM_PROFILE.test(profile.trim())

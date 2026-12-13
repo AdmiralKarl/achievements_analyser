@@ -1171,6 +1171,24 @@
       "waiting": "Der Abgleich wartet noch und wird aus der Liste genommen.",
       "schedule": "Der Zeitplan reiht den Account beim nächsten Durchlauf wieder ein.",
       "done": "Der Abgleich von {name} ist abgebrochen."
+    },
+    "addDialog": {
+      "title": "Account hinzufügen",
+      "confirm": "Hinzufügen und abgleichen",
+      "profile": "Steam-Profil",
+      "profilePlaceholder": "76561198… oder https://steamcommunity.com/id/…",
+      "profileHelp": "SteamID64 oder Link zum Profil (…/profiles/… oder …/id/…).",
+      "profileInvalid": "Das ist weder eine SteamID64 (17 Ziffern, beginnt mit 7656119) noch ein Link zu einem Steam-Profil.",
+      "nameLabel": "Name",
+      "nameHelp": "Unter diesem Namen erscheint der Spieler bei uns, unabhängig vom Steam-Namen. Höchstens {max} Zeichen.",
+      "name": {
+        "empty": "Bitte gib einen Namen ein.",
+        "length": "Höchstens {max} Zeichen.",
+        "control": "Der Name enthält Steuerzeichen."
+      },
+      "nameInvalid": "Der Name ist leer, länger als {max} Zeichen oder enthält Steuerzeichen.",
+      "noPreview": "Es gibt keine Vorschau. Der Abgleich wird sofort eingereiht. Kennt Steam das Profil nicht, scheitert er mit Grund und steht unter „Fertig“. Auch ein privater Account wird angelegt, mit Name und Avatar.",
+      "done": "{name} ist eingereiht und kommt vor den Abgleichen aus dem Zeitplan dran."
     }
   }
 }
