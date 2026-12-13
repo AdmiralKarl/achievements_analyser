@@ -17,7 +17,7 @@ celery -A achievements_analyser.task_queue.beat_main flower --address=127.0.0.1
 
 - The worker always listens on both queues, so no task is left behind.
 - The worker starts 4 processes unless `-c` says otherwise. More do not make a sync faster: all of them share `[steam] calls_per_second`, and the more wait for a call, the more games fail on the waiting time.
-- Optional, a second worker only for tasks someone waits for: it takes them at once instead of after the next background task.
+- Optional, a second worker only for the short tasks in `interactive`: it takes them at once instead of after the next background task.
   `celery -A achievements_analyser.task_queue.celery_main worker -Q interactive -c 1 -n interactive@%h`
 - Beat runs exactly once, otherwise every schedule fires twice. It keeps the time of the last runs in `celerybeat-schedule` (ignored by git).
 - Flower is optional (in the extra `dev`: `pip install -e .[dev]`) and shows tasks and workers at http://127.0.0.1:5555. It can stop workers, so it listens only on this machine (`--address=127.0.0.1`). It shows the single tasks only if the worker sends events (`-E`).

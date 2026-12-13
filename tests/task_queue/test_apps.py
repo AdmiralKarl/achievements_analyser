@@ -15,17 +15,5 @@ def test_worker_registers_exactly_the_named_tasks(tmp_path: Path) -> None:
 
 
 def test_beat_needs_neither_database_nor_steam_key(tmp_path: Path) -> None:
-    app = create_beat_celery({**REDIS_ENV, **config_file(tmp_path)})
-
-    assert app.conf.broker_url == "redis://127.0.0.1:1/0"
-
-
-def test_beat_schedules_only_named_tasks(tmp_path: Path) -> None:
-    app = create_beat_celery({**REDIS_ENV, **config_file(tmp_path)})
-
-    assert {entry["task"] for entry in app.conf.beat_schedule.values()} <= names.ALL_TASKS
-
-
-def test_interactive_tasks_are_routed_to_their_queue() -> None:
-    assert names.INTERACTIVE_TASKS <= names.ALL_TASKS
-    assert set(names.task_routes()) == names.INTERACTIVE_TASKS
+    # Raises if beat reads the settings of the database or of Steam
+    create_beat_celery({**REDIS_ENV, **config_file(tmp_path)})

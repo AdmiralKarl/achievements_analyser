@@ -3,7 +3,8 @@
 from typing import Final
 
 QUEUE_BACKGROUND: Final = "background"
-# Small tasks someone waits for; the main worker takes them too, an optional worker only these
+# Short tasks someone waits for or that must run on time, with only a few calls to Steam if any;
+# the main worker takes them too, an optional worker only these
 QUEUE_INTERACTIVE: Final = "interactive"
 
 START_NEXT_SYNC: Final = "sync.start_next_sync"
@@ -27,7 +28,9 @@ ALL_TASKS: Final[frozenset[str]] = frozenset(
         IMPORT_SINGLE_GAME, ENQUEUE_DUE_SYNCS, ABORT_STALLED_SYNCS, DELETE_OLD_SYNCS,
     }
 )
-INTERACTIVE_TASKS: Final[frozenset[str]] = frozenset({IMPORT_SINGLE_GAME})
+INTERACTIVE_TASKS: Final[frozenset[str]] = frozenset(
+    {IMPORT_SINGLE_GAME, ENQUEUE_DUE_SYNCS, ABORT_STALLED_SYNCS, DELETE_OLD_SYNCS}
+)
 
 
 def task_routes() -> dict[str, dict[str, str]]:
