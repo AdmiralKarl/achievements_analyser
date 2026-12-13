@@ -11,6 +11,7 @@ const { t } = useI18n()
 const sidebarItems = computed<SidebarItem[]>(() => [
   { key: 'overview', label: t('queue.nav.overview'), icon: 'bi-speedometer2', to: { name: 'queue-overview' } },
   { key: 'syncs', label: t('queue.nav.syncs'), icon: 'bi-arrow-repeat', to: { name: 'queue-syncs' } },
+  { key: 'players', label: t('queue.nav.players'), icon: 'bi-people', to: { name: 'queue-players' } },
 ])
 </script>
 

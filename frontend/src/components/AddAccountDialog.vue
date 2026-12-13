@@ -5,6 +5,7 @@
  */
 import { BAlert, BModal } from 'bootstrap-vue-next'
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 
 import { ACCOUNT_NAME_MAX, accountNameProblem, isSteamProfile } from '@/accountRules'
 import { ApiError } from '@/api/client'
@@ -26,13 +27,15 @@ const profileError = ref<string | null>(null)
 const nameError = ref<string | null>(null)
 const generalError = ref<string | null>(null)
 const busy = ref(false)
+/** Name of the account the profile belongs to, once the server said it is known */
+const knownName = ref<string | null>(null)
 
 watch(
   open,
   (isOpen) => {
     if (!isOpen) return
     profile.value = name.value = ''
-    profileError.value = nameError.value = generalError.value = null
+    profileError.value = nameError.value = generalError.value = knownName.value = null
   },
   { immediate: true },
 )
@@ -46,7 +49,10 @@ async function focusFirstError(): Promise<void> {
 /** The server's refusal at its field; anything else above the buttons */
 function showRefusal(caught: unknown): void {
   const parameter = caught instanceof ApiError && caught.code === 'invalid_parameter' ? caught.details.parameter : undefined
-  if (caught instanceof ApiError && caught.code === 'account_known') profileError.value = errorMessage(caught)
+  if (caught instanceof ApiError && caught.code === 'account_known') {
+    profileError.value = errorMessage(caught)
+    knownName.value = caught.details.name ?? null
+  }
   else if (parameter === 'profile') profileError.value = t('queue.addDialog.profileInvalid')
   else if (parameter === 'name') nameError.value = t('queue.addDialog.nameInvalid', { max: ACCOUNT_NAME_MAX })
   else generalError.value = errorMessage(caught)
@@ -115,9 +121,12 @@ const nameDescribedBy = computed(() => describedBy('name', nameError.value))
           :placeholder="t('queue.addDialog.profilePlaceholder')"
           autocomplete="off"
           spellcheck="false"
-          @input="profileError = null"
+          @input="profileError = knownName = null"
         />
-        <div :id="`${id}-profile-error`" class="invalid-feedback" role="alert">{{ profileError }}</div>
+        <div :id="`${id}-profile-error`" class="invalid-feedback" role="alert">
+          {{ profileError }}
+          <RouterLink v-if="knownName" :to="{ name: 'queue-players', query: { q: knownName } }" @click="open = false">{{ t('queue.addDialog.toPlayers') }}</RouterLink>
+        </div>
         <div :id="`${id}-profile-help`" class="form-text">{{ t('queue.addDialog.profileHelp') }}</div>
       </div>
       <div class="mb-1">

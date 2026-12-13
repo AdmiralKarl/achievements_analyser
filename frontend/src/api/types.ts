@@ -637,3 +637,17 @@ export interface ActiveSyncs {
   /** In the order they start: single games, then account syncs by hand, then by schedule */
   waiting: QueueSync[]
 }
+
+/** GET /api/admin/queue/accounts: every stored account with the state of its syncs */
+export interface QueuePlayer {
+  account_id: number
+  name: string
+  external_id: string
+  visibility: AccountVisibility
+  /** Stored games, also of an account that hides them now */
+  games: number
+  /** Last sync that reached Steam */
+  last_fetched_at: string
+  /** Last finished sync plus interval_hours; null: due at the next run of the schedule */
+  next_sync_at: string | null
+}

@@ -1061,7 +1061,8 @@
     "nav": {
       "label": "Areas of the queue",
       "overview": "Overview",
-      "syncs": "Syncs"
+      "syncs": "Syncs",
+      "players": "Players"
     },
     "live": {
       "on": "Refreshes every {seconds} s",
@@ -1188,7 +1189,26 @@
       },
       "nameInvalid": "The name is empty, longer than {max} characters or contains control characters.",
       "noPreview": "There is no preview. The sync is queued at once. If Steam does not know the profile, it fails with a reason and shows under “Ended”. A private account is added too, with name and avatar.",
-      "done": "{name} is queued and comes before the scheduled syncs."
+      "done": "{name} is queued and comes before the scheduled syncs.",
+      "toPlayers": "Go to the player"
+    },
+    "players": {
+      "search": "Name or SteamID",
+      "none": "No accounts yet.",
+      "noHits": "No player matches the search.",
+      "columns": {
+        "player": "Player",
+        "visibility": "Visibility",
+        "games": "Games",
+        "lastFetched": "Last synced",
+        "nextSync": "Scheduled"
+      },
+      "public": "public",
+      "nextRun": "on the next run",
+      "running": "running, {percent} %",
+      "waiting": "waiting",
+      "syncNow": "Sync now",
+      "hint": "Every account in the database. While a sync runs or waits, its state stands in place of the button. A sync by hand comes before the scheduled ones."
     }
   }
 }

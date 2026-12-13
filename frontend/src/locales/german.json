@@ -1061,7 +1061,8 @@
     "nav": {
       "label": "Bereiche der Queue",
       "overview": "Übersicht",
-      "syncs": "Abgleiche"
+      "syncs": "Abgleiche",
+      "players": "Spieler"
     },
     "live": {
       "on": "Aktualisiert sich alle {seconds} s",
@@ -1188,7 +1189,26 @@
       },
       "nameInvalid": "Der Name ist leer, länger als {max} Zeichen oder enthält Steuerzeichen.",
       "noPreview": "Es gibt keine Vorschau. Der Abgleich wird sofort eingereiht. Kennt Steam das Profil nicht, scheitert er mit Grund und steht unter „Fertig“. Auch ein privater Account wird angelegt, mit Name und Avatar.",
-      "done": "{name} ist eingereiht und kommt vor den Abgleichen aus dem Zeitplan dran."
+      "done": "{name} ist eingereiht und kommt vor den Abgleichen aus dem Zeitplan dran.",
+      "toPlayers": "Zum Spieler"
+    },
+    "players": {
+      "search": "Name oder SteamID",
+      "none": "Noch keine Accounts.",
+      "noHits": "Kein Spieler passt zur Suche.",
+      "columns": {
+        "player": "Spieler",
+        "visibility": "Sichtbarkeit",
+        "games": "Spiele",
+        "lastFetched": "Zuletzt abgeglichen",
+        "nextSync": "Planmäßig"
+      },
+      "public": "öffentlich",
+      "nextRun": "beim nächsten Lauf",
+      "running": "läuft, {percent} %",
+      "waiting": "wartet",
+      "syncNow": "Jetzt abgleichen",
+      "hint": "Jeder Account in der Datenbank. Solange ein Abgleich läuft oder wartet, steht sein Zustand statt des Knopfs da. Ein Abgleich von Hand kommt vor denen aus dem Zeitplan dran."
     }
   }
 }

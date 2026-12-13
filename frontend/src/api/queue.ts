@@ -13,3 +13,4 @@ export const cancelSync = (syncId: number) => postJson<null>(`${QUEUE_PATH}/sync
 export const retrySync = (syncId: number) => postJson<SyncQueued>(`${QUEUE_PATH}/syncs/${syncId}/retry`)
 export const importGame = (appId: number) => postJson<SyncQueued>(`${QUEUE_PATH}/games/${appId}/import`)
 export const addAccount = (profile: string, name: string) => postJson<SyncQueued>(`${QUEUE_PATH}/accounts`, { profile, name })
+export const syncAccount = (accountId: number) => postJson<SyncQueued>(`${QUEUE_PATH}/accounts/${accountId}/sync`)

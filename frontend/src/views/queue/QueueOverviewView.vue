@@ -70,7 +70,7 @@ const waitingTasks = computed(() =>
   <ErrorAlert :message="error" :retry="reload" :busy="loading" />
   <div class="d-flex flex-wrap align-items-start gap-2">
     <AutoRefreshBar :on="auto.on.value" :loaded-at="loadedAt" class="flex-grow-1" @toggle="auto.toggle" />
-    <AddAccountButton class="mb-3" @done="added" />
+    <div class="mb-3"><AddAccountButton @done="added" /></div>
   </div>
 
   <template v-if="overview.data.value">
