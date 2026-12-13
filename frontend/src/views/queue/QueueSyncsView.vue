@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Syncs (T15, variant a): running and planned refresh themselves; ended ones only with "Reload", so the sorted
- * table does not jump under the pointer.
+ * Syncs (T15, variant a): running and planned refresh themselves; ended ones only when a sync ends or with "Reload",
+ * so the sorted table does not jump under the pointer.
  */
 import { BAlert, BButton } from 'bootstrap-vue-next'
 import { computed, ref, shallowRef, watch } from 'vue'
@@ -21,7 +21,7 @@ import { useAnswer } from '@/composables/useAnswer'
 import { useAutoRefresh } from '@/composables/useAutoRefresh'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { languageOf, useI18n } from '@/i18n'
-import { syncName } from '@/queueSync'
+import { someSyncEnded, syncName } from '@/queueSync'
 
 const { t, locale } = useI18n()
 const { formatTime, formatClock } = useDateFormat()
@@ -33,6 +33,10 @@ const auto = useAutoRefresh(active.reload)
 // When the data was loaded: the end of a running sync is guessed from it
 const activeAt = ref(Date.now())
 watch(active.data, () => (activeAt.value = Date.now()))
+// Otherwise an ended sync would vanish from the running ones and not show up below
+watch(active.data, (after, before) => {
+  if (before && after && someSyncEnded(before, after)) ended.reload()
+})
 const endedAt = ref<string | null>(null)
 watch(ended.data, () => (endedAt.value = new Date().toISOString()))
 

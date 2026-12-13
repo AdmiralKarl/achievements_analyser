@@ -1,4 +1,4 @@
-import type { QueueSync } from '@/api/types'
+import type { ActiveSyncs, QueueSync } from '@/api/types'
 
 /**
  * Whom or what a sync is about: the account's name, the name it is added under, the profile as entered, or the game.
@@ -33,6 +33,12 @@ export function syncEta(sync: QueueSync, now: number): SyncEta {
   if (sync.done < MIN_DONE_FOR_ETA || sync.started_at === null) return { kind: 'computing' }
   const left = ((now - new Date(sync.started_at).getTime()) / sync.done) * (sync.planned - sync.done)
   return { kind: 'at', endsAt: now + left, minutesLeft: Math.max(1, Math.round(left / 60_000)) }
+}
+
+/** A sync running or waiting in `before` is gone from `after`: it ended in between, maybe without being seen running */
+export function someSyncEnded(before: ActiveSyncs, after: ActiveSyncs): boolean {
+  const still = new Set([...after.running, ...after.waiting].map((sync) => sync.sync_id))
+  return [...before.running, ...before.waiting].some((sync) => !still.has(sync.sync_id))
 }
 
 /** Failed games listed before the link to all of them */

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 
 import type { QueueSync } from '@/api/types'
-import { FAILED_GAMES_SHOWN, hasProblem, shownFailedGames, syncEta, syncName, syncProgress, syncResult } from '@/queueSync'
+import { FAILED_GAMES_SHOWN, hasProblem, shownFailedGames, someSyncEnded, syncEta, syncName, syncProgress, syncResult } from '@/queueSync'
 
 const SYNC: QueueSync = {
   sync_id: 1,
@@ -63,6 +63,21 @@ test('the end from the time per done game since the start', () => {
   const eta = syncEta({ ...SYNC, planned: 40, done: 10, started_at: '2026-12-13T10:00:00Z' }, START + 20 * MINUTE)
 
   expect(eta).toEqual({ kind: 'at', endsAt: START + 80 * MINUTE, minutesLeft: 60 })
+})
+
+test.each([
+  [[1], [2, 3], [2], [3], true], // 1 ended, 2 started
+  [[1], [2], [1], [2], false],
+  [[], [2], [2], [], false], // the waiting one started
+  [[], [2, 3], [], [3], true], // a single game ended without being seen running
+  [[1], [], [], [], true],
+  [[], [], [4], [], false],
+])('running %j, waiting %j, then %j, %j', (running, waiting, runningAfter, waitingAfter, ended) => {
+  const syncs = (ids: number[]) => ids.map((sync_id) => ({ ...SYNC, sync_id }))
+  const before = { running: syncs(running), waiting: syncs(waiting) }
+  const after = { running: syncs(runningAfter), waiting: syncs(waitingAfter) }
+
+  expect(someSyncEnded(before, after)).toBe(ended)
 })
 
 test('the first failed games, or all of them', () => {
