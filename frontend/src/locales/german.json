@@ -1063,7 +1063,8 @@
       "overview": "Übersicht",
       "syncs": "Abgleiche",
       "players": "Spieler",
-      "games": "Spiele"
+      "games": "Spiele",
+      "hidden": "Tote Daten"
     },
     "live": {
       "on": "Aktualisiert sich alle {seconds} s",
@@ -1229,6 +1230,18 @@
         "unsupported_type": "kein Spiel"
       },
       "hint": "Das am längsten nicht geholte Spiel steht oben. Gelb: der letzte Import ist gescheitert. Grau: die App wird nicht gespeichert. „Neu holen“ kommt vor jedem Account-Abgleich dran."
+    },
+    "hidden": {
+      "intro": "Accounts, die ihr Profil oder ihre Spieldetails verborgen haben. Was vorher von ihnen gespeichert wurde, bleibt in der Datenbank, wird aber nirgends gezeigt.",
+      "none": "Kein verborgener Account hat gespeicherte Spiele.",
+      "columns": {
+        "since": "Verborgen seit",
+        "games": "Spiele",
+        "unlocks": "Freischaltungen",
+        "checked": "Zuletzt geprüft"
+      },
+      "unknownSince": "nie sichtbar gesehen",
+      "total": "Zusammen"
     }
   }
 }

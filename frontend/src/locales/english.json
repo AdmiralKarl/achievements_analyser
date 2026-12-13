@@ -1063,7 +1063,8 @@
       "overview": "Overview",
       "syncs": "Syncs",
       "players": "Players",
-      "games": "Games"
+      "games": "Games",
+      "hidden": "Dead data"
     },
     "live": {
       "on": "Refreshes every {seconds} s",
@@ -1229,6 +1230,18 @@
         "unsupported_type": "not a game"
       },
       "hint": "The game fetched longest ago is at the top. Yellow: its last import failed. Grey: the app is not stored. “Fetch again” comes before every account sync."
+    },
+    "hidden": {
+      "intro": "Accounts that hid their profile or game details. What was stored of them before stays in the database but is shown nowhere.",
+      "none": "No hidden account has stored games.",
+      "columns": {
+        "since": "Hidden since",
+        "games": "Games",
+        "unlocks": "Unlocks",
+        "checked": "Last checked"
+      },
+      "unknownSince": "never seen visible",
+      "total": "Total"
     }
   }
 }

@@ -13,6 +13,7 @@ const sidebarItems = computed<SidebarItem[]>(() => [
   { key: 'syncs', label: t('queue.nav.syncs'), icon: 'bi-arrow-repeat', to: { name: 'queue-syncs' } },
   { key: 'players', label: t('queue.nav.players'), icon: 'bi-people', to: { name: 'queue-players' } },
   { key: 'games', label: t('queue.nav.games'), icon: 'bi-controller', to: { name: 'queue-games' } },
+  { key: 'hidden', label: t('queue.nav.hidden'), icon: 'bi-eye-slash', to: { name: 'queue-hidden-data' } },
 ])
 </script>
 

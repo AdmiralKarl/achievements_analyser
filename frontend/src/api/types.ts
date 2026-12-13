@@ -674,3 +674,17 @@ export interface QueueGamePage {
   /** Without search */
   with_problems: number
 }
+
+/** GET /api/admin/queue/hidden-data: an account that hides its games, with the counts of what is stored of it */
+export interface HiddenData {
+  account_id: number
+  name: string
+  visibility: AccountVisibility
+  /** null if the account was never seen showing its games */
+  hidden_since: string | null
+  /** Stored games nobody is shown */
+  games: number
+  /** Stored unlocks nobody is shown */
+  unlocks: number
+  visibility_checked_at: string | null
+}
