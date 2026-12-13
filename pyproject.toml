@@ -30,6 +30,8 @@ dependencies = [
     # writes the config file and keeps the operator's comments and values (achievements-config)
     "tomlkit",
     "celery[redis]",
+    # serves the web app in the Docker image; flask run is only for development
+    "gunicorn",
 ]
 
 [project.scripts]

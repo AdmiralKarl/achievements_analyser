@@ -522,6 +522,12 @@ flower==2.2.0 \
     --hash=sha256:374cbdd92282576ffab66b0da3c3038a2ba1ec34b343b8197dca2e85ce4209f1 \
     --hash=sha256:c4f4751942ff8b5069e6604a136e073b860971b7658859bdc61da1dc17a4bb32
     # via achievements_analyser (pyproject.toml)
+gunicorn==27.0.1 \
+    --hash=sha256:378b26b9a38adcf4592f28828233c1716acc55e833ea06bf48719782efaa0d10 \
+    --hash=sha256:b1514965361c8b7e8107a80aa2a92636878df1ccfac6dd204a676426e04d9e3e
+    # via
+    #   -c requirements.txt
+    #   achievements_analyser (pyproject.toml)
 humanize==4.17.0 \
     --hash=sha256:02d0899527760efe18011944f882df4970943b4cdff7b5a0ba7fed43a576ef98 \
     --hash=sha256:1d6a36c453dbfbb3f0b34601d2e0b4ce5d48d780305cd45714843f0068fde6ac
