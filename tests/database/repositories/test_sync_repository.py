@@ -7,10 +7,10 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from achievements_analyser.core.game_enums import Platform
-from achievements_analyser.core.sync_dto import GameOutcome, GameStep, PlannedWork, StartedSync, SyncCounter
-from achievements_analyser.core.sync_enums import SyncKind, SyncStatus, SyncTrigger
-from achievements_analyser.database.models.game_models import PlayerAccount
+from achievements_analyser.core.account_enums import Platform
+from achievements_analyser.core.sync_dto import GameOutcome, PlannedWork, StartedSync
+from achievements_analyser.core.sync_enums import GameStep, SyncCounter, SyncKind, SyncStatus, SyncTrigger
+from achievements_analyser.database.models.account_models import PlayerAccount
 from achievements_analyser.database.models.sync_models import SyncFailedGame, SyncRun
 from achievements_analyser.database.repositories.sync_repository import SyncRepository
 

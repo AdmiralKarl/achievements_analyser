@@ -11,7 +11,8 @@ from werkzeug.test import TestResponse
 
 from achievements_analyser.database.models.user_models import WebUser
 from achievements_analyser.web.auth.security import AUTH_URL_PREFIX
-from tests.web.web_testing import PASSWORD, TEST_CONFIG, AddUser, Login, csrf_token, logout
+from tests.settings_testing import TEST_CONFIG
+from tests.web.web_testing import PASSWORD, AddUser, Login, csrf_token, logout
 
 pytestmark = pytest.mark.db
 

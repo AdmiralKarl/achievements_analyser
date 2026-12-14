@@ -12,10 +12,10 @@ from achievements_analyser.api_dto.group_dto import DeletedGroup, Group, GroupLi
 from achievements_analyser.database.repositories.group_repository import GroupRepository
 from achievements_analyser.database.repositories.group_stats_repository import GroupStatsRepository
 from achievements_analyser.services.group_service import GroupService, UnknownGroupError
-from achievements_analyser.web.auth.security import API_PREFIX
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.group_param import group_errors
 from achievements_analyser.web.params import MAX_ID, body_value, ids_param, language_param
+from achievements_analyser.web.paths import API_PREFIX
 
 
 def groups_blueprint(session: Callable[[], Session]) -> Blueprint:

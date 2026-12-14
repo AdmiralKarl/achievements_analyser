@@ -21,7 +21,8 @@ from achievements_analyser.core.account_dto import OwnedGameEntry
 from achievements_analyser.core.game_enums import Language
 from achievements_analyser.core.queue_control import WorkerState
 from achievements_analyser.core.sync_enums import SyncKind, SyncStatus, SyncTrigger
-from achievements_analyser.database.models.game_models import OwnedGame, SkippedApp, UnlockedAchievement
+from achievements_analyser.database.models.account_models import OwnedGame, UnlockedAchievement
+from achievements_analyser.database.models.game_models import SkippedAppRow
 from achievements_analyser.database.models.sync_models import SyncFailedGame, SyncRun
 from achievements_analyser.database.repositories.account_repository import AccountRepository
 from achievements_analyser.database.repositories.game_repository import GameRepository
@@ -38,7 +39,7 @@ from achievements_analyser.task_queue.steam_task import SteamTask
 from achievements_analyser.task_queue.tasks import WorkerDeps
 from achievements_analyser.task_queue.time_limits import TaskTimeLimits
 from achievements_analyser.task_queue.worker import build_worker_celery
-from tests.task_queue.fake_steam import OTHER_STEAM_ID, STEAM_ID, FakeSteam, schema, store_item
+from tests.task_queue.fake_platform import OTHER_STEAM_ID, STEAM_ID, FakePlatform, schema, store_item
 
 pytestmark = pytest.mark.db
 
@@ -55,7 +56,7 @@ def db(engine: Engine) -> Iterator[sessionmaker[Session]]:
 
 
 @contextmanager
-def _worker(db: sessionmaker[Session], redis_env: RedisEnv, steam: FakeSteam) -> Iterator[CeleryQueueControl]:
+def _worker(db: sessionmaker[Session], redis_env: RedisEnv, steam: FakePlatform) -> Iterator[CeleryQueueControl]:
     deps = WorkerDeps(
         game_import=GameImportService(steam, SessionTransactions(db, GameRepository), (LANGUAGE,)),
         account_sync=AccountSyncService(
@@ -102,7 +103,7 @@ def test_sync_imports_links_and_counts_every_game(db: sessionmaker[Session], red
     # 30 is stored, but Steam has a new achievement for it by now
     with db.begin() as session:
         GameRepository(session).save_game(schema(30, LANGUAGE, ("ACH_A",)), store_item(30, LANGUAGE))
-    steam = FakeSteam(
+    steam = FakePlatform(
         owned=tuple(OwnedGameEntry(app_id, playtime_minutes=60, has_stats=True) for app_id in (10, 20, 30, 40)),
         achievements={10: ("ACH_A",), 30: ("ACH_A", "ACH_B")},
         unlocks={10: ("ACH_A",), 30: ("ACH_B",)},
@@ -127,11 +128,11 @@ def test_sync_imports_links_and_counts_every_game(db: sessionmaker[Session], red
         ]
         assert sorted(session.scalars(select(OwnedGame.app_id))) == [10, 30]
         assert sorted(session.scalars(select(UnlockedAchievement.api_name).where(UnlockedAchievement.app_id == 30))) == ["ACH_B"]
-        assert list(session.scalars(select(SkippedApp.app_id))) == [20]
+        assert list(session.scalars(select(SkippedAppRow.app_id))) == [20]
 
 
 def test_failed_fetch_fails_the_sync_and_the_next_one_starts(db: sessionmaker[Session], redis_env: RedisEnv) -> None:
-    steam = FakeSteam(unknown_accounts={STEAM_ID}, private_accounts={OTHER_STEAM_ID})
+    steam = FakePlatform(unknown_accounts={STEAM_ID}, private_accounts={OTHER_STEAM_ID})
     hidden_id = _add_sync(db, OTHER_STEAM_ID, SyncTrigger.SCHEDULE)
     # Manual syncs go first, though this one waits for a shorter time
     unknown_id = _add_sync(db, STEAM_ID, SyncTrigger.MANUAL)
@@ -153,7 +154,7 @@ def test_a_bug_in_a_game_task_fails_the_sync(db: sessionmaker[Session], redis_en
     # The solo worker runs one task after the other: the import of 5 fails, the import of 10 still counts,
     # fail_sync ends the sync, then the link of 10 comes and stops without counting
     owned = (OwnedGameEntry(5, playtime_minutes=1, has_stats=True), OwnedGameEntry(10, playtime_minutes=1, has_stats=True))
-    steam = FakeSteam(owned=owned, broken={5}, hidden_accounts={OTHER_STEAM_ID})
+    steam = FakePlatform(owned=owned, broken={5}, hidden_accounts={OTHER_STEAM_ID})
     sync_id = _add_sync(db, STEAM_ID)
     next_id = _add_sync(db, OTHER_STEAM_ID)
 
@@ -168,12 +169,12 @@ def test_a_bug_in_a_game_task_fails_the_sync(db: sessionmaker[Session], redis_en
 
 
 @pytest.mark.parametrize(("steam", "status", "imported", "error"), [
-    (FakeSteam(achievements={10: ("ACH_A",)}), SyncStatus.FINISHED, 1, None),
+    (FakePlatform(achievements={10: ("ACH_A",)}), SyncStatus.FINISHED, 1, None),
     # A bug: fail_sync reads the error from the results, although the sender does not wait for them
-    (FakeSteam(broken={10}), SyncStatus.FAILED, 0, "RuntimeError"),
+    (FakePlatform(broken={10}), SyncStatus.FAILED, 0, "RuntimeError"),
 ])
 def test_single_game_in_the_interactive_queue(
-    db: sessionmaker[Session], redis_env: RedisEnv, steam: FakeSteam, status: SyncStatus, imported: int,
+    db: sessionmaker[Session], redis_env: RedisEnv, steam: FakePlatform, status: SyncStatus, imported: int,
     error: Optional[str],
 ) -> None:
     with db.begin() as session:
@@ -193,7 +194,7 @@ def test_single_game_in_the_interactive_queue(
 def test_the_running_worker_answers(db: sessionmaker[Session], redis_env: RedisEnv) -> None:
     redis.Redis.from_url(redis_env.url).delete(CeleryQueueControl.CACHE_KEY)
 
-    with _worker(db, redis_env, FakeSteam()) as queue:
+    with _worker(db, redis_env, FakePlatform()) as queue:
         [worker] = queue.workers()
 
     assert worker == WorkerState(

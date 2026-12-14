@@ -10,10 +10,11 @@ from sqlalchemy import Connection, select
 from sqlalchemy.orm import Session
 
 from achievements_analyser.api_dto.user_admin_dto import StoredUser, UserAccount, UserGroup
-from achievements_analyser.core.game_enums import Platform
-from achievements_analyser.database.models.game_models import PlayerAccount
+from achievements_analyser.core.account_enums import Platform
+from achievements_analyser.core.user_enums import RoleName
+from achievements_analyser.database.models.account_models import PlayerAccount
 from achievements_analyser.database.models.group_models import AccountGroup
-from achievements_analyser.database.models.user_models import RoleName, WebUser, WebUserLinkedAccount
+from achievements_analyser.database.models.user_models import WebUser, WebUserLinkedAccount
 from achievements_analyser.services.user_admin_service import ConsoleDeletion
 from achievements_analyser.web.commands import deletion_summary
 from tests.web.web_testing import PASSWORD, AddUser, Login

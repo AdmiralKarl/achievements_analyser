@@ -13,9 +13,9 @@ from sqlalchemy import Connection
 from sqlalchemy.orm import Session
 from werkzeug.test import TestResponse
 
-from achievements_analyser.core.game_enums import Platform
-from achievements_analyser.database.models.game_models import PlayerAccount
-from achievements_analyser.database.models.user_models import RoleName
+from achievements_analyser.core.account_enums import Platform
+from achievements_analyser.core.user_enums import RoleName
+from achievements_analyser.database.models.account_models import PlayerAccount
 from achievements_analyser.web.auth.security import AUTH_URL_PREFIX
 from tests.web.web_testing import LOGIN_URL, PASSWORD, AddUser, Login, csrf_token, logout
 

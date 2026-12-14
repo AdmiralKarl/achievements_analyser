@@ -66,7 +66,7 @@ export interface GameSummary {
 /** AccountVisibility in core/account_enums.py: what a stranger sees of the account on the platform; unknown counts like hidden */
 export type AccountVisibility = 'public' | 'profile_private' | 'game_details_hidden' | 'unknown'
 
-/** AchievementsStatus in core/game_enums.py: outcome of the last attempt to fetch the unlocks of an owned game */
+/** AchievementsStatus in core/account_enums.py: outcome of the last attempt to fetch the unlocks of an owned game */
 export type AchievementsStatus = 'pending' | 'fetched' | 'hidden' | 'schema_outdated'
 
 /** One entry of GET /api/accounts, sorted by id, and GET /api/accounts/<id> (web/views/accounts_views.py) */
@@ -560,7 +560,7 @@ export interface UnlocksSummary {
   last_fetched_at: string | null
 }
 
-/** RoleName in database/models/user_models.py */
+/** RoleName in core/user_enums.py */
 export type Role = 'admin' | 'user_manager' | 'queue_manager'
 
 /** One entry of GET /api/admin/users (web/views/admin_users_views.py) */

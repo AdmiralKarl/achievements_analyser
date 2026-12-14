@@ -30,14 +30,16 @@ from achievements_analyser.web.auth.access import init_access
 from achievements_analyser.web.auth.login_lockout import LoginLockout
 from achievements_analyser.web.auth.security import init_security, security_config
 from achievements_analyser.web.commands import register_commands
-from achievements_analyser.web.views.accounts_views import player_accounts_blueprint
+from achievements_analyser.web.errors import init_error_handlers
+from achievements_analyser.web.security_headers import init_security_headers
+from achievements_analyser.web.views.accounts_views import accounts_blueprint
 from achievements_analyser.web.views.achievements_views import achievements_blueprint
-from achievements_analyser.web.views.admin_queue_views import QueueBackends, queue_blueprint
+from achievements_analyser.web.views.admin_queue_views import QueueBackends, admin_queue_blueprint
 from achievements_analyser.web.views.admin_users_views import admin_users_blueprint
 from achievements_analyser.web.views.frontend_views import init_frontend
 from achievements_analyser.web.views.games_views import games_blueprint
 from achievements_analyser.web.views.groups_views import groups_blueprint
-from achievements_analyser.web.views.me_views import account_blueprint
+from achievements_analyser.web.views.me_views import me_blueprint
 from achievements_analyser.web.views.stats_views import stats_blueprint
 
 
@@ -83,15 +85,17 @@ def create_app(
     datastore = SQLAlchemySessionUserDatastore(db_session, WebUser, Role)
     security = init_security(app, datastore)
     LoginLockout(db_session, config.login.max_failures, timedelta(minutes=config.login.lock_minutes)).connect(app)
-    init_access(app, web_env.secure_cookies)
-    app.register_blueprint(account_blueprint(db_session))
+    init_access(app)
+    init_security_headers(app, web_env.secure_cookies)
+    init_error_handlers(app)
+    app.register_blueprint(me_blueprint(db_session))
     app.register_blueprint(stats_blueprint(db_session))
-    app.register_blueprint(player_accounts_blueprint(db_session))
+    app.register_blueprint(accounts_blueprint(db_session))
     app.register_blueprint(games_blueprint(db_session))
     app.register_blueprint(achievements_blueprint(db_session))
     app.register_blueprint(groups_blueprint(db_session))
     app.register_blueprint(admin_users_blueprint(db_session, security))
-    app.register_blueprint(queue_blueprint(db_session, queue, timedelta(hours=config.sync.interval_hours)))
+    app.register_blueprint(admin_queue_blueprint(db_session, queue, timedelta(hours=config.sync.interval_hours)))
     init_frontend(app, web_env.frontend_dir)
     register_commands(app, security, db_session)
     return app

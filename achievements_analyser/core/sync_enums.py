@@ -1,6 +1,7 @@
-"""Enums of the sync table (sync_run). Each one is stored as a PostgreSQL ENUM type.
+"""Enums of the sync table (sync_run).
 
-Adding a member needs a migration with: op.execute("ALTER TYPE <type> ADD VALUE '<value>'")
+SyncKind, SyncStatus and SyncTrigger are stored as PostgreSQL ENUM types.
+Adding a member to one of them needs a migration with: op.execute("ALTER TYPE <type> ADD VALUE '<value>'")
 test_sync_enums_in_database_match_python_enums fails if it is missing.
 """
 
@@ -29,3 +30,23 @@ class SyncStatus(StrEnum):
 class SyncTrigger(StrEnum):
     MANUAL = "manual"  # by a web user; runs before scheduled syncs
     SCHEDULE = "schedule"  # by beat
+
+
+class SyncCounter(StrEnum):
+    """A counter of sync_run; the value is the column name."""
+
+    IMPORTED = "imported"
+    UPDATED = "updated"
+    LINKED = "linked"
+    SKIPPED = "skipped"
+    HIDDEN = "hidden"
+    FAILED = "failed"
+
+
+class GameStep(StrEnum):
+    """Which step of a game a task ended, for the two progress bars."""
+
+    IMPORT = "import"
+    LINK = "link"
+    # The import was skipped or failed, so the game is not linked
+    LINK_DROPPED = "link_dropped"

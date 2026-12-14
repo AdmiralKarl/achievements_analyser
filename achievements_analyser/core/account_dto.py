@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional
 
-from achievements_analyser.core.game_enums import AchievementsStatus
+from achievements_analyser.core.account_enums import AchievementsStatus
 
 
 @dataclass(slots=True, frozen=True)
@@ -63,33 +63,3 @@ class OwnedGameState:
     achievements_playtime: Optional[int]  # playtime at the last achievement fetch, None = never fetched
     achievements_status: AchievementsStatus  # outcome of the last attempt
     achievements_fetched_at: Optional[datetime]  # last successful fetch, None = never fetched
-
-
-@dataclass(slots=True, frozen=True)
-class FetchedAccount:
-    """Result of fetch_account: what the platform tells about the account."""
-
-    profile: AccountProfile
-    privacy: Privacy
-    games: Optional[tuple[OwnedGameEntry, ...]]  # None unless privacy.shows_games
-
-
-@dataclass(slots=True, frozen=True)
-class GameLink:
-    """Input of one link_game task."""
-
-    app_id: int
-    playtime_minutes: int
-    fetch_unlocks: bool  # the stored unlocks are not current (or there are none yet)
-
-
-@dataclass(slots=True, frozen=True)
-class AccountSyncPlan:
-    """Result of plan_sync: the work the follow-up tasks have to do."""
-
-    account_id: int
-    external_id: str  # for link_game, which asks the platform without reading the account
-    games_hidden: bool  # a stranger does not see the games (Privacy.shows_games); then all lists are empty
-    games_to_import: tuple[int, ...]  # owned, not in the database yet (and not skipped recently)
-    games_to_update: tuple[int, ...]  # owned, game data older than the allowed age (and not skipped recently)
-    games_to_link: tuple[GameLink, ...]  # owned, new for the account or with changed playtime

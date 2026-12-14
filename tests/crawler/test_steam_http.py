@@ -15,7 +15,7 @@ URL = "https://api.steampowered.com/Test"
 API_KEY = "SECRET123"
 
 
-class FakeSteam(BaseAdapter):
+class FakeSteamAdapter(BaseAdapter):
     """Answers every request with the same body, or without one fails to connect."""
 
     def __init__(self, body: Optional[bytes], status: int) -> None:
@@ -46,7 +46,7 @@ class Client(SteamHttp):
 
 def _client(body: Optional[bytes], status: int = 200, limiter: Optional[FakeRateLimiter] = None) -> Client:
     session = requests.Session()
-    session.mount("https://", FakeSteam(body, status))
+    session.mount("https://", FakeSteamAdapter(body, status))
     return Client(session, limiter or FakeRateLimiter())
 
 
@@ -95,7 +95,7 @@ def test_every_request_waits_for_the_limiter() -> None:
 
 
 def test_no_request_without_permission_from_the_limiter() -> None:
-    steam = FakeSteam(b"{}", 200)
+    steam = FakeSteamAdapter(b"{}", 200)
     session = requests.Session()
     session.mount("https://", steam)
     client = Client(session, FakeRateLimiter(RateLimitError("no token")))

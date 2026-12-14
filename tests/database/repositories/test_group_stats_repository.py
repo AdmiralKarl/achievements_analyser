@@ -13,8 +13,9 @@ from achievements_analyser.api_dto.group_dto import (
     GroupOverview,
     PerfectGames,
 )
-from achievements_analyser.core.game_enums import Language, Platform
-from achievements_analyser.database.models.game_models import OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.core.account_enums import Platform
+from achievements_analyser.core.game_enums import Language
+from achievements_analyser.database.models.account_models import OwnedGame, PlayerAccount, UnlockedAchievement
 from achievements_analyser.database.repositories.group_stats_repository import GroupStatsRepository
 from tests.factories import make_achievement, make_game, make_set
 

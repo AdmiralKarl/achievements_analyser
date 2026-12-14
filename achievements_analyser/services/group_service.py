@@ -10,10 +10,9 @@ Rules (PLAN_frontend/PLAN.md, T12):
 
 import unicodedata
 from collections.abc import Collection
-from typing import Final
+from typing import Final, Optional, Protocol
 
-from achievements_analyser.api_dto.group_dto import Group
-from achievements_analyser.database.repositories.group_repository import GroupStore
+from achievements_analyser.api_dto.group_dto import Group, GroupMember
 
 
 class UnknownGroupError(LookupError):
@@ -34,6 +33,32 @@ class InvalidMembersError(ValueError):
 
 class GroupNameTakenError(Exception):
     """Another group has this name, whatever the case."""
+
+
+class GroupStore(Protocol):
+    """What GroupService needs from the database. GroupRepository is the implementation."""
+
+    def groups(self) -> list[Group]:
+        """Every group, by name."""
+        ...
+
+    def group(self, group_id: int) -> Optional[Group]: ...
+
+    def accounts(self, account_ids: Collection[int]) -> list[GroupMember]:
+        """These accounts as members, by name; unknown ids are missing."""
+        ...
+
+    def add(self, name: str, created_by: int, account_ids: Collection[int]) -> Optional[int]:
+        """The id of the new group; None if another one has this name, whatever the case."""
+        ...
+
+    def change(self, group_id: int, name: str, account_ids: Collection[int]) -> bool:
+        """Give an existing group this name and exactly these members. False if another one has the name."""
+        ...
+
+    def remove(self, group_id: int) -> bool:
+        """False if there is no such group."""
+        ...
 
 
 class GroupService:

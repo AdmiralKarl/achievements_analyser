@@ -13,9 +13,10 @@ from achievements_analyser.api_dto.achievement_list_dto import (
     OpenAchievementQuery,
     SetLabel,
 )
+from achievements_analyser.core.account_enums import Platform
 from achievements_analyser.core.game_dto import AchievementText
-from achievements_analyser.core.game_enums import Language, Platform
-from achievements_analyser.database.models.game_models import OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.core.game_enums import Language
+from achievements_analyser.database.models.account_models import OwnedGame, PlayerAccount, UnlockedAchievement
 from achievements_analyser.database.repositories.achievement_list_repository import AchievementListRepository
 from tests.factories import make_achievement, make_game, make_set
 

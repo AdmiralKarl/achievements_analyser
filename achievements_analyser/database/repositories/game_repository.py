@@ -25,9 +25,7 @@ from achievements_analyser.database.models.game_models import (
     AchievementTranslation,
     Game,
     GameTranslation,
-)
-from achievements_analyser.database.models.game_models import (
-    SkippedApp as SkippedAppRow,
+    SkippedAppRow,
 )
 
 logger = logging.getLogger(__name__)
@@ -41,11 +39,11 @@ class GameRepository:
     Committing is up to the caller, so several operations can share one transaction.
     """
 
-    def __init__(self, db_session: Session) -> None:
-        self._db_session = db_session
+    def __init__(self, session: Session) -> None:
+        self._session = session
 
     def get_schema_state(self, app_id: int) -> Optional[SchemaState]:
-        row = self._db_session.execute(select(Game.schema_version, Game.schema_hash).where(Game.app_id == app_id)).one_or_none()
+        row = self._session.execute(select(Game.schema_version, Game.schema_hash).where(Game.app_id == app_id)).one_or_none()
         return None if row is None else SchemaState(schema_version=row.schema_version, schema_hash=row.schema_hash)
 
     def save_game(self, schema: GameSchema, store_item: StoreItem) -> None:
@@ -55,7 +53,7 @@ class GameRepository:
         if game is None:
             # last_fetched_at comes from the server_default; the rest is filled in by _apply_store_item
             game = Game(app_id=schema.app_id, schema_version=schema.schema_version, schema_hash=schema.schema_hash)
-            self._db_session.add(game)
+            self._session.add(game)
         else:
             self._assign(game, schema_version=schema.schema_version, schema_hash=schema.schema_hash)
             # Always, also when nothing else changed: the game was fetched now. The database evaluates now().
@@ -65,22 +63,22 @@ class GameRepository:
         # Sets first: when an old game gets sets retrofitted, achievements move into sets that are new
         sets_by_id = self._save_sets(game, schema)
         self._save_achievements(sets_by_id, schema.achievements)
-        self._db_session.flush()
+        self._session.flush()
 
     def save_store_item(self, store_item: StoreItem) -> None:
-        game = self._db_session.get(Game, store_item.app_id, options=[selectinload(Game.translations)])
+        game = self._session.get(Game, store_item.app_id, options=[selectinload(Game.translations)])
         if game is None:
             raise GameNotFoundError(f"Game {store_item.app_id} is not in the database")
         self._apply_store_item(game, store_item)
-        self._db_session.flush()
+        self._session.flush()
 
     def update_percentages(self, app_id: int, percentages: Mapping[str, float], display_orders: Mapping[str, int]) -> None:
-        game = self._db_session.get(Game, app_id)
+        game = self._session.get(Game, app_id)
         if game is None:
             raise GameNotFoundError(f"Game {app_id} is not in the database")
         game.last_fetched_at = func.now()
 
-        achievements = self._db_session.scalars(select(Achievement).where(Achievement.app_id == app_id)).all()
+        achievements = self._session.scalars(select(Achievement).where(Achievement.app_id == app_id)).all()
         for achievement in achievements:
             if achievement.api_name in percentages:
                 self._assign(achievement, global_percent=percentages[achievement.api_name])
@@ -92,29 +90,29 @@ class GameRepository:
         if unknown:
             logger.warning("Game %s: percentages for achievements not in the database: %s", app_id, sorted(unknown))
 
-        self._db_session.flush()
+        self._session.flush()
 
     def save_skipped_app(self, skipped: SkippedApp) -> None:
-        row = self._db_session.get(SkippedAppRow, skipped.app_id)
+        row = self._session.get(SkippedAppRow, skipped.app_id)
         if row is None:
             # checked_at comes from the server_default
             row = SkippedAppRow(app_id=skipped.app_id)
-            self._db_session.add(row)
+            self._session.add(row)
         else:
             row.checked_at = func.now()
         self._assign(row, reason=skipped.reason, detail=skipped.detail, achievement_count=skipped.achievement_count)
-        self._db_session.flush()
+        self._session.flush()
 
     def delete_skipped_app(self, app_id: int) -> None:
-        row = self._db_session.get(SkippedAppRow, app_id)
+        row = self._session.get(SkippedAppRow, app_id)
         if row is not None:
-            self._db_session.delete(row)
-            self._db_session.flush()
+            self._session.delete(row)
+            self._session.flush()
 
     def _load_game(self, app_id: int) -> Optional[Game]:
         # The whole game in a few queries instead of one per set / achievement / translation
         sets = selectinload(Game.sets)
-        return self._db_session.get(
+        return self._session.get(
             Game,
             app_id,
             options=[

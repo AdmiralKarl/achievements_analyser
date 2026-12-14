@@ -6,11 +6,11 @@ The table is also the queue of the account syncs: rows wait until the running sy
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Index, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from achievements_analyser.core.sync_enums import SyncKind, SyncStatus, SyncTrigger
-from achievements_analyser.database.models.game_models import Base
+from achievements_analyser.database.models.orm_base import Base, enum_type
 
 
 class SyncRun(Base):
@@ -26,7 +26,7 @@ class SyncRun(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     kind: Mapped[SyncKind] = mapped_column(
-        Enum(SyncKind, name="sync_kind", values_callable=lambda enum: [member.value for member in enum])
+        enum_type(SyncKind, "sync_kind")
     )
     # Set once the account is in the database; kept as NULL if it is deleted later, external_id still tells which
     account_id: Mapped[Optional[int]] = mapped_column(ForeignKey("player_account.id", ondelete="SET NULL"), index=True)
@@ -35,10 +35,10 @@ class SyncRun(Base):
     new_account_name: Mapped[Optional[str]]
     app_id: Mapped[Optional[int]]
     status: Mapped[SyncStatus] = mapped_column(
-        Enum(SyncStatus, name="sync_status", values_callable=lambda enum: [member.value for member in enum])
+        enum_type(SyncStatus, "sync_status")
     )
     trigger: Mapped[SyncTrigger] = mapped_column(
-        Enum(SyncTrigger, name="sync_trigger", values_callable=lambda enum: [member.value for member in enum])
+        enum_type(SyncTrigger, "sync_trigger")
     )
     # NULL for beat, and for a web user deleted later; trigger tells the two apart
     requested_by: Mapped[Optional[int]] = mapped_column(ForeignKey("web_user.id", ondelete="SET NULL"))

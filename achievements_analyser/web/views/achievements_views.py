@@ -10,10 +10,10 @@ from sqlalchemy.orm import Session
 from achievements_analyser.api_dto.achievement_search_dto import AchievementSearchQuery
 from achievements_analyser.database.repositories.achievement_list_repository import AchievementListRepository
 from achievements_analyser.database.repositories.achievement_search_repository import AchievementSearchRepository
-from achievements_analyser.web.auth.security import API_PREFIX
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.group_param import members_param
 from achievements_analyser.web.params import flag_param, id_param, language_param, page_params, search_param
+from achievements_analyser.web.paths import API_PREFIX
 
 # The frontend searches from the same length on
 SEARCH_MIN_LENGTH: Final = 3

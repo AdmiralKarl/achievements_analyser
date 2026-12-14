@@ -7,9 +7,9 @@ from sqlalchemy import delete, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from achievements_analyser.core.game_enums import Platform
+from achievements_analyser.core.account_enums import Platform
 from achievements_analyser.core.sync_enums import SyncKind, SyncStatus, SyncTrigger
-from achievements_analyser.database.models.game_models import PlayerAccount
+from achievements_analyser.database.models.account_models import PlayerAccount
 from achievements_analyser.database.models.sync_models import SyncFailedGame, SyncRun
 from achievements_analyser.database.models.user_models import WebUser
 

@@ -14,8 +14,8 @@ from sqlalchemy import Connection
 from sqlalchemy.orm import Session
 from werkzeug.test import TestResponse
 
-from achievements_analyser.core.game_enums import Platform
-from achievements_analyser.database.models.game_models import OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.core.account_enums import Platform
+from achievements_analyser.database.models.account_models import OwnedGame, PlayerAccount, UnlockedAchievement
 from tests.factories import make_achievement, make_game, make_set
 from tests.web.web_testing import PASSWORD, AddUser, Login, csrf_token
 

@@ -1,13 +1,20 @@
-"""Machine-readable error codes of the API (CONVENTIONS.md §12).
+"""Error answers of the API and their machine-readable codes (CONVENTIONS.md §12).
 
 Every error answer carries one of them, so the frontend can show a translated text (errors.<code> in
 frontend/src/locales/).
 """
 
+import logging
 from collections.abc import Mapping
 from enum import StrEnum
 from types import MappingProxyType
 from typing import Final, Optional
+
+from flask import Flask, Response, jsonify, request
+from werkzeug.exceptions import HTTPException, InternalServerError
+from werkzeug.http import HTTP_STATUS_CODES
+
+logger = logging.getLogger(__name__)
 
 
 class ErrorCode(StrEnum):
@@ -49,7 +56,7 @@ def code_for_status(status: int) -> ErrorCode:
 
 
 class ApiError(Exception):
-    """Raised by a view for an expected error; web/auth/access.py turns it into the error answer.
+    """Raised by a view for an expected error; init_error_handlers turns it into the error answer.
 
     `details` goes to the client as it is: only harmless facts such as {"parameter": "lang"}, never internals.
     """
@@ -59,3 +66,37 @@ class ApiError(Exception):
         self.status = status
         self.code = code
         self.details: Mapping[str, str] = details or {}
+
+
+def init_error_handlers(app: Flask) -> None:
+    """Register the JSON error answers on the app."""
+
+    @app.errorhandler(HTTPException)
+    def handle_http_error(error: HTTPException) -> Response:
+        return error_response(error.code or 500)
+
+    @app.errorhandler(ApiError)
+    def handle_api_error(error: ApiError) -> Response:
+        return error_response(error.status, error.code, error.details)
+
+    @app.errorhandler(InternalServerError)
+    def handle_internal_error(error: InternalServerError) -> Response:
+        # Logged with the traceback for us, but the client only learns that something went wrong
+        logger.error("Unhandled error in %s", request.endpoint, exc_info=error.original_exception or error)
+        return error_response(500)
+
+
+def error_response(status: int, code: Optional[ErrorCode] = None, details: Optional[Mapping[str, str]] = None) -> Response:
+    """An error in the shape of Flask-Security's, plus a machine-readable code (CONVENTIONS.md §12).
+
+    Only the generic name of the status ("Not Found"), never an exception's description or anything internal.
+    Without a code, the general one of the status is used.
+    """
+    body = {
+        "errors": [HTTP_STATUS_CODES.get(status, "Unknown Error")],
+        "code": code or code_for_status(status),
+        "details": dict(details or {}),
+    }
+    response = jsonify({"meta": {"code": status}, "response": body})
+    response.status_code = status
+    return response

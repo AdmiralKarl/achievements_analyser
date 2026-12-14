@@ -4,52 +4,17 @@ import uuid
 from collections import defaultdict
 from collections.abc import Collection
 from datetime import timedelta
-from typing import Final, Optional, Protocol
+from typing import Final, Optional
 
 from sqlalchemy import case, delete, func, insert, literal, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from achievements_analyser.api_dto.user_admin_dto import StoredUser, UserAccount, UserGroup
-from achievements_analyser.database.models.game_models import PlayerAccount
+from achievements_analyser.core.user_enums import RoleName
+from achievements_analyser.database.models.account_models import PlayerAccount
 from achievements_analyser.database.models.group_models import AccountGroup
-from achievements_analyser.database.models.user_models import (
-    WEB_USER_ROLE,
-    Role,
-    RoleName,
-    WebUser,
-    WebUserLinkedAccount,
-)
-
-
-class WebUserStore(Protocol):
-    """What UserAdminService needs from the database. WebUserRepository is the implementation."""
-
-    def users(self) -> list[StoredUser]: ...
-
-    def user(self, user_id: int, lock: bool = False) -> Optional[StoredUser]: ...
-
-    def add(self, username: str, password_hash: str, roles: Collection[RoleName]) -> Optional[int]:
-        """The id of the new, active user; None if the name is taken, whatever the case."""
-        ...
-
-    def set_roles(self, user_id: int, roles: Collection[RoleName]) -> None:
-        """Exactly these roles afterwards; an empty collection takes every role away."""
-        ...
-
-    def set_active(self, user_id: int, active: bool) -> None:
-        """Deactivating also ends all sessions of the user."""
-        ...
-
-    def set_password(self, user_id: int, password_hash: str) -> None:
-        """Also ends all sessions and the lock of the user."""
-        ...
-
-    def unlock(self, user_id: int) -> None: ...
-
-    def remove(self, user_id: int) -> None:
-        """Their groups, linked accounts and roles go with them."""
-        ...
+from achievements_analyser.database.models.user_models import WEB_USER_ROLE, Role, WebUser, WebUserLinkedAccount
 
 
 class WebUserRepository:

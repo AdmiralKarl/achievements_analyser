@@ -7,7 +7,7 @@ from typing import Optional
 import pytest
 
 from achievements_analyser.api_dto.user_admin_dto import Refusal, StoredUser
-from achievements_analyser.database.models.user_models import RoleName
+from achievements_analyser.core.user_enums import RoleName
 from achievements_analyser.services.user_admin_service import (
     UnknownUserError,
     UserAdminService,

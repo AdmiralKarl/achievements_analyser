@@ -10,7 +10,7 @@ from datetime import datetime
 from sqlalchemy import DateTime, ForeignKey, Index, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from achievements_analyser.database.models.game_models import Base
+from achievements_analyser.database.models.orm_base import Base
 
 
 class AccountGroup(Base):

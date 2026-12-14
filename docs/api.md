@@ -59,7 +59,7 @@ The column Answer names the class in `achievements_analyser/api_dto/` that descr
 - `READ` is left out where an endpoint also writes.
 - Every request with a session also reads `web_user` and its roles to check the login.
 
-**Common status codes:** `400` invalid argument or CSRF token missing, `401` not logged in, `404` unknown id, `409` name taken, `413` body too large, `429` too many wrong passwords (`too_many_attempts`, the account is locked for a while). The shape of an error is described in `web/auth/access.py`.
+**Common status codes:** `400` invalid argument or CSRF token missing, `401` not logged in, `404` unknown id, `409` name taken, `413` body too large, `429` too many wrong passwords (`too_many_attempts`, the account is locked for a while). The shape of an error is described in `web/errors.py`.
 
 ## Login (`web/auth/security.py`, Flask-Security)
 

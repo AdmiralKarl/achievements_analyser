@@ -21,8 +21,9 @@ from achievements_analyser.api_dto.unlock_feed_dto import (
     UnlocksSummary,
     WeekdayOfWeek,
 )
-from achievements_analyser.core.game_enums import Language, Platform
-from achievements_analyser.database.models.game_models import OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.core.account_enums import Platform
+from achievements_analyser.core.game_enums import Language
+from achievements_analyser.database.models.account_models import OwnedGame, PlayerAccount, UnlockedAchievement
 from achievements_analyser.database.repositories.achievement_list_repository import AchievementListRepository
 from achievements_analyser.database.repositories.unlock_feed_repository import UnlockFeedRepository
 from tests.factories import make_achievement, make_game, make_set

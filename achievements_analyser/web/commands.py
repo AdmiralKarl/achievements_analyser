@@ -24,7 +24,7 @@ from flask import Flask
 from flask_security import Security, hash_password
 from sqlalchemy.orm import Session
 
-from achievements_analyser.database.models.user_models import RoleName
+from achievements_analyser.core.user_enums import RoleName
 from achievements_analyser.database.repositories.web_user_repository import WebUserRepository
 from achievements_analyser.services.user_admin_service import ConsoleDeletion, UnknownUserError, UserAdminService
 from achievements_analyser.web.auth.access import route_access

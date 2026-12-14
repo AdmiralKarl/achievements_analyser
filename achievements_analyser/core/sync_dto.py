@@ -1,30 +1,9 @@
 """Data classes of the sync table, passed between the layers (CONVENTIONS.md §4)."""
 
 from dataclasses import dataclass
-from enum import StrEnum
 from typing import Optional
 
-from achievements_analyser.core.sync_enums import SyncKind, SyncStatus
-
-
-class SyncCounter(StrEnum):
-    """A counter of sync_run; the value is the column name."""
-
-    IMPORTED = "imported"
-    UPDATED = "updated"
-    LINKED = "linked"
-    SKIPPED = "skipped"
-    HIDDEN = "hidden"
-    FAILED = "failed"
-
-
-class GameStep(StrEnum):
-    """Which step of a game a task ended, for the two progress bars."""
-
-    IMPORT = "import"
-    LINK = "link"
-    # The import was skipped or failed, so the game is not linked
-    LINK_DROPPED = "link_dropped"
+from achievements_analyser.core.sync_enums import GameStep, SyncCounter, SyncKind, SyncStatus
 
 
 @dataclass(slots=True, frozen=True)

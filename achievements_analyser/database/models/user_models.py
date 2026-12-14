@@ -2,9 +2,9 @@
 
 Exception to CONVENTIONS.md §4: this is the only module of the database layer that imports the web library.
 Flask-Security needs its UserMixin/RoleMixin on the mapped classes; the mixins only add methods, no columns.
-Kept apart from game_models.py so the import and the Pyright exception below stay in this one file.
+Kept apart from the other models so the import and the Pyright exception below stay in this one file.
 
-A web user is someone who logs in to the site. It is independent of the player accounts in game_models.py.
+A web user is someone who logs in to the site. It is independent of the player accounts in account_models.py.
 There is deliberately no email column (no mail server yet) and no login tracking (no IP addresses stored).
 A web user may link player accounts (web_user_linked_account) to see pages from their point of view. A link proves
 nothing and grants no rights: anyone may link any account, several users the same one (PLAN_frontend/PLAN.md, T4).
@@ -21,7 +21,6 @@ fewest rights. Never rename a role.
 # pyright: reportIncompatibleVariableOverride=false
 
 from datetime import UTC, datetime
-from enum import StrEnum
 from typing import Final, Optional
 
 from flask_security import RoleMixin, UserMixin
@@ -29,16 +28,7 @@ from flask_security.utils import get_message
 from sqlalchemy import Column, DateTime, ForeignKey, Index, String, Table, false, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from achievements_analyser.database.models.game_models import Base
-
-
-class RoleName(StrEnum):
-    """Every role the code checks. Each member must be inserted by a migration (see module docstring)."""
-
-    ADMIN = "admin"
-    USER_MANAGER = "user_manager"
-    QUEUE_MANAGER = "queue_manager"
-
+from achievements_analyser.database.models.orm_base import Base
 
 # Association table: which user has which role. Allowed at module level (CONVENTIONS.md §3) like the models.
 WEB_USER_ROLE: Final = Table(

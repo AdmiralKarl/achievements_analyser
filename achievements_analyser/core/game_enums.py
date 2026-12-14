@@ -1,4 +1,4 @@
-"""Enums around games and player accounts. Each one is stored as a PostgreSQL ENUM type."""
+"""Enums around games. Each one is stored as a PostgreSQL ENUM type."""
 
 from enum import StrEnum
 
@@ -51,29 +51,3 @@ class SkipReason(StrEnum):
 
     STORE_UNAVAILABLE = "store_unavailable"  # the Steam store has no visible entry (delisted, hidden, no such app)
     UNSUPPORTED_TYPE = "unsupported_type"  # a kind of app this project does not store (DLC, music, advertising, ...)
-
-
-class Platform(StrEnum):
-    """Platform a player account belongs to. The value is stored in the database.
-
-    Only Steam for now; the account tables are named generally so that other stores can follow.
-    Adding a member needs a migration with: op.execute("ALTER TYPE platform ADD VALUE '<value>'")
-    test_platform_enum_in_database_matches_python_enum fails if it is missing.
-    """
-
-    STEAM = "steam"
-
-
-class AchievementsStatus(StrEnum):
-    """Outcome of the last attempt to fetch the unlocked achievements of an owned game (owned_game).
-
-    The last successful fetch is achievements_fetched_at: with HIDDEN or SCHEMA_OUTDATED, the unlocks of an
-    earlier fetch stay in the database.
-    Adding a member needs a migration with: op.execute("ALTER TYPE achievements_status ADD VALUE '<value>'")
-    test_achievements_status_enum_in_database_matches_python_enum fails if it is missing.
-    """
-
-    PENDING = "pending"  # not tried yet
-    FETCHED = "fetched"  # unlocks stored (also for a game without achievements: nothing to fetch)
-    HIDDEN = "hidden"  # the platform hides them (e.g. a private profile); not fetchable automatically
-    SCHEMA_OUTDATED = "schema_outdated"  # the platform reported achievements the database does not know

@@ -21,9 +21,14 @@ from celery import Celery, chain, chord
 from celery.canvas import Signature
 from celery.utils import uuid
 
-from achievements_analyser.core.account_dto import AccountSyncPlan, FetchedAccount, GameLink
 from achievements_analyser.core.sync_dto import PlannedWork
-from achievements_analyser.services.account_sync_service import AccountSyncService, LinkResult
+from achievements_analyser.services.account_sync_service import (
+    AccountSyncPlan,
+    AccountSyncService,
+    FetchedAccount,
+    GameLink,
+    LinkResult,
+)
 from achievements_analyser.services.game_import_service import GameImportService, ImportResult
 from achievements_analyser.services.sync_queue_service import SyncQueueService
 from achievements_analyser.task_queue import names

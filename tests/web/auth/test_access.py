@@ -1,4 +1,4 @@
-"""Login gate, security headers and JSON errors. Tests marked db run against the PostgreSQL test container."""
+"""Login gate, CSRF check and access by role. Tests marked db run against the PostgreSQL test container."""
 
 import re
 from typing import Optional
@@ -10,55 +10,30 @@ from flask_security import SQLAlchemySessionUserDatastore
 from msgspec.structs import replace
 from sqlalchemy import Connection
 from sqlalchemy.orm import sessionmaker
-from werkzeug.test import TestResponse
 
-from achievements_analyser.database.models.user_models import RoleName
+from achievements_analyser.core.user_enums import RoleName
 from achievements_analyser.web.app import create_app
 from achievements_analyser.web.auth.access import Access, endpoint_access, route_access
-from achievements_analyser.web.errors import ApiError, ErrorCode, code_for_status
+from achievements_analyser.web.errors import ErrorCode
 from achievements_analyser.web.views.admin_queue_views import QueueBackends
-from tests.web.web_testing import LOGIN_URL, PASSWORD, TEST_CONFIG, TEST_WEB_ENV, AddUser, Login, csrf_token
+from tests.settings_testing import TEST_CONFIG, TEST_WEB_ENV
+from tests.web.web_testing import LOGIN_URL, PASSWORD, AddUser, Login, assert_error, csrf_token
 
 WRITING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
 
-def _assert_error(response: TestResponse, status: int, name: str, code: ErrorCode) -> None:
-    """Same shape as Flask-Security's errors, with the generic status name and a machine-readable code."""
-    assert response.status_code == status
-    assert response.get_json() == {"meta": {"code": status}, "response": {"errors": [name], "code": code, "details": {}}}
-
-
 @pytest.mark.parametrize("path", ["/api", "/api/me", "/api/does-not-exist", "/api/auth/change", "/api/auth/verify"])
 def test_without_login_every_api_path_answers_401(offline_app: Flask, path: str) -> None:
-    _assert_error(offline_app.test_client().get(path), 401, "Unauthorized", ErrorCode.UNAUTHORIZED)
+    assert_error(offline_app.test_client().get(path), 401, "Unauthorized", ErrorCode.UNAUTHORIZED)
 
 
 def test_without_login_wrong_methods_answer_401_too(offline_app: Flask) -> None:
     """Not 405: that would tell that the path exists."""
-    _assert_error(offline_app.test_client().delete("/api/auth/login"), 401, "Unauthorized", ErrorCode.UNAUTHORIZED)
+    assert_error(offline_app.test_client().delete("/api/auth/login"), 401, "Unauthorized", ErrorCode.UNAUTHORIZED)
 
 
 def test_logout_needs_a_login(offline_app: Flask) -> None:
-    _assert_error(offline_app.test_client().post("/api/auth/logout"), 401, "Unauthorized", ErrorCode.UNAUTHORIZED)
-
-
-def test_security_headers_are_on_every_response(offline_app: Flask) -> None:
-    client = offline_app.test_client()
-
-    for response in (client.get("/api/auth/login"), client.get("/api/me")):
-        assert response.headers["Content-Security-Policy"] == "default-src 'none'; frame-ancestors 'none'"
-        assert response.headers["X-Content-Type-Options"] == "nosniff"
-        assert response.headers["Referrer-Policy"] == "same-origin"
-        assert response.headers["Cache-Control"] == "no-store"
-        # Plain HTTP in the test settings: no HSTS
-        assert "Strict-Transport-Security" not in response.headers
-
-
-def test_hsts_only_with_secure_cookies(queue_backends: QueueBackends) -> None:
-    web_env = replace(TEST_WEB_ENV, secure_cookies=True)
-    response = create_app(web_env, sessionmaker(), TEST_CONFIG, queue_backends).test_client().get("/api/auth/login")
-
-    assert response.headers["Strict-Transport-Security"] == "max-age=31536000; includeSubDomains"
+    assert_error(offline_app.test_client().post("/api/auth/logout"), 401, "Unauthorized", ErrorCode.UNAUTHORIZED)
 
 
 @pytest.mark.db
@@ -104,15 +79,7 @@ def test_auth_token_is_not_accepted(app: Flask, add_user: AddUser, datastore: SQ
 
     response = app.test_client().get("/api/auth/change", headers={"Authentication-Token": token})
 
-    _assert_error(response, 401, "Unauthorized", ErrorCode.UNAUTHORIZED)
-
-
-@pytest.mark.db
-def test_logged_in_unknown_path_answers_404_as_json(add_user: AddUser, login: Login, client: FlaskClient) -> None:
-    add_user()
-    login("alice", PASSWORD)
-
-    _assert_error(client.get("/api/does-not-exist"), 404, "Not Found", ErrorCode.NOT_FOUND)
+    assert_error(response, 401, "Unauthorized", ErrorCode.UNAUTHORIZED)
 
 
 @pytest.mark.db
@@ -151,7 +118,7 @@ def test_csrf_token_is_checked_without_any_decorator(app: Flask, add_user: AddUs
         ("groups.create", Access.USER),
         (None, Access.USER),
         ("admin_users.users", Access.USER_MANAGER),
-        ("queue.overview", Access.QUEUE_MANAGER),
+        ("admin_queue.overview", Access.QUEUE_MANAGER),
     ],
 )
 def test_access_of_an_endpoint(endpoint: Optional[str], access: Access) -> None:
@@ -182,10 +149,10 @@ def test_queue_manager_endpoints_also_let_admins_in(roles: tuple[str, ...], allo
         ("admin_users", (RoleName.USER_MANAGER,), 200),
         ("admin_users", (RoleName.ADMIN,), 200),
         ("admin_users", (RoleName.QUEUE_MANAGER,), 403),
-        ("queue", (), 403),
-        ("queue", (RoleName.QUEUE_MANAGER,), 200),
-        ("queue", (RoleName.ADMIN,), 200),
-        ("queue", (RoleName.USER_MANAGER,), 403),
+        ("admin_queue", (), 403),
+        ("admin_queue", (RoleName.QUEUE_MANAGER,), 200),
+        ("admin_queue", (RoleName.ADMIN,), 200),
+        ("admin_queue", (RoleName.USER_MANAGER,), 403),
     ],
 )
 def test_role_is_checked_for_the_whole_blueprint(
@@ -206,42 +173,10 @@ def test_role_is_checked_for_the_whole_blueprint(
 
     assert response.status_code == status
     if status == 403:
-        _assert_error(response, 403, "Forbidden", ErrorCode.FORBIDDEN)
+        assert_error(response, 403, "Forbidden", ErrorCode.FORBIDDEN)
 
 
-@pytest.mark.db
-def test_internal_error_reveals_nothing(app: Flask, add_user: AddUser, login: Login, client: FlaskClient) -> None:
-    def broken() -> str:
-        raise RuntimeError("secret detail")
-
-    app.add_url_rule("/api/broken", view_func=broken)
-    # Like production: no exception propagation into the test, the error handler answers
-    app.config["PROPAGATE_EXCEPTIONS"] = False
-    add_user()
-    login("alice", PASSWORD)
-
-    response = client.get("/api/broken")
-
-    _assert_error(response, 500, "Internal Server Error", ErrorCode.INTERNAL_ERROR)
-    assert b"secret detail" not in response.data
 
 
-def test_api_error_of_a_view_keeps_its_code_and_details(offline_app: Flask) -> None:
-    """What a view raises for an expected error, e.g. an unknown ?lang= value."""
-    with offline_app.test_request_context():
-        error = ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": "lang"})
-        response = offline_app.make_response(offline_app.handle_user_exception(error))
-
-    assert response.status_code == 400
-    assert response.get_json() == {
-        "meta": {"code": 400},
-        "response": {"errors": ["Bad Request"], "code": "invalid_parameter", "details": {"parameter": "lang"}},
-    }
 
 
-@pytest.mark.parametrize(
-    ("status", "code"),
-    [(400, ErrorCode.BAD_REQUEST), (405, ErrorCode.BAD_REQUEST), (403, ErrorCode.FORBIDDEN), (502, ErrorCode.INTERNAL_ERROR)],
-)
-def test_every_status_gets_a_general_code(status: int, code: ErrorCode) -> None:
-    assert code_for_status(status) is code

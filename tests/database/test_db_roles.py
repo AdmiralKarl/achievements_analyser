@@ -9,7 +9,7 @@ from sqlalchemy.exc import ProgrammingError
 from sqlalchemy.orm import Session
 
 from achievements_analyser.core.account_dto import AccountProfile, Privacy
-from achievements_analyser.core.game_enums import Platform
+from achievements_analyser.core.account_enums import Platform
 from achievements_analyser.database.models.all_models import ALL_METADATA
 from achievements_analyser.database.repositories.account_repository import AccountRepository
 from achievements_analyser.database.repositories.sync_repository import SyncRepository

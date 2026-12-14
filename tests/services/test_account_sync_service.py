@@ -9,19 +9,22 @@ import pytest
 
 from achievements_analyser.core.account_dto import (
     AccountProfile,
-    AccountSyncPlan,
     AchievementUnlock,
-    FetchedAccount,
-    GameLink,
     OwnedGameEntry,
     OwnedGameState,
     Privacy,
     ProfilePage,
 )
-from achievements_analyser.core.game_enums import AchievementsStatus, Platform
+from achievements_analyser.core.account_enums import AchievementsStatus, Platform
 from achievements_analyser.core.platform_api import AchievementsHiddenError, GamesHiddenError
 from achievements_analyser.core.stores import AccountNameMissingError
-from achievements_analyser.services.account_sync_service import AccountSyncService, LinkResult
+from achievements_analyser.services.account_sync_service import (
+    AccountSyncPlan,
+    AccountSyncService,
+    FetchedAccount,
+    GameLink,
+    LinkResult,
+)
 from tests.fakes import FakeTransactions
 
 STEAM_ID = "76561198000000003"

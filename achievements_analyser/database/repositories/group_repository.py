@@ -1,7 +1,7 @@
 """Groups of player accounts (account_group, account_group_member). Writes nothing on its own: the caller commits."""
 
 from collections.abc import Collection
-from typing import Any, Optional, Protocol
+from typing import Any, Optional
 
 from sqlalchemy import Row, Select, delete, func, insert, select, update
 from sqlalchemy.exc import IntegrityError
@@ -9,35 +9,9 @@ from sqlalchemy.orm import Session
 
 from achievements_analyser.api_dto.group_dto import Group, GroupMember
 from achievements_analyser.core.account_enums import AccountVisibility
-from achievements_analyser.database.models.game_models import PlayerAccount
+from achievements_analyser.database.models.account_models import PlayerAccount
 from achievements_analyser.database.models.group_models import AccountGroup, AccountGroupMember
 from achievements_analyser.database.queries.account_visibility import visibility
-
-
-class GroupStore(Protocol):
-    """What GroupService needs from the database. GroupRepository is the implementation."""
-
-    def groups(self) -> list[Group]:
-        """Every group, by name."""
-        ...
-
-    def group(self, group_id: int) -> Optional[Group]: ...
-
-    def accounts(self, account_ids: Collection[int]) -> list[GroupMember]:
-        """These accounts as members, by name; unknown ids are missing."""
-        ...
-
-    def add(self, name: str, created_by: int, account_ids: Collection[int]) -> Optional[int]:
-        """The id of the new group; None if another one has this name, whatever the case."""
-        ...
-
-    def change(self, group_id: int, name: str, account_ids: Collection[int]) -> bool:
-        """Give an existing group this name and exactly these members. False if another one has the name."""
-        ...
-
-    def remove(self, group_id: int) -> bool:
-        """False if there is no such group."""
-        ...
 
 
 class GroupRepository:

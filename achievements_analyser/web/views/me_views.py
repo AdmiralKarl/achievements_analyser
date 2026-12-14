@@ -18,14 +18,15 @@ from achievements_analyser.services.linked_account_service import (
     LinkedAccountService,
     UnknownAccountError,
 )
-from achievements_analyser.web.auth.security import API_PREFIX, fresh_seconds
+from achievements_analyser.web.auth.security import fresh_seconds
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.params import MAX_ID, body_value
+from achievements_analyser.web.paths import API_PREFIX
 
 
-def account_blueprint(session: Callable[[], Session]) -> Blueprint:
+def me_blueprint(session: Callable[[], Session]) -> Blueprint:
     """`session` returns the database session of the current request (the app's scoped_session)."""
-    blueprint = Blueprint("account", __name__, url_prefix=API_PREFIX)
+    blueprint = Blueprint("me", __name__, url_prefix=API_PREFIX)
 
     def service() -> LinkedAccountService:
         return LinkedAccountService(LinkedAccountRepository(session()))

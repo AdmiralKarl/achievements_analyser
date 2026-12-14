@@ -9,8 +9,8 @@ from datetime import datetime, timedelta
 from typing import Optional, Protocol
 
 from achievements_analyser.core.account_dto import AccountProfile, AchievementUnlock, OwnedGameState, Privacy
+from achievements_analyser.core.account_enums import AchievementsStatus, Platform
 from achievements_analyser.core.game_dto import GameSchema, SchemaState, SkippedApp, StoreItem
-from achievements_analyser.core.game_enums import AchievementsStatus, Platform
 from achievements_analyser.core.sync_dto import GameOutcome, KnownAccount, PlannedWork, StartedSync, SyncTarget
 from achievements_analyser.core.sync_enums import SyncStatus
 

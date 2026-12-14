@@ -11,8 +11,7 @@ from typing import Annotated, Optional
 from msgspec import Meta
 
 from achievements_analyser.api_dto.api_dto import ApiDto
-from achievements_analyser.core.account_enums import AccountVisibility
-from achievements_analyser.core.game_enums import AchievementsStatus, Platform
+from achievements_analyser.core.account_enums import AccountVisibility, AchievementsStatus, Platform
 
 
 class AccountInfo(ApiDto, frozen=True):

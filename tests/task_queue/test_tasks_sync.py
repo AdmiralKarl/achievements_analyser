@@ -10,11 +10,16 @@ import msgspec
 import pytest
 from celery import Celery
 
-from achievements_analyser.core.account_dto import AccountSyncPlan, FetchedAccount, GameLink, Privacy
+from achievements_analyser.core.account_dto import Privacy
 from achievements_analyser.core.game_enums import Language
-from achievements_analyser.core.sync_dto import GameOutcome, GameStep, PlannedWork, StartedSync, SyncCounter
-from achievements_analyser.core.sync_enums import SyncStatus
-from achievements_analyser.services.account_sync_service import AccountSyncService
+from achievements_analyser.core.sync_dto import GameOutcome, PlannedWork, StartedSync
+from achievements_analyser.core.sync_enums import GameStep, SyncCounter, SyncStatus
+from achievements_analyser.services.account_sync_service import (
+    AccountSyncPlan,
+    AccountSyncService,
+    FetchedAccount,
+    GameLink,
+)
 from achievements_analyser.services.game_import_service import GameImportService
 from achievements_analyser.services.sync_queue_service import SyncQueueService
 from achievements_analyser.settings import RedisEnv
@@ -25,7 +30,7 @@ from achievements_analyser.task_queue.time_limits import TaskTimeLimits
 from achievements_analyser.task_queue.worker import build_worker_celery
 from tests.fakes import FakeTransactions
 from tests.services import test_account_sync_service, test_game_import_service
-from tests.task_queue.fake_steam import STEAM_ID, FakeSteam
+from tests.task_queue.fake_platform import STEAM_ID, FakePlatform
 
 SYNC_ID = 3
 ACCOUNT_ID = test_account_sync_service.ACCOUNT_ID
@@ -83,7 +88,7 @@ class RecordingSyncStore:
         return 1
 
 
-def _app(steam: FakeSteam, sync_store: RecordingSyncStore, achievements: Optional[dict[int, frozenset[str]]] = None) -> Celery:
+def _app(steam: FakePlatform, sync_store: RecordingSyncStore, achievements: Optional[dict[int, frozenset[str]]] = None) -> Celery:
     account_store = test_account_sync_service.FakeStore(achievements=achievements)
     deps = WorkerDeps(
         game_import=GameImportService(steam, FakeTransactions(test_game_import_service.FakeStore()), (Language.ENGLISH,)),
@@ -109,12 +114,12 @@ def _link(app: Celery, app_id: int, previous: Optional[str] = None, may_reimport
 def test_import_counts_its_result() -> None:
     store = RecordingSyncStore()
 
-    assert _import(_app(FakeSteam(), store), 10, ends_game=False) == "imported"
+    assert _import(_app(FakePlatform(), store), 10, ends_game=False) == "imported"
     assert store.outcomes == [GameOutcome(10, SyncCounter.IMPORTED, ends_game=False, step=GameStep.IMPORT)]
 
 
 def test_import_that_keeps_failing_counts_as_failed_after_the_last_attempt() -> None:
-    steam, store = FakeSteam(failing={10}), RecordingSyncStore()
+    steam, store = FakePlatform(failing={10}), RecordingSyncStore()
 
     assert _import(_app(steam, store), 10) == FAILED
     assert store.outcomes == [
@@ -124,7 +129,7 @@ def test_import_that_keeps_failing_counts_as_failed_after_the_last_attempt() -> 
 
 
 def test_import_at_the_soft_time_limit_fails_without_retry() -> None:
-    steam, store = FakeSteam(timing_out={10}), RecordingSyncStore()
+    steam, store = FakePlatform(timing_out={10}), RecordingSyncStore()
 
     assert _import(_app(steam, store), 10) == FAILED
     assert store.outcomes == [GameOutcome(10, SyncCounter.FAILED, ends_game=True, step=GameStep.IMPORT, reason=SteamTask.TIME_LIMIT_REASON)]
@@ -133,7 +138,7 @@ def test_import_at_the_soft_time_limit_fails_without_retry() -> None:
 
 @pytest.mark.parametrize("previous", ["skipped", FAILED])
 def test_link_after_a_skipped_or_failed_import_only_ends_the_game(previous: str) -> None:
-    steam, store = FakeSteam(), RecordingSyncStore()
+    steam, store = FakePlatform(), RecordingSyncStore()
 
     assert _link(_app(steam, store), 10, previous) == previous
     assert store.outcomes == [GameOutcome(10, None, ends_game=True, step=GameStep.LINK_DROPPED)]
@@ -142,7 +147,7 @@ def test_link_after_a_skipped_or_failed_import_only_ends_the_game(previous: str)
 
 def test_link_counts_unlocks_as_linked() -> None:
     store = RecordingSyncStore()
-    app = _app(FakeSteam(unlocks={10: ("ACH_A",)}), store, achievements={10: frozenset({"ACH_A"})})
+    app = _app(FakePlatform(unlocks={10: ("ACH_A",)}), store, achievements={10: frozenset({"ACH_A"})})
 
     assert _link(app, 10, previous="imported") == "unlocks_updated"
     assert store.outcomes == [GameOutcome(10, SyncCounter.LINKED, ends_game=True, step=GameStep.LINK)]
@@ -151,13 +156,13 @@ def test_link_counts_unlocks_as_linked() -> None:
 def test_link_of_a_game_not_in_the_database_counts_as_skipped() -> None:
     store = RecordingSyncStore()
 
-    assert _link(_app(FakeSteam(), store), 10) == "game_missing"
+    assert _link(_app(FakePlatform(), store), 10) == "game_missing"
     assert store.outcomes == [GameOutcome(10, SyncCounter.SKIPPED, ends_game=True, step=GameStep.LINK)]
 
 
 def test_link_with_outdated_schema_after_the_new_import_fails() -> None:
     store = RecordingSyncStore()
-    app = _app(FakeSteam(unlocks={10: ("ACH_NEW",)}), store, achievements={10: frozenset({"ACH_A"})})
+    app = _app(FakePlatform(unlocks={10: ("ACH_NEW",)}), store, achievements={10: frozenset({"ACH_A"})})
 
     assert _link(app, 10, previous="imported", may_reimport=False) == "schema_outdated"
     assert store.outcomes == [
@@ -202,7 +207,7 @@ def _record_starts(app: Celery, monkeypatch: pytest.MonkeyPatch) -> list[object]
 
 def test_only_the_first_fail_sync_ends_the_sync_and_starts_the_next(monkeypatch: pytest.MonkeyPatch) -> None:
     store = RecordingSyncStore()
-    app = _app(FakeSteam(), store)
+    app = _app(FakePlatform(), store)
     started = _record_starts(app, monkeypatch)
 
     # Two game tasks of the same chord failed hard
@@ -218,7 +223,7 @@ def test_finish_sync_starts_the_next_only_if_it_ended_the_sync(
     monkeypatch: pytest.MonkeyPatch, running: bool, starts: int
 ) -> None:
     store = RecordingSyncStore(running=running)
-    app = _app(FakeSteam(), store)
+    app = _app(FakePlatform(), store)
     started = _record_starts(app, monkeypatch)
 
     app.tasks[names.FINISH_SYNC].apply(args=(SYNC_ID,)).get()
@@ -228,7 +233,7 @@ def test_finish_sync_starts_the_next_only_if_it_ended_the_sync(
 
 
 def test_tasks_of_an_ended_sync_do_nothing() -> None:
-    steam, store = FakeSteam(), RecordingSyncStore(running=False)
+    steam, store = FakePlatform(), RecordingSyncStore(running=False)
     app = _app(steam, store)
 
     assert app.tasks[names.FETCH_ACCOUNT].apply(args=(SYNC_ID, STEAM_ID)).get() is None
@@ -241,7 +246,7 @@ def test_tasks_of_an_ended_sync_do_nothing() -> None:
 def test_fetch_account_notes_progress() -> None:
     store = RecordingSyncStore()
 
-    app = _app(FakeSteam(), store)
+    app = _app(FakePlatform(), store)
     app.tasks[names.FETCH_ACCOUNT].apply(args=(SYNC_ID, STEAM_ID)).get()
 
     assert store.progress_notes == 1
@@ -249,7 +254,7 @@ def test_fetch_account_notes_progress() -> None:
 
 def test_a_private_account_is_a_result_not_an_error() -> None:
     store = RecordingSyncStore()
-    app = _app(FakeSteam(private_accounts={STEAM_ID}), store)
+    app = _app(FakePlatform(private_accounts={STEAM_ID}), store)
 
     fetched = app.tasks[names.FETCH_ACCOUNT].apply(args=(SYNC_ID, STEAM_ID)).get()
 
@@ -259,7 +264,7 @@ def test_a_private_account_is_a_result_not_an_error() -> None:
 
 @pytest.mark.parametrize(("name", "result"), [(names.ENQUEUE_DUE_SYNCS, 2), (names.ABORT_STALLED_SYNCS, 1)])
 def test_beat_tasks_start_the_queue_in_any_case(monkeypatch: pytest.MonkeyPatch, name: str, result: int) -> None:
-    app = _app(FakeSteam(), RecordingSyncStore())
+    app = _app(FakePlatform(), RecordingSyncStore())
     started = _record_starts(app, monkeypatch)
 
     assert app.tasks[name].apply().get() == result
@@ -273,13 +278,13 @@ def _import_single_game(app: Celery) -> Any:
 def test_single_game_counts_its_import_and_finishes() -> None:
     store = RecordingSyncStore(game=10)
 
-    assert _import_single_game(_app(FakeSteam(), store)) == "imported"
+    assert _import_single_game(_app(FakePlatform(), store)) == "imported"
     assert store.outcomes == [GameOutcome(10, SyncCounter.IMPORTED, ends_game=True, step=GameStep.IMPORT)]
     assert store.ended == [(SyncStatus.FINISHED, None)]
 
 
 def test_single_game_that_keeps_failing_counts_as_failed() -> None:
-    steam, store = FakeSteam(failing={10}), RecordingSyncStore(game=10)
+    steam, store = FakePlatform(failing={10}), RecordingSyncStore(game=10)
 
     assert _import_single_game(_app(steam, store)) == FAILED
     assert store.outcomes == [
@@ -291,7 +296,7 @@ def test_single_game_that_keeps_failing_counts_as_failed() -> None:
 
 
 def test_single_game_started_by_another_task_does_nothing() -> None:
-    steam, store = FakeSteam(), RecordingSyncStore(game=None)
+    steam, store = FakePlatform(), RecordingSyncStore(game=None)
 
     assert _import_single_game(_app(steam, store)) is None
     assert (steam.calls, store.outcomes, store.ended) == ([], [], [])

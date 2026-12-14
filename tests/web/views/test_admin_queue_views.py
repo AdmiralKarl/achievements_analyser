@@ -9,20 +9,17 @@ from flask.testing import FlaskClient
 from sqlalchemy import Connection, select
 from sqlalchemy.orm import Session
 
-from achievements_analyser.core.game_enums import Language, Platform, SkipReason
+from achievements_analyser.core.account_enums import Platform
+from achievements_analyser.core.game_enums import Language, SkipReason
 from achievements_analyser.core.queue_control import WorkerState
 from achievements_analyser.core.rate_limit import RateLimitUsage
 from achievements_analyser.core.sync_enums import SyncKind, SyncStatus, SyncTrigger
-from achievements_analyser.database.models.game_models import (
-    Game,
-    OwnedGame,
-    PlayerAccount,
-    SkippedApp,
-    UnlockedAchievement,
-)
+from achievements_analyser.core.user_enums import RoleName
+from achievements_analyser.database.models.account_models import OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.database.models.game_models import Game, SkippedAppRow
 from achievements_analyser.database.models.group_models import AccountGroup, AccountGroupMember
 from achievements_analyser.database.models.sync_models import SyncFailedGame, SyncRun
-from achievements_analyser.database.models.user_models import RoleName, WebUser, WebUserLinkedAccount
+from achievements_analyser.database.models.user_models import WebUser, WebUserLinkedAccount
 from achievements_analyser.task_queue import names
 from tests.factories import make_achievement, make_game, make_set
 from tests.fakes import FakeQueueControl, FakeRateLimitMonitor
@@ -341,7 +338,7 @@ def test_import_game_knows_skipped_apps_and_games_that_failed(client: FlaskClien
     [sync_id, *_] = _add(
         connection,
         _account_sync("76561198000000001", SyncStatus.FINISHED),
-        SkippedApp(app_id=500, reason=SkipReason.UNSUPPORTED_TYPE, achievement_count=0),
+        SkippedAppRow(app_id=500, reason=SkipReason.UNSUPPORTED_TYPE, achievement_count=0),
     )
     _add(connection, SyncFailedGame(sync_id=sync_id, app_id=501, reason="timeout"))
 
@@ -414,7 +411,7 @@ def queue_games(connection: Connection) -> None:
         _fetched(make_game(10, names={Language.ENGLISH: "Team Fortress Classic"}), now - timedelta(days=9)),
         _fetched(make_game(400, names={Language.ENGLISH: "Portal"}), now - timedelta(days=4)),
         _fetched(make_game(620, names={Language.ENGLISH: "Portal 2"}), now - timedelta(days=1)),
-        SkippedApp(app_id=500, reason=SkipReason.UNSUPPORTED_TYPE, detail="dlc", achievement_count=3,
+        SkippedAppRow(app_id=500, reason=SkipReason.UNSUPPORTED_TYPE, detail="dlc", achievement_count=3,
                    checked_at=now - timedelta(days=2)),
     )
     _add(

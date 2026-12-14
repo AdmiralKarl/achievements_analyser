@@ -7,7 +7,7 @@ from typing import Any, Final, Optional
 import requests
 
 from achievements_analyser.core.account_dto import AccountProfile, AchievementUnlock, OwnedGameEntry, ProfilePage
-from achievements_analyser.core.game_enums import Platform
+from achievements_analyser.core.account_enums import Platform
 from achievements_analyser.core.platform_api import (
     AccountNotFoundError,
     AchievementsHiddenError,

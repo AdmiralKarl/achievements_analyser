@@ -21,7 +21,7 @@ ENQUEUE_DUE_SYNCS: Final = "sync.enqueue_due_syncs"
 ABORT_STALLED_SYNCS: Final = "sync.abort_stalled_syncs"
 DELETE_OLD_SYNCS: Final = "sync.delete_old_syncs"
 
-# Every task the worker registers; test_apps.py compares it with the worker
+# Every task the worker registers; test_worker.py compares it with the worker
 ALL_TASKS: Final[frozenset[str]] = frozenset(
     {
         START_NEXT_SYNC, FETCH_ACCOUNT, PLAN_SYNC, IMPORT_GAME, LINK_GAME, FINISH_SYNC, FAIL_SYNC,

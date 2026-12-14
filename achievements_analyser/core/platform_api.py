@@ -6,8 +6,9 @@ Imports neither requests nor the clients, so the services do not load them.
 from typing import Optional, Protocol
 
 from achievements_analyser.core.account_dto import AccountProfile, AchievementUnlock, OwnedGameEntry, ProfilePage
+from achievements_analyser.core.account_enums import Platform
 from achievements_analyser.core.game_dto import GameSchema, StoreItem
-from achievements_analyser.core.game_enums import Language, Platform
+from achievements_analyser.core.game_enums import Language
 
 
 class PlatformApiError(Exception):

@@ -11,10 +11,11 @@ from sqlalchemy import Connection, func, select, update
 from sqlalchemy.orm import Session
 from werkzeug.test import TestResponse
 
-from achievements_analyser.core.game_enums import Platform
-from achievements_analyser.database.models.game_models import PlayerAccount
+from achievements_analyser.core.account_enums import Platform
+from achievements_analyser.core.user_enums import RoleName
+from achievements_analyser.database.models.account_models import PlayerAccount
 from achievements_analyser.database.models.group_models import AccountGroup
-from achievements_analyser.database.models.user_models import RoleName, WebUser, WebUserLinkedAccount
+from achievements_analyser.database.models.user_models import WebUser, WebUserLinkedAccount
 from tests.web.web_testing import LOGIN_URL, PASSWORD, AddUser, Login, csrf_token, logout
 
 pytestmark = pytest.mark.db

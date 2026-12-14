@@ -10,7 +10,7 @@ from typing import Final
 
 from flask import Blueprint, Flask, Response, abort, send_from_directory
 
-from achievements_analyser.web.auth.security import API_PREFIX
+from achievements_analyser.web.paths import API_PREFIX
 
 logger = logging.getLogger(__name__)
 

@@ -11,21 +11,19 @@ The game import is a separate building block (services/game_import_service.py); 
 
 import logging
 from collections.abc import Mapping
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Final, Optional
 
 from achievements_analyser.core.account_dto import (
-    AccountSyncPlan,
+    AccountProfile,
     AchievementUnlock,
-    FetchedAccount,
-    GameLink,
     OwnedGameEntry,
     OwnedGameState,
     Privacy,
 )
-from achievements_analyser.core.game_enums import AchievementsStatus
+from achievements_analyser.core.account_enums import AchievementsStatus
 from achievements_analyser.core.platform_api import AchievementsHiddenError, GamesHiddenError, PlayerAccountApi
 from achievements_analyser.core.stores import AccountStore, Transactions
 
@@ -44,6 +42,37 @@ class LinkResult(StrEnum):
     # Owned game stored, but the platform hides the achievements (e.g. a private profile): achievements_status
     # HIDDEN, unlocks of an earlier fetch stay. The next sync asks again; not an error, retrying now makes no sense.
     ACHIEVEMENTS_HIDDEN = "achievements_hidden"
+
+
+# Taken and returned by the steps, so only simple values: the task queue serializes them
+@dataclass(slots=True, frozen=True)
+class FetchedAccount:
+    """Result of fetch_account: what the platform tells about the account."""
+
+    profile: AccountProfile
+    privacy: Privacy
+    games: Optional[tuple[OwnedGameEntry, ...]]  # None unless privacy.shows_games
+
+
+@dataclass(slots=True, frozen=True)
+class GameLink:
+    """Input of one link_game task."""
+
+    app_id: int
+    playtime_minutes: int
+    fetch_unlocks: bool  # the stored unlocks are not current (or there are none yet)
+
+
+@dataclass(slots=True, frozen=True)
+class AccountSyncPlan:
+    """Result of plan_sync: the work the follow-up tasks have to do."""
+
+    account_id: int
+    external_id: str  # for link_game, which asks the platform without reading the account
+    games_hidden: bool  # a stranger does not see the games (Privacy.shows_games); then all lists are empty
+    games_to_import: tuple[int, ...]  # owned, not in the database yet (and not skipped recently)
+    games_to_update: tuple[int, ...]  # owned, game data older than the allowed age (and not skipped recently)
+    games_to_link: tuple[GameLink, ...]  # owned, new for the account or with changed playtime
 
 
 class AccountSyncService:

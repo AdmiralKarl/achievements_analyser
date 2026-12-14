@@ -6,7 +6,7 @@ from typing import Optional
 from sqlalchemy import ColumnElement, and_, case
 
 from achievements_analyser.core.account_enums import AccountVisibility
-from achievements_analyser.database.models.game_models import PlayerAccount
+from achievements_analyser.database.models.account_models import PlayerAccount
 
 
 def shows_games() -> ColumnElement[bool]:

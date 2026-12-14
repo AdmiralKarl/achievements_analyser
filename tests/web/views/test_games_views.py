@@ -12,9 +12,10 @@ from flask.testing import FlaskClient
 from sqlalchemy import Connection
 from sqlalchemy.orm import Session
 
+from achievements_analyser.core.account_enums import AchievementsStatus, Platform
 from achievements_analyser.core.game_dto import AchievementText
-from achievements_analyser.core.game_enums import AchievementsStatus, Language, Platform
-from achievements_analyser.database.models.game_models import OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.core.game_enums import Language
+from achievements_analyser.database.models.account_models import OwnedGame, PlayerAccount, UnlockedAchievement
 from tests.factories import make_achievement, make_game, make_set
 from tests.web.web_testing import PASSWORD, AddUser, Login
 

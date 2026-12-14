@@ -6,7 +6,8 @@ import pytest
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from achievements_analyser.database.models.user_models import RoleName, WebUser
+from achievements_analyser.core.user_enums import RoleName
+from achievements_analyser.database.models.user_models import WebUser
 from achievements_analyser.database.repositories.web_user_repository import WebUserRepository
 
 pytestmark = pytest.mark.db

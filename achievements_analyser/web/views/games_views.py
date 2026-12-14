@@ -9,10 +9,10 @@ from sqlalchemy.orm import Session
 
 from achievements_analyser.database.repositories.achievement_list_repository import AchievementListRepository
 from achievements_analyser.database.repositories.game_stats_repository import GameStatsRepository
-from achievements_analyser.web.auth.security import API_PREFIX
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.group_param import members_param
 from achievements_analyser.web.params import MAX_ID, language_param
+from achievements_analyser.web.paths import API_PREFIX
 
 
 def games_blueprint(session: Callable[[], Session]) -> Blueprint:

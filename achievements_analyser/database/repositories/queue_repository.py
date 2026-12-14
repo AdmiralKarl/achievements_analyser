@@ -28,14 +28,8 @@ from achievements_analyser.api_dto.queue_dto import (
 )
 from achievements_analyser.core.game_enums import Language, SkipReason
 from achievements_analyser.core.sync_enums import SyncKind, SyncStatus
-from achievements_analyser.database.models.game_models import (
-    Achievement,
-    Game,
-    OwnedGame,
-    PlayerAccount,
-    SkippedApp,
-    UnlockedAchievement,
-)
+from achievements_analyser.database.models.account_models import OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.database.models.game_models import Achievement, Game, SkippedAppRow
 from achievements_analyser.database.models.group_models import AccountGroup, AccountGroupMember
 from achievements_analyser.database.models.sync_models import SyncFailedGame, SyncRun
 from achievements_analyser.database.models.user_models import WebUser, WebUserLinkedAccount
@@ -49,13 +43,13 @@ type SyncQuery = Select[SyncRun, str, str, str, str]
 class QueueRepository:
     LAST_DAY: Final = timedelta(hours=24)
 
-    def __init__(self, db_session: Session) -> None:
-        self._db_session = db_session
+    def __init__(self, session: Session) -> None:
+        self._session = session
 
     def last_day(self) -> EndedSyncCounts:
         failed = SyncRun.status.in_((SyncStatus.FAILED, SyncStatus.ABORTED))
         with_failed_games = and_(SyncRun.status == SyncStatus.FINISHED, SyncRun.failed > 0)
-        row = self._db_session.execute(
+        row = self._session.execute(
             select(
                 func.count(),
                 func.count().filter(with_failed_games),
@@ -94,7 +88,7 @@ class QueueRepository:
             .correlate(PlayerAccount)
             .scalar_subquery()
         )
-        rows = self._db_session.execute(
+        rows = self._session.execute(
             select(
                 PlayerAccount.id,
                 PlayerAccount.name,
@@ -120,25 +114,25 @@ class QueueRepository:
 
     def account_ties(self, account_id: int) -> Optional[AccountTies]:
         """None if the account does not exist."""
-        name = self._db_session.scalar(select(PlayerAccount.name).where(PlayerAccount.id == account_id))
+        name = self._session.scalar(select(PlayerAccount.name).where(PlayerAccount.id == account_id))
         if name is None:
             return None
         games = select(func.count()).where(OwnedGame.account_id == account_id).scalar_subquery()
         unlocks = select(func.count()).where(UnlockedAchievement.account_id == account_id).scalar_subquery()
-        game_count, unlock_count = self._db_session.execute(select(games, unlocks)).one()
+        game_count, unlock_count = self._session.execute(select(games, unlocks)).one()
         members = (
             select(func.count())
             .where(AccountGroupMember.group_id == AccountGroup.id)
             .correlate(AccountGroup)
             .scalar_subquery()
         )
-        groups = self._db_session.execute(
+        groups = self._session.execute(
             select(AccountGroup.id, AccountGroup.name, members)
             .join(AccountGroupMember, AccountGroupMember.group_id == AccountGroup.id)
             .where(AccountGroupMember.account_id == account_id)
             .order_by(func.lower(AccountGroup.name), AccountGroup.id)
         ).all()
-        linked_by = self._db_session.scalars(
+        linked_by = self._session.scalars(
             select(WebUser.username)
             .join(WebUserLinkedAccount, WebUserLinkedAccount.web_user_id == WebUser.id)
             .where(WebUserLinkedAccount.account_id == account_id)
@@ -163,7 +157,7 @@ class QueueRepository:
         )
         # An orphan has no other owners
         hidden_owners = select(func.count()).where(OwnedGame.app_id == Game.app_id).scalar_subquery()
-        rows = self._db_session.execute(
+        rows = self._session.execute(
             select(
                 Game.app_id,
                 game_name(Game.app_id.expression, language),
@@ -179,7 +173,7 @@ class QueueRepository:
         owner_ids: Optional[dict[int, list[int]]] = None
         if with_owners:
             owner_ids = {}
-            for app_id, account_id in self._db_session.execute(
+            for app_id, account_id in self._session.execute(
                 select(OwnedGame.app_id, OwnedGame.account_id)
                 .join(Game, Game.app_id == OwnedGame.app_id)
                 .where(orphan)
@@ -210,7 +204,7 @@ class QueueRepository:
             .scalar_subquery()
         )
         stores_games = exists().where(OwnedGame.account_id == PlayerAccount.id)
-        rows = self._db_session.execute(
+        rows = self._session.execute(
             select(
                 PlayerAccount.id,
                 PlayerAccount.name,
@@ -247,7 +241,7 @@ class QueueRepository:
         """Stored games, skipped apps and games that failed in a sync; the longest unfetched first."""
         games = self._game_rows(language).subquery()
         has_problem = or_(games.c.failed, games.c.skip_reason.is_not(None))
-        all_games, with_problems = self._db_session.execute(
+        all_games, with_problems = self._session.execute(
             select(func.count(), func.count().filter(has_problem)).select_from(games)
         ).one()
         hits = select(games)
@@ -260,8 +254,8 @@ class QueueRepository:
                     cast(games.c.app_id, String) == query.text,
                 )
             )
-        total = self._db_session.scalar(select(func.count()).select_from(hits.subquery())) or 0
-        rows = self._db_session.execute(
+        total = self._session.scalar(select(func.count()).select_from(hits.subquery())) or 0
+        rows = self._session.execute(
             hits.order_by(games.c.fetched_at.asc().nulls_first(), games.c.app_id)
             .limit(query.page_size)
             .offset((query.page - 1) * query.page_size)
@@ -286,7 +280,7 @@ class QueueRepository:
             .order_by(SyncFailedGame.app_id, failed_at.desc())
             .subquery()
         )
-        apps = union(select(Game.app_id), select(SkippedApp.app_id), select(SyncFailedGame.app_id)).subquery()
+        apps = union(select(Game.app_id), select(SkippedAppRow.app_id), select(SyncFailedGame.app_id)).subquery()
         achievements = (
             select(func.count())
             .where(Achievement.app_id == apps.c.app_id, Achievement.archived.is_(False))
@@ -294,22 +288,22 @@ class QueueRepository:
             .scalar_subquery()
         )
         # GREATEST skips NULL: a skipped app was checked, a stored game fetched
-        fetched_at = func.greatest(Game.last_fetched_at, SkippedApp.checked_at)
+        fetched_at = func.greatest(Game.last_fetched_at, SkippedAppRow.checked_at)
         failed = and_(failures.c.failed_at.is_not(None), or_(fetched_at.is_(None), failures.c.failed_at > fetched_at))
         return (
             select(
                 apps.c.app_id,
                 game_name(apps.c.app_id, language).label("name"),
-                case((Game.app_id.is_not(None), achievements), else_=SkippedApp.achievement_count).label("achievements"),
+                case((Game.app_id.is_not(None), achievements), else_=SkippedAppRow.achievement_count).label("achievements"),
                 fetched_at.label("fetched_at"),
                 failed.label("failed"),
                 failures.c.reason.label("failure"),
-                SkippedApp.reason.label("skip_reason"),
-                SkippedApp.detail.label("skip_detail"),
+                SkippedAppRow.reason.label("skip_reason"),
+                SkippedAppRow.detail.label("skip_detail"),
             )
             .select_from(apps)
             .outerjoin(Game, Game.app_id == apps.c.app_id)
-            .outerjoin(SkippedApp, SkippedApp.app_id == apps.c.app_id)
+            .outerjoin(SkippedAppRow, SkippedAppRow.app_id == apps.c.app_id)
             .outerjoin(failures, failures.c.app_id == apps.c.app_id)
         )
 
@@ -339,7 +333,7 @@ class QueueRepository:
         )
 
     def _syncs(self, query: SyncQuery, language: Language) -> list[QueueSync]:
-        rows = self._db_session.execute(query).all()
+        rows = self._session.execute(query).all()
         failed_games = self._failed_games([row.SyncRun.id for row in rows if row.SyncRun.failed], language)
         return [
             self._sync(row.SyncRun, row.username, row.name, row.visibility, row.game_name, failed_games[row.SyncRun.id])
@@ -393,7 +387,7 @@ class QueueRepository:
         if not sync_ids:
             return found
         name: ColumnElement[str] = game_name(SyncFailedGame.app_id.expression, language)
-        rows = self._db_session.execute(
+        rows = self._session.execute(
             select(SyncFailedGame.sync_id, SyncFailedGame.app_id, name, SyncFailedGame.reason)
             .where(SyncFailedGame.sync_id.in_(sync_ids))
             .order_by(SyncFailedGame.sync_id, SyncFailedGame.app_id)

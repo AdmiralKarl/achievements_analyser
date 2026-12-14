@@ -10,9 +10,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from achievements_analyser.core.account_dto import AccountProfile, AchievementUnlock, OwnedGameState, Privacy
-from achievements_analyser.core.game_enums import AchievementsStatus, Platform
+from achievements_analyser.core.account_enums import AchievementsStatus, Platform
 from achievements_analyser.core.stores import AccountNameMissingError
-from achievements_analyser.database.models.game_models import Game, OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.database.models.account_models import OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.database.models.game_models import Game
 from achievements_analyser.database.repositories.account_repository import AccountRepository
 from tests.factories import make_achievement, make_game, make_set
 

@@ -7,8 +7,8 @@ from types import MappingProxyType
 from typing import Final, Optional
 
 from achievements_analyser.core.stores import SyncStore, Transactions
-from achievements_analyser.core.sync_dto import GameOutcome, GameStep, PlannedWork, StartedSync, SyncCounter
-from achievements_analyser.core.sync_enums import SyncStatus
+from achievements_analyser.core.sync_dto import GameOutcome, PlannedWork, StartedSync
+from achievements_analyser.core.sync_enums import GameStep, SyncCounter, SyncStatus
 from achievements_analyser.services.account_sync_service import LinkResult
 from achievements_analyser.services.game_import_service import ImportResult
 

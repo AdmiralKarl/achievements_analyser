@@ -10,7 +10,7 @@ from sqlalchemy.orm import sessionmaker
 from achievements_analyser.web.app import create_app
 from achievements_analyser.web.views.admin_queue_views import QueueBackends
 from achievements_analyser.web.views.frontend_views import ASSET_CACHE_CONTROL, FRONTEND_CSP, INDEX_CACHE_CONTROL
-from tests.web.web_testing import TEST_CONFIG, TEST_WEB_ENV
+from tests.settings_testing import TEST_CONFIG, TEST_WEB_ENV
 
 INDEX_HTML = '<!DOCTYPE html><html><head><script type="module" src="/assets/index-a1b2c3.js"></script></head></html>'
 ASSET_JS = "console.log('app')"

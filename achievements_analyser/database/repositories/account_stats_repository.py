@@ -24,15 +24,10 @@ from achievements_analyser.api_dto.account_stats_dto import (
     RarestUnlock,
     UnlockedAchievementName,
 )
-from achievements_analyser.core.account_enums import AccountVisibility
-from achievements_analyser.core.game_enums import AchievementsStatus, Language
-from achievements_analyser.database.models.game_models import (
-    Achievement,
-    Game,
-    OwnedGame,
-    PlayerAccount,
-    UnlockedAchievement,
-)
+from achievements_analyser.core.account_enums import AccountVisibility, AchievementsStatus
+from achievements_analyser.core.game_enums import Language
+from achievements_analyser.database.models.account_models import OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.database.models.game_models import Achievement, Game
 from achievements_analyser.database.queries.account_visibility import visibility
 from achievements_analyser.database.queries.percentage_bins import BIN_WIDTH, bin_counts, percentage_bin
 from achievements_analyser.database.queries.translated_names import achievement_name, game_name

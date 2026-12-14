@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from achievements_analyser.database.connection import create_db_engine
 from achievements_analyser.log_setup import HANDLER_NAME, LogFormatter, configure_logging
 from achievements_analyser.task_queue.celery_config import create_beat_celery
-from tests.task_queue.queue_testing import REDIS_ENV, config_file
+from tests.settings_testing import REDIS_ENV, config_file
 
 
 @pytest.fixture

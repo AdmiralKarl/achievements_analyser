@@ -9,26 +9,20 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from achievements_analyser.core.account_dto import AccountProfile, AchievementUnlock, OwnedGameState, Privacy
-from achievements_analyser.core.game_enums import AchievementsStatus, Platform
+from achievements_analyser.core.account_enums import AchievementsStatus, Platform
 from achievements_analyser.core.stores import AccountNameMissingError
-from achievements_analyser.database.models.game_models import (
-    Achievement,
-    Game,
-    OwnedGame,
-    PlayerAccount,
-    SkippedApp,
-    UnlockedAchievement,
-)
+from achievements_analyser.database.models.account_models import OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.database.models.game_models import Achievement, Game, SkippedAppRow
 
 
 class AccountRepository:
     """New rows are created, existing rows are updated in place, nothing is deleted. Committing is up to the caller."""
 
-    def __init__(self, db_session: Session) -> None:
-        self._db_session = db_session
+    def __init__(self, session: Session) -> None:
+        self._session = session
 
     def save_account(self, platform: Platform, profile: AccountProfile, privacy: Privacy, name: Optional[str]) -> int:
-        account = self._db_session.scalars(
+        account = self._session.scalars(
             select(PlayerAccount).where(PlayerAccount.platform == platform, PlayerAccount.external_id == profile.external_id)
         ).one_or_none()
         if account is None:
@@ -46,7 +40,7 @@ class AccountRepository:
                 last_logoff=profile.last_logoff,
                 avatar_url=profile.avatar_url,
             )
-            self._db_session.add(account)
+            self._session.add(account)
         else:
             was_shown = account.is_public and account.game_details_public is True
             if privacy.shows_games:
@@ -63,11 +57,11 @@ class AccountRepository:
             )
             account.visibility_checked_at = func.now()
             account.last_fetched_at = func.now()
-        self._db_session.flush()
+        self._session.flush()
         return account.id
 
     def get_owned_games(self, account_id: int) -> Mapping[int, OwnedGameState]:
-        rows = self._db_session.execute(
+        rows = self._session.execute(
             select(
                 OwnedGame.app_id,
                 OwnedGame.playtime_minutes,
@@ -87,21 +81,21 @@ class AccountRepository:
         }
 
     def game_ages(self, app_ids: Collection[int]) -> Mapping[int, datetime]:
-        rows = self._db_session.execute(select(Game.app_id, Game.last_fetched_at).where(Game.app_id.in_(app_ids)))
+        rows = self._session.execute(select(Game.app_id, Game.last_fetched_at).where(Game.app_id.in_(app_ids)))
         return {row.app_id: row.last_fetched_at for row in rows}
 
     def skip_ages(self, app_ids: Collection[int]) -> Mapping[int, datetime]:
-        rows = self._db_session.execute(select(SkippedApp.app_id, SkippedApp.checked_at).where(SkippedApp.app_id.in_(app_ids)))
+        rows = self._session.execute(select(SkippedAppRow.app_id, SkippedAppRow.checked_at).where(SkippedAppRow.app_id.in_(app_ids)))
         return {row.app_id: row.checked_at for row in rows}
 
     def achievement_names(self, app_id: int) -> Optional[frozenset[str]]:
-        if self._db_session.get(Game, app_id) is None:
+        if self._session.get(Game, app_id) is None:
             return None
-        return frozenset(self._db_session.scalars(select(Achievement.api_name).where(Achievement.app_id == app_id)))
+        return frozenset(self._session.scalars(select(Achievement.api_name).where(Achievement.app_id == app_id)))
 
     def save_owned_game(self, account_id: int, app_id: int, playtime_minutes: int) -> None:
         values = insert(OwnedGame).values(account_id=account_id, app_id=app_id, playtime_minutes=playtime_minutes)
-        self._db_session.execute(
+        self._session.execute(
             values.on_conflict_do_update(
                 index_elements=[OwnedGame.account_id, OwnedGame.app_id],
                 set_={OwnedGame.playtime_minutes: values.excluded.playtime_minutes},
@@ -126,7 +120,7 @@ class AccountRepository:
                 for unlock in unlocks
             ]
         )
-        self._db_session.execute(
+        self._session.execute(
             values.on_conflict_do_update(
                 index_elements=[UnlockedAchievement.account_id, UnlockedAchievement.app_id, UnlockedAchievement.api_name],
                 set_={UnlockedAchievement.unlocked_at: values.excluded.unlocked_at},
@@ -142,7 +136,7 @@ class AccountRepository:
         self._update_owned_game(account_id, app_id, achievements_status=status)
 
     def _update_owned_game(self, account_id: int, app_id: int, **values: Any) -> None:
-        updated = self._db_session.scalar(
+        updated = self._session.scalar(
             update(OwnedGame)
             .where(OwnedGame.account_id == account_id, OwnedGame.app_id == app_id)
             .values(**values)

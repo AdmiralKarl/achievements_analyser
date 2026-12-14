@@ -12,7 +12,7 @@ from achievements_analyser.api_dto.account_stats_dto import (
     RarestUnlock,
     UnlockedAchievementName,
 )
-from achievements_analyser.core.game_enums import AchievementsStatus
+from achievements_analyser.core.account_enums import AchievementsStatus
 
 GAMES = AccountGames(
     total=3,

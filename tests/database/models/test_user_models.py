@@ -8,7 +8,8 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from achievements_analyser.database.models.user_models import WEB_USER_ROLE, Role, RoleName, WebUser
+from achievements_analyser.core.user_enums import RoleName
+from achievements_analyser.database.models.user_models import WEB_USER_ROLE, Role, WebUser
 
 
 def _user(username: str = "alice", uniquifier: str = "u-1") -> WebUser:

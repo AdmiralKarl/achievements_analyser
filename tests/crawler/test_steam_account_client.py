@@ -16,6 +16,7 @@ from achievements_analyser.core.platform_api import (
 from achievements_analyser.crawler.steam_account_client import SteamAccountClient
 from achievements_analyser.crawler.steam_http import SteamApiError
 from achievements_analyser.crawler.steam_profile_page_client import SteamProfilePageClient
+from tests.crawler.http_fakes import FakeResponse, FakeSession
 from tests.fakes import FakeRateLimiter
 
 STEAM_ID = "76561198000000003"
@@ -64,28 +65,9 @@ RESPONSES: dict[str, dict[str, Any]] = {
 }
 
 
-class FakeResponse:
-    def __init__(self, data: dict[str, Any]) -> None:
-        self._data = data
-
-    def raise_for_status(self) -> None:
-        pass
-
-    def json(self) -> dict[str, Any]:
-        return self._data
-
-
-class FakeSession:
+def _session(overrides: Optional[dict[str, dict[str, Any]]] = None) -> FakeSession:
     """Answers each Steam URL with the canned response; `overrides` replaces single answers."""
-
-    def __init__(self, overrides: Optional[dict[str, dict[str, Any]]] = None) -> None:
-        self.responses = {**RESPONSES, **(overrides or {})}
-        self.calls: list[tuple[str, dict[str, Any]]] = []
-
-    def get(self, url: str, params: dict[str, Any], headers: dict[str, str], timeout: float) -> FakeResponse:
-        assert headers == {"x-webapi-key": API_KEY}
-        self.calls.append((url, params))
-        return FakeResponse(self.responses[url])
+    return FakeSession({**RESPONSES, **(overrides or {})}, {"x-webapi-key": API_KEY})
 
 
 class FakeProfilePages:
@@ -109,21 +91,21 @@ def _client(session: FakeSession) -> SteamAccountClient:
     ],
 )
 def test_steam_id_and_profile_url_need_no_request(ref: str):
-    session = FakeSession()
+    session = _session()
 
     assert _client(session).resolve_account_id(ref) == STEAM_ID
     assert session.calls == []
 
 
 def test_custom_url_is_resolved_with_the_key():
-    session = FakeSession()
+    session = _session()
 
     assert _client(session).resolve_account_id("https://steamcommunity.com/id/dave_6767/") == STEAM_ID
     assert session.calls == [(SteamAccountClient.RESOLVE_VANITY_URL, {"vanityurl": "dave_6767"})]
 
 
 def test_unknown_custom_url_raises():
-    session = FakeSession({SteamAccountClient.RESOLVE_VANITY_URL: {"response": {"success": 42, "message": "No match"}}})
+    session = _session({SteamAccountClient.RESOLVE_VANITY_URL: {"response": {"success": 42, "message": "No match"}}})
 
     with pytest.raises(AccountNotFoundError, match="nobody"):
         _client(session).resolve_account_id("https://steamcommunity.com/id/nobody")
@@ -142,13 +124,13 @@ def test_unknown_custom_url_raises():
 )
 def test_anything_else_is_rejected(ref: str):
     with pytest.raises(InvalidAccountRefError, match="Not a SteamID64"):
-        _client(FakeSession()).resolve_account_id(ref)
+        _client(_session()).resolve_account_id(ref)
 
 
 # The first and the last player account, and one after the prefix 7656119
 @pytest.mark.parametrize("steam_id", ["76561197960265728", "76561202255233023", "76561200000000000"])
 def test_whole_range_of_player_ids_is_accepted(steam_id: str):
-    assert _client(FakeSession()).resolve_account_id(steam_id) == steam_id
+    assert _client(_session()).resolve_account_id(steam_id) == steam_id
 
 
 @pytest.mark.parametrize(
@@ -162,11 +144,11 @@ def test_whole_range_of_player_ids_is_accepted(steam_id: str):
 )
 def test_ids_outside_the_player_range_are_rejected(ref: str):
     with pytest.raises(InvalidAccountRefError, match="Not a SteamID64 of a player"):
-        _client(FakeSession()).resolve_account_id(ref)
+        _client(_session()).resolve_account_id(ref)
 
 
 def test_fetch_profile_with_last_logoff():
-    session = FakeSession()
+    session = _session()
 
     profile = _client(session).fetch_profile(STEAM_ID)
 
@@ -177,13 +159,13 @@ def test_fetch_profile_with_last_logoff():
 def test_fetch_profile_without_last_logoff():
     # As Steam answers for profiles it does not show to the key's owner
     player = {"steamid": STEAM_ID, "personaname": "Dave6767", "communityvisibilitystate": 2, "avatarfull": AVATAR_URL}
-    session = FakeSession({SteamAccountClient.PLAYER_SUMMARIES_URL: {"response": {"players": [player]}}})
+    session = _session({SteamAccountClient.PLAYER_SUMMARIES_URL: {"response": {"players": [player]}}})
 
     assert _client(session).fetch_profile(STEAM_ID) == AccountProfile(STEAM_ID, "Dave6767", None, AVATAR_URL)
 
 
 def test_the_profile_page_comes_from_its_own_client():
-    session = FakeSession()
+    session = _session()
 
     assert _client(session).fetch_profile_page(STEAM_ID) == ProfilePage(public=True, shows_games=False)
     assert session.calls == []
@@ -192,20 +174,20 @@ def test_the_profile_page_comes_from_its_own_client():
 @pytest.mark.parametrize("avatar", [{}, {"avatarfull": ""}])
 def test_fetch_profile_without_avatar(avatar: dict[str, str]):
     player = {"steamid": STEAM_ID, "personaname": "Dave6767", "communityvisibilitystate": 3, **avatar}
-    session = FakeSession({SteamAccountClient.PLAYER_SUMMARIES_URL: {"response": {"players": [player]}}})
+    session = _session({SteamAccountClient.PLAYER_SUMMARIES_URL: {"response": {"players": [player]}}})
 
     assert _client(session).fetch_profile(STEAM_ID).avatar_url is None
 
 
 def test_unknown_account_raises():
-    session = FakeSession({SteamAccountClient.PLAYER_SUMMARIES_URL: {"response": {"players": []}}})
+    session = _session({SteamAccountClient.PLAYER_SUMMARIES_URL: {"response": {"players": []}}})
 
     with pytest.raises(AccountNotFoundError, match=STEAM_ID):
         _client(session).fetch_profile(STEAM_ID)
 
 
 def test_fetch_owned_games():
-    session = FakeSession()
+    session = _session()
 
     assert _client(session).fetch_owned_games(STEAM_ID) == (OwnedGameEntry(620, 1752, True), OwnedGameEntry(4000, 0, False))
     [(url, params)] = session.calls
@@ -214,21 +196,21 @@ def test_fetch_owned_games():
 
 
 def test_empty_library_is_not_hidden():
-    session = FakeSession({SteamAccountClient.OWNED_GAMES_URL: {"response": {"game_count": 0}}})
+    session = _session({SteamAccountClient.OWNED_GAMES_URL: {"response": {"game_count": 0}}})
 
     assert _client(session).fetch_owned_games(STEAM_ID) == ()
 
 
 def test_hidden_games_raise():
     # What Steam answers for a private profile or a private game list
-    session = FakeSession({SteamAccountClient.OWNED_GAMES_URL: {"response": {}}})
+    session = _session({SteamAccountClient.OWNED_GAMES_URL: {"response": {}}})
 
     with pytest.raises(GamesHiddenError):
         _client(session).fetch_owned_games(STEAM_ID)
 
 
 def test_fetch_unlocked_achievements_returns_only_unlocked_ones():
-    session = FakeSession()
+    session = _session()
 
     unlocks = _client(session).fetch_unlocked_achievements(STEAM_ID, 620)
 
@@ -241,7 +223,7 @@ def test_fetch_unlocked_achievements_returns_only_unlocked_ones():
 
 def test_game_without_achievements_has_no_unlocks():
     data = {"playerstats": {"steamID": STEAM_ID, "gameName": "Dota 2", "success": True}}
-    session = FakeSession({SteamAccountClient.PLAYER_ACHIEVEMENTS_URL: data})
+    session = _session({SteamAccountClient.PLAYER_ACHIEVEMENTS_URL: data})
 
     assert _client(session).fetch_unlocked_achievements(STEAM_ID, 570) == ()
 
@@ -260,7 +242,7 @@ def test_game_without_achievements_has_no_unlocks():
     ],
 )
 def test_unexpected_format_raises(url: str, data: dict[str, Any]):
-    client = _client(FakeSession({url: data}))
+    client = _client(_session({url: data}))
     fetch = {
         SteamAccountClient.PLAYER_SUMMARIES_URL: lambda: client.fetch_profile(STEAM_ID),
         SteamAccountClient.OWNED_GAMES_URL: lambda: client.fetch_owned_games(STEAM_ID),
@@ -275,10 +257,10 @@ class FailingSession(FakeSession):
     """Raises like requests does: with the status in the response and the full URL in the message."""
 
     def __init__(self, status: int = 400) -> None:
-        super().__init__()
+        super().__init__(RESPONSES, {"x-webapi-key": API_KEY})
         self.status = status
 
-    def get(self, url: str, params: dict[str, Any], headers: dict[str, str], timeout: float) -> FakeResponse:
+    def get(self, url: str, params: dict[str, Any], headers: Optional[dict[str, str]], timeout: float) -> FakeResponse:
         query = "&".join(f"{name}={value}" for name, value in params.items())
         response = requests.Response()
         response.status_code = self.status
@@ -315,10 +297,10 @@ class ProbeSession(FakeSession):
     """GetPlayerAchievements answers per app: 200, or an error status like Steam's (400 no stats, 403 hidden)."""
 
     def __init__(self, statuses: dict[int, int]) -> None:
-        super().__init__()
+        super().__init__(RESPONSES, {"x-webapi-key": API_KEY})
         self.statuses = statuses
 
-    def get(self, url: str, params: dict[str, Any], headers: dict[str, str], timeout: float) -> FakeResponse:
+    def get(self, url: str, params: dict[str, Any], headers: Optional[dict[str, str]], timeout: float) -> FakeResponse:
         status = self.statuses[params["appid"]]
         if status == 200:
             return super().get(url, params, headers, timeout)

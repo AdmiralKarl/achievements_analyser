@@ -5,8 +5,8 @@ from typing import Optional
 
 import pytest
 
-from achievements_analyser.core.sync_dto import GameOutcome, GameStep, PlannedWork, StartedSync, SyncCounter
-from achievements_analyser.core.sync_enums import SyncStatus
+from achievements_analyser.core.sync_dto import GameOutcome, PlannedWork, StartedSync
+from achievements_analyser.core.sync_enums import GameStep, SyncCounter, SyncStatus
 from achievements_analyser.services.sync_queue_service import SyncQueueService
 from tests.fakes import FakeTransactions
 

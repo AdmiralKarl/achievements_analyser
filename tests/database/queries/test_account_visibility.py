@@ -6,9 +6,8 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from achievements_analyser.core.account_enums import AccountVisibility
-from achievements_analyser.core.game_enums import Platform
-from achievements_analyser.database.models.game_models import PlayerAccount
+from achievements_analyser.core.account_enums import AccountVisibility, Platform
+from achievements_analyser.database.models.account_models import PlayerAccount
 from achievements_analyser.database.queries.account_visibility import public_accounts, visibility
 
 pytestmark = pytest.mark.db

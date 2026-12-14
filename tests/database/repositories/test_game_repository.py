@@ -19,8 +19,13 @@ from achievements_analyser.core.game_dto import (
 )
 from achievements_analyser.core.game_enums import AppType, Language, SkipReason
 from achievements_analyser.core.stores import GameNotFoundError
-from achievements_analyser.database.models.game_models import Achievement, AchievementSet, AchievementTranslation, Game
-from achievements_analyser.database.models.game_models import SkippedApp as SkippedAppRow
+from achievements_analyser.database.models.game_models import (
+    Achievement,
+    AchievementSet,
+    AchievementTranslation,
+    Game,
+    SkippedAppRow,
+)
 from achievements_analyser.database.repositories.game_repository import GameRepository
 from tests.factories import (
     APP_ID,

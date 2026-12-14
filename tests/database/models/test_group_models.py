@@ -5,8 +5,8 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from achievements_analyser.core.game_enums import Platform
-from achievements_analyser.database.models.game_models import PlayerAccount
+from achievements_analyser.core.account_enums import Platform
+from achievements_analyser.database.models.account_models import PlayerAccount
 from achievements_analyser.database.models.group_models import AccountGroup, AccountGroupMember
 from achievements_analyser.database.models.user_models import WebUser
 

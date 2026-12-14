@@ -37,9 +37,10 @@ from achievements_analyser.services.queue_admin_service import (
 )
 from achievements_analyser.task_queue import names
 from achievements_analyser.web.auth.access import is_admin
-from achievements_analyser.web.auth.security import API_PREFIX, require_fresh_login
+from achievements_analyser.web.auth.security import require_fresh_login
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.params import MAX_ID, body_value, flag_param, language_param, page_params, search_param
+from achievements_analyser.web.paths import API_PREFIX
 
 GAMES_PAGE_SIZE: Final = 25
 GAMES_MAX_PAGE_SIZE: Final = 100
@@ -56,9 +57,9 @@ class QueueBackends:
     rate_limits: RateLimitMonitor
 
 
-def queue_blueprint(session: Callable[[], Session], backends: QueueBackends, sync_interval: timedelta) -> Blueprint:
+def admin_queue_blueprint(session: Callable[[], Session], backends: QueueBackends, sync_interval: timedelta) -> Blueprint:
     """`sync_interval`: how often the schedule syncs an account (sync.interval_hours)."""
-    blueprint = Blueprint("queue", __name__, url_prefix=f"{API_PREFIX}/admin/queue")
+    blueprint = Blueprint("admin_queue", __name__, url_prefix=f"{API_PREFIX}/admin/queue")
 
     def admin() -> QueueAdminService:
         return QueueAdminService(RequestTransactions(session, SyncRepository), backends.control)

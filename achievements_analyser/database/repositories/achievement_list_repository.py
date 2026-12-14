@@ -43,14 +43,8 @@ from achievements_analyser.api_dto.achievement_list_dto import (
     UnlockingAccount,
 )
 from achievements_analyser.core.game_enums import Language
-from achievements_analyser.database.models.game_models import (
-    Achievement,
-    AchievementSet,
-    Game,
-    OwnedGame,
-    PlayerAccount,
-    UnlockedAchievement,
-)
+from achievements_analyser.database.models.account_models import OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.database.models.game_models import Achievement, AchievementSet, Game
 from achievements_analyser.database.queries.account_visibility import public_accounts
 from achievements_analyser.database.queries.listed_achievements import (
     RARE_BELOW,

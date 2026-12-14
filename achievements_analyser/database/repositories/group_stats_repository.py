@@ -13,7 +13,8 @@ from sqlalchemy.orm import Session
 
 from achievements_analyser.api_dto.group_dto import GroupGame, GroupGameMember, GroupOverview
 from achievements_analyser.core.game_enums import Language
-from achievements_analyser.database.models.game_models import Achievement, Game, OwnedGame, UnlockedAchievement
+from achievements_analyser.database.models.account_models import OwnedGame, UnlockedAchievement
+from achievements_analyser.database.models.game_models import Achievement, Game
 from achievements_analyser.database.queries.translated_names import game_name
 
 

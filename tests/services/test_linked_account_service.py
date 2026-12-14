@@ -3,8 +3,7 @@
 import pytest
 
 from achievements_analyser.api_dto.me_dto import LinkedAccount
-from achievements_analyser.core.account_enums import AccountVisibility
-from achievements_analyser.core.game_enums import Platform
+from achievements_analyser.core.account_enums import AccountVisibility, Platform
 from achievements_analyser.services.linked_account_service import (
     AccountNotLinkedError,
     LinkedAccountService,

@@ -12,9 +12,10 @@ from achievements_analyser.api_dto.stats_dto import (
     GamePercentages,
     GameSummary,
 )
+from achievements_analyser.core.account_enums import AchievementsStatus, Platform
 from achievements_analyser.core.game_dto import AchievementText
-from achievements_analyser.core.game_enums import AchievementsStatus, AppType, Language, Platform
-from achievements_analyser.database.models.game_models import OwnedGame, PlayerAccount
+from achievements_analyser.core.game_enums import AppType, Language
+from achievements_analyser.database.models.account_models import OwnedGame, PlayerAccount
 from achievements_analyser.database.models.group_models import AccountGroup
 from achievements_analyser.database.models.user_models import WebUser
 from achievements_analyser.database.queries.percentage_bins import BIN_COUNT

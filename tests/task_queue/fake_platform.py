@@ -1,4 +1,4 @@
-"""Steam for the task tests: game data and accounts in one fake, set up per test."""
+"""The platform for the task tests: game data and accounts in one fake, set up per test."""
 
 from collections.abc import Collection, Mapping
 from typing import Final, Optional
@@ -6,8 +6,9 @@ from typing import Final, Optional
 from celery.exceptions import SoftTimeLimitExceeded
 
 from achievements_analyser.core.account_dto import AccountProfile, AchievementUnlock, OwnedGameEntry, ProfilePage
+from achievements_analyser.core.account_enums import Platform
 from achievements_analyser.core.game_dto import AchievementText, GameSchema, GameText, StoreItem
-from achievements_analyser.core.game_enums import Language, Platform
+from achievements_analyser.core.game_enums import Language
 from achievements_analyser.core.platform_api import AccountNotFoundError, GamesHiddenError, StoreItemUnavailableError
 from achievements_analyser.crawler.steam_http import SteamApiError
 from tests.factories import make_achievement_schema, make_game_schema, make_set_schema, make_store_item
@@ -31,7 +32,7 @@ def store_item(app_id: int, language: Language) -> StoreItem:
     return make_store_item(app_id, texts={language: GameText(f"Game {app_id}", None)})
 
 
-class FakeSteam:
+class FakePlatform:
     """GameDataApi and PlayerAccountApi. Apps in `failing` give a SteamApiError, in `broken` a RuntimeError (a bug),
     in `timing_out` the soft time limit, in `skipped` no store entry. Accounts show their games to strangers, except
     `hidden_accounts` (game list hidden) and `private_accounts` (profile page not public)."""

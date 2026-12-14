@@ -18,7 +18,6 @@ from achievements_analyser.database.repositories.account_stats_repository import
 from achievements_analyser.database.repositories.achievement_list_repository import AchievementListRepository
 from achievements_analyser.database.repositories.stats_repository import StatsRepository
 from achievements_analyser.database.repositories.unlock_feed_repository import UnlockFeedRepository
-from achievements_analyser.web.auth.security import API_PREFIX
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.group_param import members_param
 from achievements_analyser.web.params import (
@@ -31,6 +30,7 @@ from achievements_analyser.web.params import (
     page_params,
     time_zone_param,
 )
+from achievements_analyser.web.paths import API_PREFIX
 
 # Defaults of the top lists "missed" and "rarest", decided at the prototypes (PLAN.md T6, T9)
 TOP_PER_GAME: Final = 3

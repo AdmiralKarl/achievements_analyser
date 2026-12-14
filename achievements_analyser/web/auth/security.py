@@ -32,9 +32,8 @@ from flask_wtf import CSRFProtect
 from achievements_analyser.database.repositories.web_user_repository import WebUserRepository
 from achievements_analyser.settings import WebEnv
 from achievements_analyser.web.errors import ApiError, ErrorCode
+from achievements_analyser.web.paths import API_PREFIX
 
-# Everything under it needs a login (except the login itself); everything else is the frontend (web/auth/access.py)
-API_PREFIX: Final = "/api"
 # URL prefix of all Flask-Security endpoints (login, logout, change password, change username)
 AUTH_URL_PREFIX: Final = f"{API_PREFIX}/auth"
 

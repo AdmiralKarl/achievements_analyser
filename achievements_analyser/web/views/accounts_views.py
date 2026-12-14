@@ -32,7 +32,6 @@ from achievements_analyser.database.repositories.account_stats_repository import
 from achievements_analyser.database.repositories.achievement_list_repository import AchievementListRepository
 from achievements_analyser.database.repositories.unlock_feed_repository import UnlockFeedRepository
 from achievements_analyser.web.auth.access import is_admin
-from achievements_analyser.web.auth.security import API_PREFIX
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.params import (
     MAX_ID,
@@ -46,6 +45,7 @@ from achievements_analyser.web.params import (
     page_params,
     time_zone_param,
 )
+from achievements_analyser.web.paths import API_PREFIX
 
 # Of all paged lists
 LIST_PAGE_SIZE: Final = 50
@@ -55,9 +55,9 @@ PRIVATE_OVERVIEW: Final = AccountOverview(
 )
 
 
-def player_accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
+def accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
     """`session` returns the database session of the current request (the app's scoped_session)."""
-    blueprint = Blueprint("player_accounts", __name__, url_prefix=f"{API_PREFIX}/accounts")
+    blueprint = Blueprint("accounts", __name__, url_prefix=f"{API_PREFIX}/accounts")
 
     @blueprint.get("")
     def accounts() -> list[dict[str, Any]]:

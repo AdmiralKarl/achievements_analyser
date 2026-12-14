@@ -9,7 +9,7 @@ from flask_security import Security, current_user, hash_password
 from sqlalchemy.orm import Session
 
 from achievements_analyser.api_dto.user_admin_dto import DeletedUser, UserList
-from achievements_analyser.database.models.user_models import RoleName
+from achievements_analyser.core.user_enums import RoleName
 from achievements_analyser.database.repositories.web_user_repository import WebUserRepository
 from achievements_analyser.services.user_admin_service import (
     Actor,
@@ -19,9 +19,10 @@ from achievements_analyser.services.user_admin_service import (
     UsernameTakenError,
     grantable_roles,
 )
-from achievements_analyser.web.auth.security import API_PREFIX, require_fresh_login
+from achievements_analyser.web.auth.security import require_fresh_login
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.params import MAX_ID, body_value
+from achievements_analyser.web.paths import API_PREFIX
 
 
 def admin_users_blueprint(session: Callable[[], Session], security: Security) -> Blueprint:

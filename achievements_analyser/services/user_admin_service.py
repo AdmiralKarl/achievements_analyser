@@ -7,11 +7,10 @@ without a role and grants nothing. A user may have several roles.
 
 from collections.abc import Collection
 from dataclasses import dataclass
-from typing import Optional
+from typing import Optional, Protocol
 
 from achievements_analyser.api_dto.user_admin_dto import ManagedUser, Refusal, StoredUser
-from achievements_analyser.database.models.user_models import RoleName
-from achievements_analyser.database.repositories.web_user_repository import WebUserStore
+from achievements_analyser.core.user_enums import RoleName
 
 
 class UnknownUserError(LookupError):
@@ -51,6 +50,36 @@ def refusal(actor_roles: Collection[str], target_roles: Collection[str]) -> Opti
 def grantable_roles(actor_roles: Collection[str]) -> list[RoleName]:
     """An admin grants every other role, a new one too; admin itself is only given on the command line."""
     return [role for role in RoleName if role is not RoleName.ADMIN] if RoleName.ADMIN in actor_roles else []
+
+
+class WebUserStore(Protocol):
+    """What UserAdminService needs from the database. WebUserRepository is the implementation."""
+
+    def users(self) -> list[StoredUser]: ...
+
+    def user(self, user_id: int, lock: bool = False) -> Optional[StoredUser]: ...
+
+    def add(self, username: str, password_hash: str, roles: Collection[RoleName]) -> Optional[int]:
+        """The id of the new, active user; None if the name is taken, whatever the case."""
+        ...
+
+    def set_roles(self, user_id: int, roles: Collection[RoleName]) -> None:
+        """Exactly these roles afterwards; an empty collection takes every role away."""
+        ...
+
+    def set_active(self, user_id: int, active: bool) -> None:
+        """Deactivating also ends all sessions of the user."""
+        ...
+
+    def set_password(self, user_id: int, password_hash: str) -> None:
+        """Also ends all sessions and the lock of the user."""
+        ...
+
+    def unlock(self, user_id: int) -> None: ...
+
+    def remove(self, user_id: int) -> None:
+        """Their groups, linked accounts and roles go with them."""
+        ...
 
 
 class UserAdminService:

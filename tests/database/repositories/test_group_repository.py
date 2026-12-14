@@ -8,9 +8,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from achievements_analyser.api_dto.group_dto import Group
-from achievements_analyser.core.account_enums import AccountVisibility
-from achievements_analyser.core.game_enums import Platform
-from achievements_analyser.database.models.game_models import PlayerAccount
+from achievements_analyser.core.account_enums import AccountVisibility, Platform
+from achievements_analyser.database.models.account_models import PlayerAccount
 from achievements_analyser.database.models.group_models import AccountGroup
 from achievements_analyser.database.models.user_models import WebUser
 from achievements_analyser.database.repositories.group_repository import GroupRepository
