@@ -9,7 +9,7 @@ import redis
 from celery import Celery
 from kombu.exceptions import OperationalError
 
-from achievements_analyser.queue_control import QueueUnreachableError, WorkerState
+from achievements_analyser.core.queue_control import QueueUnreachableError, WorkerState
 from achievements_analyser.task_queue import names
 
 

@@ -1,7 +1,7 @@
 import { deleteJson, patchJson, postJson, putJson } from '@/api/client'
 import type { ManagedUser, Role } from '@/api/types'
 
-/** web/admin_users.py; every change needs a fresh login (stores/reauth.ts) */
+/** web/views/admin_users_views.py; every change needs a fresh login (stores/reauth.ts) */
 const USERS = '/api/admin/users'
 
 /** `roles`: all of them, empty for none */

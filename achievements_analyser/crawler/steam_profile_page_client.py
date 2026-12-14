@@ -10,9 +10,9 @@ from xml.etree import ElementTree
 
 import requests
 
-from achievements_analyser.account_dto import ProfilePage
+from achievements_analyser.core.account_dto import ProfilePage
+from achievements_analyser.core.rate_limit import RateLimiter
 from achievements_analyser.crawler.steam_http import SteamHttp
-from achievements_analyser.rate_limit import RateLimiter
 
 logger = logging.getLogger(__name__)
 

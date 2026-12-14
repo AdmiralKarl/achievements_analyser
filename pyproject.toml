@@ -61,7 +61,7 @@ include = ["achievements_analyser*"]
 
 [tool.setuptools.package-data]
 # Lua script of the Steam rate limit, read at runtime
-achievements_analyser = ["*.lua"]
+"achievements_analyser.task_queue" = ["*.lua"]
 
 [tool.pytest.ini_options]
 markers = [

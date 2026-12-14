@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any, Final
 
-from achievements_analyser.game_enums import AppType, Language
+from achievements_analyser.core.game_enums import AppType, Language
 from achievements_analyser.web.errors import ErrorCode
 
 LOCALES_DIR: Final = Path(__file__).resolve().parents[1] / "frontend" / "src" / "locales"
@@ -43,7 +43,7 @@ def test_every_api_error_code_has_a_text():
 
 
 def test_every_app_type_has_a_text():
-    """The games page lists the games by app type (AppType in game_enums.py)."""
+    """The games page lists the games by app type (AppType in core/game_enums.py)."""
     assert {f"appType.{app_type}" for app_type in AppType} <= _keys(_load(Language.ENGLISH))
 
 

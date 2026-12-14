@@ -6,17 +6,17 @@ from typing import Any, Final, Optional
 
 import requests
 
-from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameEntry, ProfilePage
-from achievements_analyser.crawler.steam_http import SteamApiError, SteamHttp
-from achievements_analyser.crawler.steam_profile_page_client import SteamProfilePageClient
-from achievements_analyser.game_enums import Platform
-from achievements_analyser.platform_api import (
+from achievements_analyser.core.account_dto import AccountProfile, AchievementUnlock, OwnedGameEntry, ProfilePage
+from achievements_analyser.core.game_enums import Platform
+from achievements_analyser.core.platform_api import (
     AccountNotFoundError,
     AchievementsHiddenError,
     GamesHiddenError,
     InvalidAccountRefError,
 )
-from achievements_analyser.rate_limit import RateLimiter
+from achievements_analyser.core.rate_limit import RateLimiter
+from achievements_analyser.crawler.steam_http import SteamApiError, SteamHttp
+from achievements_analyser.crawler.steam_profile_page_client import SteamProfilePageClient
 
 
 class SteamAccountClient(SteamHttp):

@@ -11,7 +11,7 @@ from sqlalchemy.orm import sessionmaker
 from werkzeug.test import TestResponse
 
 from achievements_analyser.web.app import create_app
-from achievements_analyser.web.queue import QueueBackends
+from achievements_analyser.web.views.admin_queue_views import QueueBackends
 from tests.fakes import FakeQueueControl, FakeRateLimitMonitor
 from tests.web.web_testing import LOGIN_URL, PASSWORD, TEST_CONFIG, TEST_WEB_ENV, AddUser, Login, csrf_token
 

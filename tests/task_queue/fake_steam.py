@@ -5,11 +5,11 @@ from typing import Final, Optional
 
 from celery.exceptions import SoftTimeLimitExceeded
 
-from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameEntry, ProfilePage
+from achievements_analyser.core.account_dto import AccountProfile, AchievementUnlock, OwnedGameEntry, ProfilePage
+from achievements_analyser.core.game_dto import AchievementText, GameSchema, GameText, StoreItem
+from achievements_analyser.core.game_enums import Language, Platform
+from achievements_analyser.core.platform_api import AccountNotFoundError, GamesHiddenError, StoreItemUnavailableError
 from achievements_analyser.crawler.steam_http import SteamApiError
-from achievements_analyser.game_dto import AchievementText, GameSchema, GameText, StoreItem
-from achievements_analyser.game_enums import Language, Platform
-from achievements_analyser.platform_api import AccountNotFoundError, GamesHiddenError, StoreItemUnavailableError
 from tests.factories import make_achievement_schema, make_game_schema, make_set_schema, make_store_item
 
 STEAM_ID: Final = "76561198000000001"

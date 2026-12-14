@@ -1,6 +1,6 @@
 """The tasks of the worker, registered on a given app with their dependencies. There is no module-level app.
 
-An account sync runs as one workflow; the sync table (sync_queue.py) says which account is next:
+An account sync runs as one workflow; the sync table (services/sync_queue_service.py) says which account is next:
 
     start_next_sync
       └─ fetch_account [1] | plan_sync [2]                  link_error: fail_sync
@@ -21,11 +21,11 @@ from celery import Celery, chain, chord
 from celery.canvas import Signature
 from celery.utils import uuid
 
-from achievements_analyser.account_dto import AccountSyncPlan, FetchedAccount, GameLink
-from achievements_analyser.account_sync import AccountSyncService, LinkResult
-from achievements_analyser.game_import import GameImportService, ImportResult
-from achievements_analyser.sync_dto import PlannedWork
-from achievements_analyser.sync_queue import SyncQueueService
+from achievements_analyser.core.account_dto import AccountSyncPlan, FetchedAccount, GameLink
+from achievements_analyser.core.sync_dto import PlannedWork
+from achievements_analyser.services.account_sync_service import AccountSyncService, LinkResult
+from achievements_analyser.services.game_import_service import GameImportService, ImportResult
+from achievements_analyser.services.sync_queue_service import SyncQueueService
 from achievements_analyser.task_queue import names
 from achievements_analyser.task_queue.steam_task import SteamTask
 from achievements_analyser.task_queue.time_limits import TaskTimeLimits, TimeLimits

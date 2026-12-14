@@ -7,8 +7,7 @@ from datetime import UTC, datetime
 from types import MappingProxyType
 from typing import Any, Final, Optional
 
-from achievements_analyser.crawler.steam_http import SteamApiError, SteamHttp
-from achievements_analyser.game_dto import (
+from achievements_analyser.core.game_dto import (
     AchievementSchema,
     AchievementSetSchema,
     AchievementText,
@@ -16,8 +15,9 @@ from achievements_analyser.game_dto import (
     GameText,
     StoreItem,
 )
-from achievements_analyser.game_enums import AppType, Language
-from achievements_analyser.platform_api import StoreItemUnavailableError, UnsupportedAppTypeError
+from achievements_analyser.core.game_enums import AppType, Language
+from achievements_analyser.core.platform_api import StoreItemUnavailableError, UnsupportedAppTypeError
+from achievements_analyser.crawler.steam_http import SteamApiError, SteamHttp
 
 logger = logging.getLogger(__name__)
 

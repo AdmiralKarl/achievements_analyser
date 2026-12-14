@@ -106,7 +106,7 @@ export function useProfileTiles(account: Ref<Account | null>, overview: Ref<Acco
     const data = known.value
     if (!data) return dashes(MORE)
     const { rarest, last_unlock: last } = data
-    // Several unlocks in the same second: the rarest is named, the others counted (LastUnlock in dto/account_stats.py)
+    // Several unlocks in the same second: the rarest is named, the others counted (LastUnlock in api_dto/account_stats_dto.py)
     const others = last && last.count > 1 ? ` ${t('player.tiles.lastUnlock.more', { count: formatNumber(last.count - 1) })}` : ''
     return [
       {

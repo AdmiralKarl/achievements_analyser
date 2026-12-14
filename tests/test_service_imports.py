@@ -1,5 +1,5 @@
-"""The services know the platform, the database and the queue only through platform_api.py, stores.py and
-queue_control.py (CONVENTIONS.md §4)."""
+"""The services know the platform, the database and the queue only through core/platform_api.py, core/stores.py and
+core/queue_control.py (CONVENTIONS.md §4)."""
 
 import subprocess
 import sys
@@ -10,10 +10,10 @@ import pytest
 @pytest.mark.parametrize(
     "module",
     [
-        "achievements_analyser.account_sync",
-        "achievements_analyser.game_import",
-        "achievements_analyser.sync_queue",
-        "achievements_analyser.queue_admin",
+        "achievements_analyser.services.account_sync_service",
+        "achievements_analyser.services.game_import_service",
+        "achievements_analyser.services.sync_queue_service",
+        "achievements_analyser.services.queue_admin_service",
     ],
 )
 def test_service_loads_neither_requests_nor_sqlalchemy_nor_celery(module: str) -> None:

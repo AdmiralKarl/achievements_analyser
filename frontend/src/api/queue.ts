@@ -1,4 +1,4 @@
-/** Actions of the queue area (web/queue.py); reading goes through useAnswer */
+/** Actions of the queue area (web/views/admin_queue_views.py); reading goes through useAnswer */
 import { deleteJson, postJson } from '@/api/client'
 import type { OrphansDeleted } from '@/api/types'
 

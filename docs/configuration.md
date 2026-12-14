@@ -33,7 +33,7 @@ The migrations need neither `DB_*` nor the config file when they run with `-x ur
 Web app, worker and beat write lines of text to stdout, for example:
 
 ```
-2026-12-13T17:50:01.123Z INFO ForkPoolWorker-2 achievements_analyser.account_sync: ...
+2026-12-13T17:50:01.123Z INFO ForkPoolWorker-2 achievements_analyser.services.account_sync_service: ...
 ```
 
 - Time in UTC, level, process (tells the worker's processes apart), logger, message.

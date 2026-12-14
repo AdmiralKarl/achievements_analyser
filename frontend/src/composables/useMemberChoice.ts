@@ -3,7 +3,7 @@ import { computed, ref, shallowRef, toValue, type MaybeRefOrGetter } from 'vue'
 import { showsAchievements } from '@/accountVisibility'
 import type { Account } from '@/api/types'
 
-/** As in GroupService (groups.py), which checks them again */
+/** As in GroupService (services/group_service.py), which checks them again */
 export const MIN_MEMBERS = 2
 export const MAX_MEMBERS = 10
 

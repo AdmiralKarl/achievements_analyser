@@ -23,9 +23,9 @@ from typing import Any, Final, Optional
 
 import requests
 
+from achievements_analyser.core.game_enums import Language
 from achievements_analyser.crawler.steam_game_client import SteamGameClient
 from achievements_analyser.crawler.steam_http import SteamApiError
-from achievements_analyser.game_enums import Language
 from tests.fakes import FakeRateLimiter
 
 RESPONSES_DIR: Final = Path(__file__).parent / "steam_responses"

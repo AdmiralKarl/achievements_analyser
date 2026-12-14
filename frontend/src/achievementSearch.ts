@@ -1,6 +1,6 @@
 import type { MatchRange } from '@/composables/useFuzzySearch'
 
-/** SEARCH_MIN_LENGTH and SEARCH_MAX_LENGTH in web/achievements.py */
+/** SEARCH_MIN_LENGTH and SEARCH_MAX_LENGTH in web/views/achievements_views.py */
 const MIN_LENGTH = 3
 const MAX_LENGTH = 100
 

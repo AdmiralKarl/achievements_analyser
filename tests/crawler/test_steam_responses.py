@@ -12,10 +12,10 @@ from typing import Any, Final, Optional, cast
 import pytest
 import requests
 
+from achievements_analyser.core.game_dto import AchievementText, GameSchema, StoreItem
+from achievements_analyser.core.game_enums import AppType
+from achievements_analyser.core.platform_api import PlatformApiError, StoreItemUnavailableError, UnsupportedAppTypeError
 from achievements_analyser.crawler.steam_game_client import SteamGameClient
-from achievements_analyser.game_dto import AchievementText, GameSchema, StoreItem
-from achievements_analyser.game_enums import AppType
-from achievements_analyser.platform_api import PlatformApiError, StoreItemUnavailableError, UnsupportedAppTypeError
 from tests.crawler.refresh_steam_responses import FETCHERS, LANGUAGE, load_case, saved_cases
 from tests.fakes import FakeRateLimiter
 

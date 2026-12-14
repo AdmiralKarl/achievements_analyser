@@ -1,4 +1,4 @@
-/** As on the server (web/security.py): LatinUsernameUtil, SECURITY_PASSWORD_LENGTH_MIN, LengthMessagePasswordUtil */
+/** As on the server (web/auth/security.py): LatinUsernameUtil, SECURITY_PASSWORD_LENGTH_MIN, LengthMessagePasswordUtil */
 export const USERNAME_MIN = 4
 export const USERNAME_MAX = 32
 export const PASSWORD_MIN = 15
@@ -28,7 +28,7 @@ export function passwordProblem(password: string): 'short' | 'long' | null {
   return counted > PASSWORD_MAX ? 'long' : null
 }
 
-/** As on the server (queue_admin.py, QueueAdminService) */
+/** As on the server (services/queue_admin_service.py, QueueAdminService) */
 export const ACCOUNT_NAME_MAX = 64
 const CONTROL = /\p{Cc}/u
 // SteamID64, a link to /profiles/<id> or to a custom /id/<name>; with or without https:// and www.

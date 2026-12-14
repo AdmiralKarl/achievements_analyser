@@ -1,0 +1,298 @@
+"""GameRepository against a real PostgreSQL test container (see conftest.py). Needs Docker."""
+
+from collections.abc import Iterator
+from dataclasses import replace
+from datetime import UTC, datetime
+
+import pytest
+from sqlalchemy import event, func, select, update
+from sqlalchemy.orm import Session
+
+from achievements_analyser.core.game_dto import (
+    AchievementSchema,
+    AchievementSetSchema,
+    AchievementText,
+    GameSchema,
+    GameText,
+    SchemaState,
+    SkippedApp,
+)
+from achievements_analyser.core.game_enums import AppType, Language, SkipReason
+from achievements_analyser.core.stores import GameNotFoundError
+from achievements_analyser.database.models.game_models import Achievement, AchievementSet, AchievementTranslation, Game
+from achievements_analyser.database.models.game_models import SkippedApp as SkippedAppRow
+from achievements_analyser.database.repositories.game_repository import GameRepository
+from tests.factories import (
+    APP_ID,
+    make_achievement_schema,
+    make_game_schema,
+    make_game_without_schema,
+    make_set_schema,
+    make_store_item,
+)
+
+pytestmark = pytest.mark.db
+
+BASE_SET = make_set_schema(names={Language.ENGLISH: "", Language.GERMAN: ""})
+DLC_SET = make_set_schema(1, dlc_app_id=1303183, names={Language.ENGLISH: "Northern Lords", Language.GERMAN: "Nordmänner"})
+
+
+def _achievement(api_name: str, set_id: int = 0, percent: float = 50.0, name: str = "Name") -> AchievementSchema:
+    """An achievement with texts in English and German."""
+    texts = {Language.ENGLISH: AchievementText(name, "desc"), Language.GERMAN: AchievementText(f"{name} (de)", "Beschr.")}
+    return make_achievement_schema(api_name, set_id=set_id, global_percent=percent, texts=texts)
+
+
+def _schema(*achievements: AchievementSchema, sets: tuple[AchievementSetSchema, ...] = (BASE_SET,)) -> GameSchema:
+    return make_game_schema(*achievements, schema_hash=111, sets=sets)
+
+
+HEADER_URL = "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1158310/a1/header.jpg?t=1"
+STORE_ITEM = make_store_item(
+    release_date=datetime(2020, 9, 1, tzinfo=UTC),
+    is_early_access=True,
+    header_url=HEADER_URL,
+    texts={Language.ENGLISH: GameText("Crusader Kings III", "Sequel"), Language.GERMAN: GameText("Crusader Kings III", None)},
+)
+
+
+@pytest.fixture
+def statements(session: Session) -> Iterator[list[str]]:
+    """Every SQL statement sent to the database while the test runs."""
+    sent: list[str] = []
+    connection = session.connection()
+
+    def _record(_conn, _cursor, statement, _parameters, _context, _executemany) -> None:
+        sent.append(statement)
+
+    event.listen(connection, "before_cursor_execute", _record)
+    yield sent
+    event.remove(connection, "before_cursor_execute", _record)
+
+
+def test_new_game_is_created_with_sets_achievements_and_translations(session: Session):
+    GameRepository(session).save_game(_schema(_achievement("a"), _achievement("b")), STORE_ITEM)
+
+    game = session.get_one(Game, APP_ID)
+    assert [achievement_set.set_id for achievement_set in game.sets] == [0]
+    assert sorted(achievement.api_name for achievement in game.sets[0].achievements) == ["a", "b"]
+    assert (game.schema_version, game.schema_hash) == (1, 111)
+    # now() is the start of the transaction, the same moment the database used for the insert
+    assert game.last_fetched_at == session.scalar(select(func.now()))
+    assert session.scalar(select(func.count()).select_from(AchievementTranslation)) == 4
+    assert (game.app_type, game.release_date, game.original_release_date, game.is_early_access, game.header_url) == (
+        AppType.GAME,
+        datetime(2020, 9, 1, tzinfo=UTC),
+        None,
+        True,
+        HEADER_URL,
+    )
+    assert {t.language: (t.name, t.short_description) for t in game.translations} == {
+        Language.ENGLISH: ("Crusader Kings III", "Sequel"),
+        Language.GERMAN: ("Crusader Kings III", None),
+    }
+
+
+def test_update_changes_rows_in_place_without_deleting(session: Session, statements: list[str]):
+    repository = GameRepository(session)
+    repository.save_game(_schema(_achievement("a", percent=50.0, name="Old")), STORE_ITEM)
+    session.expire_all()
+    statements.clear()
+
+    updated = replace(_schema(_achievement("a", percent=61.5, name="New")), schema_version=2)
+    repository.save_game(updated, STORE_ITEM)
+
+    assert not [s for s in statements if s.lstrip().upper().startswith("DELETE")]
+    achievement = session.get_one(Achievement, (APP_ID, "a"))
+    assert achievement.global_percent == 61.5
+    assert {t.language: t.display_name for t in achievement.translations} == {Language.ENGLISH: "New", Language.GERMAN: "New (de)"}
+    assert session.get_one(Game, APP_ID).schema_version == 2
+
+
+def test_same_schema_twice_only_refreshes_last_fetched_at(session: Session, statements: list[str]):
+    repository = GameRepository(session)
+    schema = _schema(_achievement("a"), _achievement("b"))
+    repository.save_game(schema, STORE_ITEM)
+    session.expire_all()
+    statements.clear()
+
+    repository.save_game(schema, STORE_ITEM)
+
+    writes = [s for s in statements if s.lstrip().upper().startswith(("UPDATE", "INSERT", "DELETE"))]
+    assert len(writes) == 1
+    assert " ".join(writes[0].split()).startswith("UPDATE game SET last_fetched_at=now() WHERE")
+
+
+def test_retrofitted_sets_move_achievements_and_keep_translations(session: Session, statements: list[str]):
+    """An old game without sets later gets a DLC set; the achievement moves from the default set to set 1."""
+    repository = GameRepository(session)
+    repository.save_game(_schema(_achievement("a"), _achievement("dlc_1")), STORE_ITEM)
+    session.expire_all()
+    statements.clear()
+
+    retrofitted = _schema(_achievement("a"), _achievement("dlc_1", set_id=1), sets=(BASE_SET, DLC_SET))
+    repository.save_game(retrofitted, STORE_ITEM)
+
+    assert not [s for s in statements if s.lstrip().upper().startswith("DELETE")]
+    moved = session.get_one(Achievement, (APP_ID, "dlc_1"))
+    assert moved.set_id == 1
+    assert moved.achievement_set.dlc_app_id == 1303183
+    assert len(moved.translations) == 2
+    dlc_set = session.get_one(AchievementSet, (APP_ID, 1))
+    assert {t.language: t.name for t in dlc_set.translations} == {Language.ENGLISH: "Northern Lords", Language.GERMAN: "Nordmänner"}
+
+
+def test_achievements_missing_from_steam_are_kept(session: Session):
+    repository = GameRepository(session)
+    repository.save_game(_schema(_achievement("a"), _achievement("gone")), STORE_ITEM)
+
+    repository.save_game(_schema(_achievement("a")), STORE_ITEM)
+
+    assert session.get(Achievement, (APP_ID, "gone")) is not None
+
+
+def test_archived_flag_is_updated(session: Session):
+    repository = GameRepository(session)
+    repository.save_game(_schema(_achievement("a")), STORE_ITEM)
+
+    repository.save_game(_schema(replace(_achievement("a"), archived=True)), STORE_ITEM)
+
+    assert session.get_one(Achievement, (APP_ID, "a")).archived is True
+
+
+def test_set_display_order_is_updated(session: Session):
+    """The developer can reorder the sets (shapez 2: modes, Portal 2: single player before cooperative)."""
+    repository = GameRepository(session)
+    repository.save_game(_schema(sets=(BASE_SET, DLC_SET)), STORE_ITEM)
+
+    repository.save_game(_schema(sets=(BASE_SET, replace(DLC_SET, display_order=3))), STORE_ITEM)
+
+    assert session.get_one(AchievementSet, (APP_ID, 1)).display_order == 3
+
+
+def test_schema_state_of_stored_and_unknown_game(session: Session):
+    repository = GameRepository(session)
+    assert repository.get_schema_state(APP_ID) is None
+
+    repository.save_game(_schema(_achievement("a")), STORE_ITEM)
+
+    assert repository.get_schema_state(APP_ID) == SchemaState(schema_version=1, schema_hash=111)
+
+
+def test_game_without_schema_is_stored_without_sets(session: Session):
+    repository = GameRepository(session)
+
+    repository.save_game(make_game_without_schema(), STORE_ITEM)
+
+    game = session.get_one(Game, APP_ID)
+    assert (game.schema_version, game.schema_hash, game.sets) == (None, None, [])
+    assert repository.get_schema_state(APP_ID) == SchemaState(schema_version=None, schema_hash=None)
+
+
+def test_update_percentages_touches_only_percentages_and_last_fetched_at(session: Session, statements: list[str]):
+    repository = GameRepository(session)
+    repository.save_game(_schema(_achievement("a", percent=50.0), _achievement("b", percent=10.0)), STORE_ITEM)
+    session.expire_all()
+    statements.clear()
+
+    repository.update_percentages(APP_ID, {"a": 61.5, "b": 10.0}, {"a": 0, "b": 0})
+
+    writes = [" ".join(s.split()) for s in statements if s.lstrip().upper().startswith(("UPDATE", "INSERT", "DELETE"))]
+    # Only the changed percentage of "a" and the timestamp; nothing about sets or translations
+    assert len(writes) == 2
+    assert any(w.startswith("UPDATE achievement SET global_percent=") for w in writes)
+    assert any(w.startswith("UPDATE game SET last_fetched_at=now() WHERE") for w in writes)
+    assert session.get_one(Achievement, (APP_ID, "a")).global_percent == 61.5
+
+
+def test_skipped_app_is_saved_updated_and_deleted(session: Session, statements: list[str]):
+    repository = GameRepository(session)
+    repository.save_skipped_app(SkippedApp(476620, SkipReason.UNSUPPORTED_TYPE, "advertising", achievement_count=25))
+    row = session.get_one(SkippedAppRow, 476620)
+    assert (row.reason, row.detail, row.achievement_count) == (SkipReason.UNSUPPORTED_TYPE, "advertising", 25)
+    assert row.checked_at is not None
+
+    statements.clear()
+    repository.save_skipped_app(SkippedApp(476620, SkipReason.STORE_UNAVAILABLE, None, achievement_count=25))
+    session.refresh(row)
+    assert (row.reason, row.detail) == (SkipReason.STORE_UNAVAILABLE, None)
+    # checked_at is set by the database
+    assert any("checked_at=now()" in statement for statement in statements)
+
+    repository.delete_skipped_app(476620)
+    repository.delete_skipped_app(476620)  # a second time does nothing
+    assert session.get(SkippedAppRow, 476620) is None
+
+
+def test_update_percentages_fills_a_missing_display_order(session: Session):
+    """Achievements stored before migration 0010 have none; the next sync with an unchanged schema adds it."""
+    repository = GameRepository(session)
+    repository.save_game(_schema(_achievement("a"), _achievement("b")), STORE_ITEM)
+    session.execute(update(Achievement).values(display_order=None))
+    session.expire_all()
+
+    repository.update_percentages(APP_ID, {"a": 50.0, "b": 50.0}, {"a": 1, "b": 0})
+
+    assert session.get_one(Achievement, (APP_ID, "a")).display_order == 1
+    assert session.get_one(Achievement, (APP_ID, "b")).display_order == 0
+
+
+def test_display_order_is_saved_and_updated(session: Session):
+    repository = GameRepository(session)
+    repository.save_game(_schema(replace(_achievement("a"), display_order=0), replace(_achievement("b"), display_order=1)), STORE_ITEM)
+    assert session.get_one(Achievement, (APP_ID, "b")).display_order == 1
+
+    repository.save_game(_schema(replace(_achievement("a"), display_order=1), replace(_achievement("b"), display_order=0)), STORE_ITEM)
+
+    assert session.get_one(Achievement, (APP_ID, "a")).display_order == 1
+    assert session.get_one(Achievement, (APP_ID, "b")).display_order == 0
+
+
+def test_update_percentages_of_unknown_game_raises(session: Session):
+    with pytest.raises(GameNotFoundError):
+        GameRepository(session).update_percentages(APP_ID, {"a": 1.0}, {"a": 0})
+
+
+def test_store_data_is_updated_in_place(session: Session, statements: list[str]):
+    """E.g. the early access ended and the German store got a translated name."""
+    repository = GameRepository(session)
+    repository.save_game(_schema(_achievement("a")), STORE_ITEM)
+    session.expire_all()
+    statements.clear()
+
+    full_release = replace(
+        STORE_ITEM,
+        release_date=datetime(2021, 3, 1, tzinfo=UTC),
+        original_release_date=datetime(2020, 9, 1, tzinfo=UTC),
+        is_early_access=False,
+        header_url=HEADER_URL.replace("a1", "b2"),
+        texts={**STORE_ITEM.texts, Language.GERMAN: GameText("Kreuzritter-Könige III", "Fortsetzung")},
+    )
+    repository.save_store_item(full_release)
+
+    writes = [" ".join(s.split()) for s in statements if s.lstrip().upper().startswith(("UPDATE", "INSERT", "DELETE"))]
+    # The game row and the German translation; English is unchanged, nothing about achievements
+    assert len(writes) == 2
+    assert any(w.startswith("UPDATE game SET") for w in writes)
+    assert any(w.startswith("UPDATE game_translation SET") for w in writes)
+    game = session.get_one(Game, APP_ID)
+    assert (game.release_date, game.original_release_date, game.is_early_access, game.header_url) == (
+        datetime(2021, 3, 1, tzinfo=UTC),
+        datetime(2020, 9, 1, tzinfo=UTC),
+        False,
+        HEADER_URL.replace("a1", "b2"),
+    )
+    assert {t.language: (t.name, t.short_description) for t in game.translations}[Language.GERMAN] == (
+        "Kreuzritter-Könige III",
+        "Fortsetzung",
+    )
+
+
+def test_save_store_item_of_unknown_game_raises(session: Session):
+    with pytest.raises(GameNotFoundError):
+        GameRepository(session).save_store_item(STORE_ITEM)
+
+
+def test_schema_and_store_item_of_different_apps_raise(session: Session):
+    with pytest.raises(ValueError, match="do not match"):
+        GameRepository(session).save_game(_schema(_achievement("a")), replace(STORE_ITEM, app_id=440))

@@ -9,15 +9,7 @@ from collections.abc import Iterable, Mapping
 from datetime import datetime
 from typing import Final, Optional
 
-from achievements_analyser.database.models import (
-    Achievement,
-    AchievementSet,
-    AchievementSetTranslation,
-    AchievementTranslation,
-    Game,
-    GameTranslation,
-)
-from achievements_analyser.game_dto import (
+from achievements_analyser.core.game_dto import (
     AchievementSchema,
     AchievementSetSchema,
     AchievementText,
@@ -25,7 +17,15 @@ from achievements_analyser.game_dto import (
     GameText,
     StoreItem,
 )
-from achievements_analyser.game_enums import AppType, Language
+from achievements_analyser.core.game_enums import AppType, Language
+from achievements_analyser.database.models.game_models import (
+    Achievement,
+    AchievementSet,
+    AchievementSetTranslation,
+    AchievementTranslation,
+    Game,
+    GameTranslation,
+)
 
 APP_ID: Final = 1158310  # Crusader Kings III: has a default set and DLC sets
 

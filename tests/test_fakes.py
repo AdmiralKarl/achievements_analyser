@@ -2,7 +2,7 @@
 
 import pytest
 
-from achievements_analyser.stores import Transactions
+from achievements_analyser.core.stores import Transactions
 from tests.fakes import FakeTransactions
 
 

@@ -16,7 +16,7 @@ class LogFormatter(logging.Formatter):
     hide_parameters (database/connection.py) only keeps SQLAlchemy's own copy of the values out.
     """
 
-    # e.g. 2026-12-13T17:50:01.123Z INFO ForkPoolWorker-2 achievements_analyser.account_sync: ...
+    # e.g. 2026-12-13T17:50:01.123Z INFO ForkPoolWorker-2 achievements_analyser.services.account_sync_service: ...
     FORMAT: Final = "%(asctime)s.%(msecs)03dZ %(levelname)s %(processName)s %(name)s: %(message)s"
     DATE_FORMAT: Final = "%Y-%m-%dT%H:%M:%S"
     HIDDEN: Final = "(hidden)"

@@ -2,10 +2,10 @@
 
 import pytest
 
-from achievements_analyser.account_sync import AccountSyncService
+from achievements_analyser.core.game_enums import Language
 from achievements_analyser.crawler.steam_account_client import SteamAccountClient
-from achievements_analyser.game_enums import Language
-from achievements_analyser.game_import import GameImportService
+from achievements_analyser.services.account_sync_service import AccountSyncService
+from achievements_analyser.services.game_import_service import GameImportService
 from achievements_analyser.task_queue.celery_config import VISIBILITY_TIMEOUT_SECONDS
 from achievements_analyser.task_queue.steam_task import SteamTask
 from achievements_analyser.task_queue.time_limits import TaskTimeLimits, TimeLimits

@@ -6,16 +6,16 @@ from typing import Any, Optional, cast
 import pytest
 import requests
 
-from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameEntry, ProfilePage
-from achievements_analyser.crawler.steam_account_client import SteamAccountClient
-from achievements_analyser.crawler.steam_http import SteamApiError
-from achievements_analyser.crawler.steam_profile_page_client import SteamProfilePageClient
-from achievements_analyser.platform_api import (
+from achievements_analyser.core.account_dto import AccountProfile, AchievementUnlock, OwnedGameEntry, ProfilePage
+from achievements_analyser.core.platform_api import (
     AccountNotFoundError,
     AchievementsHiddenError,
     GamesHiddenError,
     InvalidAccountRefError,
 )
+from achievements_analyser.crawler.steam_account_client import SteamAccountClient
+from achievements_analyser.crawler.steam_http import SteamApiError
+from achievements_analyser.crawler.steam_profile_page_client import SteamProfilePageClient
 from tests.fakes import FakeRateLimiter
 
 STEAM_ID = "76561198000000003"

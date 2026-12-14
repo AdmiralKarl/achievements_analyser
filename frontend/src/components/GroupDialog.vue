@@ -41,7 +41,7 @@ const open = defineModel<boolean>({ required: true })
 const { t, locale } = useI18n()
 const { formatNumber } = useNumberFormat()
 
-// As in GroupService (groups.py)
+// As in GroupService (services/group_service.py)
 const MAX_NAME_LENGTH = 50
 
 const id = useId()

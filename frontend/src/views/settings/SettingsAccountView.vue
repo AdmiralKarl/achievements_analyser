@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Change username and password, with Flask-Security's endpoints (web/security.py). The rules are checked here
+ * Change username and password, with Flask-Security's endpoints (web/auth/security.py). The rules are checked here
  * first, so the user gets a text in their language; what only the server knows (name taken, wrong current
  * password) comes back as field_errors, whose texts are English only: the field decides which text is shown.
  * Changing the username (the sign-in name) is confirmed in a dialog with the old and the new name. It needs the

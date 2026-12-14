@@ -8,20 +8,20 @@ import redis
 import requests
 from celery import Celery
 
-from achievements_analyser.account_sync import AccountSyncService
 from achievements_analyser.crawler.steam_account_client import SteamAccountClient
 from achievements_analyser.crawler.steam_game_client import SteamGameClient
 from achievements_analyser.crawler.steam_profile_page_client import SteamProfilePageClient
-from achievements_analyser.database.account_repository import AccountRepository
 from achievements_analyser.database.connection import create_db_engine, create_session_factory
-from achievements_analyser.database.game_repository import GameRepository
-from achievements_analyser.database.sync_repository import SyncRepository
+from achievements_analyser.database.repositories.account_repository import AccountRepository
+from achievements_analyser.database.repositories.game_repository import GameRepository
+from achievements_analyser.database.repositories.sync_repository import SyncRepository
 from achievements_analyser.database.transactions import SessionTransactions
-from achievements_analyser.game_import import GameImportService
-from achievements_analyser.redis_rate_limit import RedisTokenBucket
+from achievements_analyser.services.account_sync_service import AccountSyncService
+from achievements_analyser.services.game_import_service import GameImportService
+from achievements_analyser.services.sync_queue_service import SyncQueueService
 from achievements_analyser.settings import AppConfig, DatabaseEnv, LogEnv, RedisEnv, SteamEnv, load_env_file
-from achievements_analyser.sync_queue import SyncQueueService
 from achievements_analyser.task_queue.celery_config import build_celery, use_own_logging
+from achievements_analyser.task_queue.redis_token_bucket import RedisTokenBucket
 from achievements_analyser.task_queue.tasks import WorkerDeps, register_tasks
 from achievements_analyser.task_queue.time_limits import TaskTimeLimits
 

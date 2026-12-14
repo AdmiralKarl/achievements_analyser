@@ -4,8 +4,8 @@ import pytest
 from sqlalchemy import Connection, Engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
+from achievements_analyser.core.stores import Transactions
 from achievements_analyser.database.transactions import SessionTransactions
-from achievements_analyser.stores import Transactions
 
 
 @pytest.fixture

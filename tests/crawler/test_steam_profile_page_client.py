@@ -8,7 +8,7 @@ import pytest
 import requests
 from requests.adapters import BaseAdapter
 
-from achievements_analyser.account_dto import ProfilePage
+from achievements_analyser.core.account_dto import ProfilePage
 from achievements_analyser.crawler.steam_http import SteamApiError
 from achievements_analyser.crawler.steam_profile_page_client import SteamProfilePageClient
 from tests.fakes import FakeRateLimiter

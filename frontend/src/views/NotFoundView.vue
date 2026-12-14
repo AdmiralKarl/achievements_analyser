@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Every app path the router does not know. Flask answers them all with index.html (web/frontend.py). */
+/** Every app path the router does not know. Flask answers them all with index.html (web/views/frontend_views.py). */
 import { useI18n } from '@/i18n'
 
 const { t } = useI18n()

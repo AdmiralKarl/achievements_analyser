@@ -1,4 +1,4 @@
-"""CeleryQueueControl against Redis, without a worker. With a worker: test_sync_workflow.py."""
+"""CeleryQueueControl against Redis, without a worker. With a worker: test_tasks_sync_workflow.py."""
 
 import base64
 import json
@@ -8,7 +8,7 @@ import redis
 from redis.backoff import NoBackoff
 from redis.retry import Retry
 
-from achievements_analyser.queue_control import QueueUnreachableError
+from achievements_analyser.core.queue_control import QueueUnreachableError
 from achievements_analyser.settings import RedisEnv
 from achievements_analyser.task_queue import names
 from achievements_analyser.task_queue.celery_config import build_celery

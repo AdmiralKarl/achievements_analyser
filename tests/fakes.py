@@ -4,8 +4,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Optional
 
-from achievements_analyser.queue_control import QueueUnreachableError, WorkerState
-from achievements_analyser.rate_limit import RateLimitError, RateLimitUsage
+from achievements_analyser.core.queue_control import QueueUnreachableError, WorkerState
+from achievements_analyser.core.rate_limit import RateLimitError, RateLimitUsage
 
 
 class FakeTransactions[StoreT]:

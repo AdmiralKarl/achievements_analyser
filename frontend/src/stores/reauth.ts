@@ -4,14 +4,14 @@ import { ref } from 'vue'
 import { ApiError, getJson, postJson } from '@/api/client'
 import type { Freshness } from '@/api/types'
 
-/** As FRESHNESS in web/security.py: how long the password counts after it was entered, for the dialog's text */
+/** As FRESHNESS in web/auth/security.py: how long the password counts after it was entered, for the dialog's text */
 export const FRESH_MINUTES = 10
 
 const FRESHNESS_PATH = '/api/me/freshness'
-/** Flask-Security's endpoint (web/security.py); counts wrong passwords like the login */
+/** Flask-Security's endpoint (web/auth/security.py); counts wrong passwords like the login */
 const VERIFY_PATH = '/api/auth/verify'
 
-/** The server wants the password again before this change (403, web/security.py) */
+/** The server wants the password again before this change (403, web/auth/security.py) */
 export const isReauthRequired = (error: unknown): boolean => error instanceof ApiError && error.code === 'reauth_required'
 
 /**

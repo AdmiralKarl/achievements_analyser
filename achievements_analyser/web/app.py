@@ -4,7 +4,7 @@
     flask --app achievements_analyser.web.app access    # list all routes and who may call them
     flask --app achievements_analyser.web.app create-user <name> [--admin]    # more in web/commands.py
 
-Without a login only the frontend (web/frontend.py) and the login itself answer; everything under /api needs one.
+Without a login only the frontend (web/views/frontend_views.py) and the login itself answer; everything under /api needs one.
 The frontend is built with npm in frontend/ (npm run build, or npm run watch during development).
 
 Needs DB_* (see settings.py), SECRET_KEY, SECURITY_PASSWORD_SALT, SECURE_COOKIES, REDIS_HOST, REDIS_PORT, CONFIG_FILE and
@@ -20,25 +20,25 @@ from flask_security import SQLAlchemySessionUserDatastore
 from sqlalchemy.orm import Session, scoped_session, sessionmaker
 
 from achievements_analyser.database.connection import create_db_engine, create_session_factory
-from achievements_analyser.database.user_models import Role, WebUser
+from achievements_analyser.database.models.user_models import Role, WebUser
 from achievements_analyser.log_setup import configure_logging
-from achievements_analyser.redis_rate_limit import RedisTokenBucket
 from achievements_analyser.settings import AppConfig, DatabaseEnv, LogEnv, RedisEnv, WebEnv, load_env_file
 from achievements_analyser.task_queue.celery_config import build_celery
 from achievements_analyser.task_queue.celery_queue_control import CeleryQueueControl
-from achievements_analyser.web.access import init_access
-from achievements_analyser.web.account import account_blueprint
-from achievements_analyser.web.achievements import achievements_blueprint
-from achievements_analyser.web.admin_users import admin_users_blueprint
+from achievements_analyser.task_queue.redis_token_bucket import RedisTokenBucket
+from achievements_analyser.web.auth.access import init_access
+from achievements_analyser.web.auth.login_lockout import LoginLockout
+from achievements_analyser.web.auth.security import init_security, security_config
 from achievements_analyser.web.commands import register_commands
-from achievements_analyser.web.frontend import init_frontend
-from achievements_analyser.web.games import games_blueprint
-from achievements_analyser.web.groups import groups_blueprint
-from achievements_analyser.web.login_lockout import LoginLockout
-from achievements_analyser.web.player_accounts import player_accounts_blueprint
-from achievements_analyser.web.queue import QueueBackends, queue_blueprint
-from achievements_analyser.web.security import init_security, security_config
-from achievements_analyser.web.stats import stats_blueprint
+from achievements_analyser.web.views.accounts_views import player_accounts_blueprint
+from achievements_analyser.web.views.achievements_views import achievements_blueprint
+from achievements_analyser.web.views.admin_queue_views import QueueBackends, queue_blueprint
+from achievements_analyser.web.views.admin_users_views import admin_users_blueprint
+from achievements_analyser.web.views.frontend_views import init_frontend
+from achievements_analyser.web.views.games_views import games_blueprint
+from achievements_analyser.web.views.groups_views import groups_blueprint
+from achievements_analyser.web.views.me_views import account_blueprint
+from achievements_analyser.web.views.stats_views import stats_blueprint
 
 
 def create_app(
@@ -68,7 +68,7 @@ def create_app(
     if queue is None:
         queue = _queue_backends(RedisEnv.from_env(), config)
 
-    # No static route of Flask's own: web/frontend.py serves the built frontend
+    # No static route of Flask's own: web/views/frontend_views.py serves the built frontend
     app = Flask(__name__, static_folder=None)
     app.config.update(security_config(web_env, timedelta(minutes=config.login.reauth_minutes)))
 

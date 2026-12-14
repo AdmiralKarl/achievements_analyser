@@ -6,7 +6,7 @@ from typing import Final
 
 from flask import Flask
 
-from achievements_analyser.web.access import Access, route_access
+from achievements_analyser.web.auth.access import Access, route_access
 
 API_DOCS: Final = Path(__file__).parents[2] / "docs" / "api.md"
 

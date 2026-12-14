@@ -3,13 +3,13 @@
  * Field names are snake_case, as the API sends them.
  */
 
-/** AppType in game_enums.py */
+/** AppType in core/game_enums.py */
 export type AppType = 'game' | 'demo' | 'mod' | 'software' | 'beta'
 
-/** GET /api/stats/overview (web/stats.py) */
+/** GET /api/stats/overview (web/views/stats_views.py) */
 export interface StatsOverview {
   games: { total: number; with_achievements: number }
-  /** rare: below 10 % (RARE_BELOW in database/listed_achievements.py) */
+  /** rare: below 10 % (RARE_BELOW in database/queries/listed_achievements.py) */
   achievements: { total: number; rare: number }
   accounts: { total: number }
   /** Stored groups of players */
@@ -17,7 +17,7 @@ export interface StatsOverview {
 }
 
 /**
- * GET /api/stats/achievements/global-percentage-distribution (web/stats.py)
+ * GET /api/stats/achievements/global-percentage-distribution (web/views/stats_views.py)
  * counts[i]: not archived achievements with a global percentage of i * bin_width; 100 % is in the last bin. bin_width is
  * 0.1, as fine as Steam's values.
  */
@@ -27,7 +27,7 @@ export interface PercentageDistribution {
 }
 
 /**
- * GET /api/accounts/<id>/stats/achievements/global-percentage-distribution (web/player_accounts.py)
+ * GET /api/accounts/<id>/stats/achievements/global-percentage-distribution (web/views/accounts_views.py)
  * Bins as in PercentageDistribution, unlocked and open achievements apart, the open ones in the started games and in
  * all of them. The lists are empty for a private profile.
  */
@@ -46,7 +46,7 @@ export interface AchievementPercent {
 }
 
 /**
- * One entry of GET /api/stats/games/summary?lang=<Language> (web/stats.py): every game, sorted by app_id. name is in the
+ * One entry of GET /api/stats/games/summary?lang=<Language> (web/views/stats_views.py): every game, sorted by app_id. name is in the
  * requested language, else English.
  */
 export interface GameSummary {
@@ -63,13 +63,13 @@ export interface GameSummary {
   percentages: { average: number; rarest: AchievementPercent; most_common: AchievementPercent } | null
 }
 
-/** AccountVisibility in account_enums.py: what a stranger sees of the account on the platform; unknown counts like hidden */
+/** AccountVisibility in core/account_enums.py: what a stranger sees of the account on the platform; unknown counts like hidden */
 export type AccountVisibility = 'public' | 'profile_private' | 'game_details_hidden' | 'unknown'
 
-/** AchievementsStatus in game_enums.py: outcome of the last attempt to fetch the unlocks of an owned game */
+/** AchievementsStatus in core/game_enums.py: outcome of the last attempt to fetch the unlocks of an owned game */
 export type AchievementsStatus = 'pending' | 'fetched' | 'hidden' | 'schema_outdated'
 
-/** One entry of GET /api/accounts, sorted by id, and GET /api/accounts/<id> (web/player_accounts.py) */
+/** One entry of GET /api/accounts, sorted by id, and GET /api/accounts/<id> (web/views/accounts_views.py) */
 export interface Account {
   account_id: number
   platform: 'steam'
@@ -86,7 +86,7 @@ export interface Account {
 }
 
 /**
- * One entry of GET /api/stats/accounts/progress (web/stats.py): the figures of a public account.
+ * One entry of GET /api/stats/accounts/progress (web/views/stats_views.py): the figures of a public account.
  * Only games with fetched unlocks count (CONVENTIONS.md §12); not_counted_games says how many games with
  * achievements are left out. Percentages are 0–100.
  */
@@ -110,7 +110,7 @@ export interface UnlockedAchievementName {
 }
 
 /**
- * GET /api/accounts/<id>/stats/overview?lang=<Language> (web/player_accounts.py)
+ * GET /api/accounts/<id>/stats/overview?lang=<Language> (web/views/accounts_views.py)
  * Every field is null for a private profile. Percentages are 0–100.
  */
 export interface AccountOverview {
@@ -153,7 +153,7 @@ export interface AccountOverview {
 }
 
 /**
- * One entry of GET /api/accounts/<id>/games?lang=<Language> (web/player_accounts.py): every owned game, sorted by
+ * One entry of GET /api/accounts/<id>/games?lang=<Language> (web/views/accounts_views.py): every owned game, sorted by
  * app id; empty for a private profile. Searching, filtering and sorting happen in the browser (CONVENTIONS.md §12).
  */
 export interface AccountGame {
@@ -174,7 +174,7 @@ export interface AccountGame {
 
 /**
  * A player account the logged-in web user linked: "accounts" in GET /api/me and the answer of every write to
- * /api/me/accounts (web/account.py), in the order they were linked. At most one has is_main.
+ * /api/me/accounts (web/views/me_views.py), in the order they were linked. At most one has is_main.
  * A link proves nothing and grants no rights (PLAN_frontend/PLAN.md, T4).
  */
 export interface LinkedAccount {
@@ -188,7 +188,7 @@ export interface LinkedAccount {
   visibility: AccountVisibility
 }
 
-/** GET /api/me/freshness (web/account.py): how many seconds sensitive changes still need no password prompt; 0 = ask */
+/** GET /api/me/freshness (web/views/me_views.py): how many seconds sensitive changes still need no password prompt; 0 = ask */
 export interface Freshness {
   fresh_seconds: number
 }
@@ -203,7 +203,7 @@ export interface AchievementSetLabel {
   dlc_app_id: number | null
 }
 
-/** An achievement without its game, where the game stands beside it (AchievementWithoutGame in dto/achievement_list.py) */
+/** An achievement without its game, where the game stands beside it (AchievementWithoutGame in api_dto/achievement_list_dto.py) */
 export interface AchievementWithoutGame {
   api_name: string
   name: string | null
@@ -217,7 +217,7 @@ export interface AchievementWithoutGame {
   achievement_set: AchievementSetLabel | null
 }
 
-/** One achievement in a list (ListedAchievement in dto/achievement_list.py). Texts in the requested language, else English. */
+/** One achievement in a list (ListedAchievement in api_dto/achievement_list_dto.py). Texts in the requested language, else English. */
 export interface ListedAchievement extends AchievementWithoutGame {
   app_id: number
   game_name: string | null
@@ -228,7 +228,7 @@ export interface ListedAchievement extends AchievementWithoutGame {
 export type FeedAchievement = AchievementWithoutGame & { unlocked_at: string }
 
 /**
- * GET /api/accounts/<id>/stats/achievements/open (web/player_accounts.py), paged by the server, most common first.
+ * GET /api/accounts/<id>/stats/achievements/open (web/views/accounts_views.py), paged by the server, most common first.
  * total counts the rows after per_game. owners: our public accounts that started the game; have: how many of them
  * have it (the counter "k of n").
  */
@@ -242,7 +242,7 @@ export interface OpenAchievementPage {
 }
 
 /**
- * GET /api/accounts/<id>/stats/achievements/rarest (web/player_accounts.py), paged by the server, rarest first.
+ * GET /api/accounts/<id>/stats/achievements/rarest (web/views/accounts_views.py), paged by the server, rarest first.
  * total counts the rows after the filters; owners and have as in OpenAchievementPage.
  */
 export interface AccountRarestPage {
@@ -256,7 +256,7 @@ export interface AccountRarestPage {
 }
 
 /**
- * GET /api/achievements/search (web/achievements.py), paged by the server, best hits first. total and games count the
+ * GET /api/achievements/search (web/views/achievements_views.py), paged by the server, best hits first. total and games count the
  * hits of all pages and the games they belong to; owners and have as in OpenAchievementPage.
  */
 export interface AchievementSearchPage {
@@ -289,7 +289,7 @@ export interface RarestAchievement extends ListedAchievement {
   owners: number
 }
 
-/** GET /api/stats/achievements/rarest (web/stats.py): a top list of at most 200 rows */
+/** GET /api/stats/achievements/rarest (web/views/stats_views.py): a top list of at most 200 rows */
 export interface RarestAchievementList {
   items: RarestAchievement[]
   has_more: boolean
@@ -309,7 +309,7 @@ export interface AccountRareUnlocks {
   below: Record<RareLimit, number>
 }
 
-/** GET /api/stats/accounts/rare-unlocks (web/stats.py): every public account with known unlocks, by name */
+/** GET /api/stats/accounts/rare-unlocks (web/views/stats_views.py): every public account with known unlocks, by name */
 export interface RareUnlocks {
   accounts: AccountRareUnlocks[]
   /** Different achievements over all accounts */
@@ -332,7 +332,7 @@ export interface MissedAchievement extends ListedAchievement {
   owners: number
 }
 
-/** GET /api/stats/achievements/missed (web/stats.py): a top list of at most 200 rows */
+/** GET /api/stats/achievements/missed (web/views/stats_views.py): a top list of at most 200 rows */
 export interface MissedAchievementList {
   items: MissedAchievement[]
   has_more: boolean
@@ -341,7 +341,7 @@ export interface MissedAchievementList {
 }
 
 /**
- * One entry of GET /api/games?lang=<Language> (web/games.py): a game with achievements. name is in the requested
+ * One entry of GET /api/games?lang=<Language> (web/views/games_views.py): a game with achievements. name is in the requested
  * language, else English; both are null if the database has neither.
  */
 export interface GameNames {
@@ -351,7 +351,7 @@ export interface GameNames {
 }
 
 /**
- * GET /api/games/<app_id>?lang=<Language> (web/games.py): the head of the game page. Release dates as ISO 8601: during
+ * GET /api/games/<app_id>?lang=<Language> (web/views/games_views.py): the head of the game page. Release dates as ISO 8601: during
  * early access release_date is its start; after it, release_date is the full release and original_release_date the
  * start of early access (if Steam knows it). Archived achievements count nowhere, only their number is given.
  */
@@ -392,7 +392,7 @@ export interface GameAchievement {
 }
 
 /**
- * GET /api/games/<app_id>/achievements?lang=<Language> (web/games.py): the sets in Steam's order, each with its not
+ * GET /api/games/<app_id>/achievements?lang=<Language> (web/views/games_views.py): the sets in Steam's order, each with its not
  * archived achievements in Steam's order. set_id 0 is the default set (no name); with dlc_app_id a DLC, otherwise a
  * category of the base game.
  */
@@ -404,7 +404,7 @@ export interface GameAchievementSet {
 }
 
 /**
- * One entry of GET /api/games/<app_id>/accounts (web/games.py): a public account owning the game, by name.
+ * One entry of GET /api/games/<app_id>/accounts (web/views/games_views.py): a public account owning the game, by name.
  * unlocks maps api_name → time (ISO 8601, null if Steam gave none); null while never fetched (CONVENTIONS.md §12).
  */
 export interface GameOwner {
@@ -417,7 +417,7 @@ export interface GameOwner {
 }
 
 /**
- * One entry of GET /api/games/<app_id>/achievements/<api_name>/accounts (web/games.py): a public account that started
+ * One entry of GET /api/games/<app_id>/achievements/<api_name>/accounts (web/views/games_views.py): a public account that started
  * the game, by name. unlocked_at is null if not unlocked or if Steam gave no time.
  */
 export interface AchievementAccount {
@@ -436,7 +436,7 @@ export interface DayCount {
   count: number
 }
 
-/** What one account unlocked in one game on one day (UnlockGroup in dto/unlock_feed.py); count and the others cover all of it */
+/** What one account unlocked in one game on one day (UnlockGroup in api_dto/unlock_feed_dto.py); count and the others cover all of it */
 export interface UnlockGroup {
   /** Only in the feed over all accounts */
   account?: { account_id: number; name: string; avatar_url: string | null }
@@ -456,7 +456,7 @@ export interface UnlockGroup {
 }
 
 /**
- * GET /api/stats/unlocks/recent (web/stats.py) and GET /api/accounts/<id>/stats/unlocks/recent (web/player_accounts.py),
+ * GET /api/stats/unlocks/recent (web/views/stats_views.py) and GET /api/accounts/<id>/stats/unlocks/recent (web/views/accounts_views.py),
  * paged by the server, latest first. A page counts groups (total, page_size), not achievements.
  */
 export interface UnlockFeedPage {
@@ -477,7 +477,7 @@ export interface UnlockFeedPage {
   not_counted_games: number | null
 }
 
-/** GET /api/accounts/<id>/stats/unlocks/per-day (web/player_accounts.py); no days and null for a private profile */
+/** GET /api/accounts/<id>/stats/unlocks/per-day (web/views/accounts_views.py); no days and null for a private profile */
 export interface UnlocksPerDay {
   /** Only days with unlocks, earliest first */
   days: DayCount[]
@@ -489,7 +489,7 @@ export interface UnlocksPerDay {
 /** Why a member of a group counts in no figure and no list */
 export type LeftOut = Exclude<AccountVisibility, 'public'>
 
-/** GET /api/groups/<id> and /api/groups/compare?members=7,8 (web/groups.py), also the answer to creating and changing one */
+/** GET /api/groups/<id> and /api/groups/compare?members=7,8 (web/views/groups_views.py), also the answer to creating and changing one */
 export interface Group {
   /** null for a comparison, which is not stored; so is the name */
   group_id: number | null
@@ -510,7 +510,7 @@ export interface Group {
 export type GroupMember = Group['members'][number]
 
 /**
- * One entry of GET /api/groups/<id>/games?lang=<Language> and /api/groups/compare/games (web/groups.py): a game with
+ * One entry of GET /api/groups/<id>/games?lang=<Language> and /api/groups/compare/games (web/views/groups_views.py): a game with
  * achievements that at least two counted members own
  */
 export interface GroupGame {
@@ -527,7 +527,7 @@ export interface GroupGame {
 }
 
 /**
- * GET /api/groups/<id>/stats/overview and /api/groups/compare/stats/overview (web/groups.py): what the members reached
+ * GET /api/groups/<id>/stats/overview and /api/groups/compare/stats/overview (web/views/groups_views.py): what the members reached
  * together in the games with achievements that at least two of them own. An achievement is reached as soon as one has it.
  */
 export type GroupFigures =
@@ -543,14 +543,14 @@ export type GroupFigures =
   /** Fewer than two members count */
   | { games: null; achievements: null; perfect_games: null; not_counted_games: null }
 
-/** One entry of GET /api/groups (web/groups.py), with the figures of the group */
+/** One entry of GET /api/groups (web/views/groups_views.py), with the figures of the group */
 export type GroupListEntry = GroupFigures & {
   group_id: number
   name: string
   members: { account_id: number; name: string; avatar_url: string | null }[]
 }
 
-/** GET /api/stats/unlocks/summary (web/stats.py): all public accounts together */
+/** GET /api/stats/unlocks/summary (web/views/stats_views.py): all public accounts together */
 export interface UnlocksSummary {
   /** Unlocks of the last `days` days */
   recent: { days: number; unlocks: number }
@@ -560,10 +560,10 @@ export interface UnlocksSummary {
   last_fetched_at: string | null
 }
 
-/** RoleName in database/user_models.py */
+/** RoleName in database/models/user_models.py */
 export type Role = 'admin' | 'user_manager' | 'queue_manager'
 
-/** One entry of GET /api/admin/users (web/admin_users.py) */
+/** One entry of GET /api/admin/users (web/views/admin_users_views.py) */
 export interface ManagedUser {
   user_id: number
   username: string
@@ -585,7 +585,7 @@ export interface UserList {
   grantable_roles: Role[]
 }
 
-/** GET /api/admin/queue/workers (web/queue.py) */
+/** GET /api/admin/queue/workers (web/views/admin_queue_views.py) */
 export interface QueueWorkers {
   /** The workers that answer and take account syncs; null if the queue cannot be reached */
   workers: { name: string; queues: string[]; busy: number; slots: number }[] | null
@@ -593,7 +593,7 @@ export interface QueueWorkers {
   waiting_tasks: Record<string, number> | null
 }
 
-/** GET /api/admin/queue/overview (web/queue.py) */
+/** GET /api/admin/queue/overview (web/views/admin_queue_views.py) */
 export interface QueueOverview {
   /** null if the rate limit cannot be read */
   steam: { calls_today: number; daily_warning: number; cooldown_until: string | null } | null
@@ -601,7 +601,7 @@ export interface QueueOverview {
   last_day: { ended: number; with_failed_games: number; failed: number }
 }
 
-/** A row of the sync table (QueueSync in dto/queue.py): an account sync or a single game */
+/** A row of the sync table (QueueSync in api_dto/queue_dto.py): an account sync or a single game */
 export interface QueueSync {
   sync_id: number
   kind: 'account' | 'game'

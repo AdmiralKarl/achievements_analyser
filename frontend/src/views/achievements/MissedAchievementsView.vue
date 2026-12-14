@@ -44,7 +44,7 @@ const MAX_ROWS = 200
 const NAMES = 3
 const PER_GAME = { choices: ['1', '3', '5', 'all'], fallback: '3' } as const
 const PER_PLAYER = { choices: ['5', '10', '25', 'all'], fallback: '10' } as const
-/** MOST_OF_US_MIN_OWNERS in database/achievement_list_repository.py */
+/** MOST_OF_US_MIN_OWNERS in database/repositories/achievement_list_repository.py */
 const MOST_OF_US_FROM = 3
 
 // --- Players and games for the filters ---

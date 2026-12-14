@@ -7,7 +7,7 @@ from flask.testing import FlaskClient
 from werkzeug.test import TestResponse
 
 from achievements_analyser.settings import AppConfig, LoginConfig, SteamApiConfig, SyncConfig, WebConfig, WebEnv
-from achievements_analyser.web.security import AUTH_URL_PREFIX
+from achievements_analyser.web.auth.security import AUTH_URL_PREFIX
 
 # Plain HTTP in tests, so the cookies must work without Secure
 TEST_WEB_ENV: Final = WebEnv(secret_key="k" * 32, password_salt="s" * 32, secure_cookies=False)

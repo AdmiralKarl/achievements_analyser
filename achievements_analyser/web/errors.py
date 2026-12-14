@@ -28,9 +28,9 @@ class ErrorCode(StrEnum):
     SYNC_ENDED = "sync_ended"
     # 503: the task queue (Redis) is not reachable, the task was not sent
     QUEUE_UNREACHABLE = "queue_unreachable"
-    # 403: the password must be entered again first (POST /api/auth/verify), see web/security.py
+    # 403: the password must be entered again first (POST /api/auth/verify), see web/auth/security.py
     REAUTH_REQUIRED = "reauth_required"
-    # 429: too many wrong passwords, the account is locked for a while (web/login_lockout.py)
+    # 429: too many wrong passwords, the account is locked for a while (web/auth/login_lockout.py)
     TOO_MANY_ATTEMPTS = "too_many_attempts"
 
 
@@ -49,7 +49,7 @@ def code_for_status(status: int) -> ErrorCode:
 
 
 class ApiError(Exception):
-    """Raised by a view for an expected error; web/access.py turns it into the error answer.
+    """Raised by a view for an expected error; web/auth/access.py turns it into the error answer.
 
     `details` goes to the client as it is: only harmless facts such as {"parameter": "lang"}, never internals.
     """

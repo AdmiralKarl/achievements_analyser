@@ -7,8 +7,8 @@ import pytest
 import requests
 from requests.adapters import BaseAdapter
 
+from achievements_analyser.core.rate_limit import RateLimitError
 from achievements_analyser.crawler.steam_http import SteamApiError, SteamHttp
-from achievements_analyser.rate_limit import RateLimitError
 from tests.fakes import FakeRateLimiter
 
 URL = "https://api.steampowered.com/Test"

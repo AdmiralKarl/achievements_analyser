@@ -9,7 +9,7 @@ This file is maintained by hand. **If it disagrees with the code, the code is ri
 
 `flask --app achievements_analyser.web.app access` lists the endpoints with their access straight from the code.
 
-The column Answer names the class in `achievements_analyser/dto/` that describes the JSON of a successful answer, `[X]` for a list of them. What is special about a field is noted at the field.
+The column Answer names the class in `achievements_analyser/api_dto/` that describes the JSON of a successful answer, `[X]` for a list of them. What is special about a field is noted at the field.
 
 ## How to read the tables
 
@@ -59,9 +59,9 @@ The column Answer names the class in `achievements_analyser/dto/` that describes
 - `READ` is left out where an endpoint also writes.
 - Every request with a session also reads `web_user` and its roles to check the login.
 
-**Common status codes:** `400` invalid argument or CSRF token missing, `401` not logged in, `404` unknown id, `409` name taken, `413` body too large, `429` too many wrong passwords (`too_many_attempts`, the account is locked for a while). The shape of an error is described in `web/access.py`.
+**Common status codes:** `400` invalid argument or CSRF token missing, `401` not logged in, `404` unknown id, `409` name taken, `413` body too large, `429` too many wrong passwords (`too_many_attempts`, the account is locked for a while). The shape of an error is described in `web/auth/access.py`.
 
-## Login (`web/security.py`, Flask-Security)
+## Login (`web/auth/security.py`, Flask-Security)
 
 | Endpoint | Method | Access | Arguments | Effect on the server | Purpose |
 |---|---|---|---|---|---|
@@ -75,7 +75,7 @@ The column Answer names the class in `achievements_analyser/dto/` that describes
 | `/api/auth/verify` | GET | USER | – | SESSION: stores a CSRF token | Form data of the password check, not used by the frontend |
 | `/api/auth/verify` | POST | USER | Body: `password` | SESSION: the login counts as fresh again<br>UPDATE `web_user`: wrong passwords count as at the login, while locked the answer is `429` | Enter the password again, before a change that needs a fresh login |
 
-## The logged-in user (`web/account.py`)
+## The logged-in user (`web/views/me_views.py`)
 
 | Endpoint | Method | Access | Arguments | Effect on the server | Purpose | Answer |
 |---|---|---|---|---|---|---|
@@ -85,7 +85,7 @@ The column Answer names the class in `achievements_analyser/dto/` that describes
 | `/api/me/accounts/<account_id>` | PATCH | USER | Path: `account_id`<br>Body: `is_main` | UPDATE `web_user_linked_account`, also the old main account | Choose the main account, or none | `[LinkedAccount]` afterwards; `404` if not linked |
 | `/api/me/accounts/<account_id>` | DELETE | USER | Path: `account_id` | DELETE `web_user_linked_account`, the account itself stays | Unlink a Steam account | `[LinkedAccount]` afterwards; `404` if not linked |
 
-## Player accounts (`web/player_accounts.py`)
+## Player accounts (`web/views/accounts_views.py`)
 
 An account that is not public (`AccountInfo.visibility`) shows none of its stored data: lists are empty, figures `null`, `total` is `0`. Only the role `admin` sees the data on the account's own pages below (`AccountInfo.data_shown`). Lists and figures over all players and groups leave it out for everyone.
 
@@ -102,7 +102,7 @@ An account that is not public (`AccountInfo.visibility`) shows none of its store
 | `/api/accounts/<account_id>/stats/unlocks/per-day` | GET | USER | Path: `account_id`<br>Query: `tz` | READ | Its unlocks per day, for the calendar | `UnlocksPerDay` |
 | `/api/accounts/<account_id>/stats/unlocks/undated` | GET | USER | Path: `account_id`<br>Query: `lang`, `page`, `page_size`, `app_id`, `rare` | READ | Its unlocks without a date | `AccountRarestPage`, `unlocked_at` always null |
 
-## Games (`web/games.py`)
+## Games (`web/views/games_views.py`)
 
 | Endpoint | Method | Access | Arguments | Effect on the server | Purpose | Answer |
 |---|---|---|---|---|---|---|
@@ -112,7 +112,7 @@ An account that is not public (`AccountInfo.visibility`) shows none of its store
 | `/api/games/<app_id>/accounts` | GET | USER | Path: `app_id`<br>Query: `group` or `members` | READ | Its owners with their unlocks | `[GameOwner]`, by name |
 | `/api/games/<app_id>/achievements/<api_name>/accounts` | GET | USER | Path: `app_id`, `api_name`<br>Query: `group` or `members` | READ | Who has one achievement | `[AchievementAccount]`, by name; `404` also for an archived achievement |
 
-## Groups and comparisons (`web/groups.py`)
+## Groups and comparisons (`web/views/groups_views.py`)
 
 Every logged-in user may create, change and delete every group. `compare` stands for a group that is not stored.
 
@@ -129,13 +129,13 @@ Every logged-in user may create, change and delete every group. `compare` stands
 | `/api/groups/compare/games` | GET | USER | Query: `members` (required), `lang` | READ | As for a group | `[GroupGame]` |
 | `/api/groups/compare/stats/overview` | GET | USER | Query: `members` (required) | READ | As for a group | `GroupOverview` |
 
-## Achievements of all games (`web/achievements.py`)
+## Achievements of all games (`web/views/achievements_views.py`)
 
 | Endpoint | Method | Access | Arguments | Effect on the server | Purpose | Answer |
 |---|---|---|---|---|---|---|
 | `/api/achievements/search` | GET | USER | Query: `q` (required, 3 to 100 characters), `descriptions`, `app_id`, `lang`, `page`, `page_size`, `group` or `members` | READ | Achievements whose name (in `lang` or English) matches `q`, best hits first; with `descriptions` also those whose description contains it. Forgives typing errors in names. `group` and `members` do not change the hits, only who is counted as having them. | `AchievementSearchPage`; unknown `app_id`: `404` |
 
-## Statistics over all accounts (`web/stats.py`)
+## Statistics over all accounts (`web/views/stats_views.py`)
 
 | Endpoint | Method | Access | Arguments | Effect on the server | Purpose | Answer |
 |---|---|---|---|---|---|---|
@@ -149,9 +149,9 @@ Every logged-in user may create, change and delete every group. `compare` stands
 | `/api/stats/unlocks/recent` | GET | USER | Query: `lang`, `tz`, `page`, `page_size`, `player`, `app_id`, `rare`, `group` or `members` | READ | Latest unlocks of all players | `UnlockFeedPage`. `rare`: only achievements below 10 %. |
 | `/api/stats/unlocks/summary` | GET | USER | Query: `group` or `members` | READ | Figures of the tiles "Rarity" and "Activity" | `UnlocksSummary` |
 
-## User management (`web/admin_users.py`)
+## User management (`web/views/admin_users_views.py`)
 
-Who may manage whom is decided in `user_admin.py`. `403 forbidden` for a user or role that is not the caller's to manage.
+Who may manage whom is decided in `services/user_admin_service.py`. `403 forbidden` for a user or role that is not the caller's to manage.
 
 | Endpoint | Method | Access | Arguments | Effect on the server | Purpose | Answer |
 |---|---|---|---|---|---|---|
@@ -162,9 +162,9 @@ Who may manage whom is decided in `user_admin.py`. `403 forbidden` for a user or
 | `/api/admin/users/<user_id>/password` | PUT | USER_MANAGER (fresh login) | Path: `user_id`<br>Body: `password` | UPDATE `web_user`: new hash, ends all sessions and the lock | Set a new start password | `ManagedUser` |
 | `/api/admin/users/<user_id>/lock` | DELETE | USER_MANAGER (fresh login) | Path: `user_id` | UPDATE `web_user`: ends the lock after wrong passwords | Lift the lock | `ManagedUser` |
 
-## Queue (`web/queue.py`)
+## Queue (`web/views/admin_queue_views.py`)
 
-The task queue as `QueueControl` (`queue_control.py`) sees it, and the syncs in the database. No fresh login (PLAN.md T15).
+The task queue as `QueueControl` (`core/queue_control.py`) sees it, and the syncs in the database. No fresh login (PLAN.md T15).
 
 | Endpoint | Method | Access | Arguments | Effect on the server | Purpose | Answer |
 |---|---|---|---|---|---|---|
@@ -184,7 +184,7 @@ The task queue as `QueueControl` (`queue_control.py`) sees it, and the syncs in 
 | `/api/admin/queue/games/<app_id>/import` | POST | QUEUE_MANAGER | Path: `app_id` (a game, a skipped app or a game that failed in a sync) | CREATE `sync_run`, UPDATE `sync_run`, TASK | Import the game again (store data, achievements, percentages), in its own queue before any account sync | `SyncQueued`, status `201`; `404`; `409 sync_active`; `503 queue_unreachable`: the task was not sent and the sync is failed |
 | `/api/admin/queue/syncs/ended` | GET | QUEUE_MANAGER | Query: `lang` | READ | Every ended sync the history keeps (`history_days`), the newest first, with its failed games | `[QueueSync]` |
 
-## Frontend (`web/frontend.py`)
+## Frontend (`web/views/frontend_views.py`)
 
 | Endpoint | Method | Access | Arguments | Effect on the server | Purpose |
 |---|---|---|---|---|---|

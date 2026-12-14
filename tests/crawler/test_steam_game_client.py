@@ -5,11 +5,11 @@ from typing import Optional, cast
 import pytest
 import requests
 
+from achievements_analyser.core.game_dto import AchievementText, GameText
+from achievements_analyser.core.game_enums import AppType, Language
+from achievements_analyser.core.platform_api import StoreItemUnavailableError, UnsupportedAppTypeError
 from achievements_analyser.crawler.steam_game_client import SteamGameClient
 from achievements_analyser.crawler.steam_http import SteamApiError
-from achievements_analyser.game_dto import AchievementText, GameText
-from achievements_analyser.game_enums import AppType, Language
-from achievements_analyser.platform_api import StoreItemUnavailableError, UnsupportedAppTypeError
 from tests.fakes import FakeRateLimiter
 
 # Same structure and fields as a real Steam response (extra fields we do not use, e.g. internal_key, left out)

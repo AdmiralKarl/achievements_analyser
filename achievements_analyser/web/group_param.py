@@ -14,8 +14,8 @@ from typing import Optional
 from flask import request
 from sqlalchemy.orm import Session
 
-from achievements_analyser.database.group_repository import GroupRepository
-from achievements_analyser.groups import (
+from achievements_analyser.database.repositories.group_repository import GroupRepository
+from achievements_analyser.services.group_service import (
     GroupNameTakenError,
     GroupService,
     InvalidGroupNameError,

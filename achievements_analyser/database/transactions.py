@@ -1,4 +1,4 @@
-"""Transactions over SQLAlchemy sessions, for the services (Transactions in stores.py)."""
+"""Transactions over SQLAlchemy sessions, for the services (Transactions in core/stores.py)."""
 
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager

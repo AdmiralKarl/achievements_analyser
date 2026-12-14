@@ -6,8 +6,8 @@ from typing import Any, Final, Optional
 
 import requests
 
-from achievements_analyser.platform_api import PlatformApiError
-from achievements_analyser.rate_limit import RateLimiter, RateLimitError
+from achievements_analyser.core.platform_api import PlatformApiError
+from achievements_analyser.core.rate_limit import RateLimiter, RateLimitError
 
 logger = logging.getLogger(__name__)
 

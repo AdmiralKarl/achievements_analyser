@@ -4,13 +4,13 @@ from dataclasses import dataclass
 from datetime import timedelta
 from typing import Final
 
-from achievements_analyser.account_sync import AccountSyncService
+from achievements_analyser.core.game_enums import Language
 from achievements_analyser.crawler.steam_account_client import SteamAccountClient
 from achievements_analyser.crawler.steam_http import SteamHttp
-from achievements_analyser.game_enums import Language
-from achievements_analyser.game_import import GameImportService
-from achievements_analyser.redis_rate_limit import RedisTokenBucket
+from achievements_analyser.services.account_sync_service import AccountSyncService
+from achievements_analyser.services.game_import_service import GameImportService
 from achievements_analyser.task_queue.celery_config import DEFAULT_SOFT_TIME_LIMIT_SECONDS, DEFAULT_TIME_LIMIT_SECONDS
+from achievements_analyser.task_queue.redis_token_bucket import RedisTokenBucket
 from achievements_analyser.task_queue.steam_task import SteamTask
 
 

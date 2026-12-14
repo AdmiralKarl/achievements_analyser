@@ -5,7 +5,7 @@ import { normalizeUsername } from '@/accountRules'
 import { ApiError, deleteJson, freshCsrfToken, getJson, LOGIN_PATH, patchJson, postJson } from '@/api/client'
 import type { LinkedAccount, Role } from '@/api/types'
 
-/** GET /api/me (web/account.py) */
+/** GET /api/me (web/views/me_views.py) */
 export interface User {
   username: string
   roles: Role[]
@@ -14,7 +14,7 @@ export interface User {
 }
 
 const ACCOUNTS_PATH = '/api/me/accounts'
-/** Flask-Security's endpoint (web/security.py); change password is /api/auth/change */
+/** Flask-Security's endpoint (web/auth/security.py); change password is /api/auth/change */
 const CHANGE_USERNAME_PATH = '/api/auth/change-username'
 const CHANGE_PASSWORD_PATH = '/api/auth/change'
 

@@ -1,6 +1,6 @@
 """The endpoints about rare unlocks (T9). Tests marked db run against the PostgreSQL test container.
 
-The lists themselves are tested in tests/database/test_rarest_achievements.py; here the answers' shape and parameters.
+The lists themselves are tested in tests/database/repositories/test_achievement_list_repository_rarest.py; here the answers' shape and parameters.
 """
 
 from datetime import UTC, datetime
@@ -12,9 +12,9 @@ from flask.testing import FlaskClient
 from sqlalchemy import Connection
 from sqlalchemy.orm import Session
 
-from achievements_analyser.database.models import OwnedGame, PlayerAccount, UnlockedAchievement
-from achievements_analyser.game_dto import AchievementText
-from achievements_analyser.game_enums import AchievementsStatus, Language, Platform
+from achievements_analyser.core.game_dto import AchievementText
+from achievements_analyser.core.game_enums import AchievementsStatus, Language, Platform
+from achievements_analyser.database.models.game_models import OwnedGame, PlayerAccount, UnlockedAchievement
 from tests.factories import make_achievement, make_game, make_set
 from tests.web.web_testing import PASSWORD, AddUser, Login
 

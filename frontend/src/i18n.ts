@@ -4,7 +4,7 @@ import { createI18n } from 'vue-i18n'
 import english from '@/locales/english.json'
 
 /**
- * The languages of the interface: one file per value of the backend's Language enum (game_enums.py),
+ * The languages of the interface: one file per value of the backend's Language enum (core/game_enums.py),
  * e.g. locales/german.json. tests/test_frontend_locales.py checks that files and enum stay in sync.
  * Each file names its own BCP 47 code (used by vue-i18n and the browser's Intl formatting) and its own name.
  */
