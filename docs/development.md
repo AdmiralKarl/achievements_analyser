@@ -5,6 +5,8 @@
 3. `achievements-config update`
 4. `docker compose up -d`, then `alembic upgrade head`.
 
+How the code is laid out: [architecture.md](architecture.md).
+
 ## Package versions
 
 `pyproject.toml` names the packages, two generated files pin every version with its hashes. Commit them with the change of `pyproject.toml`, never edit them by hand.

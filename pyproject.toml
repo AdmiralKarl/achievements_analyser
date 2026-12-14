@@ -46,6 +46,8 @@ lint = [
     "ruff",
     # types of Celery for Pyright
     "celery-types",
+    # checks which layer may import which (lint-imports, contracts below)
+    "import-linter",
     "pyright",
 ]
 dev = [
@@ -105,3 +107,63 @@ script_location = "%(here)s/migrations"
 # Create new ones with --rev-id set to the next number:
 #   alembic revision --autogenerate --rev-id 0002 -m "add first seen"
 file_template = "%%(rev)s_%%(slug)s"
+
+# Which layer may import which (CONVENTIONS.md §4), checked by lint-imports in scripts/check.sh
+[tool.importlinter]
+root_package = "achievements_analyser"
+# needed to forbid libraries such as sqlalchemy in the services
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Layers"
+type = "layers"
+# "|": same level, neither may import the other
+layers = [
+    "web | task_queue",
+    "services",
+    "database | crawler",
+    "api_dto",
+    "core",
+]
+containers = ["achievements_analyser"]
+ignore_imports = [
+    # Composition root: the web app builds the queue control and the rate limit
+    "achievements_analyser.web.app -> achievements_analyser.task_queue.*",
+    # The queue area names the queues
+    "achievements_analyser.web.views.admin_queue_views -> achievements_analyser.task_queue.names",
+]
+
+[[tool.importlinter.contracts]]
+name = "Services know the platform, the database and the queue only through their protocols"
+type = "forbidden"
+source_modules = ["achievements_analyser.services"]
+forbidden_modules = [
+    "achievements_analyser.database",
+    "achievements_analyser.crawler",
+    "achievements_analyser.task_queue",
+    "achievements_analyser.web",
+    "sqlalchemy",
+    "requests",
+    "celery",
+    "redis",
+    "flask",
+]
+
+[[tool.importlinter.contracts]]
+name = "Steam clients know the rate limit only through its protocol"
+type = "forbidden"
+source_modules = ["achievements_analyser.crawler"]
+forbidden_modules = ["achievements_analyser.task_queue", "redis"]
+
+[[tool.importlinter.contracts]]
+name = "Only the worker builds the Steam clients"
+type = "forbidden"
+source_modules = ["achievements_analyser.task_queue"]
+forbidden_modules = ["achievements_analyser.crawler"]
+ignore_imports = [
+    # Composition root
+    "achievements_analyser.task_queue.worker -> achievements_analyser.crawler.*",
+    # A6: retries depend on SteamApiError, the time limits on constants of the clients (TODO_CODE_backend.md)
+    "achievements_analyser.task_queue.steam_task -> achievements_analyser.crawler.steam_http",
+    "achievements_analyser.task_queue.time_limits -> achievements_analyser.crawler.*",
+]

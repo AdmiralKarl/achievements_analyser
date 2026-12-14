@@ -2,7 +2,7 @@
 # All checks that need no database, with short output: a few lines per check, more only if it failed.
 #
 #   scripts/check.sh        everything
-#   scripts/check.sh py     Pyright, ruff check, pytest without the database tests
+#   scripts/check.sh py     Pyright, ruff check, lint-imports, pytest without the database tests
 #   scripts/check.sh web    npm run check, npm run build
 #
 # Goes on after a failed check and ends with 1 if any of them failed.
@@ -41,6 +41,7 @@ if [ "$part" != web ]; then
   cd "$repo" || exit 2
   run "pyright" 1 "$venv_bin/pyright" --pythonpath "$venv_bin/python"
   run "ruff check" 1 "$venv_bin/ruff" check
+  run "lint-imports" 1 "$venv_bin/lint-imports"
   run "pytest -m 'not db'" 1 "$venv_bin/python" -m pytest -m "not db" -q
 fi
 
