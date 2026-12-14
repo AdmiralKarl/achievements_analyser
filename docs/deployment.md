@@ -55,16 +55,19 @@ docker compose restart web worker beat
 
 `check` reports missing, unknown and invalid fields before the restart; with an invalid file the services would not start.
 
-Stopping a worker (`stop`, `restart`, or `up -d` with a new image) waits until its running tasks have ended: usually seconds, at most 7 minutes.
+Stopping a worker (`stop`, `restart` or `down`) waits until its running tasks have ended: usually seconds, at most 7 minutes.
 
 ## New version
 
 ```
 git pull
 docker compose build
+docker compose down
 docker compose run --rm config update
 docker compose up -d
 ```
+
+`down` stops all services before `migrate` changes the schema, so no old web app or worker runs against the new one. The volumes stay.
 
 
 ## Database passwords
