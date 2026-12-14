@@ -1,7 +1,14 @@
 import { fileURLToPath, URL } from 'node:url'
 
 import vue from '@vitejs/plugin-vue'
+import type { Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
+
+/** index.html is shipped as it is, comments included: they would tell visitors about the code behind it */
+const withoutHtmlComments: Plugin = {
+  name: 'without-html-comments',
+  transformIndexHtml: { order: 'post', handler: (html) => html.replace(/[ \t]*<!--[\s\S]*?-->\n?/g, '') },
+}
 
 // Flask serves the built files from dist/ (PROJEKTWISSEN.md, Frontend). There is no dev server:
 //   npm run build   production build (minified, type-checked)
@@ -10,7 +17,7 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig(({ mode }) => {
   const development = mode === 'development'
   return {
-    plugins: [vue()],
+    plugins: [vue(), withoutHtmlComments],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
