@@ -55,7 +55,6 @@ The column Answer names the class in `achievements_analyser/dto/` that describes
 | `FILE` | reads a file of the built frontend |
 | `TASK` | puts a task into the task queue |
 | `QUEUE` | asks the task queue and Redis: workers, waiting tasks, calls to Steam |
-| `STEAM` | makes a request to Steam. Not in use yet, only the command line does that today. |
 
 - `READ` is left out where an endpoint also writes.
 - Every request with a session also reads `web_user` and its roles to check the login.
