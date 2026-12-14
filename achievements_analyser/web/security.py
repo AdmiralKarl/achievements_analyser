@@ -16,6 +16,7 @@ from flask_security import (
     ChangePasswordForm,
     ChangeUsernameForm,
     LoginForm,
+    PasswordUtil,
     Security,
     SQLAlchemySessionUserDatastore,
     UsernameUtil,
@@ -109,6 +110,26 @@ class LatinUsernameUtil(UsernameUtil):
         if not self.PATTERN.fullmatch(name):
             return self.NOT_ALLOWED, None
         return None, name
+
+
+class LengthMessagePasswordUtil(PasswordUtil):
+    """Flask-Security's password rules, with an own message for a password that is too long.
+
+    Flask-Security allows at most 128 characters, fixed, but its message names only the minimum length. Counted after
+    the normalization (SECURITY_PASSWORD_NORMALIZE_FORM), so e.g. Ö counts as two. Same rule in
+    frontend/src/accountRules.ts.
+    """
+
+    MAX_LENGTH: Final = 128
+    TOO_LONG: Final = (
+        f"Password must be at most {MAX_LENGTH} characters; accented letters and some symbols count as two or more"
+    )
+
+    def validate(self, password: str, is_register: bool, **kwargs: Any) -> tuple[Optional[list[str]], str]:
+        normalized = self.normalize(password)
+        if len(normalized) > self.MAX_LENGTH:
+            return [self.TOO_LONG], normalized
+        return super().validate(password, is_register, **kwargs)
 
 
 class RaceSafeChangeUsernameForm(ChangeUsernameForm):
@@ -213,6 +234,7 @@ def init_security(app: Flask, datastore: SQLAlchemySessionUserDatastore) -> Secu
         change_password_form=LockAwareChangePasswordForm,
         change_username_form=RaceSafeChangeUsernameForm,
         username_util_cls=LatinUsernameUtil,
+        password_util_cls=LengthMessagePasswordUtil,
     )
     # Always answer in JSON, never with Flask-Security's HTML forms: the frontend is a separate JS app
     security.want_json(_always_json)

@@ -66,6 +66,16 @@ def test_too_short_password_creates_no_user(app: Flask, datastore: SQLAlchemySes
 
 
 @pytest.mark.db
+def test_too_long_password_names_the_maximum(app: Flask, datastore: SQLAlchemySessionUserDatastore) -> None:
+    result = _create_user(app, "alice", password="x" * 129)
+
+    assert result.exit_code == 1
+    assert "at most 128 characters" in result.output
+    with app.app_context():
+        assert datastore.find_user(username="alice") is None
+
+
+@pytest.mark.db
 def test_taken_username_in_other_case_is_rejected(app: Flask) -> None:
     assert _create_user(app, "Alice").exit_code == 0
 
