@@ -33,6 +33,17 @@ docker compose exec web flask create-user <name> --admin
 - `create-user` asks for the password of the first admin.
 - `docker compose ps -a` shows the health of every service (`beat` has no healthcheck).
 
+## Admins
+
+In the web nobody can change or delete an admin, only on the command line:
+
+```
+docker compose exec web flask create-user <name> --admin
+docker compose exec web flask delete-user <name>
+```
+
+`delete-user` deletes any web user. It shows the groups that go with them and asks first; for the last admin it also warns.
+
 ## Changing the config file
 
 After editing `config/config.toml`:

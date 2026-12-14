@@ -93,7 +93,7 @@ def create_app(
     app.register_blueprint(admin_users_blueprint(db_session, security))
     app.register_blueprint(queue_blueprint(db_session, queue, timedelta(hours=config.sync.interval_hours)))
     init_frontend(app, web_env.frontend_dir)
-    register_commands(app, security)
+    register_commands(app, security, db_session)
     return app
 
 

@@ -1,4 +1,4 @@
-"""Managing the web users in the web (T14).
+"""Managing the web users (T14).
 
 Rule (PLAN_frontend/PLAN.md, T14; CONVENTIONS.md §11): no role manages its own kind. Admins are untouchable in the web,
 also for themselves; an admin manages everyone else and grants every other role. A user manager manages only users
@@ -30,6 +30,14 @@ class UsernameTakenError(Exception):
 class Actor:
     user_id: int
     roles: frozenset[str]
+
+
+@dataclass(slots=True, frozen=True)
+class ConsoleDeletion:
+    """A user about to be deleted on the command line; groups and links go with them."""
+
+    user: StoredUser
+    last_admin: bool
 
 
 def refusal(actor_roles: Collection[str], target_roles: Collection[str]) -> Optional[Refusal]:
@@ -78,6 +86,17 @@ class UserAdminService:
 
     def delete(self, actor: Actor, user_id: int) -> None:
         self._check_manageable(actor, user_id)
+        self._store.remove(user_id)
+
+    def console_deletion(self, user_id: int) -> ConsoleDeletion:
+        """Only for the command line: no role check, admins included."""
+        user = self._found(user_id)
+        admins = [other.user_id for other in self._store.users() if RoleName.ADMIN in other.roles]
+        return ConsoleDeletion(user, last_admin=admins == [user_id])
+
+    def delete_from_console(self, user_id: int) -> None:
+        """Only for the command line: no role check, admins included."""
+        self._found(user_id, lock=True)
         self._store.remove(user_id)
 
     def user(self, actor: Actor, user_id: int) -> ManagedUser:
