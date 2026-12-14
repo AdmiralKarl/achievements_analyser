@@ -17,7 +17,7 @@
     "queue": "Queue"
   },
   "footer": {
-    "source": "Data from Steam. Not affiliated with Valve."
+    "source": "Game, achievement and profile data are provided by Steam. This site is not affiliated with, operated or endorsed by Valve Corporation."
   },
   "notFound": {
     "title": "Page not found",
@@ -28,7 +28,7 @@
     "welcome": {
       "title": "Welcome!",
       "text": "Statistics, interesting facts and funny findings about Steam achievements: for single players, for groups and across everyone we track.",
-      "hint": "Pick a topic below. More topics follow step by step."
+      "hint": "Pick a topic below."
     },
     "topics": {
       "games": {
@@ -51,7 +51,7 @@
       },
       "groups": {
         "title": "Groups",
-        "text": "Progress of a group together, and who is ahead of whom",
+        "text": "A group's shared progress and who is ahead of whom",
         "textNone": "Create the first group"
       },
       "activity": {
@@ -79,7 +79,7 @@
     "logout": "Sign out",
     "logoutFailed": {
       "title": "Sign-out failed",
-      "text": "You are still signed in. Please try again in a moment, especially on a device that is not yours."
+      "text": "You are still signed in. Please try again in a moment."
     }
   },
   "reauth": {
@@ -87,7 +87,7 @@
     "text": "For your security, enter your password once more. We will not ask again for {minutes} minutes.",
     "label": "Your password, {name}",
     "missing": "Please enter your password.",
-    "wrong": "That password is not right.",
+    "wrong": "The password is incorrect.",
     "confirm": "Confirm"
   },
   "errors": {
@@ -181,7 +181,7 @@
     },
     "swarm": {
       "title": "Games by rate",
-      "subtitle": "Each dot is a game, placed at its unlock rate on Steam.",
+      "subtitle": "Each dot is a game, placed at its Steam rate.",
       "description": "Average: the mean global unlock rate of its achievements. Rarest / most common: its achievement with the lowest / highest rate. The five lowest and five highest values are labeled; where several games share a value, the label shows how many.",
       "mode": "Value",
       "average": "Average",
@@ -193,7 +193,7 @@
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
       "zoomReset": "Reset",
-      "zoomHint": "Drag to move, Ctrl + mouse wheel or pinch to zoom. Click a dot to open the game.",
+      "zoomHint": "Drag to pan, Ctrl + mouse wheel or two fingers to zoom. Click a dot to open the game.",
       "group": "{count} games · {value}",
       "more": "+ {count} more",
       "highlight": "Highlight a game …",
@@ -220,11 +220,11 @@
       "gamesWithAchievements": "Games with achievements",
       "achievements": "Achievements",
       "averageCompletion": "Avg. completion",
-      "perfectGames": "At 100 %",
+      "perfectGames": "At 100%",
       "lastFetched": "Updated"
     },
     "notCounted": "{count} game with achievements is not fetched yet and does not count | {count} games with achievements are not fetched yet and do not count",
-    "empty": "No players yet. For now, accounts are added on the command line.",
+    "empty": "No players yet. A queue manager adds new accounts.",
     "noMatch": "No player matches the filter.",
     "hint": "Click a column to sort, click a row to open the profile. Accounts that are not public always stay at the bottom, their figures are unknown. While searching, the best hits come first.",
     "subtitleHidden": "{count} with hidden achievements | {count} with hidden achievements",
@@ -246,26 +246,26 @@
     "steamProfile": "Steam profile",
     "compare": "Compare with …",
     "compareUnavailable": "{name} shows no achievements and therefore cannot be compared.",
-    "lastFetched": "last updated {when}",
+    "lastFetched": "last fetched {when}",
     "games": "{total} game, {withAchievements} with achievements | {total} games, {withAchievements} with achievements",
     "unnamedGame": "App {appId}",
     "hint": {
       "intro": "Data of the game with achievements: {parts}. | Data of the {total} games with achievements: {parts}.",
       "pending": "{count} not fetched yet",
       "hidden": "{count} with hidden achievements",
-      "outdated": "{count} possibly outdated",
+      "outdated": "{count} outdated",
       "notCounted": "The figures leave out {count} game, because its unlocks were never fetched. | The figures leave out {count} games, because their unlocks were never fetched.",
       "lastKnown": "For {count} game the last fetched state counts. | For {count} games the last fetched state counts."
     },
     "tiles": {
       "averageCompletion": {
-        "label": "Avg. completion as Steam",
+        "label": "Avg. completion like Steam",
         "info": "Mean completion per game, only over games with at least one unlocked achievement. This is how Steam computes it.",
         "sub": "over {count} started game | over {count} started games"
       },
       "averageAll": {
         "label": "Avg. completion, all games",
-        "info": "Mean completion per game over all fetched games with achievements, also those without an unlock (0 %). Starting a new game raises the figure instead of lowering it as on Steam.",
+        "info": "Mean completion per game over all fetched games with achievements, also those without an unlock (0%). Starting a new game raises the figure instead of lowering it as on Steam.",
         "sub": "over {count} game with achievements | over {count} games with achievements"
       },
       "achievements": {
@@ -283,19 +283,19 @@
         "more": "+{count}"
       },
       "perfectGames": {
-        "label": "Games at 100 %",
+        "label": "Games at 100%",
         "info": "Games in which every achievement that is not archived is unlocked.",
         "sub": "of {count} fetched game | of {count} fetched games"
       },
       "rarest": {
         "label": "Rarest achievement",
-        "info": "Unlocked achievement with the lowest global percentage. If several share the place, their number is shown below.",
+        "info": "Unlocked achievement with the lowest global unlock rate. If several share the place, their number is shown below.",
         "ties": "{count} achievements share first place"
       },
       "averageRarity": {
         "label": "Avg. rarity",
-        "info": "Mean global percentage of the unlocked achievements. Smaller = rarer.",
-        "sub": "Mean over all achievements"
+        "info": "Mean global unlock rate of the unlocked achievements. Smaller = rarer.",
+        "sub": "Mean over the unlocked achievements"
       },
       "unavailableNotShown": "Not available: games not visible"
     },
@@ -313,11 +313,11 @@
       "fetched": "fetched",
       "pending": "not fetched yet",
       "hidden": "achievements hidden",
-      "outdated": "possibly outdated",
+      "outdated": "outdated",
       "withoutAchievements": "games without achievements",
       "bar": "Fetch status of the {total} games with achievements",
       "counted": "{counted} of {total} game with achievements counts towards the figures | {counted} of {total} games with achievements count towards the figures",
-      "gamesFetched": "list of games updated {when}",
+      "gamesFetched": "list of games fetched {when}",
       "notShown": "Without visible games there is no overview."
     },
     "groups": {
@@ -389,7 +389,7 @@
       }
     },
     "linkedAccounts": {
-      "intro": "Link the Steam accounts that belong to you. Pages such as “What am I missing?” then show your view. This is optional: without a link you see every page, only the “me” parts are missing.",
+      "intro": "Link the Steam accounts that belong to you. Pages such as “What am I missing?” then show your view. Without a link only these parts are missing.",
       "linked": "Linked",
       "none": "No account linked yet.",
       "main": "Main account",
@@ -401,7 +401,7 @@
       "thisIsMe": "This is me",
       "noMatch": "No match.",
       "allLinked": "All accounts are linked already.",
-      "missing": "Your account is missing? An admin adds new accounts.",
+      "missing": "Your account is missing? A queue manager adds new accounts.",
       "noRights": "A link grants no rights and is not verified. Several users can link the same account."
     },
     "display": {
@@ -424,7 +424,7 @@
       "achievements": {
         "label": "Achievements",
         "info": "Without achievements the developer removed (archived).",
-        "archived": "{count} removed one hidden | {count} removed ones hidden",
+        "archived": "without {count} removed | without {count} removed",
         "sets": "in {count} set | in {count} sets"
       },
       "average": {
@@ -434,7 +434,7 @@
       },
       "rarest": {
         "label": "Rarest achievement",
-        "info": "The achievement with the lowest global rate. If several share it, their number is shown.",
+        "info": "The achievement with the lowest global unlock rate. If several share it, their number is shown.",
         "ties": "{count} achievements share this rate"
       },
       "owners": {
@@ -444,11 +444,11 @@
       },
       "ourAverage": {
         "label": "Our avg. completion",
-        "info": "Mean completion over our players who started the game (as Steam: only with at least one achievement).",
-        "sub": "as Steam"
+        "info": "Mean completion over our players who started the game (like Steam: only with at least one achievement).",
+        "sub": "like Steam"
       },
       "everyone": {
-        "label": "Everyone of us",
+        "label": "All of us",
         "info": "Achievements every one of our players who started the game has.",
         "sub": "achievements everyone has"
       }
@@ -460,7 +460,7 @@
       },
       "ourAverage": {
         "label": "Avg. completion",
-        "info": "Mean completion over the chosen players who started the game (as Steam: only with at least one achievement)."
+        "info": "Mean completion over the chosen players who started the game (like Steam: only with at least one achievement)."
       },
       "everyone": {
         "label": "Everyone",
@@ -506,13 +506,13 @@
       "unlocked": "{name} has it"
     },
     "filters": {
-      "label": "Filter of the achievements",
+      "label": "Achievement filters",
       "all": "All",
       "open": "Open for …",
       "openFor": "Open for {name}",
       "openHint": "First pick a player with known achievements in the table",
-      "nobody": "Nobody of us",
-      "everyone": "Everyone of us",
+      "nobody": "None of us",
+      "everyone": "All of us",
       "onlyOf": "Only {name}",
       "group": {
         "label": "Unlocked by:",
@@ -566,7 +566,7 @@
       "name": "Game",
       "progress": "Progress",
       "unlocked": "Unlocked",
-      "playtime": "Play time",
+      "playtime": "Playtime",
       "lastUnlocked": "Last unlock",
       "ascending": "Sorted ascending, reverse",
       "descending": "Sorted descending, reverse"
@@ -582,7 +582,7 @@
       "withAchievements": "With achievements",
       "started": "Started",
       "notStarted": "Not started",
-      "perfect": "100 %",
+      "perfect": "100%",
       "missing": "Data missing",
       "withoutAchievements": "Without achievements",
       "all": "All"
@@ -605,18 +605,18 @@
     "dlc": "DLC: {name}",
     "dlcUnnamed": "unnamed",
     "atSteam": "on Steam",
-    "percentLabel": "{percent} of all Steam players have it"
+    "percentLabel": "{percent} of players on Steam have it"
   },
   "whoHasIt": {
     "counter": "{count} of {of}",
-    "title": "Who of us has it?",
+    "title": "Which of us has it?",
     "have": "Have it ({count})",
     "missing": "Missing ({count})",
     "first": "first",
     "unknownDate": "date unknown",
-    "nobody": "Nobody of us.",
+    "nobody": "None of us.",
     "everyone": "All of us have it.",
-    "loading": "Loading who of us has it …",
+    "loading": "Loading which of us has it …",
     "nobodyOfGroup": "None of these players.",
     "everyoneOfGroup": "All of them have it."
   },
@@ -636,7 +636,7 @@
     "all": "all",
     "count": "{count} open achievement | {count} open achievements",
     "shown": ", {count} shown (at most {perGame} per game)",
-    "order": "by Steam percentage, easiest first",
+    "order": "by Steam rate, easiest first",
     "page": "page {page} of {pages}",
     "notCounted": "{count} game is not counted because its achievements have not been fetched yet. | {count} games are not counted because their achievements have not been fetched yet.",
     "empty": "Nothing open.",
@@ -647,7 +647,7 @@
     "perPlayerOff": "Does not apply while a player is filtered",
     "hideDlc": "Hide DLC achievements",
     "mostOfUs": "Only what most of us have",
-    "mostOfUsInfo": "Only achievements more than half of our players who started the game have, and only from 3 such players on. This drops e.g. multiplayer achievements almost all of us lack.",
+    "mostOfUsInfo": "Only achievements more than half of our players who started the game have, and only from {count} such players on. This drops e.g. multiplayer achievements almost all of us lack.",
     "mostOfUsOff": "Needs at least {count} players with visible achievements",
     "beta": "Beta",
     "onlyFor": "Only for:",
@@ -670,12 +670,12 @@
     "strip": {
       "title": "Rare achievements per player, below",
       "lowest": "from {percent}",
-      "onlyOf": "Only of {name}",
+      "onlyOf": "Only {name}'s",
       "showAll": "Show all",
       "empty": "None of us has an achievement below {limit}."
     },
     "distribution": {
-      "title": "Achievements by Steam percentage",
+      "title": "Achievements by Steam rate",
       "kind": "Which achievements",
       "unlocked": "Unlocked",
       "open": "Open",
@@ -701,8 +701,8 @@
     },
     "missed": {
       "title": "Easily missed",
-      "subtitle": "Achievements almost everyone has, only some of us not",
-      "groupSubtitle": "Achievements almost everyone has, only some of these players not"
+      "subtitle": "Achievements almost everyone has, except some of us",
+      "groupSubtitle": "Achievements almost everyone has, except some of these players"
     },
     "mine": {
       "title": "What am I missing?",
@@ -736,7 +736,7 @@
   "feed": {
     "count": "{count} achievement | {count} achievements",
     "rareOnly": "Only rare ones (below {limit})",
-    "onlyOf": "Only of:",
+    "onlyOf": "Only from:",
     "today": "Today",
     "yesterday": "Yesterday",
     "undatedMissing": "{count} achievement with an unknown date is missing here | {count} achievements with an unknown date are missing here",
@@ -785,7 +785,7 @@
       "from": "from {count}"
     },
     "pickedWeek": "All {weekdays}, {from} to {to}",
-    "clearPick": "Clear the choice",
+    "clearPick": "Clear selection",
     "weekdays": {
       "1": "Mondays",
       "2": "Tuesdays",
@@ -813,7 +813,7 @@
     }
   },
   "group": {
-    "breadcrumb": "Path",
+    "breadcrumb": "Breadcrumb",
     "comparison": "Comparison",
     "titleMore": "{names} and {count} others",
     "players": "{count} player | {count} players",
@@ -841,19 +841,19 @@
         "info": "Games with achievements that both own."
       },
       "unlocked": {
-        "label": "Reached together",
+        "label": "Unlocked together",
         "sub": "of {count} achievement | of {count} achievements",
         "info": "Different achievements of the group games that at least one member has unlocked."
       },
       "share": {
         "label": "Shared progress",
         "sub": "one member per achievement is enough",
-        "info": "Achievements reached together divided by all achievements of the group games."
+        "info": "Achievements unlocked together divided by all achievements of the group games."
       },
       "perfect": {
         "label": "Completed together",
         "sub": "games with all achievements",
-        "onlyTogether": "{count} of them only together | {count} of them only together",
+        "onlyTogether": "{count} of them only as a group | {count} of them only as a group",
         "info": "Group games in which every achievement was unlocked by at least one member."
       }
     },
@@ -954,7 +954,7 @@
   },
   "admin": {
     "title": "User management",
-    "subtitle": "Who may log in",
+    "subtitle": "Who may sign in",
     "nav": {
       "label": "Areas of the administration",
       "users": "Users"
@@ -989,34 +989,34 @@
         "lockedTitle": "Locked after too many wrong passwords until {time}"
       },
       "notManageable": {
-        "admin": "Admins can only be managed on the console",
+        "admin": "Admins cannot be managed here",
         "has_role": "Only an admin manages users with a role"
       },
       "empty": "No user matches.",
       "create": "Add user",
       "actions": {
         "label": "Actions for {name}",
-        "unlock": "Lift the lock",
+        "unlock": "Unlock",
         "password": "New start password",
         "role": "Change role",
         "deactivate": "Deactivate",
-        "activate": "Activate again",
+        "activate": "Reactivate",
         "delete": "Delete"
       },
       "done": {
-        "created": "{name} is added and can log in.",
-        "password": "{name} has a new start password and is logged out everywhere.",
+        "created": "{name} is added and can sign in.",
+        "password": "{name} has a new start password and is signed out everywhere.",
         "roles": "Roles of {name}: {roles}.",
         "noRole": "{name} has no role any more.",
-        "activated": "{name} can log in again.",
-        "deactivated": "{name} is deactivated and logged out everywhere.",
+        "activated": "{name} can sign in again.",
+        "deactivated": "{name} is deactivated and signed out everywhere.",
         "deleted": "{name} is deleted.",
-        "unlocked": "The lock of {name} is lifted."
+        "unlocked": "{name} is unlocked."
       }
     },
     "dialogs": {
       "username": "Sign-in name",
-      "usernameHelp": "{min} to {max} characters: Latin letters (also with umlauts and accents), digits and _ - . (not at the start or end). The user logs in with it.",
+      "usernameHelp": "{min} to {max} characters: Latin letters (also with umlauts and accents), digits and _ - . (not at the start or end). The user signs in with it.",
       "usernameRefused": "This sign-in name is not accepted.",
       "startPassword": "Start password",
       "newStartPassword": "New start password",
@@ -1028,14 +1028,14 @@
       "passwordRefused": "This password is not accepted.",
       "showPassword": "Show password",
       "roles": "Roles",
-      "rolesHelp": "No box ticked means no role. User managers add and manage users without a role, queue managers run the task queue. Admins are only made on the console.",
+      "rolesHelp": "No box ticked means no role. User managers add and manage users without a role, queue managers run the task queue. Admins can only be managed on the server.",
       "create": {
         "title": "Add user",
         "confirm": "Add"
       },
       "password": {
         "title": "New start password for {name}",
-        "text": "The old password stops working, and {name} is logged out everywhere.",
+        "text": "The old password stops working, and {name} is signed out everywhere.",
         "unlocks": "The lock ends too.",
         "confirm": "Set password"
       },
@@ -1045,14 +1045,14 @@
       },
       "deactivate": {
         "title": "Deactivate {name}?",
-        "text": "{name} is logged out everywhere at once and cannot log in any more. Linked accounts and groups stay. You can undo this at any time.",
+        "text": "{name} is signed out everywhere at once and cannot sign in any more. Linked accounts and groups stay. You can undo this at any time.",
         "confirm": "Deactivate"
       },
       "delete": {
         "title": "Delete {name} for good?",
         "groups": "This group is deleted too, also for everyone else: | These {count} groups are deleted too, also for everyone else:",
         "text": "This cannot be undone. The Steam accounts and their achievements stay.",
-        "deactivateHint": "If the user should only no longer log in, deactivating is enough.",
+        "deactivateHint": "If the user should only no longer sign in, deactivating is enough.",
         "deactivateInstead": "Deactivate instead",
         "confirm": "Delete for good"
       }
@@ -1075,7 +1075,7 @@
       "off": "Stopped",
       "loadedAt": "As of {time}",
       "stop": "Stop",
-      "go": "Go on"
+      "go": "Resume"
     },
     "overview": {
       "unreachable": "The task queue cannot be reached. What the workers do is unknown, and new syncs start only once it is back.",
@@ -1213,7 +1213,7 @@
       },
       "public": "public",
       "nextRun": "on the next run",
-      "running": "running, {percent} %",
+      "running": "running, {percent}%",
       "waiting": "waiting",
       "syncNow": "Sync now",
       "hint": "Every account in the database. While a sync runs or waits, its state stands in place of the buttons; the account cannot be deleted then. A sync by hand comes before the scheduled ones.",

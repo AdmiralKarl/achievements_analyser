@@ -17,7 +17,7 @@
     "queue": "Queue"
   },
   "footer": {
-    "source": "Daten von Steam. Nicht mit Valve verbunden."
+    "source": "Spiel-, Erfolgs- und Profildaten stammen von Steam. Diese Seite steht in keiner Verbindung zur Valve Corporation und wird von ihr weder betrieben noch unterstützt."
   },
   "notFound": {
     "title": "Seite nicht gefunden",
@@ -28,7 +28,7 @@
     "welcome": {
       "title": "Willkommen!",
       "text": "Statistiken, interessante Fakten und lustige Auffälligkeiten zu Steam-Erfolgen: für einzelne Spieler, für Gruppen und über alle, die wir verfolgen.",
-      "hint": "Wähle unten ein Thema. Weitere Themen kommen nach und nach dazu."
+      "hint": "Wähle unten ein Thema."
     },
     "topics": {
       "games": {
@@ -79,7 +79,7 @@
     "logout": "Abmelden",
     "logoutFailed": {
       "title": "Abmelden fehlgeschlagen",
-      "text": "Du bist noch angemeldet. Bitte versuche es gleich noch einmal, besonders an einem fremden Gerät."
+      "text": "Du bist noch angemeldet. Bitte versuche es gleich noch einmal."
     }
   },
   "reauth": {
@@ -101,7 +101,7 @@
     "account_known": "Diesen Account gibt es schon als „{name}“. Abgleichen kannst du ihn unter „Spieler“.",
     "sync_active": "Hierfür wartet oder läuft schon ein Abgleich.",
     "sync_ended": "Dieser Abgleich ist schon beendet.",
-    "queue_unreachable": "Die Warteschlange ist gerade nicht erreichbar. Versuch es später noch einmal.",
+    "queue_unreachable": "Die Task-Queue ist gerade nicht erreichbar. Bitte später erneut versuchen.",
     "reauth_required": "Bitte bestätige zuerst dein Passwort.",
     "too_many_attempts": "Zu viele falsche Passwörter. Bitte später erneut versuchen.",
     "unreachable": "Der Server ist nicht erreichbar. Bitte später erneut versuchen."
@@ -154,7 +154,7 @@
     },
     "distribution": {
       "title": "Verteilung der Erfolge",
-      "subtitle": "So viele Erfolge haben diese Quote bei Steam. Archivierte Erfolge zählen nicht mit.",
+      "subtitle": "Wie viele Erfolge welche Steam-Quote haben. Archivierte Erfolge zählen nicht mit.",
       "binWidth": "Balkenbreite",
       "yAxis": "y-Achse",
       "count": "Anzahl",
@@ -172,16 +172,16 @@
       "zoomReset": "Zurücksetzen",
       "onlyRare": "Nur seltene (0–{limit} %)",
       "zoomHint": "Ziehen verschiebt, Strg + Mausrad oder zwei Finger zoomen. Steam nennt Erfolge unter 10 % selten.",
-      "unlocked": "erreicht",
+      "unlocked": "freigeschaltet",
       "open": "offen",
-      "unlockedOf": "{unlocked} von {count} erreicht",
-      "tableHint": "Anzahl: erreicht / alle, Anteil: davon erreicht",
+      "unlockedOf": "{unlocked} von {count} freigeschaltet",
+      "tableHint": "Anzahl: freigeschaltet / alle, Anteil: davon freigeschaltet",
       "rare": "selten, unter {limit}:",
       "others": "übrige:"
     },
     "swarm": {
       "title": "Spiele nach Quote",
-      "subtitle": "Jeder Punkt ist ein Spiel, an der Stelle seiner Quote bei Steam.",
+      "subtitle": "Jeder Punkt ist ein Spiel, an der Stelle seiner Steam-Quote.",
       "description": "Durchschnitt: die mittlere globale Freischaltquote seiner Erfolge. Seltenster / häufigster: sein Erfolg mit der niedrigsten / höchsten Quote. Die fünf niedrigsten und fünf höchsten Werte sind beschriftet; teilen sich mehrere Spiele einen Wert, steht dort ihre Anzahl.",
       "mode": "Wert",
       "average": "Durchschnitt",
@@ -224,7 +224,7 @@
       "lastFetched": "Stand"
     },
     "notCounted": "{count} Spiel mit Erfolgen ist noch nicht abgerufen und zählt nicht mit | {count} Spiele mit Erfolgen sind noch nicht abgerufen und zählen nicht mit",
-    "empty": "Noch keine Spieler. Accounts werden vorerst über die Kommandozeile hinzugefügt.",
+    "empty": "Noch keine Spieler. Neue Accounts fügt ein Queue-Verwalter hinzu.",
     "noMatch": "Kein Spieler passt zum Filter.",
     "hint": "Klick auf eine Spalte sortiert, Klick auf eine Zeile öffnet das Profil. Nicht öffentliche Accounts stehen immer unten, ihre Zahlen sind unbekannt. Bei einer Suche stehen die besten Treffer zuerst.",
     "subtitleHidden": "{count} mit verborgenen Erfolgen",
@@ -252,7 +252,7 @@
     "hint": {
       "intro": "Datenstand des Spiels mit Erfolgen: {parts}. | Datenstand der {total} Spiele mit Erfolgen: {parts}.",
       "pending": "{count} noch nicht abgerufen",
-      "hidden": "{count} mit versteckten Erfolgen",
+      "hidden": "{count} mit verborgenen Erfolgen",
       "outdated": "{count} mit veraltetem Stand",
       "notCounted": "Die Kennzahlen lassen {count} Spiel aus, weil seine Freischaltungen noch nie abgerufen wurden. | Die Kennzahlen lassen {count} Spiele aus, weil ihre Freischaltungen noch nie abgerufen wurden.",
       "lastKnown": "Bei {count} Spiel zählt der zuletzt abgerufene Stand. | Bei {count} Spielen zählt der zuletzt abgerufene Stand."
@@ -289,13 +289,13 @@
       },
       "rarest": {
         "label": "Seltenster Erfolg",
-        "info": "Freigeschalteter Erfolg mit der niedrigsten globalen Quote. Teilen sich mehrere Erfolge den Platz, steht darunter ihre Anzahl.",
+        "info": "Freigeschalteter Erfolg mit der niedrigsten globalen Freischaltquote. Teilen sich mehrere Erfolge den Platz, steht darunter ihre Anzahl.",
         "ties": "{count} Erfolge teilen sich Platz 1"
       },
       "averageRarity": {
         "label": "Ø Seltenheit",
-        "info": "Mittlere globale Quote seiner freigeschalteten Erfolge. Kleiner = seltener.",
-        "sub": "Mittel über alle Erfolge"
+        "info": "Mittlere globale Freischaltquote seiner freigeschalteten Erfolge. Kleiner = seltener.",
+        "sub": "Mittel über seine freigeschalteten Erfolge"
       },
       "unavailableNotShown": "Nicht verfügbar: Spiele nicht sichtbar"
     },
@@ -312,7 +312,7 @@
       "title": "Datenstand",
       "fetched": "abgerufen",
       "pending": "noch nicht abgerufen",
-      "hidden": "Erfolge versteckt",
+      "hidden": "Erfolge verborgen",
       "outdated": "Stand veraltet",
       "withoutAchievements": "Spiele ohne Erfolge",
       "bar": "Abrufstand der {total} Spiele mit Erfolgen",
@@ -323,7 +323,7 @@
     "groups": {
       "title": "Gruppen mit {name}",
       "none": "In keiner Gruppe.",
-      "unavailable": "{name} zeigt keine Erfolge und kann deshalb in keine neue Gruppe."
+      "unavailable": "{name} zeigt keine Erfolge und kann deshalb keiner neuen Gruppe hinzugefügt werden."
     },
     "notShown": "Spiele nicht sichtbar",
     "notShownHint": "Spiele und Erfolge sind nicht sichtbar, deshalb gibt es keine Kennzahlen.",
@@ -389,11 +389,11 @@
       }
     },
     "linkedAccounts": {
-      "intro": "Verknüpfe die Steam-Accounts, die dir gehören. Seiten wie „Was fehlt mir?“ zeigen dann deine Sicht. Das ist freiwillig: Ohne Verknüpfung siehst du alle Seiten, nur die „Mir“-Teile fehlen.",
+      "intro": "Verknüpfe die Steam-Accounts, die dir gehören. Seiten wie „Was fehlt mir?“ zeigen dann deine Sicht. Ohne Verknüpfung fehlen nur diese Teile.",
       "linked": "Verknüpft",
       "none": "Noch kein Account verknüpft.",
       "main": "Hauptaccount",
-      "makeMain": "Als Hauptaccount",
+      "makeMain": "Zum Hauptaccount machen",
       "unlink": "Lösen",
       "noMain": "Kein Hauptaccount gewählt. „Mein Profil“ erscheint erst mit einem.",
       "linkTitle": "Account verknüpfen",
@@ -401,7 +401,7 @@
       "thisIsMe": "Das bin ich",
       "noMatch": "Kein Treffer.",
       "allLinked": "Alle Accounts sind schon verknüpft.",
-      "missing": "Dein Account fehlt? Neue Accounts fügt ein Admin hinzu.",
+      "missing": "Dein Account fehlt? Neue Accounts fügt ein Queue-Verwalter hinzu.",
       "noRights": "Eine Verknüpfung gibt keine Rechte und wird nicht geprüft. Mehrere Nutzer können denselben Account verknüpfen."
     },
     "display": {
@@ -424,17 +424,17 @@
       "achievements": {
         "label": "Erfolge",
         "info": "Ohne Erfolge, die der Entwickler entfernt hat (archiviert).",
-        "archived": "{count} entfernter ausgeblendet | {count} entfernte ausgeblendet",
+        "archived": "ohne {count} entfernten | ohne {count} entfernte",
         "sets": "in {count} Set | in {count} Sets"
       },
       "average": {
         "label": "Ø Steam-Quote",
-        "info": "Mittel der weltweiten Freischaltquoten aller Erfolge.",
+        "info": "Mittel der globalen Freischaltquoten aller Erfolge.",
         "sub": "aller Erfolge"
       },
       "rarest": {
         "label": "Seltenster Erfolg",
-        "info": "Erfolg mit der niedrigsten weltweiten Quote. Teilen sich mehrere diese Quote, steht ihre Anzahl da.",
+        "info": "Erfolg mit der niedrigsten globalen Freischaltquote. Teilen sich mehrere diese Quote, steht ihre Anzahl da.",
         "ties": "{count} Erfolge mit dieser Quote"
       },
       "owners": {
@@ -448,7 +448,7 @@
         "sub": "wie Steam"
       },
       "everyone": {
-        "label": "Von allen von uns",
+        "label": "Von uns allen",
         "info": "Erfolge, die jeder unserer Spieler mit angefangenem Spiel hat.",
         "sub": "Erfolge, die jeder hat"
       }
@@ -512,10 +512,10 @@
       "openFor": "Offen für {name}",
       "openHint": "Erst einen Spieler mit bekannten Erfolgen in der Tabelle wählen",
       "nobody": "Von niemandem von uns",
-      "everyone": "Von allen von uns",
+      "everyone": "Von uns allen",
       "onlyOf": "Nur {name}",
       "group": {
-        "label": "Hat es:",
+        "label": "Freigeschaltet von:",
         "info": "Es zählen nur Spieler mit mindestens einem bekannten Erfolg in diesem Spiel.",
         "all": "Alle Erfolge",
         "one": "Nur einer",
@@ -605,7 +605,7 @@
     "dlc": "DLC: {name}",
     "dlcUnnamed": "ohne Namen",
     "atSteam": "bei Steam",
-    "percentLabel": "{percent} aller Steam-Spieler haben ihn"
+    "percentLabel": "{percent} der Spieler bei Steam haben ihn"
   },
   "whoHasIt": {
     "counter": "{count} von {of}",
@@ -647,7 +647,7 @@
     "perPlayerOff": "Gilt nicht, solange ein Spieler gefiltert ist",
     "hideDlc": "DLC-Erfolge ausblenden",
     "mostOfUs": "Nur was die meisten von uns haben",
-    "mostOfUsInfo": "Nur Erfolge, die mehr als die Hälfte unserer Spieler mit angefangenem Spiel hat, und erst ab 3 solchen Spielern. So fallen z. B. Mehrspieler-Erfolge weg, die fast allen von uns fehlen.",
+    "mostOfUsInfo": "Nur Erfolge, die mehr als die Hälfte unserer Spieler mit angefangenem Spiel hat, und erst ab {count} solchen Spielern. So fallen z. B. Mehrspieler-Erfolge weg, die fast allen von uns fehlen.",
     "mostOfUsOff": "Geht erst ab {count} Spielern mit sichtbaren Erfolgen",
     "beta": "Beta",
     "onlyFor": "Nur für:",
@@ -677,11 +677,11 @@
     "distribution": {
       "title": "Erfolge nach Steam-Quote",
       "kind": "Welche Erfolge",
-      "unlocked": "Erreicht",
+      "unlocked": "Freigeschaltet",
       "open": "Offen",
       "both": "Beides",
       "summary": {
-        "unlocked": "{count} erreichter Erfolg | {count} erreichte Erfolge",
+        "unlocked": "{count} freigeschalteter Erfolg | {count} freigeschaltete Erfolge",
         "openStarted": "{count} offener Erfolg in angefangenen Spielen | {count} offene Erfolge in angefangenen Spielen",
         "openAll": "{count} offener Erfolg in allen Spielen | {count} offene Erfolge in allen Spielen",
         "bothStarted": "{count} Erfolg in angefangenen Spielen | {count} Erfolge in angefangenen Spielen",
@@ -841,14 +841,14 @@
         "info": "Spiele mit Erfolgen, die beide besitzen."
       },
       "unlocked": {
-        "label": "Gemeinsam erreicht",
+        "label": "Gemeinsam freigeschaltet",
         "sub": "von {count} Erfolg | von {count} Erfolgen",
         "info": "Verschiedene Erfolge der Gruppenspiele, die mindestens ein Mitglied freigeschaltet hat."
       },
       "share": {
-        "label": "Gemeinsamer Anteil",
+        "label": "Gemeinsamer Fortschritt",
         "sub": "ein Mitglied genügt je Erfolg",
-        "info": "Gemeinsam erreichte Erfolge geteilt durch alle Erfolge der Gruppenspiele."
+        "info": "Gemeinsam freigeschaltete Erfolge geteilt durch alle Erfolge der Gruppenspiele."
       },
       "perfect": {
         "label": "Gemeinsam komplett",
@@ -989,7 +989,7 @@
         "lockedTitle": "Nach zu vielen falschen Passwörtern gesperrt bis {time}"
       },
       "notManageable": {
-        "admin": "Admins lassen sich nur über die Konsole verwalten",
+        "admin": "Admins lassen sich hier nicht verwalten",
         "has_role": "Nur ein Admin verwaltet Nutzer mit einer Rolle"
       },
       "empty": "Kein Nutzer passt dazu.",
@@ -1028,7 +1028,7 @@
       "passwordRefused": "Dieses Passwort wird nicht angenommen.",
       "showPassword": "Passwort zeigen",
       "roles": "Rollen",
-      "rolesHelp": "Ohne Häkchen hat der Nutzer keine Rolle. Nutzerverwalter legen Nutzer ohne Rolle an und verwalten sie, Queue-Verwalter steuern die Task-Queue. Admins gibt es nur über die Konsole.",
+      "rolesHelp": "Ohne Häkchen hat der Nutzer keine Rolle. Nutzerverwalter legen Nutzer ohne Rolle an und verwalten sie, Queue-Verwalter steuern die Task-Queue. Admins können nur auf dem Server verwaltet werden.",
       "create": {
         "title": "Nutzer anlegen",
         "confirm": "Anlegen"
@@ -1078,7 +1078,7 @@
       "go": "Fortsetzen"
     },
     "overview": {
-      "unreachable": "Die Warteschlange ist nicht erreichbar. Was die Worker tun, ist unbekannt, und neue Abgleiche starten erst, wenn sie wieder da ist.",
+      "unreachable": "Die Task-Queue ist nicht erreichbar. Was die Worker tun, ist unbekannt, und neue Abgleiche starten erst, wenn sie wieder da ist.",
       "noWorker": "Kein Worker antwortet. Abgleiche werden eingereiht, aber nicht bearbeitet.",
       "cooldown": "Steam-Pause bis {time}. Steam hat mit 429 (zu viele Anfragen) geantwortet. Alle Tasks warten so lange, danach geht es von selbst weiter.",
       "running": "Läuft gerade",
@@ -1167,11 +1167,11 @@
       "queuedAt": "eingereiht {time}",
       "failedGames": "Gescheiterte Spiele:",
       "allFailedGames": "Alle {count} zeigen",
-      "importGame": "neu holen",
-      "importGameAgain": "Neu holen",
+      "importGame": "neu abrufen",
+      "importGameAgain": "Neu abrufen",
       "retry": "Erneut starten",
       "queued": "{name} ist eingereiht.",
-      "queuedLater": "{name} ist eingereiht. Die Warteschlange war nicht erreichbar, der Zeitplan startet den Abgleich in spätestens 5 Minuten."
+      "queuedLater": "{name} ist eingereiht. Die Task-Queue war nicht erreichbar, der Zeitplan startet den Abgleich in spätestens 5 Minuten."
     },
     "cancelDialog": {
       "title": "Abgleich von {name} abbrechen?",
@@ -1237,7 +1237,7 @@
       "columns": {
         "game": "Spiel",
         "achievements": "Erfolge",
-        "fetched": "Zuletzt geholt",
+        "fetched": "Zuletzt abgerufen",
         "problem": "Problem"
       },
       "never": "nie",
@@ -1246,7 +1246,7 @@
         "store_unavailable": "nicht im Store",
         "unsupported_type": "kein Spiel"
       },
-      "hint": "Das am längsten nicht geholte Spiel steht oben. Gelb: der letzte Import ist gescheitert. Grau: die App wird nicht gespeichert. „Neu holen“ kommt vor jedem Account-Abgleich dran."
+      "hint": "Das am längsten nicht abgerufene Spiel steht oben. Gelb: der letzte Import ist gescheitert. Grau: die App wird nicht gespeichert. „Neu abrufen“ kommt vor jedem Account-Abgleich dran."
     },
     "hidden": {
       "intro": "Accounts, die ihr Profil oder ihre Spieldetails verborgen haben. Was sie besitzen und freigeschaltet haben, bleibt in der Datenbank, wird aber nirgends gezeigt. Die Spiele selbst bleiben auf den Spielseiten sichtbar.",
@@ -1260,20 +1260,20 @@
       "total": "Zusammen",
       "orphans": {
         "title": "Spiele ohne sichtbaren Besitzer",
-        "intro": "Gespeicherte Spiele, die kein Account mit sichtbaren Spielen besitzt. Sie bleiben auf ihren Spielseiten sichtbar. „Private Besitzer“ zählt die verborgenen Accounts, denen das Spiel gehört; „keiner“ heißt, kein gespeicherter Account besitzt es, etwa weil seine Besitzer gelöscht wurden.",
+        "intro": "Gespeicherte Spiele, die kein Account mit sichtbaren Spielen besitzt. Sie bleiben auf ihren Spielseiten sichtbar. „Verborgene Besitzer“ zählt die verborgenen Accounts, denen das Spiel gehört; „keiner“ heißt, kein gespeicherter Account besitzt es, etwa weil seine Besitzer gelöscht wurden.",
         "none": "Jedes gespeicherte Spiel besitzt mindestens ein Account mit sichtbaren Spielen.",
-        "owners": "{count} privater Besitzer | {count} private Besitzer",
+        "owners": "{count} verborgener Besitzer | {count} verborgene Besitzer",
         "sort": {
           "name": "Spiel",
           "achievements": "Erfolge",
-          "fetched": "Zuletzt geholt",
-          "owners": "Private Besitzer"
+          "fetched": "Zuletzt abgerufen",
+          "owners": "Verborgene Besitzer"
         },
         "noOwner": "keiner",
         "delete": {
           "button": "{count} Spiel ohne Besitzer löschen | {count} Spiele ohne Besitzer löschen",
           "title": "{count} Spiel ohne Besitzer löschen? | {count} Spiele ohne Besitzer löschen?",
-          "text": "Gelöscht werden die Spiele, die kein Account besitzt („keiner“), mit ihren Erfolgen und Texten. Spiele mit privaten Besitzern bleiben. Besitzt ein Account ein Spiel später wieder, holt sein Abgleich es neu; das kann dauern.",
+          "text": "Gelöscht werden die Spiele, die kein Account besitzt („keiner“), mit ihren Erfolgen und Texten. Spiele mit verborgenen Besitzern bleiben. Besitzt ein Account ein Spiel später wieder, holt sein Abgleich es neu; das kann dauern.",
           "confirm": "Endgültig löschen",
           "done": "{count} Spiel gelöscht. | {count} Spiele gelöscht."
         }

@@ -175,7 +175,7 @@ const haveText = (item: MissedAchievement) =>
         :disabled="mostOfUsOff !== undefined"
         @change="setFlag('most_of_us', ($event.target as HTMLInputElement).checked)"
       />
-      <label class="form-check-label small" for="missed-ours" :title="mostOfUsOff ?? t('missed.mostOfUsInfo')">
+      <label class="form-check-label small" for="missed-ours" :title="mostOfUsOff ?? t('missed.mostOfUsInfo', { count: formatNumber(MOST_OF_US_FROM) })">
         {{ t('missed.mostOfUs') }} <BBadge variant="warning" class="beta">{{ t('missed.beta') }}</BBadge>
       </label>
     </div>
