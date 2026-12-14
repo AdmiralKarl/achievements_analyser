@@ -9,7 +9,7 @@
 import { BAlert, BButton, BCard, BFormGroup, BFormInput, BModal } from 'bootstrap-vue-next'
 import { computed, nextTick, ref } from 'vue'
 
-import { normalizeUsername, PASSWORD_MIN, passwordTooShort, USERNAME_MAX, USERNAME_MIN, usernameProblem } from '@/accountRules'
+import { normalizeUsername, PASSWORD_MAX, PASSWORD_MIN, passwordProblem, USERNAME_MAX, USERNAME_MIN, usernameProblem } from '@/accountRules'
 import { ApiError } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
 import { useI18n } from '@/i18n'
@@ -161,8 +161,9 @@ const passwordSaved = ref(false)
 const passwordRuleErrors = computed<Record<string, string>>(() => {
   const errors: Record<string, string> = {}
   if (currentPassword.value === '') errors.password = t('settings.account.password.currentMissing')
-  if (passwordTooShort(newPassword.value)) {
-    errors.new_password = t('settings.account.password.length', { min: PASSWORD_MIN })
+  const problem = passwordProblem(newPassword.value)
+  if (problem) {
+    errors.new_password = t(`settings.account.password.${problem}`, { min: PASSWORD_MIN, max: PASSWORD_MAX })
   } else if (newPassword.value === currentPassword.value) {
     errors.new_password = t('settings.account.password.same')
   }
@@ -344,7 +345,7 @@ const state = (error: string | null | undefined) => (error ? false : null)
         :label="t('settings.account.password.new')"
         label-for="settings-new-password"
         label-class="small"
-        :description="t('settings.account.password.help', { min: PASSWORD_MIN })"
+        :description="t('settings.account.password.help', { min: PASSWORD_MIN, max: PASSWORD_MAX })"
         :invalid-feedback="passwordErrors.new_password"
         :state="state(passwordErrors.new_password)"
         class="mb-2"

@@ -3,7 +3,7 @@
 import { BAlert, BModal } from 'bootstrap-vue-next'
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 
-import { passwordTooShort, PASSWORD_MIN } from '@/accountRules'
+import { PASSWORD_MAX, PASSWORD_MIN, passwordProblem } from '@/accountRules'
 import { errorMessage } from '@/api/errorMessage'
 import type { ManagedUser } from '@/api/types'
 import { setStartPassword } from '@/api/userAdmin'
@@ -40,8 +40,9 @@ watch(error, async (refused) => {
 })
 
 async function confirm(): Promise<void> {
-  if (passwordTooShort(password.value)) {
-    fieldError.value = t('admin.dialogs.passwordShort', { min: PASSWORD_MIN })
+  const problem = passwordProblem(password.value)
+  if (problem) {
+    fieldError.value = t(`admin.dialogs.startPasswordLength.${problem}`, { min: PASSWORD_MIN, max: PASSWORD_MAX })
     field.value?.focus()
     return
   }

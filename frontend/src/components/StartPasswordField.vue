@@ -2,7 +2,7 @@
 /** A start password for someone else (T14): visible while typing, so it can be passed on; a button hides it. */
 import { ref, useTemplateRef } from 'vue'
 
-import { PASSWORD_MIN } from '@/accountRules'
+import { PASSWORD_MAX, PASSWORD_MIN } from '@/accountRules'
 import { useI18n } from '@/i18n'
 
 const { id, label, error } = defineProps<{
@@ -49,6 +49,6 @@ defineExpose({ focus: () => input.value?.focus() })
       </button>
       <div :id="`${id}-error`" class="invalid-feedback" role="alert">{{ error }}</div>
     </div>
-    <div :id="`${id}-help`" class="form-text">{{ t('admin.dialogs.passwordHelp', { min: PASSWORD_MIN }) }}</div>
+    <div :id="`${id}-help`" class="form-text">{{ t('admin.dialogs.passwordHelp', { min: PASSWORD_MIN, max: PASSWORD_MAX }) }}</div>
   </div>
 </template>

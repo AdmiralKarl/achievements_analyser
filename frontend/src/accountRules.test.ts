@@ -1,6 +1,6 @@
 import { describe, expect, it, test } from 'vitest'
 
-import { accountNameProblem, isSteamProfile, normalizeUsername, passwordTooShort, usernameProblem } from '@/accountRules'
+import { accountNameProblem, isSteamProfile, normalizeUsername, passwordProblem, usernameProblem } from '@/accountRules'
 
 test('a username has 4 to 32 Latin letters, digits and _ - ., as on the server', () => {
   for (const name of ['jörg', 'Ærøskøbing', 'Łukasz.Żółw', 'Ștefan_Țepeș', 'Nguyễn-Văn', 'mona_2', '1234', '  bob1 ']) {
@@ -22,11 +22,22 @@ test('a username is normalized with NFKC first, like on the server', () => {
   expect(normalizeUsername('Ju\u0308rgen')).toBe('J\u00fcrgen')
 })
 
-test('a password needs 15 characters, counted as the server counts them', () => {
-  expect(passwordTooShort('a'.repeat(14))).toBe(true)
-  expect(passwordTooShort('a'.repeat(15))).toBe(false)
-  // 14 characters, but 28 UTF-16 code units
-  expect(passwordTooShort('😀'.repeat(14))).toBe(true)
+describe('password length, counted as the server counts it', () => {
+  it.each([
+    ['a'.repeat(14), 'short'],
+    ['a'.repeat(15), null],
+    ['a'.repeat(128), null],
+    ['a'.repeat(129), 'long'],
+    // 14 characters, but 28 UTF-16 code units
+    ['😀'.repeat(14), 'short'],
+    // NFKD: Ö becomes O and a combining diaeresis, ½ becomes 1⁄2
+    ['Ö'.repeat(8), null],
+    ['Ö'.repeat(64), null],
+    ['Ö'.repeat(65), 'long'],
+    ['½'.repeat(43), 'long'],
+  ])('%s: %s', (password, problem) => {
+    expect(passwordProblem(password)).toBe(problem)
+  })
 })
 
 describe('account name', () => {

@@ -3,7 +3,7 @@
 import { BAlert, BModal } from 'bootstrap-vue-next'
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 
-import { passwordTooShort, PASSWORD_MIN, USERNAME_MAX, USERNAME_MIN, usernameProblem } from '@/accountRules'
+import { PASSWORD_MAX, PASSWORD_MIN, passwordProblem, USERNAME_MAX, USERNAME_MIN, usernameProblem } from '@/accountRules'
 import { ApiError } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
 import type { Role } from '@/api/types'
@@ -58,9 +58,10 @@ async function focusFirstError(): Promise<void> {
 
 async function confirm(): Promise<void> {
   const name = username.value.trim()
-  const problem = usernameProblem(name)
-  usernameError.value = problem && t(`settings.account.username.${problem}`, { min: USERNAME_MIN, max: USERNAME_MAX })
-  passwordError.value = passwordTooShort(password.value) ? t('admin.dialogs.passwordShort', { min: PASSWORD_MIN }) : null
+  const nameIssue = usernameProblem(name)
+  usernameError.value = nameIssue && t(`settings.account.username.${nameIssue}`, { min: USERNAME_MIN, max: USERNAME_MAX })
+  const passwordIssue = passwordProblem(password.value)
+  passwordError.value = passwordIssue && t(`admin.dialogs.startPasswordLength.${passwordIssue}`, { min: PASSWORD_MIN, max: PASSWORD_MAX })
   if (usernameError.value || passwordError.value) {
     await focusFirstError()
     return
