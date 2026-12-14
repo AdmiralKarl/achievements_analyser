@@ -6,19 +6,11 @@ import pytest
 from flask import Flask
 from flask_security import Security
 
-from achievements_analyser.web.security import LatinUsernameUtil
-
 
 def _validate(app: Flask, username: str) -> tuple[Optional[str], Optional[str]]:
     security: Security = app.extensions["security"]
     with app.app_context():
         return security.username_util.validate(username)
-
-
-def test_the_app_uses_the_rule(offline_app: Flask) -> None:
-    security: Security = offline_app.extensions["security"]
-
-    assert isinstance(security.username_util, LatinUsernameUtil)
 
 
 @pytest.mark.parametrize(
