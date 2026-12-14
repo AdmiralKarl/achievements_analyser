@@ -35,12 +35,6 @@ def queue_manager(add_user: AddUser, login: Login) -> None:
     assert login("tomas", PASSWORD).status_code == 200
 
 
-def _overview(client: FlaskClient) -> dict[str, Any]:
-    response = client.get(f"{QUEUE}/overview")
-    assert response.status_code == 200
-    return response.get_json()
-
-
 def _ended(connection: Connection, status: SyncStatus, ago: timedelta, failed: int = 0) -> None:
     with Session(connection, join_transaction_mode="create_savepoint") as session:
         session.add(SyncRun(
@@ -51,11 +45,27 @@ def _ended(connection: Connection, status: SyncStatus, ago: timedelta, failed: i
 
 
 @pytest.mark.usefixtures("queue_manager")
-def test_overview_shows_the_main_workers_the_queues_steam_and_the_last_day(
-    client: FlaskClient, connection: Connection, queue_control: FakeQueueControl, rate_limits: FakeRateLimitMonitor
-) -> None:
+def test_workers_shows_the_main_workers_and_the_queues(client: FlaskClient, queue_control: FakeQueueControl) -> None:
     queue_control.worker_states = (MAIN, SMALL)
     queue_control.waiting = {names.QUEUE_BACKGROUND: 108, names.QUEUE_INTERACTIVE: 0}
+
+    assert _get(client, "/workers") == {
+        "workers": [{"name": "worker@main", "queues": ["background", "interactive"], "busy": 3, "slots": 4}],
+        "waiting_tasks": {"background": 108, "interactive": 0},
+    }
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_workers_without_redis_says_so_instead_of_failing(client: FlaskClient, queue_control: FakeQueueControl) -> None:
+    queue_control.unreachable = True
+
+    assert _get(client, "/workers") == {"workers": None, "waiting_tasks": None}
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_overview_shows_steam_and_the_last_day(
+    client: FlaskClient, connection: Connection, rate_limits: FakeRateLimitMonitor
+) -> None:
     rate_limits.current = RateLimitUsage(calls_today=12_430, daily_warning=80_000, cooldown_seconds=240)
     _ended(connection, SyncStatus.FINISHED, timedelta(hours=1))
     _ended(connection, SyncStatus.FINISHED, timedelta(hours=2), failed=2)
@@ -63,12 +73,8 @@ def test_overview_shows_the_main_workers_the_queues_steam_and_the_last_day(
     _ended(connection, SyncStatus.CANCELLED, timedelta(hours=4))
     _ended(connection, SyncStatus.FAILED, timedelta(hours=25))
 
-    overview = _overview(client)
+    overview = _get(client, "/overview")
 
-    assert overview["workers"] == [
-        {"name": "worker@main", "queues": ["background", "interactive"], "busy": 3, "slots": 4}
-    ]
-    assert overview["waiting_tasks"] == {"background": 108, "interactive": 0}
     assert overview["last_day"] == {"ended": 4, "with_failed_games": 1, "failed": 1}
     steam = overview["steam"]
     assert (steam["calls_today"], steam["daily_warning"]) == (12_430, 80_000)
@@ -77,20 +83,15 @@ def test_overview_shows_the_main_workers_the_queues_steam_and_the_last_day(
 
 
 @pytest.mark.usefixtures("queue_manager")
-def test_overview_without_redis_says_so_instead_of_failing(
-    client: FlaskClient, queue_control: FakeQueueControl, rate_limits: FakeRateLimitMonitor
-) -> None:
-    queue_control.unreachable = True
+def test_overview_without_redis_says_so_instead_of_failing(client: FlaskClient, rate_limits: FakeRateLimitMonitor) -> None:
     rate_limits.current = None
 
-    overview = _overview(client)
-
-    assert (overview["workers"], overview["waiting_tasks"], overview["steam"]) == (None, None, None)
+    assert _get(client, "/overview")["steam"] is None
 
 
 @pytest.mark.usefixtures("queue_manager")
 def test_without_a_cooldown_there_is_no_end(client: FlaskClient) -> None:
-    assert _overview(client)["steam"]["cooldown_until"] is None
+    assert _get(client, "/overview")["steam"]["cooldown_until"] is None
 
 
 def _add(connection: Connection, *rows: object) -> list[int]:

@@ -3,7 +3,7 @@
 import { BAlert } from 'bootstrap-vue-next'
 import { computed, ref, watch } from 'vue'
 
-import type { ActiveSyncs, QueueOverview } from '@/api/types'
+import type { ActiveSyncs, QueueOverview, QueueWorkers } from '@/api/types'
 import AddAccountButton from '@/components/AddAccountButton.vue'
 import AutoRefreshBar from '@/components/AutoRefreshBar.vue'
 import ErrorAlert from '@/components/ErrorAlert.vue'
@@ -23,9 +23,12 @@ const { formatNumber } = useNumberFormat()
 const { formatTime } = useDateFormat()
 
 const overview = useAnswer<QueueOverview>('/api/admin/queue/overview')
+// Apart from the overview: asking the workers can take seconds, the rest of the page does not wait for it
+const queue = useAnswer<QueueWorkers>('/api/admin/queue/workers')
 const syncs = useAnswer<ActiveSyncs>(() => `/api/admin/queue/syncs/active?lang=${encodeURIComponent(languageOf(locale.value))}`)
 function reload(): void {
   overview.reload()
+  queue.reload()
   syncs.reload()
 }
 const auto = useAutoRefresh(reload)
@@ -37,11 +40,13 @@ function added(message: string): void {
 const loadedAt = ref<string | null>(null)
 watch(overview.data, () => (loadedAt.value = new Date().toISOString()))
 
-const error = computed(() => overview.error.value ?? syncs.error.value)
-const loading = computed(() => overview.loading.value || syncs.loading.value)
+const error = computed(() => overview.error.value ?? queue.error.value ?? syncs.error.value)
+const loading = computed(() => overview.loading.value || queue.loading.value || syncs.loading.value)
 const appName = (appId: number | null) => t('queue.app', { appId: appId ?? '?' })
 
-const workers = computed(() => overview.data.value?.workers ?? null)
+/** No answer about the workers yet; until then nothing is said about them */
+const asking = computed(() => queue.data.value === null)
+const workers = computed(() => queue.data.value?.workers ?? null)
 const steam = computed(() => overview.data.value?.steam ?? null)
 const cooldown = computed(() => {
   const until = steam.value?.cooldown_until ?? null
@@ -57,7 +62,7 @@ const busy = computed(() => {
   return { busy: list.reduce((sum, worker) => sum + worker.busy, 0), slots: list.reduce((sum, worker) => sum + worker.slots, 0) }
 })
 const waitingTasks = computed(() =>
-  Object.entries(overview.data.value?.waiting_tasks ?? {})
+  Object.entries(queue.data.value?.waiting_tasks ?? {})
     .map(([queue, count]) => `${queue} ${formatNumber(count)}`)
     .join(' · '),
 )
@@ -74,7 +79,7 @@ const waitingTasks = computed(() =>
   </div>
 
   <template v-if="overview.data.value">
-    <BAlert :model-value="workers === null" variant="danger">
+    <BAlert :model-value="!asking && workers === null" variant="danger">
       <i class="bi bi-exclamation-octagon me-1" aria-hidden="true"></i>{{ t('queue.overview.unreachable') }}
     </BAlert>
     <BAlert :model-value="workers !== null && workers.length === 0" variant="danger">
@@ -112,7 +117,9 @@ const waitingTasks = computed(() =>
           :label="t('queue.overview.workers')"
           :value="workers === null ? '–' : formatNumber(workers.length)"
           :sub="
-            workers === null
+            asking
+              ? t('queue.overview.asking')
+              : workers === null
               ? t('queue.overview.unknown')
               : workers.length === 0
                 ? t('queue.overview.noneAnswers')
@@ -164,7 +171,9 @@ const waitingTasks = computed(() =>
         <section class="card h-100">
           <div class="card-body">
             <h2 class="h6">{{ t('queue.overview.workers') }}</h2>
-            <p v-if="workers === null" class="small text-body-secondary mb-0">{{ t('queue.overview.unknown') }}</p>
+            <p v-if="workers === null" class="small text-body-secondary mb-0">
+              {{ asking ? t('queue.overview.asking') : t('queue.overview.unknown') }}
+            </p>
             <ul v-else class="list-unstyled mb-0">
               <li v-for="worker in workers" :key="worker.name" class="d-flex gap-2 py-1">
                 <i class="bi bi-circle-fill small mt-1 text-success" aria-hidden="true"></i>

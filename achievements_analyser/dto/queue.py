@@ -28,7 +28,7 @@ class EndedSyncCounts(ApiDto, frozen=True):
     failed: Annotated[int, Meta(description="failed or aborted; cancelled ones are neither")]
 
 
-class QueueOverview(ApiDto, frozen=True):
+class QueueWorkers(ApiDto, frozen=True):
     workers: Annotated[
         Optional[list[QueueWorker]],
         Meta(description="the workers that answer and take account syncs; null if the queue cannot be reached"),
@@ -36,6 +36,9 @@ class QueueOverview(ApiDto, frozen=True):
     waiting_tasks: Annotated[
         Optional[dict[str, int]], Meta(description="per queue, not yet taken by a worker; null as for workers")
     ]
+
+
+class QueueOverview(ApiDto, frozen=True):
     steam: Annotated[Optional[SteamCalls], Meta(description="null if the rate limit cannot be read")]
     last_day: Annotated[EndedSyncCounts, Meta(description="syncs that ended in the last 24 hours")]
 

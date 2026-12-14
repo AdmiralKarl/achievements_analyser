@@ -585,12 +585,16 @@ export interface UserList {
   grantable_roles: Role[]
 }
 
-/** GET /api/admin/queue/overview (web/queue.py) */
-export interface QueueOverview {
+/** GET /api/admin/queue/workers (web/queue.py) */
+export interface QueueWorkers {
   /** The workers that answer and take account syncs; null if the queue cannot be reached */
   workers: { name: string; queues: string[]; busy: number; slots: number }[] | null
   /** Tasks per queue not yet taken by a worker; null as for workers */
   waiting_tasks: Record<string, number> | null
+}
+
+/** GET /api/admin/queue/overview (web/queue.py) */
+export interface QueueOverview {
   /** null if the rate limit cannot be read */
   steam: { calls_today: number; daily_warning: number; cooldown_until: string | null } | null
   /** Syncs that ended in the last 24 hours */

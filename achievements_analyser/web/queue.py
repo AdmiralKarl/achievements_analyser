@@ -17,6 +17,7 @@ from achievements_analyser.dto.queue import (
     QueueGameQuery,
     QueueOverview,
     QueueWorker,
+    QueueWorkers,
     SteamCalls,
     SyncQueued,
 )
@@ -64,13 +65,14 @@ def queue_blueprint(session: Callable[[], Session], backends: QueueBackends, syn
 
     @blueprint.get("/overview")
     def overview() -> dict[str, Any]:
-        workers, waiting = _queue_state(backends.control)
         return QueueOverview(
-            workers=workers,
-            waiting_tasks=waiting,
-            steam=_steam_calls(backends.rate_limits),
-            last_day=QueueRepository(session()).last_day(),
+            steam=_steam_calls(backends.rate_limits), last_day=QueueRepository(session()).last_day()
         ).to_json()
+
+    @blueprint.get("/workers")
+    def workers() -> dict[str, Any]:
+        # Apart from the overview: without a cached answer, asking the workers takes seconds
+        return _queue_state(backends.control).to_json()
 
     @blueprint.get("/syncs/active")
     def active_syncs() -> dict[str, Any]:
@@ -200,18 +202,18 @@ def _queued(queued: QueuedSync) -> dict[str, Any]:
     return SyncQueued(sync_id=queued.sync_id, sent=queued.sent).to_json()
 
 
-def _queue_state(control: QueueControl) -> tuple[Optional[list[QueueWorker]], Optional[dict[str, int]]]:
+def _queue_state(control: QueueControl) -> QueueWorkers:
     try:
         workers, waiting = control.workers(), control.waiting_tasks()
     except QueueUnreachableError:
-        return None, None
+        return QueueWorkers(workers=None, waiting_tasks=None)
     # An optional worker for the interactive queue alone is not shown (PLAN.md T15)
     main = [
         QueueWorker(name=worker.name, queues=list(worker.queues), busy=worker.busy, slots=worker.slots)
         for worker in workers
         if names.QUEUE_BACKGROUND in worker.queues
     ]
-    return main, waiting
+    return QueueWorkers(workers=main, waiting_tasks=waiting)
 
 
 def _steam_calls(rate_limits: RateLimitMonitor) -> Optional[SteamCalls]:

@@ -168,7 +168,8 @@ The task queue as `QueueControl` (`queue_control.py`) sees it, and the syncs in 
 
 | Endpoint | Method | Access | Arguments | Effect on the server | Purpose | Answer |
 |---|---|---|---|---|---|---|
-| `/api/admin/queue/overview` | GET | QUEUE_MANAGER | – | READ, QUEUE (the workers' answer is up to 5 s old) | Workers, waiting tasks, calls to Steam today, syncs of the last 24 hours | `QueueOverview` |
+| `/api/admin/queue/overview` | GET | QUEUE_MANAGER | – | READ, QUEUE | Calls to Steam today, syncs of the last 24 hours | `QueueOverview` |
+| `/api/admin/queue/workers` | GET | QUEUE_MANAGER | – | QUEUE (the workers' answer is up to 5 s old) | Workers and waiting tasks. Apart from the overview, because asking the workers takes seconds when no answer is cached | `QueueWorkers` |
 | `/api/admin/queue/syncs/active` | GET | QUEUE_MANAGER | Query: `lang` | READ | Running syncs, and the waiting ones in the order they start | `ActiveSyncs` |
 | `/api/admin/queue/accounts` | GET | QUEUE_MANAGER | – | READ | Every account with its state in the database, by name, also those whose games are hidden (only counts, no games) | `[QueuePlayer]` |
 | `/api/admin/queue/games` | GET | QUEUE_MANAGER | Query: `lang`, `page`, `page_size` (25, at most 100), `q` (optional: part of the name or the whole app id, at most 100 characters), `problems` (`1`: only games with a problem) | READ | Stored games, skipped apps and games that failed in a sync, the longest unfetched first. A problem is a failure in a sync after the last successful import or check, else a skip by the import | `QueueGamePage` |
