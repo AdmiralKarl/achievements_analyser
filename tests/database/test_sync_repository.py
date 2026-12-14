@@ -11,7 +11,7 @@ from achievements_analyser.database.models import PlayerAccount
 from achievements_analyser.database.sync_models import SyncFailedGame, SyncRun
 from achievements_analyser.database.sync_repository import SyncRepository
 from achievements_analyser.game_enums import Platform
-from achievements_analyser.sync_dto import GameOutcome, StartedSync, SyncCounter
+from achievements_analyser.sync_dto import GameOutcome, GameStep, PlannedWork, StartedSync, SyncCounter
 from achievements_analyser.sync_enums import SyncKind, SyncStatus, SyncTrigger
 
 pytestmark = pytest.mark.db
@@ -74,25 +74,27 @@ def test_start_next_ignores_single_games_and_ended_syncs(session: Session) -> No
     assert SyncRepository(session).start_next("celery-1") is None
 
 
-def test_set_plan_notes_account_and_planned_games(session: Session) -> None:
+def test_set_plan_notes_account_and_planned_work(session: Session) -> None:
     account = PlayerAccount(platform=Platform.STEAM, external_id="1", name="a", display_name="a", is_public=True)
     session.add(account)
     sync = _sync(session, "1", status=SyncStatus.RUNNING)
 
-    SyncRepository(session).set_plan(sync.id, account.id, 12)
+    SyncRepository(session).set_plan(sync.id, account.id, PlannedWork(games=12, imports=5, links=9))
 
     sync = _reload(session, sync)
-    assert (sync.account_id, sync.planned) == (account.id, 12)
+    assert (sync.account_id, sync.planned, sync.planned_imports, sync.planned_links) == (account.id, 12, 5, 9)
 
 
 def test_add_outcome_counts_games_and_notes_failures(session: Session) -> None:
     sync = _sync(session, status=SyncStatus.RUNNING)
     repository = SyncRepository(session)
 
-    repository.add_outcome(sync.id, GameOutcome(10, SyncCounter.IMPORTED, ends_game=False))
-    repository.add_outcome(sync.id, GameOutcome(10, SyncCounter.LINKED, ends_game=True))
-    repository.add_outcome(sync.id, GameOutcome(20, None, ends_game=True))
-    repository.add_outcome(sync.id, GameOutcome(30, SyncCounter.FAILED, ends_game=True, reason="Steam is down"))
+    repository.add_outcome(sync.id, GameOutcome(10, SyncCounter.IMPORTED, ends_game=False, step=GameStep.IMPORT))
+    repository.add_outcome(sync.id, GameOutcome(10, SyncCounter.LINKED, ends_game=True, step=GameStep.LINK))
+    repository.add_outcome(sync.id, GameOutcome(20, None, ends_game=True, step=GameStep.LINK_DROPPED))
+    repository.add_outcome(
+        sync.id, GameOutcome(30, SyncCounter.FAILED, ends_game=True, step=GameStep.LINK, reason="Steam is down")
+    )
 
     sync = _reload(session, sync)
     assert (sync.done, sync.imported, sync.linked, sync.failed, sync.updated) == (3, 1, 1, 1, 0)
@@ -100,12 +102,28 @@ def test_add_outcome_counts_games_and_notes_failures(session: Session) -> None:
     assert [(row.sync_id, row.app_id, row.reason) for row in failed] == [(sync.id, 30, "Steam is down")]
 
 
+def test_add_outcome_counts_the_steps(session: Session) -> None:
+    sync = _sync(session, status=SyncStatus.RUNNING)
+    repository = SyncRepository(session)
+    sync.planned_imports, sync.planned_links = 2, 3
+    session.flush()
+
+    repository.add_outcome(sync.id, GameOutcome(10, SyncCounter.IMPORTED, ends_game=False, step=GameStep.IMPORT))
+    repository.add_outcome(sync.id, GameOutcome(10, SyncCounter.LINKED, ends_game=True, step=GameStep.LINK))
+    repository.add_outcome(sync.id, GameOutcome(20, SyncCounter.SKIPPED, ends_game=False, step=GameStep.IMPORT))
+    repository.add_outcome(sync.id, GameOutcome(20, None, ends_game=True, step=GameStep.LINK_DROPPED))
+    repository.add_reimport(sync.id)
+
+    sync = _reload(session, sync)
+    assert (sync.planned_imports, sync.imports_done, sync.planned_links, sync.links_done) == (3, 2, 2, 1)
+
+
 def test_a_game_failing_again_keeps_one_row_with_the_last_reason(session: Session) -> None:
     sync = _sync(session, status=SyncStatus.RUNNING)
     repository = SyncRepository(session)
 
-    repository.add_outcome(sync.id, GameOutcome(30, SyncCounter.FAILED, ends_game=False, reason="first"))
-    repository.add_outcome(sync.id, GameOutcome(30, SyncCounter.FAILED, ends_game=True, reason="second"))
+    repository.add_outcome(sync.id, GameOutcome(30, SyncCounter.FAILED, ends_game=False, step=GameStep.IMPORT, reason="first"))
+    repository.add_outcome(sync.id, GameOutcome(30, SyncCounter.FAILED, ends_game=True, step=GameStep.LINK, reason="second"))
 
     assert [row.reason for row in session.scalars(select(SyncFailedGame))] == ["second"]
 
@@ -223,7 +241,7 @@ def test_start_plan_and_outcomes_note_progress(session: Session) -> None:
 
     repository.start_next("celery-1")
     started = _reload(session, sync).last_progress_at
-    repository.add_outcome(sync.id, GameOutcome(10, SyncCounter.LINKED, ends_game=True))
+    repository.add_outcome(sync.id, GameOutcome(10, SyncCounter.LINKED, ends_game=True, step=GameStep.LINK))
 
     # now() is the start of the test's transaction, so only "set" can be checked, not "later"
     assert started is not None
@@ -273,7 +291,7 @@ def test_start_game_starts_a_waiting_single_game(session: Session) -> None:
     assert SyncRepository(session).start_game(sync.id, "celery-1") == 620
 
     sync = _reload(session, sync)
-    assert (sync.status, sync.planned, sync.celery_id) == (SyncStatus.RUNNING, 1, "celery-1")
+    assert (sync.status, sync.planned, sync.planned_imports, sync.celery_id) == (SyncStatus.RUNNING, 1, 1, "celery-1")
     assert sync.started_at is not None
     assert sync.last_progress_at is not None
 

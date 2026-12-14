@@ -1,7 +1,9 @@
 """Database access for the sync table: the queue of account syncs, single games and their counters."""
 
+from collections.abc import Mapping
 from datetime import timedelta
-from typing import Any, Optional
+from types import MappingProxyType
+from typing import Any, Final, Optional
 
 from sqlalchemy import and_, cast, delete, exists, func, literal, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
@@ -12,12 +14,27 @@ from achievements_analyser.database.models import Game, OwnedGame, PlayerAccount
 from achievements_analyser.database.sync_models import SyncFailedGame, SyncRun
 from achievements_analyser.game_enums import Platform
 from achievements_analyser.stores import SyncActiveError
-from achievements_analyser.sync_dto import GameOutcome, KnownAccount, StartedSync, SyncCounter, SyncTarget
+from achievements_analyser.sync_dto import (
+    GameOutcome,
+    GameStep,
+    KnownAccount,
+    PlannedWork,
+    StartedSync,
+    SyncCounter,
+    SyncTarget,
+)
 from achievements_analyser.sync_enums import SyncKind, SyncStatus, SyncTrigger
 
 
 class SyncRepository:
     """SyncStore and QueueAdminStore over SQLAlchemy. Committing is up to the caller."""
+
+    # What the end of a step adds to the step counters
+    STEP_COUNTS: Final[Mapping[GameStep, tuple[str, int]]] = MappingProxyType({
+        GameStep.IMPORT: ("imports_done", 1),
+        GameStep.LINK: ("links_done", 1),
+        GameStep.LINK_DROPPED: ("planned_links", -1),
+    })
 
     def __init__(self, db_session: Session) -> None:
         self._db_session = db_session
@@ -67,16 +84,30 @@ class SyncRepository:
                 started_at=func.coalesce(SyncRun.started_at, func.now()),
                 last_progress_at=func.now(),
                 planned=1,
+                planned_imports=1,
                 celery_id=celery_id,
             )
             .returning(SyncRun.app_id)
         )
 
-    def set_plan(self, sync_id: int, account_id: int, planned: int) -> None:
+    def set_plan(self, sync_id: int, account_id: int, work: PlannedWork) -> None:
         self._db_session.execute(
             update(SyncRun)
             .where(SyncRun.id == sync_id)
-            .values(account_id=account_id, planned=planned, last_progress_at=func.now())
+            .values(
+                account_id=account_id,
+                planned=work.games,
+                planned_imports=work.imports,
+                planned_links=work.links,
+                last_progress_at=func.now(),
+            )
+        )
+
+    def add_reimport(self, sync_id: int) -> None:
+        self._db_session.execute(
+            update(SyncRun)
+            .where(SyncRun.id == sync_id)
+            .values(planned_imports=SyncRun.planned_imports + 1, last_progress_at=func.now())
         )
 
     def add_outcome(self, sync_id: int, outcome: GameOutcome) -> None:
@@ -85,6 +116,8 @@ class SyncRepository:
         if outcome.counter is not None:
             name = outcome.counter.value
             values[name] = SyncRun.__table__.c[name] + 1
+        step_column, step_change = self.STEP_COUNTS[outcome.step]
+        values[step_column] = SyncRun.__table__.c[step_column] + step_change
         self._db_session.execute(update(SyncRun).where(SyncRun.id == sync_id).values(values))
         if outcome.counter is SyncCounter.FAILED:
             failed = insert(SyncFailedGame).values(sync_id=sync_id, app_id=outcome.app_id, reason=outcome.reason)

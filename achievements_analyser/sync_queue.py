@@ -9,7 +9,7 @@ from typing import Final, Optional
 from achievements_analyser.account_sync import LinkResult
 from achievements_analyser.game_import import ImportResult
 from achievements_analyser.stores import SyncStore, Transactions
-from achievements_analyser.sync_dto import GameOutcome, StartedSync, SyncCounter
+from achievements_analyser.sync_dto import GameOutcome, GameStep, PlannedWork, StartedSync, SyncCounter
 from achievements_analyser.sync_enums import SyncStatus
 
 logger = logging.getLogger(__name__)
@@ -89,26 +89,34 @@ class SyncQueueService:
             logger.info("Sync %s started for game %s", sync_id, app_id)
         return app_id
 
-    def record_plan(self, sync_id: int, account_id: int, planned: int) -> None:
+    def record_plan(self, sync_id: int, account_id: int, work: PlannedWork) -> None:
         with self._db() as store:
-            store.set_plan(sync_id, account_id, planned)
+            store.set_plan(sync_id, account_id, work)
+
+    def record_reimport(self, sync_id: int) -> None:
+        """A link found the stored game outdated and imports it once more."""
+        with self._db() as store:
+            store.add_reimport(sync_id)
 
     def record_import(self, sync_id: int, app_id: int, result: ImportResult, ends_game: bool) -> None:
-        self._record(sync_id, GameOutcome(app_id, self.IMPORT_COUNTERS[result], ends_game))
+        self._record(sync_id, GameOutcome(app_id, self.IMPORT_COUNTERS[result], ends_game, GameStep.IMPORT))
+
+    def record_import_failure(self, sync_id: int, app_id: int, reason: str, ends_game: bool) -> None:
+        self._record_failure(sync_id, app_id, reason, ends_game, GameStep.IMPORT)
 
     def record_link(self, sync_id: int, app_id: int, result: LinkResult) -> None:
         """The link is always the last task of a game."""
         if result is LinkResult.SCHEMA_OUTDATED:
-            self.record_failure(sync_id, app_id, self.SCHEMA_OUTDATED_REASON, ends_game=True)
+            self.record_link_failure(sync_id, app_id, self.SCHEMA_OUTDATED_REASON)
         else:
-            self._record(sync_id, GameOutcome(app_id, self.LINK_COUNTERS[result], ends_game=True))
+            self._record(sync_id, GameOutcome(app_id, self.LINK_COUNTERS[result], ends_game=True, step=GameStep.LINK))
 
-    def record_failure(self, sync_id: int, app_id: int, reason: str, ends_game: bool) -> None:
-        self._record(sync_id, GameOutcome(app_id, SyncCounter.FAILED, ends_game, reason[: self.MAX_ERROR_LENGTH]))
+    def record_link_failure(self, sync_id: int, app_id: int, reason: str) -> None:
+        self._record_failure(sync_id, app_id, reason, ends_game=True, step=GameStep.LINK)
 
-    def record_game_end(self, sync_id: int, app_id: int) -> None:
-        """The game ends without a counter of its own: an earlier task counted it (skipped or failed import)."""
-        self._record(sync_id, GameOutcome(app_id, None, ends_game=True))
+    def record_link_dropped(self, sync_id: int, app_id: int) -> None:
+        """The game ends without a counter of its own: its import counted it (skipped or failed)."""
+        self._record(sync_id, GameOutcome(app_id, None, ends_game=True, step=GameStep.LINK_DROPPED))
 
     def finish(self, sync_id: int) -> bool:
         """Every game task has ended, the failed ones included. False if the sync had ended already (failed, aborted)."""
@@ -117,6 +125,9 @@ class SyncQueueService:
         if ended:
             logger.info("Sync %s finished", sync_id)
         return ended
+
+    def _record_failure(self, sync_id: int, app_id: int, reason: str, ends_game: bool, step: GameStep) -> None:
+        self._record(sync_id, GameOutcome(app_id, SyncCounter.FAILED, ends_game, step, reason[: self.MAX_ERROR_LENGTH]))
 
     def _record(self, sync_id: int, outcome: GameOutcome) -> None:
         with self._db() as store:

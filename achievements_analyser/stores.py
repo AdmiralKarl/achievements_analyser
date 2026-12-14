@@ -11,7 +11,7 @@ from typing import Optional, Protocol
 from achievements_analyser.account_dto import AccountProfile, AchievementUnlock, OwnedGameState, Privacy
 from achievements_analyser.game_dto import GameSchema, SchemaState, SkippedApp, StoreItem
 from achievements_analyser.game_enums import AchievementsStatus, Platform
-from achievements_analyser.sync_dto import GameOutcome, KnownAccount, StartedSync, SyncTarget
+from achievements_analyser.sync_dto import GameOutcome, KnownAccount, PlannedWork, StartedSync, SyncTarget
 from achievements_analyser.sync_enums import SyncStatus
 
 
@@ -129,8 +129,12 @@ class SyncStore(Protocol):
         celery_id (a retry or a redelivery); None otherwise."""
         ...
 
-    def set_plan(self, sync_id: int, account_id: int, planned: int) -> None:
-        """Note the account (it may be new) and how many games the sync handles."""
+    def set_plan(self, sync_id: int, account_id: int, work: PlannedWork) -> None:
+        """Note the account (it may be new) and how many games the sync handles, imports and links."""
+        ...
+
+    def add_reimport(self, sync_id: int) -> None:
+        """A link found the stored game outdated: one more import than planned."""
         ...
 
     def add_outcome(self, sync_id: int, outcome: GameOutcome) -> None:
@@ -143,7 +147,7 @@ class SyncStore(Protocol):
     def is_running(self, sync_id: int) -> bool: ...
 
     def note_progress(self, sync_id: int) -> None:
-        """Set last_progress_at of a running sync to now; add_outcome and set_plan do it on their own."""
+        """Set last_progress_at of a running sync to now; add_outcome, set_plan and add_reimport do it on their own."""
         ...
 
     def abort_stalled(self, no_progress_for: timedelta, error: str) -> int:

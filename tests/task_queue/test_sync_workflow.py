@@ -119,6 +119,8 @@ def test_sync_imports_links_and_counts_every_game(db: sessionmaker[Session], red
     counters = (ended.planned, ended.done, ended.imported, ended.updated, ended.linked, ended.skipped, ended.hidden, ended.failed)
     # 10 imported and linked; 20 skipped; 30 imported again and linked; 40 failed
     assert counters == (4, 4, 2, 0, 2, 1, 0, 1)
+    # 10, 20 and 40 planned, 30 once more; the links of 20 and 40 dropped
+    assert (ended.planned_imports, ended.imports_done, ended.planned_links, ended.links_done) == (4, 4, 2, 2)
     with db() as session:
         assert [(row.app_id, row.reason) for row in session.scalars(select(SyncFailedGame))] == [
             (40, SteamTask.TIME_LIMIT_REASON)

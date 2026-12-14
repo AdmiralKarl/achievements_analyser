@@ -5,7 +5,7 @@ from typing import Optional
 
 import pytest
 
-from achievements_analyser.sync_dto import GameOutcome, StartedSync, SyncCounter
+from achievements_analyser.sync_dto import GameOutcome, GameStep, PlannedWork, StartedSync, SyncCounter
 from achievements_analyser.sync_enums import SyncStatus
 from achievements_analyser.sync_queue import SyncQueueService
 from tests.fakes import FakeTransactions
@@ -23,7 +23,10 @@ class FakeSyncStore:
     def start_game(self, sync_id: int, celery_id: str) -> Optional[int]:
         return None
 
-    def set_plan(self, sync_id: int, account_id: int, planned: int) -> None:
+    def set_plan(self, sync_id: int, account_id: int, work: PlannedWork) -> None:
+        pass
+
+    def add_reimport(self, sync_id: int) -> None:
         pass
 
     def add_outcome(self, sync_id: int, outcome: GameOutcome) -> None:
@@ -77,7 +80,7 @@ def test_finish_of_an_ended_sync_changes_nothing() -> None:
 )
 def test_only_a_failed_game_has_a_reason(counter: Optional[SyncCounter], reason: Optional[str]) -> None:
     with pytest.raises(ValueError, match="reason"):
-        GameOutcome(10, counter, ends_game=True, reason=reason)
+        GameOutcome(10, counter, ends_game=True, step=GameStep.LINK, reason=reason)
 
 
 def test_fail_of_an_ended_sync_changes_nothing() -> None:

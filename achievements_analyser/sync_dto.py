@@ -18,6 +18,24 @@ class SyncCounter(StrEnum):
     FAILED = "failed"
 
 
+class GameStep(StrEnum):
+    """Which step of a game a task ended, for the two progress bars."""
+
+    IMPORT = "import"
+    LINK = "link"
+    # The import was skipped or failed, so the game is not linked
+    LINK_DROPPED = "link_dropped"
+
+
+@dataclass(slots=True, frozen=True)
+class PlannedWork:
+    """How many games an account sync handles, and how many of them it imports and links."""
+
+    games: int
+    imports: int
+    links: int
+
+
 @dataclass(slots=True, frozen=True)
 class StartedSync:
     """An account sync that has just been set to running."""
@@ -34,6 +52,7 @@ class GameOutcome:
     app_id: int
     counter: Optional[SyncCounter]  # None: an earlier task of the same game counted it already
     ends_game: bool  # the last task of the game: adds to done
+    step: GameStep
     reason: Optional[str] = None  # why the game failed; only with FAILED
 
     def __post_init__(self) -> None:

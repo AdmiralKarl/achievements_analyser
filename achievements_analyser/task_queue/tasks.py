@@ -24,6 +24,7 @@ from celery.utils import uuid
 from achievements_analyser.account_dto import AccountSyncPlan, FetchedAccount, GameLink
 from achievements_analyser.account_sync import AccountSyncService, LinkResult
 from achievements_analyser.game_import import GameImportService, ImportResult
+from achievements_analyser.sync_dto import PlannedWork
 from achievements_analyser.sync_queue import SyncQueueService
 from achievements_analyser.task_queue import names
 from achievements_analyser.task_queue.steam_task import SteamTask
@@ -59,6 +60,12 @@ def game_work(plan: AccountSyncPlan) -> list[GameWork]:
     work = [GameWork(app_id, True, links.pop(app_id, None)) for app_id in sorted({*plan.games_to_import, *plan.games_to_update})]
     work += [GameWork(link.app_id, False, link) for link in links.values()]
     return work
+
+
+def planned_work(work: list[GameWork]) -> PlannedWork:
+    return PlannedWork(
+        games=len(work), imports=sum(game.imports for game in work), links=sum(game.link is not None for game in work)
+    )
 
 
 def task(
@@ -126,7 +133,7 @@ def register_tasks(app: Celery, deps: WorkerDeps) -> None:
             return None
         plan = deps.account_sync.plan_sync(msgspec.convert(fetched, FetchedAccount), new_account_name)
         work = game_work(plan)
-        sync_queue.record_plan(sync_id, plan.account_id, len(work))
+        sync_queue.record_plan(sync_id, plan.account_id, planned_work(work))
         header = [_game_tasks(sync_id, plan, game) for game in work]
         return self.replace(chord(header, finish_sync.si(sync_id)))
 
@@ -146,7 +153,7 @@ def register_tasks(app: Celery, deps: WorkerDeps) -> None:
         try:
             result = deps.game_import.import_game(app_id)
         except self.GAME_ERRORS as error:
-            sync_queue.record_failure(sync_id, app_id, self.failure_reason(error), ends_game)
+            sync_queue.record_import_failure(sync_id, app_id, self.failure_reason(error), ends_game)
             return FAILED
         sync_queue.record_import(sync_id, app_id, result, ends_game)
         return result.value
@@ -167,16 +174,16 @@ def register_tasks(app: Celery, deps: WorkerDeps) -> None:
         if not sync_queue.is_running(sync_id):
             return SYNC_ENDED
         if previous in (ImportResult.SKIPPED.value, FAILED):
-            sync_queue.record_game_end(sync_id, app_id)
+            sync_queue.record_link_dropped(sync_id, app_id)
             return previous
         try:
             result = deps.account_sync.link_game(account_id, external_id, game_link)
         except self.GAME_ERRORS as error:
-            sync_queue.record_failure(sync_id, app_id, self.failure_reason(error), ends_game=True)
+            sync_queue.record_link_failure(sync_id, app_id, self.failure_reason(error))
             return FAILED
         if result is LinkResult.SCHEMA_OUTDATED and may_reimport:
             # Only once: if the new import does not help, the game counts as failed
-            sync_queue.note_progress(sync_id)
+            sync_queue.record_reimport(sync_id)
             return self.replace(
                 import_game.si(sync_id, app_id, False) | link_game.s(sync_id, account_id, external_id, link, False)
             )
@@ -221,7 +228,7 @@ def register_tasks(app: Celery, deps: WorkerDeps) -> None:
         try:
             result = deps.game_import.import_game(app_id)
         except self.GAME_ERRORS as error:
-            sync_queue.record_failure(sync_id, app_id, self.failure_reason(error), ends_game=True)
+            sync_queue.record_import_failure(sync_id, app_id, self.failure_reason(error), ends_game=True)
             sync_queue.finish(sync_id)
             return FAILED
         sync_queue.record_import(sync_id, app_id, result, ends_game=True)

@@ -56,6 +56,12 @@ class SyncRun(Base):
     skipped: Mapped[int] = mapped_column(server_default="0")
     hidden: Mapped[int] = mapped_column(server_default="0")
     failed: Mapped[int] = mapped_column(server_default="0")
+    # The two steps of the games, for the progress bars. A reimport adds to planned_imports, a dropped link
+    # (its import was skipped or failed) takes one off planned_links.
+    planned_imports: Mapped[int] = mapped_column(server_default="0")
+    imports_done: Mapped[int] = mapped_column(server_default="0")
+    planned_links: Mapped[int] = mapped_column(server_default="0")
+    links_done: Mapped[int] = mapped_column(server_default="0")
     # Why the sync failed or was aborted; never contains a secret
     error: Mapped[Optional[str]]
     # Id of the first task of the workflow
