@@ -9,12 +9,41 @@ export function syncName(sync: QueueSync): string | null {
   return sync.account?.name ?? sync.new_account_name ?? sync.external_id
 }
 
-/** An end is only guessed from this many done games on; before, the first (often slow) games would mislead */
-export const MIN_DONE_FOR_ETA = 10
+/** Steam calls of a step: a full import makes about 4 (achievements and store data per language), a link 1 */
+export const IMPORT_WEIGHT = 4
+export const LINK_WEIGHT = 1
 
-/** Whole percent of the planned games done; 0 while nothing is planned */
+/** An end is only guessed from this many done steps on; before, the first (often slow) ones would mislead */
+export const MIN_STEPS_FOR_ETA = 10
+
+/** The work of a sync in Steam calls: imports and links, weighted */
+function work(sync: QueueSync): { done: number; planned: number } {
+  return {
+    done: sync.imports_done * IMPORT_WEIGHT + sync.links_done * LINK_WEIGHT,
+    planned: sync.planned_imports * IMPORT_WEIGHT + sync.planned_links * LINK_WEIGHT,
+  }
+}
+
+/** Whole percent of the weighted work done; 0 while nothing is planned */
 export function syncProgress(sync: QueueSync): number {
-  return sync.planned > 0 ? Math.floor((sync.done / sync.planned) * 100) : 0
+  const { done, planned } = work(sync)
+  return planned > 0 ? Math.min(100, Math.floor((done / planned) * 100)) : 0
+}
+
+export interface SyncStep {
+  done: number
+  planned: number
+  /** Whole percent; 100 if there is nothing to do */
+  percent: number
+}
+
+function step(done: number, planned: number): SyncStep {
+  return { done, planned, percent: planned > 0 ? Math.min(100, Math.floor((done / planned) * 100)) : 100 }
+}
+
+/** The two bars of a running account sync: fetching the game data, then recording the achievements */
+export function syncSteps(sync: QueueSync): { imports: SyncStep; links: SyncStep } {
+  return { imports: step(sync.imports_done, sync.planned_imports), links: step(sync.links_done, sync.planned_links) }
 }
 
 export type SyncEta =
@@ -24,14 +53,17 @@ export type SyncEta =
   | { kind: 'at'; endsAt: number; minutesLeft: number }
 
 /**
- * When a running account sync is about done: time since its start ÷ done games × open games. `now` in milliseconds.
- * "planning" while no game is planned yet, "soon" for one planned game, "computing" before MIN_DONE_FOR_ETA games are done.
+ * When a running account sync is about done: time since its start ÷ done work × open work, in weighted steps,
+ * because the imports run first and take longer. `now` in milliseconds.
+ * "planning" while no game is planned yet, "soon" for one planned game or no open work, "computing" before
+ * MIN_STEPS_FOR_ETA steps are done.
  */
 export function syncEta(sync: QueueSync, now: number): SyncEta {
   if (sync.planned === 0) return { kind: 'planning' }
-  if (sync.planned === 1 || sync.done >= sync.planned) return { kind: 'soon' }
-  if (sync.done < MIN_DONE_FOR_ETA || sync.started_at === null) return { kind: 'computing' }
-  const left = ((now - new Date(sync.started_at).getTime()) / sync.done) * (sync.planned - sync.done)
+  const { done, planned } = work(sync)
+  if (sync.planned === 1 || done >= planned) return { kind: 'soon' }
+  if (sync.imports_done + sync.links_done < MIN_STEPS_FOR_ETA || sync.started_at === null) return { kind: 'computing' }
+  const left = ((now - new Date(sync.started_at).getTime()) / done) * (planned - done)
   return { kind: 'at', endsAt: now + left, minutesLeft: Math.max(1, Math.round(left / 60_000)) }
 }
 

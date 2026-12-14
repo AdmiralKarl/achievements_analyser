@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 
 import type { QueueSync } from '@/api/types'
-import { FAILED_GAMES_SHOWN, hasProblem, shownFailedGames, someSyncEnded, syncEta, syncName, syncProgress, syncResult } from '@/queueSync'
+import { FAILED_GAMES_SHOWN, hasProblem, shownFailedGames, someSyncEnded, syncEta, syncName, syncProgress, syncResult, syncSteps } from '@/queueSync'
 
 const SYNC: QueueSync = {
   sync_id: 1,
@@ -46,27 +46,39 @@ test.each([
 const MINUTE = 60_000
 const START = Date.parse('2026-12-13T10:00:00Z')
 
-test('progress in whole percent, 0 before the plan', () => {
+test('progress over the weighted steps, 0 before the plan', () => {
   expect(syncProgress({ ...SYNC, planned: 0 })).toBe(0)
-  expect(syncProgress({ ...SYNC, planned: 3, done: 2 })).toBe(66)
-  expect(syncProgress({ ...SYNC, planned: 3, done: 3 })).toBe(100)
+  // 2 of 3 imports (8 of 12) and none of 4 links: 8 of 16
+  expect(syncProgress({ ...SYNC, planned: 4, planned_imports: 3, imports_done: 2, planned_links: 4 })).toBe(50)
+  expect(syncProgress({ ...SYNC, planned: 4, planned_imports: 3, imports_done: 3, planned_links: 4, links_done: 4 })).toBe(100)
+  // Counted twice after a worker died: never above 100
+  expect(syncProgress({ ...SYNC, planned: 1, planned_imports: 1, imports_done: 2 })).toBe(100)
 })
+
+test('the two steps, each full if there is nothing to do', () => {
+  const steps = syncSteps({ ...SYNC, planned: 229, planned_imports: 0, planned_links: 229, links_done: 87 })
+
+  expect(steps).toEqual({ imports: { done: 0, planned: 0, percent: 100 }, links: { done: 87, planned: 229, percent: 37 } })
+  expect(syncSteps({ ...SYNC, planned: 5, planned_imports: 5, imports_done: 5 }).links.percent).toBe(100)
+})
+
+const STARTED = '2026-12-13T10:00:00Z'
 
 test.each([
-  [{ planned: 0, done: 0 }, { kind: 'planning' }],
-  [{ planned: 1, done: 0 }, { kind: 'soon' }],
-  [{ planned: 50, done: 50 }, { kind: 'soon' }],
-  [{ planned: 50, done: 9 }, { kind: 'computing' }],
-  [{ planned: 50, done: 10, started_at: null }, { kind: 'computing' }],
+  [{ planned: 0 }, { kind: 'planning' }],
+  [{ planned: 1, planned_imports: 1 }, { kind: 'soon' }],
+  [{ planned: 50, planned_imports: 50, imports_done: 50, planned_links: 0 }, { kind: 'soon' }],
+  [{ planned: 50, planned_imports: 50, imports_done: 9 }, { kind: 'computing' }],
+  [{ planned: 50, planned_imports: 50, imports_done: 10, started_at: null }, { kind: 'computing' }],
 ])('%j: %j', (fields, eta) => {
-  expect(syncEta({ ...SYNC, started_at: '2026-12-13T10:00:00Z', ...fields }, START + 20 * MINUTE)).toEqual(eta)
+  expect(syncEta({ ...SYNC, started_at: STARTED, ...fields }, START + 20 * MINUTE)).toEqual(eta)
 })
 
-test('the end from the time per done game since the start', () => {
-  // 10 games in 20 minutes: 2 minutes each, 30 left
-  const eta = syncEta({ ...SYNC, planned: 40, done: 10, started_at: '2026-12-13T10:00:00Z' }, START + 20 * MINUTE)
+test('the end from the time per weighted step since the start', () => {
+  // 10 imports in 20 minutes: 40 steps, half a minute each; 10 imports and 40 links left: 80 steps, 40 minutes
+  const sync = { ...SYNC, planned: 40, planned_imports: 20, imports_done: 10, planned_links: 40, started_at: STARTED }
 
-  expect(eta).toEqual({ kind: 'at', endsAt: START + 80 * MINUTE, minutesLeft: 60 })
+  expect(syncEta(sync, START + 20 * MINUTE)).toEqual({ kind: 'at', endsAt: START + 60 * MINUTE, minutesLeft: 40 })
 })
 
 test.each([

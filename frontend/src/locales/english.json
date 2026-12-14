@@ -1121,8 +1121,14 @@
       "cancel": "Cancel",
       "cancelOf": "Cancel the sync of {name}",
       "gameRuns": "Fetches store data, achievements and percentages again.",
-      "progress": "Progress",
-      "gamesDone": "{done} of {planned} games",
+      "steps": {
+        "import": "Fetching game data",
+        "link": "Recording achievements",
+        "count": "{done} / {planned}",
+        "importsNone": "all up to date",
+        "linksNone": "nothing to record"
+      },
+      "gamesDone": "{done} of {planned} games done",
       "eta": "Ends about {time}",
       "minutesLeft": "(~{minutes} min left)",
       "etaSoon": "about done",

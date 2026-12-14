@@ -1121,8 +1121,14 @@
       "cancel": "Abbrechen",
       "cancelOf": "Abgleich von {name} abbrechen",
       "gameRuns": "Holt Store-Daten, Erfolge und Prozente neu.",
-      "progress": "Fortschritt",
-      "gamesDone": "{done} von {planned} Spielen",
+      "steps": {
+        "import": "Spieldaten abrufen",
+        "link": "Erfolge eintragen",
+        "count": "{done} / {planned}",
+        "importsNone": "alle aktuell",
+        "linksNone": "nichts einzutragen"
+      },
+      "gamesDone": "{done} von {planned} Spielen fertig",
       "eta": "Ende etwa {time}",
       "minutesLeft": "(noch ~{minutes} min)",
       "etaSoon": "gleich fertig",

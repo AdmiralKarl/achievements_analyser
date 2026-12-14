@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** A running sync: progress, the guessed end and what it did so far, with a button to cancel it. */
+/** A running sync: its two steps, the guessed end and what it did so far, with a button to cancel it. */
 import { BButton } from 'bootstrap-vue-next'
 import { computed } from 'vue'
 
@@ -10,7 +10,7 @@ import SyncTriggerLabel from '@/components/SyncTriggerLabel.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useI18n } from '@/i18n'
-import { syncEta, syncProgress } from '@/queueSync'
+import { syncEta, syncSteps } from '@/queueSync'
 
 const { sync, now } = defineProps<{
   sync: QueueSync
@@ -22,7 +22,13 @@ const emit = defineEmits<{ cancel: [] }>()
 const { t } = useI18n()
 const { formatNumber } = useNumberFormat()
 const { formatTime } = useDateFormat()
-const progress = computed(() => syncProgress(sync))
+const steps = computed(() => {
+  const { imports, links } = syncSteps(sync)
+  return [
+    { key: 'import', label: t('queue.syncs.steps.import'), step: imports, none: t('queue.syncs.steps.importsNone') },
+    { key: 'link', label: t('queue.syncs.steps.link'), step: links, none: t('queue.syncs.steps.linksNone') },
+  ]
+})
 const eta = computed(() => syncEta(sync, now))
 </script>
 
@@ -39,11 +45,16 @@ const eta = computed(() => syncEta(sync, now))
       </div>
       <div v-if="sync.kind === 'game'" class="small text-body-secondary mt-1">{{ t('queue.syncs.gameRuns') }}</div>
       <template v-else>
-        <div class="d-flex align-items-center gap-2 mt-2">
-          <div class="progress flex-grow-1" role="progressbar" :aria-label="t('queue.syncs.progress')" :aria-valuenow="progress" aria-valuemin="0" aria-valuemax="100">
-            <div class="progress-bar" :style="{ width: `${progress}%` }"></div>
+        <div v-if="eta.kind !== 'planning'" class="mt-2">
+          <div v-for="row in steps" :key="row.key" class="step-row mt-1">
+            <span class="small step-label">{{ row.label }}</span>
+            <div class="progress step-bar" role="progressbar" :aria-label="row.label" :aria-valuenow="row.step.percent" aria-valuemin="0" aria-valuemax="100">
+              <div class="progress-bar" :style="{ width: `${row.step.percent}%` }"></div>
+            </div>
+            <span class="num small step-count">
+              {{ row.step.planned > 0 ? t('queue.syncs.steps.count', { done: formatNumber(row.step.done), planned: formatNumber(row.step.planned) }) : row.none }}
+            </span>
           </div>
-          <span class="num small fw-semibold">{{ progress }} %</span>
         </div>
         <div class="d-flex flex-wrap justify-content-between gap-2 mt-1">
           <span v-if="eta.kind === 'planning'" class="small">{{ t('queue.syncs.planning') }}</span>
@@ -61,3 +72,29 @@ const eta = computed(() => syncEta(sync, now))
     </div>
   </section>
 </template>
+
+<style scoped>
+/* Label, bar, count in one row; on a phone the bar gets a row of its own, else it would be a few pixels wide */
+.step-row {
+  display: grid;
+  grid-template-columns: 10rem 1fr 9rem;
+  align-items: center;
+  column-gap: 0.5rem;
+}
+.step-bar {
+  height: 0.5rem;
+}
+.step-count {
+  white-space: nowrap;
+  text-align: end;
+}
+@media (max-width: 575.98px) {
+  .step-row {
+    grid-template-columns: 1fr auto;
+  }
+  .step-bar {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}
+</style>
