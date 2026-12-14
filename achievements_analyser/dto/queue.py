@@ -78,6 +78,10 @@ class QueueSync(ApiDto, frozen=True):
     skipped: int
     hidden: int
     failed: int
+    planned_imports: Annotated[int, Meta(description="games to import; one more for each game imported again")]
+    imports_done: int
+    planned_links: Annotated[int, Meta(description="games to link; one less for each game whose import was skipped or failed")]
+    links_done: int
     error: Annotated[Optional[str], Meta(description="why the sync itself failed, was aborted or cancelled")]
     failed_games: list[FailedGame]
 

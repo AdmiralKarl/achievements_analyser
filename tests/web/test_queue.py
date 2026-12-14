@@ -128,7 +128,8 @@ def test_active_syncs_in_the_order_they_start(client: FlaskClient, connection: C
         _account_sync("3", SyncStatus.WAITING, trigger=SyncTrigger.MANUAL, new_account_name="Max",
                       created_at=now - timedelta(minutes=3)),
         SyncRun(kind=SyncKind.GAME, app_id=620, status=SyncStatus.WAITING, trigger=SyncTrigger.MANUAL),
-        _account_sync("1", SyncStatus.RUNNING, started_at=now - timedelta(minutes=15), planned=182, done=74, failed=1),
+        _account_sync("1", SyncStatus.RUNNING, started_at=now - timedelta(minutes=15), planned=182, done=74, failed=1,
+                      planned_imports=120, imports_done=90, planned_links=170, links_done=60),
     )
     [_, scheduled, manual, game, running] = sync_ids
     _add(connection, SyncFailedGame(sync_id=running, app_id=620, reason="Steam answered 503 three times"))
@@ -142,6 +143,7 @@ def test_active_syncs_in_the_order_they_start(client: FlaskClient, connection: C
     assert (frieda["sync_id"], frieda["account"], frieda["planned"], frieda["done"]) == (
         running, {"account_id": account_id, "name": "Frieda", "visibility": "public"}, 182, 74
     )
+    assert [frieda[name] for name in ("planned_imports", "imports_done", "planned_links", "links_done")] == [120, 90, 170, 60]
     assert frieda["failed_games"] == [{"app_id": 620, "name": "Portal 2 (de)", "reason": "Steam answered 503 three times"}]
     assert [sync["sync_id"] for sync in active["waiting"]] == [game, manual, scheduled]
     assert (active["waiting"][0]["game_name"], active["waiting"][1]["new_account_name"]) == ("Portal 2 (de)", "Max")

@@ -25,6 +25,10 @@ const SYNC: QueueSync = {
   skipped: 0,
   hidden: 0,
   failed: 0,
+  planned_imports: 0,
+  imports_done: 0,
+  planned_links: 0,
+  links_done: 0,
   error: null,
   failed_games: [],
 }

@@ -380,6 +380,10 @@ class QueueRepository:
             skipped=sync.skipped,
             hidden=sync.hidden,
             failed=sync.failed,
+            planned_imports=sync.planned_imports,
+            imports_done=sync.imports_done,
+            planned_links=sync.planned_links,
+            links_done=sync.links_done,
             error=sync.error,
             failed_games=failed_games,
         )

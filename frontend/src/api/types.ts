@@ -626,6 +626,12 @@ export interface QueueSync {
   skipped: number
   hidden: number
   failed: number
+  /** Games to import; one more for each game imported again */
+  planned_imports: number
+  imports_done: number
+  /** Games to link; one less for each game whose import was skipped or failed */
+  planned_links: number
+  links_done: number
   /** Why the sync itself failed, was aborted or cancelled */
   error: string | null
   failed_games: { app_id: number; name: string | null; reason: string }[]
