@@ -14,14 +14,13 @@
  * - Each row has the counter "k of n" and opens the panel "who of us has it" (ListedAchievementItem); only one at a time.
  */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
-import { computed, shallowRef, watch } from 'vue'
+import { computed, watch } from 'vue'
 
-import { getJson } from '@/api/client'
-import { errorMessage } from '@/api/errorMessage'
 import type { AccountGame, OpenAchievementPage } from '@/api/types'
 import GamePicker from '@/components/GamePicker.vue'
 import ListedAchievementItem from '@/components/ListedAchievementItem.vue'
 import PaginationBar from '@/components/PaginationBar.vue'
+import { useAnswer } from '@/composables/useAnswer'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { achievementKey, useOpenRow } from '@/composables/useOpenRow'
 import { usePagedList } from '@/composables/usePagedList'
@@ -63,7 +62,9 @@ function setAppId(value: number | null): void {
 
 // --- The account's games: game filter and counts ---
 
-const games = shallowRef<AccountGame[] | null>(null)
+const { data: games, error: gamesError } = useAnswer<AccountGame[]>(
+  () => `/api/accounts/${accountId}/games?lang=${encodeURIComponent(languageOf(locale.value))}`,
+)
 const known = (game: AccountGame) => game.achievements > 0 && game.unlocked !== null
 const openIn = (game: AccountGame) => game.achievements - (game.unlocked ?? 0)
 const isStarted = (game: AccountGame) => (game.unlocked ?? 0) > 0
@@ -86,27 +87,15 @@ const { result, loading, error, url, page, pageCount, pageText, setFilters } = u
   return { path: `/api/accounts/${accountId}/stats/achievements/open`, query }
 })
 
-async function loadGames(id: number): Promise<void> {
-  const language = languageOf(locale.value)
-  try {
-    const answer = await getJson<AccountGame[]>(`/api/accounts/${id}/games?lang=${encodeURIComponent(language)}`)
-    if (id === accountId && languageOf(locale.value) === language) games.value = answer
-  } catch (caught) {
-    error.value = errorMessage(caught)
-  }
-}
-
 const { isOpen, toggleRow } = useOpenRow(url)
+// Another account: nothing of the last one stays
 watch(
   () => accountId,
-  (id) => {
+  () => {
     games.value = null
     result.value = null
-    void loadGames(id)
   },
-  { immediate: true },
 )
-watch(locale, () => loadGames(accountId))
 
 const summary = computed(() => {
   if (!result.value || games.value === null) return null
@@ -155,6 +144,7 @@ const pickerGames = computed(() => scopeGames.value.map((game) => ({ app_id: gam
     {{ t('openList.notCounted', { count: formatNumber(result.not_counted_games) }, result.not_counted_games) }}
   </BAlert>
   <BAlert :model-value="error !== null" variant="danger">{{ error }}</BAlert>
+  <BAlert :model-value="gamesError !== null" variant="danger">{{ gamesError }}</BAlert>
 
   <div v-if="result === null && error === null" class="text-center py-4">
     <BSpinner :label="t('common.loading')" />

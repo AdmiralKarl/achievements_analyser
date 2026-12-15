@@ -13,11 +13,9 @@
  *   repeated them until 2026-12-02.
  */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
-import { computed, shallowRef, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute, type RouteLocationRaw } from 'vue-router'
 
-import { getJson } from '@/api/client'
-import { errorMessage } from '@/api/errorMessage'
 import type { AccountGame } from '@/api/types'
 import FilterPills from '@/components/FilterPills.vue'
 import FuzzySearchInput from '@/components/FuzzySearchInput.vue'
@@ -27,6 +25,7 @@ import GameProgress from '@/components/GameProgress.vue'
 import GameViewSwitch from '@/components/GameViewSwitch.vue'
 import SortableHeader from '@/components/SortableHeader.vue'
 import SortSelect from '@/components/SortSelect.vue'
+import { useAnswer } from '@/composables/useAnswer'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useFuzzySearch } from '@/composables/useFuzzySearch'
 import { useGameName } from '@/composables/useGameName'
@@ -48,31 +47,12 @@ const params = useQueryParams()
 const { account } = usePlayerProfile()
 
 const accountId = computed(() => String(route.params.id))
-const games = shallowRef<AccountGame[] | null>(null)
-const error = ref<string | null>(null)
-
 /** Names come in the chosen language, so a language switch loads the list again */
-async function load(id: string): Promise<void> {
-  const language = languageOf(locale.value)
-  error.value = null
-  try {
-    const answer = await getJson<AccountGame[]>(`/api/accounts/${encodeURIComponent(id)}/games?lang=${encodeURIComponent(language)}`)
-    // An older answer (other account, other language) arriving late must not replace the newer one
-    if (id === accountId.value && languageOf(locale.value) === language) games.value = answer
-  } catch (caught) {
-    error.value = errorMessage(caught)
-  }
-}
-
-watch(
-  accountId,
-  (id) => {
-    games.value = null
-    void load(id)
-  },
-  { immediate: true },
+const { data: games, error } = useAnswer<AccountGame[]>(
+  () => `/api/accounts/${encodeURIComponent(accountId.value)}/games?lang=${encodeURIComponent(languageOf(locale.value))}`,
 )
-watch(locale, () => load(accountId.value))
+// Another account: nothing of the last one stays
+watch(accountId, () => (games.value = null))
 
 // --- Status filter ---
 
