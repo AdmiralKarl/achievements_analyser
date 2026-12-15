@@ -9,6 +9,7 @@ import { errorMessage } from '@/api/errorMessage'
 import logo from '@/assets/favicon.svg'
 import ColorModeSwitcher from '@/components/ColorModeSwitcher.vue'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
+import SourceCodeLink from '@/components/SourceCodeLink.vue'
 import { useI18n } from '@/i18n'
 import { safeNextPath } from '@/router/nextPath'
 import { useAuthStore } from '@/stores/auth'
@@ -77,6 +78,8 @@ async function submit(): Promise<void> {
           {{ error }}
         </BAlert>
         <button class="btn btn-primary w-100 py-2" type="submit" :disabled="busy">{{ t('auth.submit') }}</button>
+        <!-- Where Bootstrap's example has its copyright line -->
+        <p class="mt-5 mb-3 small"><SourceCodeLink /></p>
       </form>
     </main>
 

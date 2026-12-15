@@ -1,6 +1,7 @@
 {
   "app": {
-    "title": "Achievements Analyser"
+    "title": "Achievements Analyser",
+    "sourceCode": "Quellcode (AGPL-3.0-or-later)"
   },
   "language": {
     "code": "de",
