@@ -181,7 +181,10 @@ def test_achievement_accounts_answer(client: FlaskClient, connection: Connection
 
 @pytest.mark.db
 @pytest.mark.usefixtures("logged_in")
-@pytest.mark.parametrize("path", ["/api/games/620/achievements/gone/accounts", "/api/games/620/achievements/nope/accounts", "/api/games/621/achievements/wake/accounts"])
+@pytest.mark.parametrize(
+    "path",
+    ["/api/games/620/achievements/gone/accounts", "/api/games/620/achievements/nope/accounts", "/api/games/621/achievements/wake/accounts", "/api/games/620/achievements/%00/accounts"],
+)
 def test_unknown_or_archived_achievement_is_not_found(client: FlaskClient, connection: Connection, path: str) -> None:
     _add_world(connection)
 

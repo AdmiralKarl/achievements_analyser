@@ -44,7 +44,9 @@ def games_blueprint(session: Callable[[], Session]) -> Blueprint:
     def achievement_accounts(app_id: int, api_name: str) -> list[dict[str, Any]]:
         members = members_param(session())
         lists = AchievementListRepository(session())
-        accounts = lists.achievement_accounts(app_id, api_name, members) if app_id <= MAX_ID else None
+        # PostgreSQL text cannot hold NUL, the query would fail; no achievement has such a name
+        possible = app_id <= MAX_ID and "\0" not in api_name
+        accounts = lists.achievement_accounts(app_id, api_name, members) if possible else None
         if accounts is None:
             raise ApiError(404, ErrorCode.NOT_FOUND)
         return [account.to_json() for account in accounts]
