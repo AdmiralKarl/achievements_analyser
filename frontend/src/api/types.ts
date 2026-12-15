@@ -351,7 +351,7 @@ export interface GameNames {
 }
 
 /**
- * GET /api/games/<app_id>?lang=<Language> (web/views/games_views.py): the head of the game page. Release dates as ISO 8601: during
+ * GET /api/games/<app_id>?lang=<Language> (web/views/games_views.py): the game page, its head and every set. Release dates as ISO 8601: during
  * early access release_date is its start; after it, release_date is the full release and original_release_date the
  * start of early access (if Steam knows it). Archived achievements count nowhere, only their number is given.
  */
@@ -370,16 +370,13 @@ export interface GameHead {
     sets: number
     /** 0–100; null without achievements */
     average_percent: number | null
-    /** null without achievements; achievement is only named if no other shares the lowest percentage */
-    rarest: {
-      global_percent: number
-      count: number
-      achievement: { api_name: string; name: string | null; icon_url: string } | null
-    } | null
+    /** null without achievements; api_name only if no other shares the lowest percentage, its texts are in sets */
+    rarest: { global_percent: number; count: number; api_name: string | null } | null
   }
+  sets: GameAchievementSet[]
 }
 
-/** One achievement of GET /api/games/<app_id>/achievements; texts in the requested language, else English */
+/** One achievement in GameHead.sets; texts in the requested language, else English */
 export interface GameAchievement {
   api_name: string
   name: string | null
@@ -392,7 +389,7 @@ export interface GameAchievement {
 }
 
 /**
- * GET /api/games/<app_id>/achievements?lang=<Language> (web/views/games_views.py): the sets in Steam's order, each with its not
+ * One set in GameHead.sets, the sets in Steam's order, each with its not
  * archived achievements in Steam's order. set_id 0 is the default set (no name); with dlc_app_id a DLC, otherwise a
  * category of the base game.
  */

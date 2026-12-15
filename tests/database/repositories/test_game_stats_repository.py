@@ -6,7 +6,7 @@ from typing import Final
 import pytest
 from sqlalchemy.orm import Session
 
-from achievements_analyser.api_dto.game_stats_dto import GameNames, NamedAchievement, RarestAchievement
+from achievements_analyser.api_dto.game_stats_dto import GameNames, GameRarest
 from achievements_analyser.core.account_enums import AchievementsStatus, Platform
 from achievements_analyser.core.game_dto import AchievementText
 from achievements_analyser.core.game_enums import Language
@@ -100,7 +100,7 @@ def test_head_figures_leave_archived_achievements_out(session: Session):
     figures = head.achievements
     assert (figures.total, figures.archived, figures.sets) == (4, 1, 2)
     assert figures.average_percent == pytest.approx((30.0 + 60.0 + 70.0 + 2.0) / 4)
-    assert figures.rarest == RarestAchievement(2.0, 1, NamedAchievement("coop", None, "coop.jpg"))
+    assert figures.rarest == GameRarest(2.0, 1, "coop")
 
 
 def test_rarest_shared_by_several_has_no_name(session: Session):
@@ -111,7 +111,7 @@ def test_rarest_shared_by_several_has_no_name(session: Session):
     head = GameStatsRepository(session).head(APP_ID, Language.ENGLISH)
 
     assert head is not None
-    assert head.achievements.rarest == RarestAchievement(1.5, 2, None)
+    assert head.achievements.rarest == GameRarest(1.5, 2, None)
 
 
 def test_game_without_achievements_has_no_rarest(session: Session):
@@ -127,7 +127,10 @@ def test_game_without_achievements_has_no_rarest(session: Session):
 def test_sets_and_achievements_in_steams_order(session: Session):
     _add_portal(session)
 
-    sets = GameStatsRepository(session).achievement_sets(APP_ID, Language.GERMAN)
+    head = GameStatsRepository(session).head(APP_ID, Language.GERMAN)
+
+    assert head is not None
+    sets = head.sets
 
     # The empty default set is left out; the sets by display_order, not set_id
     assert [(s.set_id, s.name, s.dlc_app_id) for s in sets] == [(2, "Einzelspieler", None), (1, "Cooperative", None)]

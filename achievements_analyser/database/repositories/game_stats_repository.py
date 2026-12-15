@@ -11,6 +11,7 @@ browser filters and sorts (CONVENTIONS.md §12, decided in PLAN.md).
 from collections import defaultdict
 from collections.abc import Collection
 from datetime import datetime
+from statistics import fmean
 from typing import Optional
 
 from sqlalchemy import and_, exists, func, select
@@ -23,8 +24,7 @@ from achievements_analyser.api_dto.game_stats_dto import (
     GameHead,
     GameNames,
     GameOwner,
-    NamedAchievement,
-    RarestAchievement,
+    GameRarest,
 )
 from achievements_analyser.core.game_enums import Language
 from achievements_analyser.database.models.account_models import OwnedGame, PlayerAccount, UnlockedAchievement
@@ -55,23 +55,38 @@ class GameStatsRepository:
         return [GameNames(*row) for row in rows]
 
     def head(self, app_id: int, language: Language) -> Optional[GameHead]:
-        """None if there is no such game."""
+        """The game with its achievements; None if there is no such game."""
         row = self._session.execute(
             select(
                 Game.app_id,
-                game_name(Game.app_id.expression, language),
+                game_name(Game.app_id.expression, language).label("name"),
                 Game.header_url,
                 Game.app_type,
                 Game.release_date,
                 Game.original_release_date,
                 Game.is_early_access,
+                select(func.count())
+                .where(Achievement.app_id == Game.app_id, Achievement.archived.is_(True))
+                .scalar_subquery()
+                .label("archived"),
             ).where(Game.app_id == app_id)
         ).one_or_none()
         if row is None:
             return None
-        return GameHead(*row, achievements=self._figures(app_id, language))
+        sets = self._achievement_sets(app_id, language)
+        return GameHead(
+            app_id=row.app_id,
+            name=row.name,
+            header_url=row.header_url,
+            app_type=row.app_type,
+            release_date=row.release_date,
+            original_release_date=row.original_release_date,
+            is_early_access=row.is_early_access,
+            achievements=self._figures(sets, row.archived),
+            sets=sets,
+        )
 
-    def achievement_sets(self, app_id: int, language: Language) -> list[GameAchievementSet]:
+    def _achievement_sets(self, app_id: int, language: Language) -> list[GameAchievementSet]:
         """The sets with not archived achievements, both in Steam's order; sets without any are left out.
 
         Sets by (display_order, set_id), achievements by display_order. Achievements stored before display_order
@@ -144,36 +159,23 @@ class GameStatsRepository:
             for account_id, name, avatar_url, playtime, status, known in owners
         ]
 
-    def _figures(self, app_id: int, language: Language) -> GameAchievementFigures:
-        total, archived, sets, average, lowest = self._session.execute(
-            select(
-                func.count().filter(Achievement.archived.is_(False)),
-                func.count().filter(Achievement.archived.is_(True)),
-                func.count(func.distinct(Achievement.set_id)).filter(Achievement.archived.is_(False)),
-                func.avg(Achievement.global_percent).filter(Achievement.archived.is_(False)),
-                func.min(Achievement.global_percent).filter(Achievement.archived.is_(False)),
-            ).where(Achievement.app_id == app_id)
-        ).one()
-        if lowest is None:
-            return GameAchievementFigures(total=total, archived=archived, sets=sets, average_percent=None, rarest=None)
-
-        # count() over () is computed before LIMIT: the number of all achievements sharing the lowest percentage
-        api_name, name, icon_url, ties = self._session.execute(
-            select(
-                Achievement.api_name,
-                achievement_name(Achievement.app_id.expression, Achievement.api_name.expression, language),
-                Achievement.icon_url,
-                func.count().over(),
-            )
-            .where(Achievement.app_id == app_id, Achievement.archived.is_(False), Achievement.global_percent == lowest)
-            .order_by(Achievement.api_name)
-            .limit(1)
-        ).one()
-        single = NamedAchievement(api_name, name, icon_url) if ties == 1 else None
+    @staticmethod
+    def _figures(sets: list[GameAchievementSet], archived: int) -> GameAchievementFigures:
+        """Computed from the loaded sets, so the figures and the list always agree."""
+        percents = [achievement.global_percent for achievement_set in sets for achievement in achievement_set.achievements]
+        if not percents:
+            return GameAchievementFigures(total=0, archived=archived, sets=0, average_percent=None, rarest=None)
+        lowest = min(percents)
+        rarest = [
+            achievement.api_name
+            for achievement_set in sets
+            for achievement in achievement_set.achievements
+            if achievement.global_percent == lowest
+        ]
         return GameAchievementFigures(
-            total=total,
+            total=len(percents),
             archived=archived,
-            sets=sets,
-            average_percent=average,
-            rarest=RarestAchievement(global_percent=lowest, count=ties, achievement=single),
+            sets=len(sets),
+            average_percent=fmean(percents),
+            rarest=GameRarest(global_percent=lowest, count=len(rarest), api_name=rarest[0] if len(rarest) == 1 else None),
         )

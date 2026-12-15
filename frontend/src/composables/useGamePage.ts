@@ -36,13 +36,10 @@ export function useGamePage(appId: Readonly<Ref<number>>, chosen: ChosenGroup) {
   const path = computed(() => `/api/games/${appId.value}`)
   const language = computed(() => `lang=${encodeURIComponent(languageOf(locale.value))}`)
   const { data: head, error: headError } = useAnswer<GameHead>(() => `${path.value}?${language.value}`)
-  const { data: sets, error: setsError } = useAnswer<GameAchievementSet[]>(() => `${path.value}/achievements?${language.value}`)
+  const sets = computed<GameAchievementSet[] | null>(() => head.value?.sets ?? null)
   const ownersPath = computed(() => filteredApiPath(`${path.value}/accounts`, chosen.choice.value))
   const { data: owners, error: ownersError } = useAnswer<GameOwner[]>(ownersPath)
-  watch(appId, () => {
-    head.value = null
-    sets.value = null
-  })
+  watch(appId, () => (head.value = null))
   watch(ownersPath, () => (owners.value = null))
 
   // --- Our players ---
@@ -133,7 +130,6 @@ export function useGamePage(appId: Readonly<Ref<number>>, chosen: ChosenGroup) {
   const error = computed(
     () =>
       headError.value ??
-      setsError.value ??
       (chosen.error.value === null ? ownersError.value : null) ??
       (other.notFound.value ? null : other.error.value),
   )

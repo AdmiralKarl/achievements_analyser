@@ -47,8 +47,7 @@ test('another game: nothing of the last one stays, and its late answers and erro
   appId.value = 20
   await nextTick()
   expect(page.head.value).toBeNull()
-  await answer('/api/games/10/achievements', {}, 500)
-  await answer('/api/games/10/accounts', [owner(1, {})])
+  await answer('/api/games/10/accounts', {}, 500)
   expect([page.error.value, page.owners.value]).toEqual([null, null])
 
   await answer('/api/games/20', { app_id: 20 })
@@ -97,7 +96,7 @@ test('a chosen owner needs no further request', async () => {
   const { page } = await open('/list?account=1')
   await answer('/api/games/10/accounts', [owner(1, { WIN: null })])
   expect(page.selectedUnlocks.value).toEqual({ WIN: null })
-  expect(requests).toHaveLength(3)
+  expect(requests).toHaveLength(2)
 })
 
 test('the name of a chosen account that does not own the game comes from its profile', async () => {

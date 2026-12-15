@@ -28,17 +28,11 @@ def games_blueprint(session: Callable[[], Session]) -> Blueprint:
     def game(app_id: int) -> dict[str, Any]:
         # Parameters first: an invalid lang answers 400 before the game is looked up
         language = language_param()
+        # Every set at once, even for 5000 achievements: the browser searches, filters and sorts (CONVENTIONS.md §12)
         head = GameStatsRepository(session()).head(app_id, language) if app_id <= MAX_ID else None
         if head is None:
             raise ApiError(404, ErrorCode.NOT_FOUND)
         return head.to_json()
-
-    @blueprint.get("/<int:app_id>/achievements")
-    def achievements(app_id: int) -> list[dict[str, Any]]:
-        language = language_param()
-        repository = _repository_or_404(session(), app_id)
-        # Every set at once, even for 5000 achievements: the browser searches, filters and sorts (CONVENTIONS.md §12)
-        return [achievement_set.to_json() for achievement_set in repository.achievement_sets(app_id, language)]
 
     @blueprint.get("/<int:app_id>/accounts")
     def accounts(app_id: int) -> list[dict[str, Any]]:

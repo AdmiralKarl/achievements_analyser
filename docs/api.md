@@ -107,8 +107,7 @@ An account that is not public (`AccountInfo.visibility`) shows none of its store
 | Endpoint | Method | Access | Arguments | Effect on the server | Purpose | Answer |
 |---|---|---|---|---|---|---|
 | `/api/games` | GET | USER | Query: `lang` | READ | Names of all games with achievements, for the filters | `[GameNames]`, by app id |
-| `/api/games/<app_id>` | GET | USER | Path: `app_id`<br>Query: `lang` | READ | Head of the game page | `GameHead` |
-| `/api/games/<app_id>/achievements` | GET | USER | Path: `app_id`<br>Query: `lang` | READ | Its achievements by set | `[GameAchievementSet]`, in Steam's order |
+| `/api/games/<app_id>` | GET | USER | Path: `app_id`<br>Query: `lang` | READ | The game page: head, figures and its achievements by set | `GameHead`, sets in Steam's order |
 | `/api/games/<app_id>/accounts` | GET | USER | Path: `app_id`<br>Query: `group` or `members` | READ | Its owners with their unlocks | `[GameOwner]`, by name |
 | `/api/games/<app_id>/achievements/<api_name>/accounts` | GET | USER | Path: `app_id`, `api_name`<br>Query: `group` or `members` | READ | Who has one achievement | `[AchievementAccount]`, by name; `404` also for an archived achievement |
 

@@ -23,18 +23,12 @@ class GameNames(ApiDto, frozen=True):
     name_english: Optional[str]
 
 
-class NamedAchievement(ApiDto, frozen=True):
-    api_name: str
-    name: Optional[str]
-    icon_url: str
-
-
-class RarestAchievement(ApiDto, frozen=True):
+class GameRarest(ApiDto, frozen=True):
     """The lowest global percentage of the game and how many achievements share it (Steam rounds to one decimal)."""
 
     global_percent: float
     count: int
-    achievement: Annotated[Optional[NamedAchievement], Meta(description="null if count > 1")]
+    api_name: Annotated[Optional[str], Meta(description="null if count > 1; its texts are in sets of the same answer")]
 
 
 class GameAchievementFigures(ApiDto, frozen=True):
@@ -42,20 +36,7 @@ class GameAchievementFigures(ApiDto, frozen=True):
     archived: Annotated[int, Meta(description="removed by the developer, hidden on the page")]
     sets: Annotated[int, Meta(description="sets with at least one not archived achievement")]
     average_percent: Annotated[Optional[float], Meta(description="mean global percentage; null without achievements")]
-    rarest: Annotated[Optional[RarestAchievement], Meta(description="null without achievements")]
-
-
-class GameHead(ApiDto, frozen=True):
-    """The head of the game page. Release dates as in StoreItem (core/game_dto.py)."""
-
-    app_id: int
-    name: Optional[str]
-    header_url: Optional[str]
-    app_type: AppType
-    release_date: Optional[datetime]
-    original_release_date: Optional[datetime]
-    is_early_access: bool
-    achievements: GameAchievementFigures
+    rarest: Annotated[Optional[GameRarest], Meta(description="null without achievements")]
 
 
 class GameAchievement(ApiDto, frozen=True):
@@ -75,6 +56,20 @@ class GameAchievementSet(ApiDto, frozen=True):
     name: Optional[str]
     dlc_app_id: Annotated[Optional[int], Meta(description="a DLC; null for the default set and categories of the base game")]
     achievements: list[GameAchievement]
+
+
+class GameHead(ApiDto, frozen=True):
+    """The game page: its head and its achievements. Release dates as in StoreItem (core/game_dto.py)."""
+
+    app_id: int
+    name: Optional[str]
+    header_url: Optional[str]
+    app_type: AppType
+    release_date: Optional[datetime]
+    original_release_date: Optional[datetime]
+    is_early_access: bool
+    achievements: GameAchievementFigures
+    sets: Annotated[list[GameAchievementSet], Meta(description="every set at once, even for 5000 achievements")]
 
 
 class GameOwner(AccountLabel, frozen=True):

@@ -22,7 +22,6 @@ from tests.web.web_testing import PASSWORD, AddUser, Login
 PATHS: Final = [
     "/api/games",
     "/api/games/620",
-    "/api/games/620/achievements",
     "/api/games/620/accounts",
     "/api/games/620/achievements/wake/accounts",
 ]
@@ -107,53 +106,43 @@ def test_game_answer(client: FlaskClient, connection: Connection) -> None:
             "archived": 1,
             "sets": 2,
             "average_percent": pytest.approx(36.25),
-            "rarest": {"global_percent": 2.5, "count": 1, "achievement": {"api_name": "dlc", "name": None, "icon_url": "dlc.jpg"}},
+            "rarest": {"global_percent": 2.5, "count": 1, "api_name": "dlc"},
         },
+        "sets": [
+            {
+                "set_id": 0,
+                "name": None,  # the factory's default set has no translation; Steam's has ""
+                "dlc_app_id": None,
+                "achievements": [
+                    {
+                        "api_name": "wake",
+                        "name": "Weckruf",
+                        "description": "Überlebe",
+                        "hidden": True,
+                        "icon_url": "wake.jpg",
+                        "icon_gray_url": "wake_gray.jpg",
+                        "global_percent": 70.0,
+                    }
+                ],
+            },
+            {
+                "set_id": 1,
+                "name": "Extra",
+                "dlc_app_id": 9001,
+                "achievements": [
+                    {
+                        "api_name": "dlc",
+                        "name": None,
+                        "description": None,
+                        "hidden": False,
+                        "icon_url": "dlc.jpg",
+                        "icon_gray_url": "dlc_gray.jpg",
+                        "global_percent": 2.5,
+                    }
+                ],
+            },
+        ],
     }
-
-
-@pytest.mark.db
-@pytest.mark.usefixtures("logged_in")
-def test_achievements_answer(client: FlaskClient, connection: Connection) -> None:
-    _add_world(connection)
-
-    response = client.get("/api/games/620/achievements", query_string={"lang": "german"})
-
-    assert response.status_code == 200
-    assert response.get_json() == [
-        {
-            "set_id": 0,
-            "name": None,  # the factory's default set has no translation; Steam's has ""
-            "dlc_app_id": None,
-            "achievements": [
-                {
-                    "api_name": "wake",
-                    "name": "Weckruf",
-                    "description": "Überlebe",
-                    "hidden": True,
-                    "icon_url": "wake.jpg",
-                    "icon_gray_url": "wake_gray.jpg",
-                    "global_percent": 70.0,
-                }
-            ],
-        },
-        {
-            "set_id": 1,
-            "name": "Extra",
-            "dlc_app_id": 9001,
-            "achievements": [
-                {
-                    "api_name": "dlc",
-                    "name": None,
-                    "description": None,
-                    "hidden": False,
-                    "icon_url": "dlc.jpg",
-                    "icon_gray_url": "dlc_gray.jpg",
-                    "global_percent": 2.5,
-                }
-            ],
-        },
-    ]
 
 
 @pytest.mark.db
@@ -204,7 +193,7 @@ def test_unknown_or_archived_achievement_is_not_found(client: FlaskClient, conne
 
 @pytest.mark.db
 @pytest.mark.usefixtures("logged_in")
-@pytest.mark.parametrize("path", ["/api/games/{id}", "/api/games/{id}/achievements", "/api/games/{id}/accounts", "/api/games/{id}/achievements/wake/accounts"])
+@pytest.mark.parametrize("path", ["/api/games/{id}", "/api/games/{id}/accounts", "/api/games/{id}/achievements/wake/accounts"])
 @pytest.mark.parametrize("app_id", ["424242", "99999999999", "x", "-1"])
 def test_unknown_game_is_not_found(client: FlaskClient, path: str, app_id: str) -> None:
     response = client.get(path.format(id=app_id))
@@ -215,11 +204,10 @@ def test_unknown_game_is_not_found(client: FlaskClient, path: str, app_id: str) 
 
 @pytest.mark.db
 @pytest.mark.usefixtures("logged_in")
-@pytest.mark.parametrize("path", ["/api/games/620", "/api/games/620/achievements"])
-def test_unknown_language_is_invalid(client: FlaskClient, connection: Connection, path: str) -> None:
+def test_unknown_language_is_invalid(client: FlaskClient, connection: Connection) -> None:
     _add_world(connection)
 
-    response = client.get(path, query_string={"lang": "klingon"})
+    response = client.get("/api/games/620", query_string={"lang": "klingon"})
 
     assert response.status_code == 400
     assert response.get_json()["response"]["details"] == {"parameter": "lang"}

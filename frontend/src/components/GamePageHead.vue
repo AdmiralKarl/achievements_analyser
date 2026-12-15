@@ -48,6 +48,14 @@ interface Figure {
   sub: string | null
 }
 
+function achievementName(apiName: string): string | null {
+  for (const achievementSet of game.sets) {
+    const found = achievementSet.achievements.find((achievement) => achievement.api_name === apiName)
+    if (found) return found.name
+  }
+  return null
+}
+
 const figures = computed<Figure[]>(() => {
   const { total, archived, sets, average_percent: average, rarest } = game.achievements
   const shares = started.map((owner) => Object.keys(owner.unlocks ?? {}).length / total)
@@ -68,8 +76,8 @@ const figures = computed<Figure[]>(() => {
       key: 'rarest',
       value: rarest ? formatSteamPercent(rarest.global_percent) : '–',
       sub: rarest
-        ? rarest.achievement
-          ? (rarest.achievement.name ?? rarest.achievement.api_name)
+        ? rarest.api_name !== null
+          ? (achievementName(rarest.api_name) ?? rarest.api_name)
           : t('gamePage.figures.rarest.ties', { count: formatNumber(rarest.count) })
         : null,
     },
