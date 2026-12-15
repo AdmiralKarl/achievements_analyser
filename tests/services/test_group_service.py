@@ -1,7 +1,6 @@
 """GroupService with a fake database (no Docker needed)."""
 
 from collections.abc import Collection
-from datetime import UTC, datetime
 from typing import Final, Optional
 
 import pytest
@@ -38,7 +37,7 @@ class FakeStore:
 
     def accounts(self, account_ids: Collection[int]) -> list[GroupMember]:
         return [
-            GroupMember(account_id, f"name {account_id}", "display", None, datetime(2026, 12, 1, tzinfo=UTC), left_out)
+            GroupMember(account_id, f"name {account_id}", None, left_out)
             for account_id, left_out in self.left_out.items()
             if account_id in account_ids
         ]

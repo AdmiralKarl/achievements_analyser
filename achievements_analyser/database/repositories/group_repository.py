@@ -94,9 +94,7 @@ class GroupRepository:
         return select(
             PlayerAccount.id,
             PlayerAccount.name,
-            PlayerAccount.display_name,
             PlayerAccount.avatar_url,
-            PlayerAccount.last_fetched_at,
             visibility().label("visibility"),
         ).order_by(PlayerAccount.name, PlayerAccount.id)
 
@@ -104,4 +102,4 @@ class GroupRepository:
     def _member(row: Row[Any]) -> GroupMember:
         shown = AccountVisibility(row.visibility)
         left_out = None if shown is AccountVisibility.PUBLIC else shown
-        return GroupMember(row.id, row.name, row.display_name, row.avatar_url, row.last_fetched_at, left_out)
+        return GroupMember(row.id, row.name, row.avatar_url, left_out)

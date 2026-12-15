@@ -1,6 +1,5 @@
 """Groups of player accounts and comparisons (T12)."""
 
-from datetime import datetime
 from typing import Annotated, Optional
 
 from msgspec import Meta
@@ -10,12 +9,7 @@ from achievements_analyser.api_dto.api_dto import ApiDto
 from achievements_analyser.core.account_enums import AccountVisibility
 
 
-class GroupMember(ApiDto, frozen=True):
-    account_id: int
-    name: Annotated[str, Meta(description="chosen by whoever added the account")]
-    display_name: Annotated[str, Meta(description="chosen by the player on the platform")]
-    avatar_url: Optional[str]
-    last_fetched_at: datetime
+class GroupMember(AccountLabel, frozen=True):
     left_out: Annotated[
         Optional[AccountVisibility],
         Meta(description="null for everyone who counts; only here members are said to be left out, elsewhere they just do not count"),

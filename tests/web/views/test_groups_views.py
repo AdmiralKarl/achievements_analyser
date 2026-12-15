@@ -62,12 +62,6 @@ def _error(response: TestResponse) -> tuple[int, str, dict[str, str]]:
     return response.status_code, answer["code"], answer["details"]
 
 
-def _without_times(answer: dict[str, list[dict[str, str]]]) -> dict[str, list[dict[str, str]]]:
-    for member in answer["members"]:
-        assert member.pop("last_fetched_at").endswith("Z")
-    return answer
-
-
 @pytest.mark.db
 @pytest.mark.usefixtures("logged_in")
 def test_create_change_and_delete(client: FlaskClient, accounts: list[int]) -> None:
@@ -94,12 +88,12 @@ def test_create_change_and_delete(client: FlaskClient, accounts: list[int]) -> N
             "not_counted_games": 0,
         }
     ]
-    assert _without_times(group) == {
+    assert group == {
         "group_id": group["group_id"],
         "name": "Koop",
         "members": [
-            {"account_id": ada, "name": "Ada", "display_name": "ada", "avatar_url": "Ada.jpg", "left_out": None},
-            {"account_id": ben, "name": "Ben", "display_name": "ben", "avatar_url": "Ben.jpg", "left_out": None},
+            {"account_id": ada, "name": "Ada", "avatar_url": "Ada.jpg", "left_out": None},
+            {"account_id": ben, "name": "Ben", "avatar_url": "Ben.jpg", "left_out": None},
         ],
     }
 
@@ -122,12 +116,12 @@ def test_comparison_names_who_is_left_out(client: FlaskClient, accounts: list[in
     response = client.get(COMPARE, query_string={"members": f"{cleo},{ada}"})
 
     assert response.status_code == 200
-    assert _without_times(response.get_json()) == {
+    assert response.get_json() == {
         "group_id": None,
         "name": None,
         "members": [
-            {"account_id": ada, "name": "Ada", "display_name": "ada", "avatar_url": "Ada.jpg", "left_out": None},
-            {"account_id": cleo, "name": "Cleo", "display_name": "cleo", "avatar_url": "Cleo.jpg", "left_out": "profile_private"},
+            {"account_id": ada, "name": "Ada", "avatar_url": "Ada.jpg", "left_out": None},
+            {"account_id": cleo, "name": "Cleo", "avatar_url": "Cleo.jpg", "left_out": "profile_private"},
         ],
     }
 

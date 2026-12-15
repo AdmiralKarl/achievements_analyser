@@ -74,7 +74,7 @@ def test_members_say_why_they_are_left_out(session: Session) -> None:
         (hidden, AccountVisibility.GAME_DETAILS_HIDDEN),
         (unknown, AccountVisibility.UNKNOWN),
     ]
-    assert (members[0].display_name, members[0].avatar_url) == ("steam A", "A.jpg")
+    assert (members[0].name, members[0].avatar_url) == ("A", "A.jpg")
 
 
 def test_a_taken_name_changes_nothing(session: Session, user: int) -> None:

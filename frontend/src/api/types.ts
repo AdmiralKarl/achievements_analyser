@@ -498,10 +498,7 @@ export interface Group {
   members: {
     account_id: number
     name: string
-    display_name: string
     avatar_url: string | null
-    /** ISO 8601 */
-    last_fetched_at: string
     /** null for everyone who counts */
     left_out: LeftOut | null
   }[]

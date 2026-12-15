@@ -1,4 +1,3 @@
-from datetime import UTC, datetime
 from typing import Optional
 
 import pytest
@@ -17,7 +16,7 @@ from achievements_analyser.core.account_enums import AccountVisibility
 
 
 def _member(account_id: int, left_out: Optional[AccountVisibility] = None) -> GroupMember:
-    return GroupMember(account_id, f"name {account_id}", "display", f"{account_id}.jpg", datetime(2026, 12, 1, tzinfo=UTC), left_out)
+    return GroupMember(account_id, f"name {account_id}", f"{account_id}.jpg", left_out)
 
 
 def _overview() -> GroupOverview:
