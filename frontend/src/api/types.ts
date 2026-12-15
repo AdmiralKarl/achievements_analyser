@@ -11,9 +11,9 @@ export interface StatsOverview {
   games: { total: number; with_achievements: number }
   /** rare: below 10 % (RARE_BELOW in database/queries/listed_achievements.py) */
   achievements: { total: number; rare: number }
-  accounts: { total: number }
+  accounts: number
   /** Stored groups of players */
-  groups: { total: number }
+  groups: number
 }
 
 /**
@@ -313,7 +313,7 @@ export interface AccountRareUnlocks {
 export interface RareUnlocks {
   accounts: AccountRareUnlocks[]
   /** Different achievements over all accounts */
-  achievements: { below: Record<RareLimit, number> }
+  achievements_below: Record<RareLimit, number>
   not_counted_games: number
 }
 

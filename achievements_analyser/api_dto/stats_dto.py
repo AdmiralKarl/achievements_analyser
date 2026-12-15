@@ -37,17 +37,13 @@ class AchievementCounts(ApiDto, frozen=True):
     rare: Annotated[int, Meta(description="below RARE_BELOW (database/queries/listed_achievements.py)")]
 
 
-class TotalCount(ApiDto, frozen=True):
-    total: int
-
-
 class StatsOverview(ApiDto, frozen=True):
     """The figures of the start page. Filtered by games, only games and achievements change."""
 
     games: GameCounts
     achievements: AchievementCounts
-    accounts: Annotated[TotalCount, Meta(description="always all accounts")]
-    groups: Annotated[TotalCount, Meta(description="stored groups, always all")]
+    accounts: Annotated[int, Meta(description="always all accounts")]
+    groups: Annotated[int, Meta(description="stored groups, always all")]
 
 
 class AchievementPercent(ApiDto, frozen=True):

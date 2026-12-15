@@ -63,7 +63,7 @@ const topics = computed<Topic[]>(() => {
     {
       key: 'players',
       icon: 'bi-person-badge',
-      figure: data ? formatNumber(data.accounts.total) : null,
+      figure: data ? formatNumber(data.accounts) : null,
       text: t('home.topics.players.text'),
       to: { name: 'players' },
     },
@@ -78,8 +78,8 @@ const topics = computed<Topic[]>(() => {
     {
       key: 'groups',
       icon: 'bi-people',
-      figure: data?.groups.total ? formatNumber(data.groups.total) : null,
-      text: t(data?.groups.total === 0 ? 'home.topics.groups.textNone' : 'home.topics.groups.text'),
+      figure: data?.groups ? formatNumber(data.groups) : null,
+      text: t(data?.groups === 0 ? 'home.topics.groups.textNone' : 'home.topics.groups.text'),
       to: { name: 'groups' },
     },
     {

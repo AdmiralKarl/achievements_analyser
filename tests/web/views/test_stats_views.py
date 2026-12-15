@@ -42,8 +42,8 @@ def test_overview_answer(add_user: AddUser, login: Login, client: FlaskClient) -
     assert response.get_json() == {
         "games": {"total": 0, "with_achievements": 0},
         "achievements": {"total": 0, "rare": 0},
-        "accounts": {"total": 0},
-        "groups": {"total": 0},
+        "accounts": 0,
+        "groups": 0,
     }
 
 
@@ -101,7 +101,7 @@ def test_account_filter_reaches_the_statistics(add_user: AddUser, login: Login, 
     overview = client.get("/api/stats/overview", query_string={"account": account_id}).get_json()
     distribution = client.get("/api/stats/achievements/global-percentage-distribution", query_string={"account": account_id}).get_json()
 
-    assert (overview["games"]["total"], overview["achievements"]["total"], overview["accounts"]["total"]) == (1, 1, 1)
+    assert (overview["games"]["total"], overview["achievements"]["total"], overview["accounts"]) == (1, 1, 1)
     assert sum(distribution["counts"]) == 1
     assert client.get("/api/stats/overview").get_json()["games"]["total"] == 2
 

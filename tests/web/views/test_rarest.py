@@ -143,7 +143,7 @@ def test_rare_unlocks_answer(client: FlaskClient, connection: Connection) -> Non
     below = {"1": 1, "5": 1, "10": 2}
     assert response.get_json() == {
         "accounts": [{"account_id": world.alice, "name": "Alice", "avatar_url": "a.jpg", "lowest_percent": 0.5, "below": below}],
-        "achievements": {"below": below},
+        "achievements_below": below,
         "not_counted_games": 0,
     }
 

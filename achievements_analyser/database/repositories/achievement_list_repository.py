@@ -28,7 +28,6 @@ from achievements_analyser.api_dto.achievement_list_dto import (
     AccountRarestQuery,
     AccountRareUnlocks,
     AchievementAccount,
-    AchievementsBelow,
     MissedAchievement,
     MissedAchievementList,
     MissedAchievementQuery,
@@ -323,7 +322,7 @@ class AchievementListRepository:
         achievements = self._session.execute(select(*self._below(different.c.global_percent))).one()
         return RareUnlocks(
             accounts=[AccountRareUnlocks(row.id, row.name, row.avatar_url, row.lowest, self._below_counts(row[4:])) for row in accounts],
-            achievements=AchievementsBelow(self._below_counts(achievements)),
+            achievements_below=self._below_counts(achievements),
             not_counted_games=not_counted_games(self._session, ours),
         )
 

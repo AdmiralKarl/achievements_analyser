@@ -210,15 +210,13 @@ class AccountRareUnlocks(AccountLabel, frozen=True):
     ]
 
 
-class AchievementsBelow(ApiDto, frozen=True):
-    below: Annotated[dict[int, int], Meta(description="different achievements at least one of the accounts has")]
-
-
 class RareUnlocks(ApiDto, frozen=True):
     """Every limit at once, so switching between them needs no new request."""
 
     accounts: Annotated[list[AccountRareUnlocks], Meta(description="public accounts with known unlocks, by name")]
-    achievements: AchievementsBelow
+    achievements_below: Annotated[
+        dict[int, int], Meta(description="limit in percent -> different achievements below it that at least one account has")
+    ]
     not_counted_games: Annotated[
         int, Meta(description="owned games of public accounts whose unlocks were never fetched (CONVENTIONS.md §12)")
     ]
