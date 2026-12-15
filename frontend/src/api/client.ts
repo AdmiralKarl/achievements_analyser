@@ -1,5 +1,5 @@
 /**
- * The only place that talks to the Flask API (/api/...). Every answer is JSON; errors have the shape
+ * The only place that talks to the Flask API (/api/...). Every answer is JSON, except 204 without a body; errors have the shape
  * {"meta": {"code": 400}, "response": {"errors": ["Bad Request"]}} (web/errors.py, Flask-Security).
  *
  * Our own errors also carry a machine-readable `code` (ErrorCode in web/errors.py, CONVENTIONS.md §12);
@@ -105,7 +105,7 @@ async function request<T>(
   if (csrfToken !== undefined) {
     headers[CSRF_HEADER] = csrfToken
   }
-  const { response, data } = await send(path, {
+  const { response, data, isJson } = await send(path, {
     method,
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -121,10 +121,18 @@ async function request<T>(
     const fieldErrors = typeof error?.field_errors === 'object' && error.field_errors !== null ? error.field_errors : {}
     throw new ApiError(response.status, code, details as Record<string, string>, fieldErrors as Record<string, string[]>)
   }
+  // E.g. the maintenance page of a proxy with status 200: not our server, so it counts as not reachable (errorMessage)
+  if (!isJson && response.status !== 204) {
+    throw new Error(`API answered ${response.status} without JSON`)
+  }
   return data as T
 }
 
-async function send(path: string, options: RequestInit, signal?: AbortSignal): Promise<{ response: Response; data: unknown }> {
+async function send(
+  path: string,
+  options: RequestInit,
+  signal?: AbortSignal,
+): Promise<{ response: Response; data: unknown; isJson: boolean }> {
   // An own timer rather than AbortSignal.timeout: it also covers reading the body, and tests can fake it
   const ended = new AbortController()
   const timer = setTimeout(() => ended.abort(new DOMException('No answer in time', 'TimeoutError')), REQUEST_TIMEOUT_MS)
@@ -133,10 +141,16 @@ async function send(path: string, options: RequestInit, signal?: AbortSignal): P
   running += 1
   try {
     const response = await fetch(path, { ...options, signal: ended.signal })
-    const data: unknown = await response.json().catch(() => null)
+    let data: unknown = null
+    let isJson = true
+    try {
+      data = await response.json()
+    } catch {
+      isJson = false
+    }
     // Ended while the body was read: that is no empty answer
     if (ended.signal.aborted) throw ended.signal.reason
-    return { response, data }
+    return { response, data, isJson }
   } finally {
     running -= 1
     clearTimeout(timer)
