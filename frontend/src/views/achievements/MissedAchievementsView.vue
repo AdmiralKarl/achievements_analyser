@@ -22,7 +22,7 @@ import { BAlert, BBadge, BSpinner } from 'bootstrap-vue-next'
 import { computed, ref, watch } from 'vue'
 
 import { showsAchievements } from '@/accountVisibility'
-import type { Account, GameNames, MissedAchievement, MissedAchievementList } from '@/api/types'
+import type { AccountInfo, GameNames, MissedAchievement, MissedAchievementList } from '@/api/types'
 import AvatarStack from '@/components/AvatarStack.vue'
 import GamePicker from '@/components/GamePicker.vue'
 import ListedAchievementItem from '@/components/ListedAchievementItem.vue'
@@ -49,7 +49,7 @@ const MOST_OF_US_FROM = 3
 
 // --- Players and games for the filters ---
 
-const { data: accounts, error: accountsError } = useAnswer<Account[]>('/api/accounts')
+const { data: accounts, error: accountsError } = useAnswer<AccountInfo[]>('/api/accounts')
 const { data: games, error: gamesError } = useAnswer<GameNames[]>(() => `/api/games?lang=${encodeURIComponent(languageOf(locale.value))}`)
 const shownAccounts = computed(() => (accounts.value ?? []).filter((account) => showsAchievements(account) && includes(account.account_id)))
 

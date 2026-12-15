@@ -3,10 +3,10 @@
 import { BBadge } from 'bootstrap-vue-next'
 import { computed } from 'vue'
 
-import type { Account } from '@/api/types'
+import type { AccountInfo } from '@/api/types'
 import { useI18n } from '@/i18n'
 
-const { account } = defineProps<{ account: Pick<Account, 'visibility'> }>()
+const { account } = defineProps<{ account: Pick<AccountInfo, 'visibility'> }>()
 const { t } = useI18n()
 
 const hidden = computed(() => (account.visibility === 'public' ? null : account.visibility))

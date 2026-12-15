@@ -1,10 +1,10 @@
 import { inject, provide, type InjectionKey, type Ref } from 'vue'
 
-import type { Account, AccountOverview } from '@/api/types'
+import type { AccountInfo, AccountOverview } from '@/api/types'
 
 /** What the profile page (PlayerProfileView) has loaded, for its sub-pages; null while loading or after an error */
 export interface PlayerProfile {
-  account: Ref<Account | null>
+  account: Ref<AccountInfo | null>
   overview: Ref<AccountOverview | null>
   /** Loading failed; the profile page shows the message, the sub-pages stop waiting */
   failed: Readonly<Ref<boolean>>

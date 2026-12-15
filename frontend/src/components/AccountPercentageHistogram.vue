@@ -7,7 +7,7 @@
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
 import { computed, useId } from 'vue'
 
-import type { AccountPercentageDistribution, PercentageDistribution } from '@/api/types'
+import type { AccountPercentageHistogram, PercentageHistogram as PercentageHistogramData } from '@/api/types'
 import PercentageHistogram from '@/components/PercentageHistogram.vue'
 import { useAnswer } from '@/composables/useAnswer'
 import { useNumberFormat } from '@/composables/useNumberFormat'
@@ -27,12 +27,12 @@ const kind = useStoredChoice(`${STORAGE_KEY}-kind`, KINDS, 'unlocked')
 const scope = useStoredChoice(`${STORAGE_KEY}-games`, SCOPES, 'started')
 
 // Both kinds of games come in one answer: switching needs no new request
-const { data, loading, error } = useAnswer<AccountPercentageDistribution>(
+const { data, loading, error } = useAnswer<AccountPercentageHistogram>(
   () => `/api/accounts/${accountId}/stats/achievements/global-percentage-distribution`,
 )
 
 const open = computed(() => (data.value === null ? null : scope.value === 'started' ? data.value.open_started : data.value.open_all))
-const distribution = computed<PercentageDistribution | null>(() => {
+const distribution = computed<PercentageHistogramData | null>(() => {
   if (data.value === null || open.value === null) return null
   return { bin_width: data.value.bin_width, counts: kind.value === 'open' ? open.value : data.value.unlocked }
 })

@@ -10,7 +10,7 @@ import { computed, ref, useId, watch } from 'vue'
 
 import { ApiError, postJson, putJson } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
-import type { Account, Group } from '@/api/types'
+import type { AccountInfo, Group } from '@/api/types'
 import AccountVisibilityBadge from '@/components/AccountVisibilityBadge.vue'
 import FuzzySearchInput from '@/components/FuzzySearchInput.vue'
 import HighlightedText from '@/components/HighlightedText.vue'
@@ -52,7 +52,7 @@ const nameError = ref<string | null>(null)
 const saveError = ref<string | null>(null)
 
 // Asked for anew every time it opens: an account may have become visible
-const { data: answer, error: loadError } = useAnswer<Account[]>(() => (open.value ? '/api/accounts' : null))
+const { data: answer, error: loadError } = useAnswer<AccountInfo[]>(() => (open.value ? '/api/accounts' : null))
 const accounts = computed(() => [...(answer.value ?? [])].sort((a, b) => a.name.localeCompare(b.name, locale.value)))
 const { hits, hitOf } = useFuzzySearch(accounts, ['name', 'display_name'], query)
 const shown = computed(() => hits.value?.map((hit) => hit.item) ?? accounts.value)

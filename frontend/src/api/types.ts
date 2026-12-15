@@ -21,17 +21,17 @@ export interface StatsOverview {
  * counts[i]: not archived achievements with a global percentage of i * bin_width; 100 % is in the last bin. bin_width is
  * 0.1, as fine as Steam's values.
  */
-export interface PercentageDistribution {
+export interface PercentageHistogram {
   bin_width: number
   counts: number[]
 }
 
 /**
  * GET /api/accounts/<id>/stats/achievements/global-percentage-distribution (web/views/accounts_views.py)
- * Bins as in PercentageDistribution, unlocked and open achievements apart, the open ones in the started games and in
+ * Bins as in PercentageHistogram, unlocked and open achievements apart, the open ones in the started games and in
  * all of them. The lists are empty for a private profile.
  */
-export interface AccountPercentageDistribution {
+export interface AccountPercentageHistogram {
   bin_width: number
   unlocked: number[]
   open_started: number[]
@@ -70,7 +70,7 @@ export type AccountVisibility = 'public' | 'profile_private' | 'game_details_hid
 export type AchievementsStatus = 'pending' | 'fetched' | 'hidden' | 'schema_outdated'
 
 /** One entry of GET /api/accounts, sorted by id, and GET /api/accounts/<id> (web/views/accounts_views.py) */
-export interface Account {
+export interface AccountInfo {
   account_id: number
   platform: 'steam'
   /** The platform's id, for Steam the SteamID64 */
@@ -90,7 +90,7 @@ export interface Account {
  * Only games with fetched unlocks count (CONVENTIONS.md §12); not_counted_games says how many games with
  * achievements are left out. Percentages are 0–100.
  */
-export interface AccountProgress {
+export interface AccountFigures {
   account_id: number
   games_with_achievements: number
   unlocked_achievements: number
@@ -197,7 +197,7 @@ export interface Freshness {
  * The set of an achievement in a list, null for the default set (T6). With dlc_app_id it is a DLC, otherwise a
  * category of the base game (Portal 2: single player / coop).
  */
-export interface AchievementSetLabel {
+export interface SetLabel {
   set_id: number
   name: string | null
   dlc_app_id: number | null
@@ -214,7 +214,7 @@ export interface AchievementWithoutGame {
   icon_gray_url: string
   /** 0–100 */
   global_percent: number
-  achievement_set: AchievementSetLabel | null
+  achievement_set: SetLabel | null
 }
 
 /** One achievement in a list (ListedAchievement in api_dto/achievement_list_dto.py). Texts in the requested language, else English. */
@@ -530,7 +530,7 @@ export interface GroupGame {
  * GET /api/groups/<id>/stats/overview and /api/groups/compare/stats/overview (web/views/groups_views.py): what the members reached
  * together in the games with achievements that at least two of them own. An achievement is reached as soon as one has it.
  */
-export type GroupFigures =
+export type GroupOverview =
   | {
       /** complemented: games in which no member alone has everything the group has */
       games: { total: number; owned_by_all: number; complemented: number }
@@ -544,7 +544,7 @@ export type GroupFigures =
   | { games: null; achievements: null; perfect_games: null; not_counted_games: null }
 
 /** One entry of GET /api/groups (web/views/groups_views.py), with the figures of the group */
-export type GroupListEntry = GroupFigures & {
+export type GroupListEntry = GroupOverview & {
   group_id: number
   name: string
   members: { account_id: number; name: string; avatar_url: string | null }[]

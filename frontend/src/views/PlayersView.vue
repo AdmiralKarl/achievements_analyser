@@ -6,7 +6,7 @@
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
 import { computed, ref } from 'vue'
 
-import type { Account, AccountProgress } from '@/api/types'
+import type { AccountInfo, AccountFigures } from '@/api/types'
 import FuzzySearchInput from '@/components/FuzzySearchInput.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import PlayersTable from '@/components/PlayersTable.vue'
@@ -17,8 +17,8 @@ import { useI18n } from '@/i18n'
 const { t } = useI18n()
 const { formatNumber } = useNumberFormat()
 
-const { data: accounts, error: accountsError } = useAnswer<Account[]>('/api/accounts')
-const { data: progress, error: progressError } = useAnswer<AccountProgress[]>('/api/stats/accounts/progress')
+const { data: accounts, error: accountsError } = useAnswer<AccountInfo[]>('/api/accounts')
+const { data: progress, error: progressError } = useAnswer<AccountFigures[]>('/api/stats/accounts/progress')
 const error = computed(() => accountsError.value ?? progressError.value)
 const query = ref('')
 

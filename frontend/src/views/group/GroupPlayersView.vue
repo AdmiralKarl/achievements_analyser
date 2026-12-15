@@ -6,7 +6,7 @@
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
 import { computed } from 'vue'
 
-import type { Account, AccountProgress } from '@/api/types'
+import type { AccountInfo, AccountFigures } from '@/api/types'
 import PlayersTable from '@/components/PlayersTable.vue'
 import { useAnswer } from '@/composables/useAnswer'
 import { useGroupPage } from '@/composables/useGroupPage'
@@ -16,8 +16,8 @@ import { useI18n } from '@/i18n'
 const { t } = useI18n()
 const { choice, group } = useGroupPage()
 
-const { data: accounts, error: accountsError } = useAnswer<Account[]>('/api/accounts')
-const { data: progress, error: progressError } = useAnswer<AccountProgress[]>(() => filteredApiPath('/api/stats/accounts/progress', choice.value))
+const { data: accounts, error: accountsError } = useAnswer<AccountInfo[]>('/api/accounts')
+const { data: progress, error: progressError } = useAnswer<AccountFigures[]>(() => filteredApiPath('/api/stats/accounts/progress', choice.value))
 const error = computed(() => accountsError.value ?? progressError.value)
 
 const members = computed(() => {

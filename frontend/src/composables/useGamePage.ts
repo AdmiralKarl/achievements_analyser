@@ -1,7 +1,7 @@
 import { computed, watch, type Ref } from 'vue'
 
 import { showsAchievements } from '@/accountVisibility'
-import type { Account, GameAchievementSet, GameHead, GameOwner } from '@/api/types'
+import type { AccountInfo, GameAchievementSet, GameHead, GameOwner } from '@/api/types'
 import type { Unlocker } from '@/components/AchievementOwners.vue'
 import type { OwnerProgress } from '@/components/GameOwnersTable.vue'
 import { useAnswer } from '@/composables/useAnswer'
@@ -114,7 +114,7 @@ export function useGamePage(appId: Readonly<Ref<number>>, chosen: ChosenGroup) {
   const selectedUnlocks = computed(() => selectedOwner.value?.unlocks ?? null)
 
   /** A chosen account that is not among the owners: its name comes from its profile */
-  const other = useAnswer<Account>(() =>
+  const other = useAnswer<AccountInfo>(() =>
     selectedId.value === null || owners.value === null || selectedOwner.value !== null ? null : `/api/accounts/${selectedId.value}`,
   )
   const otherAccount = computed(() => (other.data.value?.account_id === selectedId.value ? other.data.value : null))

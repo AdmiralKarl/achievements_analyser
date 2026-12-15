@@ -2,14 +2,14 @@
 /** "Distribution of achievements" (T13): how many achievements have which global unlock rate. */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
 
-import type { PercentageDistribution } from '@/api/types'
+import type { PercentageHistogram as PercentageHistogramData } from '@/api/types'
 import PercentageHistogram from '@/components/PercentageHistogram.vue'
 import { useAnswer } from '@/composables/useAnswer'
 import { useI18n } from '@/i18n'
 
 const { t } = useI18n()
 
-const { data: distribution, error } = useAnswer<PercentageDistribution>('/api/stats/achievements/global-percentage-distribution')
+const { data: distribution, error } = useAnswer<PercentageHistogramData>('/api/stats/achievements/global-percentage-distribution')
 </script>
 
 <template>

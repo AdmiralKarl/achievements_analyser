@@ -9,7 +9,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { showsAchievements } from '@/accountVisibility'
-import type { Account, AccountProgress } from '@/api/types'
+import type { AccountInfo, AccountFigures } from '@/api/types'
 import AccountVisibilityBadge from '@/components/AccountVisibilityBadge.vue'
 import HighlightedText from '@/components/HighlightedText.vue'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
@@ -21,9 +21,9 @@ import { useSorting, type SortValue } from '@/composables/useSorting'
 import { useI18n } from '@/i18n'
 
 const { accounts, progress, query = '' } = defineProps<{
-  accounts: readonly Account[]
+  accounts: readonly AccountInfo[]
   /** The figures of the public accounts, in any order */
-  progress: readonly AccountProgress[]
+  progress: readonly AccountFigures[]
   query?: string
 }>()
 
@@ -65,7 +65,7 @@ const progressOf = computed(() => new Map(progress.map((figures) => [figures.acc
  * null: unknown. Figures over the unlocks are also unknown when no game with achievements counts yet (none fetched,
  * e.g. all hidden): "0 achievements" would claim more than we know (CONVENTIONS.md §12)
  */
-function figureOf(account: Account, key: Exclude<keyof AccountProgress, 'account_id'>): number | null {
+function figureOf(account: AccountInfo, key: Exclude<keyof AccountFigures, 'account_id'>): number | null {
   const figures = progressOf.value.get(account.account_id)
   if (!figures) return null
   const { games_with_achievements: games, not_counted_games: notCounted } = figures
@@ -74,16 +74,16 @@ function figureOf(account: Account, key: Exclude<keyof AccountProgress, 'account
 }
 
 /** null (unknown, or no unlock yet) is always sorted to the end */
-function sortValue(account: Account, key: SortKey): SortValue {
+function sortValue(account: AccountInfo, key: SortKey): SortValue {
   if (key === 'name') return account.name
   if (key === 'last_fetched_at') return Date.parse(account.last_fetched_at)
   return figureOf(account, key)
 }
 
-const compareSorted = sorting.comparator<Account>(sortValue, (a, b) => sorting.collator.value.compare(a.name, b.name))
+const compareSorted = sorting.comparator<AccountInfo>(sortValue, (a, b) => sorting.collator.value.compare(a.name, b.name))
 
 /** Accounts that are not public stay at the bottom whatever the sorting */
-function compare(a: Account, b: Account): number {
+function compare(a: AccountInfo, b: AccountInfo): number {
   if (showsAchievements(a) !== showsAchievements(b)) return showsAchievements(a) ? -1 : 1
   return compareSorted(a, b)
 }
@@ -101,7 +101,7 @@ const rows = computed(() => {
   }))
 })
 
-function openProfile(account: Account, event: MouseEvent): void {
+function openProfile(account: AccountInfo, event: MouseEvent): void {
   // The name is a link itself; a click on it must not navigate twice
   if ((event.target as HTMLElement).closest('a')) return
   void router.push({ name: 'player-overview', params: { id: account.account_id } })

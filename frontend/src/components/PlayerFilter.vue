@@ -5,12 +5,12 @@
  */
 import { computed } from 'vue'
 
-import type { Account } from '@/api/types'
+import type { AccountInfo } from '@/api/types'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import { useI18n } from '@/i18n'
 
 const { accounts, label } = defineProps<{
-  accounts: readonly Account[]
+  accounts: readonly AccountInfo[]
   /** In front of the avatars, e.g. "Nur für:" */
   label: string
 }>()

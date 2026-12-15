@@ -1,13 +1,13 @@
 import { computed, inject, provide, type ComputedRef, type InjectionKey, type Ref } from 'vue'
 
-import type { Group, GroupFigures, GroupMember } from '@/api/types'
+import type { Group, GroupOverview, GroupMember } from '@/api/types'
 import type { GroupChoice } from '@/groupChoice'
 
 interface LoadedGroup {
   choice: Readonly<Ref<GroupChoice>>
   /** The sub-pages only show once this and the figures are there */
   group: Readonly<Ref<Group | null>>
-  figures: Readonly<Ref<GroupFigures | null>>
+  figures: Readonly<Ref<GroupOverview | null>>
 }
 
 /** What the page of a group (GroupView) has loaded, for its sub-pages */

@@ -12,7 +12,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { showsAchievements, shownToAdminOnly } from '@/accountVisibility'
-import type { Account, AccountOverview } from '@/api/types'
+import type { AccountInfo, AccountOverview } from '@/api/types'
 import AccountVisibilityBadge from '@/components/AccountVisibilityBadge.vue'
 import GroupDialog from '@/components/GroupDialog.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -37,7 +37,7 @@ const STEAM_PROFILE_URL = 'https://steamcommunity.com/profiles/'
 
 const accountId = computed(() => String(route.params.id))
 const path = computed(() => `/api/accounts/${encodeURIComponent(accountId.value)}`)
-const { data: account, error: accountError, notFound } = useAnswer<Account>(path)
+const { data: account, error: accountError, notFound } = useAnswer<AccountInfo>(path)
 // The achievements it names come in the chosen language
 const {
   data: overview,

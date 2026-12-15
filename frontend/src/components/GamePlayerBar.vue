@@ -2,7 +2,7 @@
 /** Above the game page while it shows one player's point of view (T7, ?account=): whose, how far they are, and the way back. */
 import { BSpinner } from 'bootstrap-vue-next'
 
-import type { Account, GameOwner } from '@/api/types'
+import type { AccountInfo, GameOwner } from '@/api/types'
 import PlayerAvatar from '@/components/PlayerAvatar.vue'
 import type { NoOwnerReason } from '@/composables/useGamePage'
 import { useNumberFormat } from '@/composables/useNumberFormat'
@@ -12,7 +12,7 @@ const { owner, otherAccount, reason, missing, total } = defineProps<{
   /** The chosen player, if they own the game */
   owner: GameOwner | null
   /** The chosen account, if it is not among the owners; null while it loads */
-  otherAccount: Account | null
+  otherAccount: AccountInfo | null
   /** Why it is not; null while that is unknown */
   reason: NoOwnerReason | null
   /** There is no such account */

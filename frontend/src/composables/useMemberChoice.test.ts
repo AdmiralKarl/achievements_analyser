@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest'
 import { ref } from 'vue'
 
-import type { Account, AccountVisibility } from '@/api/types'
+import type { AccountInfo, AccountVisibility } from '@/api/types'
 import { MAX_MEMBERS, useMemberChoice } from '@/composables/useMemberChoice'
 
-function account(id: number, visibility: AccountVisibility = 'public'): Account {
+function account(id: number, visibility: AccountVisibility = 'public'): AccountInfo {
   return {
     account_id: id,
     platform: 'steam',
@@ -17,7 +17,7 @@ function account(id: number, visibility: AccountVisibility = 'public'): Account 
     last_fetched_at: '2026-12-01T00:00:00+00:00',
   }
 }
-const idsOf = (accounts: readonly Account[]) => accounts.map(({ account_id }) => account_id)
+const idsOf = (accounts: readonly AccountInfo[]) => accounts.map(({ account_id }) => account_id)
 
 test('a click adds a player, a second one removes them again', () => {
   const [first, second] = [account(1), account(2)]
@@ -71,7 +71,7 @@ test('a new group made from a comparison leaves them out', () => {
 })
 
 test('the players chosen from the start appear once the accounts have loaded', () => {
-  const accounts = ref<Account[]>([])
+  const accounts = ref<AccountInfo[]>([])
   const { chosen, start } = useMemberChoice(accounts)
   start([2], true)
   expect(chosen.value).toEqual([])

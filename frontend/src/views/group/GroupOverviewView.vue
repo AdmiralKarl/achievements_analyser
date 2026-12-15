@@ -7,7 +7,7 @@ import { BAlert } from 'bootstrap-vue-next'
 import { computed } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 
-import type { AccountProgress, UnlocksSummary } from '@/api/types'
+import type { AccountFigures, UnlocksSummary } from '@/api/types'
 import TopicCard from '@/components/TopicCard.vue'
 import { useAnswer } from '@/composables/useAnswer'
 import { useDateFormat } from '@/composables/useDateFormat'
@@ -21,7 +21,7 @@ const { formatNumber, formatShare, formatSteamPercent } = useNumberFormat()
 const { formatRelative } = useDateFormat()
 const { choice, group, figures, countedMembers, isPair } = useGroupPage()
 
-const { data: progress, error: progressError } = useAnswer<AccountProgress[]>(() => filteredApiPath('/api/stats/accounts/progress', choice.value))
+const { data: progress, error: progressError } = useAnswer<AccountFigures[]>(() => filteredApiPath('/api/stats/accounts/progress', choice.value))
 const { data: unlocks, error: unlocksError } = useAnswer<UnlocksSummary>(() => filteredApiPath('/api/stats/unlocks/summary', choice.value))
 const error = computed(() => progressError.value ?? unlocksError.value)
 

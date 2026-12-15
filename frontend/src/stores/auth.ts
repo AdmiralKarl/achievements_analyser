@@ -6,7 +6,7 @@ import { ApiError, deleteJson, freshCsrfToken, getJson, LOGIN_PATH, patchJson, p
 import type { LinkedAccount, Role } from '@/api/types'
 
 /** GET /api/me (web/views/me_views.py) */
-export interface User {
+export interface Me {
   username: string
   roles: Role[]
   /** Linked player accounts, in the order they were linked; may be empty */
@@ -23,7 +23,7 @@ const QUEUE_ROLES: readonly Role[] = ['admin', 'queue_manager']
 
 /** Who is logged in. The session itself is the server's cookie; this only mirrors it for the interface. */
 export const useAuthStore = defineStore('auth', () => {
-  const user = ref<User | null>(null)
+  const user = ref<Me | null>(null)
   const checked = ref(false)
   const loggedIn = computed(() => user.value !== null)
   /** Only decides what the interface shows; the server checks the role itself on every /api/admin request */
@@ -36,7 +36,7 @@ export const useAuthStore = defineStore('auth', () => {
   /** Ask the server whether the session is still valid. */
   async function load(): Promise<void> {
     try {
-      user.value = await getJson<User>('/api/me', { expectUnauthorized: true })
+      user.value = await getJson<Me>('/api/me', { expectUnauthorized: true })
     } catch (error) {
       if (!(error instanceof ApiError && error.status === 401)) {
         throw error

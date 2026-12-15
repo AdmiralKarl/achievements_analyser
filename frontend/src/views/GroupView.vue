@@ -11,7 +11,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { deleteJson } from '@/api/client'
 import { errorMessage } from '@/api/errorMessage'
-import type { Group, GroupFigures } from '@/api/types'
+import type { Group, GroupOverview } from '@/api/types'
 import GroupAvatars from '@/components/GroupAvatars.vue'
 import GroupDialog, { type GroupDialogMode } from '@/components/GroupDialog.vue'
 import LeftOutHint from '@/components/LeftOutHint.vue'
@@ -41,7 +41,7 @@ const router = useRouter()
 const choice = computed<GroupChoice>(() => (groupId === null ? { members } : { group: groupId }))
 const isStored = computed(() => groupId !== null)
 const { data: group, error: groupError } = useAnswer<Group>(() => groupApiPath(choice.value))
-const { data: figures, error: figuresError, reload: reloadFigures } = useAnswer<GroupFigures>(() => groupApiPath(choice.value, 'stats/overview'))
+const { data: figures, error: figuresError, reload: reloadFigures } = useAnswer<GroupOverview>(() => groupApiPath(choice.value, 'stats/overview'))
 // An unknown group makes both fail, but one message is enough
 const error = computed(() => groupError.value ?? figuresError.value)
 
