@@ -1,0 +1,29 @@
+# Local development database and Redis.
+# Uses the same DB_* and REDIS_PORT environment variables as the Python code (achievements_analyser/settings.py).
+services:
+  postgres:
+    image: postgres:19
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:?DB_USER is not set}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set}
+      POSTGRES_DB: ${DB_NAME:?DB_NAME is not set}
+    ports:
+      # only reachable from this machine
+      - "127.0.0.1:${DB_PORT:?DB_PORT is not set}:5432"
+    volumes:
+      # since PostgreSQL 18 the image expects the volume at /var/lib/postgresql (not .../data)
+      - postgres-data:/var/lib/postgresql
+
+  # Broker and result backend of the task queue
+  redis:
+    image: redis:8
+    restart: unless-stopped
+    # Nothing on disk: the waiting syncs are rows in PostgreSQL, lost tasks are found again there
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      # only reachable from this machine
+      - "127.0.0.1:${REDIS_PORT:?REDIS_PORT is not set}:6379"
+
+volumes:
+  postgres-data:

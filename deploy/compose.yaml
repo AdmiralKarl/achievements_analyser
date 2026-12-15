@@ -1,0 +1,174 @@
+# Production: run from this folder; the variables come from the .env next to this file (docs/deployment.md).
+# Each service gets only the variables its entry point reads.
+name: achievements
+
+x-app: &app
+  build: ..
+  image: achievements-analyser
+  restart: unless-stopped
+  volumes:
+    - ./config:/config:ro
+
+x-redis-env: &redis-env
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+
+x-worker-env: &worker-env
+  <<: *redis-env
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_USER: app_worker
+  DB_PASSWORD: ${WORKER_DB_PASSWORD:?WORKER_DB_PASSWORD is not set}
+  DB_NAME: achievements
+  CONFIG_FILE: /config/config.toml
+  STEAM_API_KEY: ${STEAM_API_KEY:?STEAM_API_KEY is not set}
+  LOG_LEVEL: ${LOG_LEVEL:?LOG_LEVEL is not set}
+
+services:
+  postgres:
+    image: postgres:19
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set}
+      POSTGRES_DB: achievements
+      # Only for postgres-init/, which runs once on an empty volume
+      OWNER_DB_PASSWORD: ${OWNER_DB_PASSWORD:?OWNER_DB_PASSWORD is not set}
+      WEB_DB_PASSWORD: ${WEB_DB_PASSWORD:?WEB_DB_PASSWORD is not set}
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:?WORKER_DB_PASSWORD is not set}
+    volumes:
+      # since PostgreSQL 18 the image expects the volume at /var/lib/postgresql (not .../data)
+      - postgres-data:/var/lib/postgresql
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Over TCP: while the init scripts run, the server only listens on its socket
+      test: ["CMD", "pg_isready", "-h", "localhost", "-U", "postgres", "-d", "achievements"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Broker and result backend of the task queue
+  redis:
+    image: redis:8
+    restart: unless-stopped
+    # Nothing on disk: the waiting syncs are rows in PostgreSQL, lost tasks are found again there
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Runs once and ends; the only service with the owner of the tables
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: app_owner
+      DB_PASSWORD: ${OWNER_DB_PASSWORD:?OWNER_DB_PASSWORD is not set}
+      DB_NAME: achievements
+      CONFIG_FILE: /config/config.toml
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # gunicorn, the command of the image
+  web:
+    <<: *app
+    environment:
+      <<: *redis-env
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: app_web
+      DB_PASSWORD: ${WEB_DB_PASSWORD:?WEB_DB_PASSWORD is not set}
+      DB_NAME: achievements
+      CONFIG_FILE: /config/config.toml
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY is not set}
+      SECURITY_PASSWORD_SALT: ${SECURITY_PASSWORD_SALT:?SECURITY_PASSWORD_SALT is not set}
+      SECURE_COOKIES: ${SECURE_COOKIES:?SECURE_COOKIES is not set}
+      LOG_LEVEL: ${LOG_LEVEL:?LOG_LEVEL is not set}
+    ports:
+      # For the reverse proxy; 127.0.0.1 unless it runs on another machine
+      - "${WEB_ADDRESS:?WEB_ADDRESS is not set}:${WEB_PORT:?WEB_PORT is not set}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      # The start page needs no login; urlopen fails on any error status
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      start_period: 20s
+      retries: 3
+
+  worker:
+    <<: *app
+    command: ["celery", "-A", "achievements_analyser.task_queue.celery_main", "worker", "-Q", "background,interactive", "-c", "4"]
+    environment: *worker-env
+    # On SIGTERM Celery lets the running tasks end and puts the reserved ones back; the message of a killed task
+    # would only come back after the visibility timeout. Covers the longest hard time limit (380 s).
+    stop_grace_period: 7m
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # Asks only this worker; its default name is celery@<container hostname>
+      test: ["CMD-SHELL", "celery -A achievements_analyser.task_queue.celery_main inspect ping -d celery@$$HOSTNAME"]
+      interval: 60s
+      timeout: 20s
+      start_period: 30s
+      retries: 3
+
+  # Optional: takes the short interactive tasks at once (docker compose --profile interactive-worker up -d)
+  worker-interactive:
+    <<: *app
+    profiles: [interactive-worker]
+    command: ["celery", "-A", "achievements_analyser.task_queue.celery_main", "worker", "-Q", "interactive", "-c", "1", "-n", "interactive@%h"]
+    environment: *worker-env
+    stop_grace_period: 7m
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A achievements_analyser.task_queue.celery_main inspect ping -d interactive@$$HOSTNAME"]
+      interval: 60s
+      timeout: 20s
+      start_period: 30s
+      retries: 3
+
+  # Exactly once, otherwise every schedule fires twice. No database, no healthcheck.
+  beat:
+    <<: *app
+    command: ["celery", "-A", "achievements_analyser.task_queue.beat_main", "beat", "--schedule", "/tmp/celerybeat-schedule"]
+    environment:
+      <<: *redis-env
+      CONFIG_FILE: /config/config.toml
+      LOG_LEVEL: ${LOG_LEVEL:?LOG_LEVEL is not set}
+    # The schedule file may get lost: at worst one run is missed
+    tmpfs:
+      - /tmp
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  # The only service that may write the config file: docker compose run --rm config update
+  config:
+    <<: *app
+    profiles: [tools]
+    restart: "no"
+    entrypoint: ["achievements-config"]
+    command: ["check"]
+    environment:
+      CONFIG_FILE: /config/config.toml
+    volumes:
+      - ./config:/config
+
+volumes:
+  postgres-data:

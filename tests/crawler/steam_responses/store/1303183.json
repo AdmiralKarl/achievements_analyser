@@ -1,0 +1,101 @@
+{
+  "app_id": 1303183,
+  "language": "english",
+  "downloaded_at": "2026-11-26T15:40:14+00:00",
+  "response": {
+    "response": {
+      "store_items": [
+        {
+          "item_type": 0,
+          "id": 1303183,
+          "success": 1,
+          "visible": true,
+          "name": "Crusader Kings III: Northern Lords",
+          "store_url_path": "app/1303183/Crusader_Kings_III_Northern_Lords",
+          "store_url_slug": "Crusader_Kings_III_Northern_Lords",
+          "appid": 1303183,
+          "type": 4,
+          "related_items": {
+            "parent_appid": 1158310
+          },
+          "content_descriptorids": [
+            1,
+            5
+          ],
+          "categories": {
+            "supported_player_categoryids": [
+              2,
+              1,
+              49,
+              36
+            ],
+            "feature_categoryids": [
+              22,
+              29,
+              23,
+              62
+            ]
+          },
+          "basic_info": {
+            "short_description": "Ferocious raiders from a frigid north or a complex society filled with intrepid explorers, traders, and poets? Discover the true richness of the Norse world with Crusader Kings III: Northern Lords, the first in-depth flavor pack for the critically acclaimed Crusader Kings III.",
+            "publishers": [
+              {
+                "name": "Paradox Interactive",
+                "creator_clan_account_id": 6859167
+              }
+            ],
+            "developers": [
+              {
+                "name": "Paradox Development Studio"
+              }
+            ],
+            "franchises": [
+              {
+                "name": "Crusader Kings",
+                "creator_clan_account_id": 36592959
+              }
+            ],
+            "featured_creator_home_clan_account_ids": [
+              36592959
+            ],
+            "first_franchise_clan_account_id": 36592959
+          },
+          "assets": {
+            "asset_url_format": "steam/apps/1303183/${FILENAME}?t=1761671871",
+            "main_capsule": "capsule_616x353.jpg",
+            "small_capsule": "capsule_231x87.jpg",
+            "header": "header.jpg",
+            "hero_capsule": "hero_capsule.jpg",
+            "page_background_path": "app/1303183?t=1761671871",
+            "last_modified": 1761671871
+          },
+          "release": {
+            "steam_release_date": 1615914000
+          },
+          "best_purchase_option": {
+            "packageid": 454574,
+            "purchase_option_name": "Crusader Kings III: Northern Lords",
+            "final_price_in_cents": "649",
+            "original_price_in_cents": "1299",
+            "formatted_final_price": "$6.49",
+            "formatted_original_price": "$12.99",
+            "discount_pct": 50,
+            "active_discounts": [
+              {
+                "discount_amount": "650",
+                "discount_description": "#discount_desc_preset_weekend",
+                "discount_end_date": 1796061600
+              }
+            ],
+            "user_can_purchase_as_gift": true,
+            "hide_discount_pct_for_compliance": false,
+            "included_game_count": 0,
+            "must_purchase_as_set": false,
+            "package_group": "default",
+            "price_cannot_be_displayed_as_discount": false
+          }
+        }
+      ]
+    }
+  }
+}

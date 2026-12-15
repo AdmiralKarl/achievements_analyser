@@ -1,0 +1,21 @@
+{
+  "app_id": 999999999,
+  "language": "english",
+  "downloaded_at": "2026-11-26T15:40:16+00:00",
+  "response": {
+    "response": {
+      "store_items": [
+        {
+          "item_type": 0,
+          "id": 999999999,
+          "success": 15,
+          "visible": false,
+          "name": "",
+          "store_url_path": "app/0/",
+          "store_url_slug": "",
+          "appid": 0
+        }
+      ]
+    }
+  }
+}

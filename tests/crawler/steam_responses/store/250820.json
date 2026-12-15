@@ -1,0 +1,58 @@
+{
+  "app_id": 250820,
+  "language": "english",
+  "downloaded_at": "2026-11-26T15:40:15+00:00",
+  "response": {
+    "response": {
+      "store_items": [
+        {
+          "item_type": 0,
+          "id": 250820,
+          "success": 1,
+          "visible": true,
+          "name": "SteamVR",
+          "store_url_path": "app/250820/SteamVR",
+          "store_url_slug": "SteamVR",
+          "appid": 250820,
+          "type": 0,
+          "is_free": true,
+          "categories": {
+            "feature_categoryids": [
+              52,
+              31,
+              30,
+              40,
+              62
+            ]
+          },
+          "basic_info": {
+            "short_description": "Grab SteamVR to access and play VR games using your HTC Vive, Oculus Rift, Windows Mixed Reality headset, or any other supported VR headset and controllers.",
+            "developers": [
+              {
+                "name": "Valve"
+              }
+            ]
+          },
+          "assets": {
+            "asset_url_format": "steam/apps/250820/${FILENAME}?t=1574723957",
+            "main_capsule": "capsule_616x353.jpg",
+            "small_capsule": "capsule_231x87.jpg",
+            "header": "header.jpg",
+            "header_2x": "header.jpg",
+            "page_background": "page_bg_generated_v6b.jpg",
+            "library_capsule": "library_600x900.jpg",
+            "library_capsule_2x": "library_600x900_2x.jpg",
+            "library_hero": "library_hero.jpg",
+            "community_icon": "7f286d5ee22905b51663e0cea505e1c2f7500f36",
+            "page_background_path": "app/250820?t=1574723957",
+            "raw_page_background": "page_bg_raw.jpg",
+            "last_modified": 1574723957
+          },
+          "release": {
+            "original_release_date": 0
+          }
+        }
+      ]
+    }
+  }
+}

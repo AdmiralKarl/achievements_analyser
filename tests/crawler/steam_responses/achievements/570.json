@@ -1,0 +1,24 @@
+{
+  "app_id": 570,
+  "language": "english",
+  "downloaded_at": "2026-11-24T13:48:45+00:00",
+  "response": {
+    "response": {
+      "schema_version": 11,
+      "groups": [
+        {
+          "groupid": 0,
+          "localized_name": "",
+          "dlcappid": 0,
+          "archived": false,
+          "developeronly": false,
+          "order": 0,
+          "ispublic": true,
+          "total_achievements": 0,
+          "completion_achievements": 0
+        }
+      ],
+      "schema_hash": 358035769
+    }
+  }
+}

@@ -1,0 +1,73 @@
+/*
+ * Our colors on top of Bootstrap, only through its CSS variables (no Sass yet).
+ * Loaded after bootstrap.css: same selectors, so these win.
+ *
+ * Dark mode is the default (colorMode.ts) and leans towards Steam: blue-grey surfaces, Steam's light blue for links.
+ * Light mode keeps Bootstrap's colors.
+ */
+
+:root {
+  /* Accents with a fixed meaning on every page */
+  --app-figure-color: var(--bs-success-text-emphasis); /* key figures */
+  --app-progress-color: #1a9fff; /* progress bars, as in Steam's comparison */
+  --app-group-color: #b457c9; /* what the others of a group add to the progress of its best member */
+  --app-open-color: #8b99a8; /* open achievements next to unlocked ones */
+  --app-watch-color: #e0a800; /* "on the watchlist" */
+  --app-highlight-color: #b8860b; /* what a chart points out: searched games, rare achievements */
+  --app-sidebar-active-bg: var(--bs-primary-bg-subtle); /* current page in a sidebar (SidebarLayout) */
+  --app-sidebar-active-color: var(--bs-primary-text-emphasis);
+  /* Activity calendar, from nothing to most: more is darker on a light page and lighter on a dark one */
+  --app-activity-0: #eef1f4;
+  --app-activity-1: #b9e2fb;
+  --app-activity-2: #6ec3f5;
+  --app-activity-3: #2f97dd;
+  --app-activity-4: #1765a8;
+  --app-activity-5: #0b2f55;
+}
+
+[data-bs-theme='dark'] {
+  --bs-body-bg: #11161d;
+  --bs-body-bg-rgb: 17, 22, 29;
+  --bs-secondary-bg: #1b2430;
+  --bs-secondary-bg-rgb: 27, 36, 48;
+  --bs-tertiary-bg: #161e28;
+  --bs-tertiary-bg-rgb: 22, 30, 40;
+  --bs-border-color: #2a3644;
+  --bs-link-color: #66c0f4;
+  --bs-link-color-rgb: 102, 192, 244;
+  --bs-link-hover-color: #a3d8f8;
+  --bs-link-hover-color-rgb: 163, 216, 248;
+
+  --app-figure-color: #8fd14f;
+  --app-open-color: #66778a;
+  --app-highlight-color: #e0b040;
+  --app-sidebar-active-bg: #1f3b57;
+  --app-sidebar-active-color: #fff;
+  --app-activity-0: #202a36;
+  --app-activity-1: #17466e;
+  --app-activity-2: #1d6ca8;
+  --app-activity-3: #2f97dd;
+  --app-activity-4: #74c8f8;
+  --app-activity-5: #d3f0ff;
+}
+
+/* Bootstrap keeps the light colors of these table rows in dark mode; text meant for a dark page is unreadable on them */
+[data-bs-theme='dark'] .table-warning,
+[data-bs-theme='dark'] .table-danger {
+  --bs-table-color: var(--bs-body-color);
+  --bs-table-striped-color: var(--bs-body-color);
+  --bs-table-active-color: var(--bs-body-color);
+  --bs-table-hover-color: var(--bs-body-color);
+}
+
+[data-bs-theme='dark'] .table-warning {
+  --bs-table-bg: var(--bs-warning-bg-subtle);
+  --bs-table-border-color: var(--bs-warning-border-subtle);
+  --bs-table-hover-bg: var(--bs-warning-border-subtle);
+}
+
+[data-bs-theme='dark'] .table-danger {
+  --bs-table-bg: var(--bs-danger-bg-subtle);
+  --bs-table-border-color: var(--bs-danger-border-subtle);
+  --bs-table-hover-bg: var(--bs-danger-border-subtle);
+}

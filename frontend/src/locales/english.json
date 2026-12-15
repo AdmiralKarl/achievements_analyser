@@ -1,0 +1,1292 @@
+{
+  "app": {
+    "title": "Achievements Analyser",
+    "sourceCode": "Source code (AGPL-3.0-or-later)"
+  },
+  "language": {
+    "code": "en",
+    "name": "English",
+    "label": "Language"
+  },
+  "nav": {
+    "toggle": "Show navigation",
+    "games": "Games",
+    "players": "Players",
+    "groups": "Groups",
+    "achievements": "Achievements",
+    "admin": "Admin",
+    "queue": "Queue"
+  },
+  "footer": {
+    "source": "Game, achievement and profile data are provided by Steam. This site is not affiliated with, operated or endorsed by Valve Corporation."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "There is no page at this address.",
+    "home": "To the start page"
+  },
+  "home": {
+    "welcome": {
+      "title": "Welcome!",
+      "text": "Statistics, interesting facts and funny findings about Steam achievements: for single players, for groups and across everyone we track.",
+      "hint": "Pick a topic below."
+    },
+    "topics": {
+      "games": {
+        "title": "Games",
+        "text": "{achievements} achievements in {games} games with achievements",
+        "textLoading": "All games and their achievements"
+      },
+      "players": {
+        "title": "Players",
+        "text": "Steam accounts we track: rankings and profiles"
+      },
+      "open": {
+        "title": "Open achievements",
+        "text": "Easy achievements still missing in games where someone already has achievements"
+      },
+      "rarity": {
+        "title": "Rarity",
+        "text": "Achievements below {limit} our players have unlocked",
+        "textLoading": "The rarest achievements our players have unlocked"
+      },
+      "groups": {
+        "title": "Groups",
+        "text": "A group's shared progress and who is ahead of whom",
+        "textNone": "Create the first group"
+      },
+      "activity": {
+        "title": "Activity",
+        "text": "Achievement in the last {days} days · as of {when} | Achievements in the last {days} days · as of {when}",
+        "textLoading": "What our players unlocked lately"
+      }
+    }
+  },
+  "images": {
+    "playerMissing": "{name} does not have it yet"
+  },
+  "colorMode": {
+    "label": "Color mode",
+    "light": "Light",
+    "dark": "Dark",
+    "auto": "Auto"
+  },
+  "auth": {
+    "title": "Please sign in",
+    "username": "Sign-in name",
+    "password": "Password",
+    "submit": "Sign in",
+    "failed": "Sign-in failed. Please check sign-in name and password.",
+    "logout": "Sign out",
+    "logoutFailed": {
+      "title": "Sign-out failed",
+      "text": "You are still signed in. Please try again in a moment."
+    }
+  },
+  "reauth": {
+    "title": "Confirm your password",
+    "text": "For your security, enter your password once more. We will not ask again for {minutes} minutes.",
+    "label": "Your password, {name}",
+    "missing": "Please enter your password.",
+    "wrong": "The password is incorrect.",
+    "confirm": "Confirm"
+  },
+  "errors": {
+    "bad_request": "The request could not be processed.",
+    "unauthorized": "Please sign in.",
+    "forbidden": "You are not allowed to do this.",
+    "not_found": "Not found.",
+    "internal_error": "Something went wrong on the server. Please try again later.",
+    "invalid_parameter": "Invalid value: {parameter}",
+    "name_taken": "This name is already taken.",
+    "account_known": "This account is already known as “{name}”. You can sync it under “Players”.",
+    "sync_active": "A sync of this is already waiting or running.",
+    "sync_ended": "This sync has already ended.",
+    "changed_meanwhile": "A sync changed the same data just now. Please try again.",
+    "queue_unreachable": "The task queue cannot be reached right now. Please try again later.",
+    "reauth_required": "Please confirm your password first.",
+    "too_many_attempts": "Too many wrong passwords. Please try again later.",
+    "unreachable": "The server cannot be reached. Please try again later."
+  },
+  "common": {
+    "sortBy": "Sort by {column}",
+    "loading": "Loading …",
+    "cancel": "Cancel",
+    "close": "Close",
+    "retry": "Try again"
+  },
+  "games": {
+    "nav": {
+      "label": "Analyses of the games",
+      "all": "All games",
+      "rates": "Games by rate",
+      "distribution": "Distribution of achievements"
+    },
+    "all": {
+      "title": "All games",
+      "subtitle": "All games of our players",
+      "sort": {
+        "name": "Game",
+        "achievements": "Achievements",
+        "players": "Players",
+        "average": "Avg. rate",
+        "rarest": "Rarest",
+        "mostCommon": "Most common"
+      },
+      "filters": {
+        "label": "Filter by achievements",
+        "all": "All",
+        "withAchievements": "With achievements",
+        "withoutAchievements": "Without achievements"
+      },
+      "type": "Type",
+      "anyType": "All",
+      "achievements": "{count} achievement | {count} achievements",
+      "noAchievements": "no achievements",
+      "players": "{count} player | {count} players",
+      "rarest": "rarest {percent}",
+      "empty": "No games in the database yet.",
+      "searchAchievements": "Search achievements for “{query}”"
+    },
+    "figures": {
+      "total": "Games",
+      "withAchievements": "of them with achievements",
+      "achievements": "Achievements",
+      "rare": "rare achievements (below {limit})"
+    },
+    "distribution": {
+      "title": "Distribution of achievements",
+      "subtitle": "How many achievements have which unlock rate on Steam. Archived achievements are not counted.",
+      "binWidth": "Bar width",
+      "yAxis": "y-axis",
+      "count": "Count",
+      "share": "Share",
+      "xLabel": "Global unlock rate (%)",
+      "range": "{from}–{to}%",
+      "achievements": "{count} achievement | {count} achievements",
+      "table": "Table",
+      "view": "View",
+      "chart": "Chart",
+      "noTable": "At 0.1% the table would have 1000 rows",
+      "zoom": "Zoom",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoomReset": "Reset",
+      "onlyRare": "Only rare (0–{limit}%)",
+      "zoomHint": "Drag to pan, Ctrl + mouse wheel or two fingers to zoom. Steam calls achievements below 10% rare.",
+      "unlocked": "unlocked",
+      "open": "open",
+      "unlockedOf": "{unlocked} of {count} unlocked",
+      "tableHint": "Count: unlocked / all, share: unlocked of them",
+      "rare": "rare, below {limit}:",
+      "others": "others:"
+    },
+    "swarm": {
+      "title": "Games by rate",
+      "subtitle": "Each dot is a game, placed at its Steam rate.",
+      "description": "Average: the mean global unlock rate of its achievements. Rarest / most common: its achievement with the lowest / highest rate. The five lowest and five highest values are labeled; where several games share a value, the label shows how many.",
+      "mode": "Value",
+      "average": "Average",
+      "rarest": "Rarest achievement",
+      "mostCommon": "Most common achievement",
+      "xLabel": "Global unlock rate (%)",
+      "empty": "No games with achievements yet.",
+      "zoom": "Zoom",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoomReset": "Reset",
+      "zoomHint": "Drag to pan, Ctrl + mouse wheel or two fingers to zoom. Click a dot to open the game.",
+      "group": "{count} games · {value}",
+      "more": "+ {count} more",
+      "highlight": "Highlight a game …",
+      "hits": "{count} hit | {count} hits",
+      "hitsOutside": "{count} outside the shown range | {count} outside the shown range"
+    }
+  },
+  "appType": {
+    "game": "Game",
+    "demo": "Demo",
+    "mod": "Mod",
+    "software": "Software",
+    "beta": "Beta"
+  },
+  "statCard": {
+    "info": "How it is computed"
+  },
+  "players": {
+    "title": "Players",
+    "subtitle": "{count} Steam account, {private} of them private | {count} Steam accounts, {private} of them private",
+    "filter": "Search names, typos allowed …",
+    "columns": {
+      "player": "Player",
+      "gamesWithAchievements": "Games with achievements",
+      "achievements": "Achievements",
+      "averageCompletion": "Avg. completion",
+      "perfectGames": "At 100%",
+      "lastFetched": "Updated"
+    },
+    "notCounted": "{count} game with achievements is not fetched yet and does not count | {count} games with achievements are not fetched yet and do not count",
+    "empty": "No players yet. A queue manager adds new accounts.",
+    "noMatch": "No player matches the filter.",
+    "hint": "Click a column to sort, click a row to open the profile. Accounts that are not public always stay at the bottom, their figures are unknown. While searching, the best hits come first.",
+    "subtitleHidden": "{count} with hidden achievements | {count} with hidden achievements",
+    "visibility": {
+      "profile_private": "private",
+      "game_details_hidden": "game details private",
+      "unknown": "unknown"
+    },
+    "visibilityTitle": {
+      "profile_private": "The Steam profile is not visible to strangers.",
+      "game_details_hidden": "The Steam profile is visible, its game details are not: strangers see no games and achievements.",
+      "unknown": "Not checked yet whether strangers see the games. Until then the account counts as private."
+    }
+  },
+  "player": {
+    "breadcrumb": "Breadcrumb",
+    "backToList": "To the list of players",
+    "steamName": "“{name}” on Steam",
+    "steamProfile": "Steam profile",
+    "compare": "Compare with …",
+    "compareUnavailable": "{name} shows no achievements and therefore cannot be compared.",
+    "lastFetched": "last fetched {when}",
+    "games": "{total} game, {withAchievements} with achievements | {total} games, {withAchievements} with achievements",
+    "unnamedGame": "App {appId}",
+    "hint": {
+      "intro": "Data of the game with achievements: {parts}. | Data of the {total} games with achievements: {parts}.",
+      "pending": "{count} not fetched yet",
+      "hidden": "{count} with hidden achievements",
+      "outdated": "{count} outdated",
+      "notCounted": "The figures leave out {count} game, because its unlocks were never fetched. | The figures leave out {count} games, because their unlocks were never fetched.",
+      "lastKnown": "For {count} game the last fetched state counts. | For {count} games the last fetched state counts."
+    },
+    "tiles": {
+      "averageCompletion": {
+        "label": "Avg. completion like Steam",
+        "info": "Mean completion per game, only over games with at least one unlocked achievement. This is how Steam computes it.",
+        "sub": "over {count} started game | over {count} started games"
+      },
+      "averageAll": {
+        "label": "Avg. completion, all games",
+        "info": "Mean completion per game over all fetched games with achievements, also those without an unlock (0%). Starting a new game raises the figure instead of lowering it as on Steam.",
+        "sub": "over {count} game with achievements | over {count} games with achievements"
+      },
+      "achievements": {
+        "label": "Achievements",
+        "info": "Unlocked achievements in the fetched games, without archived ones.",
+        "sub": "of {total} possible"
+      },
+      "share": {
+        "label": "Share of all achievements",
+        "info": "Unlocked achievements divided by all achievements of the fetched games. Every achievement counts the same, so large games weigh more."
+      },
+      "lastUnlock": {
+        "label": "Last unlocked",
+        "info": "The achievement unlocked last. If several were unlocked in the same second, the rarest of them is shown, followed by the number of the others.",
+        "more": "+{count}"
+      },
+      "perfectGames": {
+        "label": "Games at 100%",
+        "info": "Games in which every achievement that is not archived is unlocked.",
+        "sub": "of {count} fetched game | of {count} fetched games"
+      },
+      "rarest": {
+        "label": "Rarest achievement",
+        "info": "Unlocked achievement with the lowest global unlock rate. If several share the place, their number is shown below.",
+        "ties": "{count} achievements share first place"
+      },
+      "averageRarity": {
+        "label": "Avg. rarity",
+        "info": "Mean global unlock rate of the unlocked achievements. Smaller = rarer.",
+        "sub": "Mean over the unlocked achievements"
+      },
+      "unavailableNotShown": "Not available: games not visible"
+    },
+    "nav": {
+      "label": "Sub-pages of the profile",
+      "overview": "Overview",
+      "games": "Games",
+      "open": "Open achievements",
+      "rarest": "Rarity",
+      "activity": "Activity",
+      "groups": "Groups"
+    },
+    "overview": {
+      "title": "Data status",
+      "fetched": "fetched",
+      "pending": "not fetched yet",
+      "hidden": "achievements hidden",
+      "outdated": "outdated",
+      "withoutAchievements": "games without achievements",
+      "bar": "Fetch status of the {total} games with achievements",
+      "counted": "{counted} of {total} game with achievements counts towards the figures | {counted} of {total} games with achievements count towards the figures",
+      "gamesFetched": "list of games fetched {when}",
+      "notShown": "Without visible games there is no overview."
+    },
+    "groups": {
+      "title": "Groups with {name}",
+      "none": "In no group.",
+      "unavailable": "{name} shows no achievements and therefore cannot be added to a new group."
+    },
+    "notShown": "Games not visible",
+    "notShownHint": "Games and achievements are not visible, so there are no figures.",
+    "adminOnly": "This account's data is not visible to others, only to admins."
+  },
+  "userMenu": {
+    "profile": "My profile"
+  },
+  "accountPicker": {
+    "label": "View for",
+    "main": "{name} (main)"
+  },
+  "linkHint": {
+    "text": "This view needs a linked Steam account.",
+    "link": "Link an account",
+    "others": "Or have a look at another player:"
+  },
+  "settings": {
+    "title": "Settings",
+    "loggedInAs": "Signed in as {name}",
+    "nav": {
+      "label": "Settings",
+      "account": "Account",
+      "linkedAccounts": "Linked accounts",
+      "display": "Display"
+    },
+    "account": {
+      "save": "Save",
+      "username": {
+        "title": "Change sign-in name",
+        "hint": "This is the name you sign in with. After saving, only the new name works.",
+        "new": "New sign-in name",
+        "help": "{min} to {max} characters: Latin letters (also with umlauts and accents), digits and _ - . (not at the start or end).",
+        "length": "The sign-in name needs {min} to {max} characters.",
+        "chars": "Only Latin letters (also with umlauts and accents), digits and _ - . are allowed (no spaces).",
+        "edge": "The first and the last character must be a letter or a digit.",
+        "taken": "This sign-in name is already taken.",
+        "saved": "Sign-in name changed. From now on, sign in with the new name.",
+        "confirm": {
+          "title": "Really change your sign-in name?",
+          "old": "Before",
+          "new": "New",
+          "text": "Afterwards you can only sign in with the new name.",
+          "password": "Confirm the change with your password. We will not ask again for {minutes} minutes.",
+          "ok": "Change sign-in name"
+        }
+      },
+      "password": {
+        "title": "Change password",
+        "current": "Current password",
+        "new": "New password",
+        "confirm": "Repeat new password",
+        "help": "{min} to {max} characters, some characters count more than once.",
+        "submit": "Change password",
+        "currentMissing": "Please enter your current password.",
+        "short": "The new password needs at least {min} characters.",
+        "long": "The new password may have at most {max} characters. Some characters count more than once, e.g. letters with accents.",
+        "same": "The new password must differ from the current one.",
+        "mismatch": "The two passwords do not match.",
+        "wrong": "The current password is not correct.",
+        "refused": "The new password was not accepted.",
+        "saved": "Password changed. Other sessions were signed out."
+      }
+    },
+    "linkedAccounts": {
+      "intro": "Link the Steam accounts that belong to you. Pages such as “What am I missing?” then show your view. Without a link only these parts are missing.",
+      "linked": "Linked",
+      "none": "No account linked yet.",
+      "main": "Main account",
+      "makeMain": "Make main account",
+      "unlink": "Unlink",
+      "noMain": "No main account chosen. “My profile” only appears with one.",
+      "linkTitle": "Link an account",
+      "search": "Name, Steam name or Steam ID …",
+      "thisIsMe": "This is me",
+      "noMatch": "No match.",
+      "allLinked": "All accounts are linked already.",
+      "missing": "Your account is missing? A queue manager adds new accounts.",
+      "noRights": "A link grants no rights and is not verified. Several users can link the same account."
+    },
+    "display": {
+      "stored": "Stored in this browser, not with your account."
+    }
+  },
+  "search": {
+    "clear": "Clear search"
+  },
+  "gamePage": {
+    "appId": "App ID {appId}",
+    "store": "Steam store",
+    "release": {
+      "released": "Released on {date}",
+      "earlyAccess": "In early access since {date}",
+      "afterEarlyAccess": "Released on {date}, early access from {start}",
+      "badge": "Early Access"
+    },
+    "figures": {
+      "achievements": {
+        "label": "Achievements",
+        "info": "Without achievements the developer removed (archived).",
+        "archived": "without {count} removed | without {count} removed",
+        "sets": "in {count} set | in {count} sets"
+      },
+      "average": {
+        "label": "Avg. Steam rate",
+        "info": "Mean of the global unlock rates of all achievements.",
+        "sub": "of all achievements"
+      },
+      "rarest": {
+        "label": "Rarest achievement",
+        "info": "The achievement with the lowest global unlock rate. If several share it, their number is shown.",
+        "ties": "{count} achievements share this rate"
+      },
+      "owners": {
+        "label": "Owned by us",
+        "info": "Our players with a public profile who own the game. Started = at least one known achievement; games whose achievements were never fetched do not count as started.",
+        "sub": "{count} started"
+      },
+      "ourAverage": {
+        "label": "Our avg. completion",
+        "info": "Mean completion over our players who started the game (like Steam: only with at least one achievement).",
+        "sub": "like Steam"
+      },
+      "everyone": {
+        "label": "All of us",
+        "info": "Achievements every one of our players who started the game has.",
+        "sub": "achievements everyone has"
+      }
+    },
+    "groupFigures": {
+      "owners": {
+        "label": "Owners",
+        "info": "The chosen players who own the game. Started = at least one known achievement; games whose achievements were never fetched do not count as started."
+      },
+      "ourAverage": {
+        "label": "Avg. completion",
+        "info": "Mean completion over the chosen players who started the game (like Steam: only with at least one achievement)."
+      },
+      "everyone": {
+        "label": "Everyone",
+        "info": "Achievements every one of the chosen players who started the game has."
+      }
+    },
+    "view": {
+      "for": "View for {name}",
+      "progress": "{unlocked} of {total} achievements, {time} played",
+      "unknown": "the achievements in this game have not been fetched yet.",
+      "notOwned": "{name} does not own the game.",
+      "private": "{name}'s profile is private.",
+      "unknownAccount": "This player does not exist.",
+      "everyone": "Show for everyone",
+      "notInGroup": "{name} is not one of the chosen players.",
+      "hidden": "{name} shows no achievements and therefore does not count here."
+    },
+    "players": {
+      "title": "Players",
+      "count": "{owners} owns it, {started} started | {owners} own it, {started} started",
+      "none": "None of our players with a public profile owns this game.",
+      "noneStarted": "None of us has an achievement here yet.",
+      "name": "Player",
+      "progress": "Progress",
+      "playtime": "Playtime",
+      "lastUnlocked": "Last unlock",
+      "rowTitle": "Game page from {name}'s point of view",
+      "showWithout": "+ show {count} owner without achievements | + show {count} owners without achievements",
+      "hideWithout": "Hide owners without achievements",
+      "noneOfGroup": "None of these players owns this game.",
+      "withoutUnlocks": "Without known achievements: {names}.",
+      "withoutGame": "Does not own the game: {names}. | Do not own the game: {names}.",
+      "titleOfGroup": "Members",
+      "titleOfComparison": "Players",
+      "noneStartedOfGroup": "None of these players has an achievement here yet."
+    },
+    "achievements": {
+      "title": "Achievements",
+      "none": "This game has no achievements.",
+      "search": "Search achievements …",
+      "noMatch": "No achievements for this filter.",
+      "unlockedOn": "{name} has it since {date}",
+      "unlocked": "{name} has it"
+    },
+    "filters": {
+      "label": "Achievement filters",
+      "all": "All",
+      "open": "Open for …",
+      "openFor": "Open for {name}",
+      "openHint": "First pick a player with known achievements in the table",
+      "nobody": "None of us",
+      "everyone": "All of us",
+      "onlyOf": "Only {name}",
+      "group": {
+        "label": "Unlocked by:",
+        "info": "Only players with at least one known achievement in this game count.",
+        "all": "All achievements",
+        "one": "Only one",
+        "everyone": "All members",
+        "both": "Both",
+        "nobody": "Nobody"
+      }
+    },
+    "sort": {
+      "label": "Sort:",
+      "steam": "as on Steam",
+      "percent": "Steam rate",
+      "name": "Name"
+    },
+    "sets": {
+      "main": "Main game",
+      "dlc": "DLC",
+      "matching": "{count} of {total} achievements",
+      "achievements": "{count} achievement | {count} achievements",
+      "complete": "{count} of {of} have all",
+      "more": "Show {count} more",
+      "all": "Show all {count}",
+      "shown": "({shown} of {count} shown)"
+    }
+  },
+  "playerGames": {
+    "empty": "This account owns no games.",
+    "search": "Search games, typos allowed …",
+    "noMatch": "No game found.",
+    "count": "{count} game | {count} games",
+    "hits": "{count} hit for “{query}” | {count} hits for “{query}”",
+    "elsewhere": "show {count} more in other filters | show {count} more in other filters",
+    "bestFirst": "best hits first",
+    "played": "{time} played",
+    "lastUnlockedOn": "last unlocked on {date}",
+    "progressLabel": "Unlocked achievements",
+    "status": {
+      "noAchievements": "no achievements",
+      "pending": "not fetched yet",
+      "pendingTitle": "The achievements of this game were not fetched yet. It does not count.",
+      "hidden": "achievements hidden",
+      "hiddenTitle": "Steam does not show the achievements of this game (game details private). A bar shows the state of an earlier fetch.",
+      "schema_outdated": "achievements changed, fetch pending",
+      "schema_outdatedTitle": "The game has achievements the database does not know yet. A bar shows the state of the last fetch."
+    },
+    "sort": {
+      "label": "Sort:",
+      "name": "Game",
+      "progress": "Progress",
+      "unlocked": "Unlocked",
+      "playtime": "Playtime",
+      "lastUnlocked": "Last unlock",
+      "ascending": "Sorted ascending, reverse",
+      "descending": "Sorted descending, reverse"
+    },
+    "view": {
+      "label": "View",
+      "table": "Table",
+      "rows": "Rows",
+      "tiles": "Tiles"
+    },
+    "filters": {
+      "label": "Filter by state",
+      "withAchievements": "With achievements",
+      "started": "Started",
+      "notStarted": "Not started",
+      "perfect": "100%",
+      "missing": "Data missing",
+      "withoutAchievements": "Without achievements",
+      "all": "All"
+    },
+    "columns": {
+      "image": "Image"
+    },
+    "notShown": "This account's games are not visible."
+  },
+  "pagination": {
+    "label": "Pages",
+    "previous": "Previous page",
+    "next": "Next page",
+    "page": "Page {page}"
+  },
+  "achievementRow": {
+    "details": "Details of “{name}”",
+    "hidden": "hidden",
+    "reveal": "Hidden achievement – show description",
+    "dlc": "DLC: {name}",
+    "dlcUnnamed": "unnamed",
+    "atSteam": "on Steam",
+    "percentLabel": "{percent} of players on Steam have it"
+  },
+  "whoHasIt": {
+    "counter": "{count} of {of}",
+    "title": "Which of us has it?",
+    "have": "Have it ({count})",
+    "missing": "Missing ({count})",
+    "first": "first",
+    "unknownDate": "date unknown",
+    "nobody": "None of us.",
+    "everyone": "All of us have it.",
+    "loading": "Loading which of us has it …",
+    "nobodyOfGroup": "None of these players.",
+    "everyoneOfGroup": "All of them have it."
+  },
+  "gamePicker": {
+    "clear": "Remove game filter",
+    "noMatch": "No game found"
+  },
+  "openList": {
+    "scope": {
+      "label": "Which games",
+      "started": "Started games",
+      "all": "All games"
+    },
+    "gameFilter": "Filter by game, typos allowed …",
+    "perGame": "At most per game",
+    "perGameOff": "Does not apply while a game is filtered",
+    "all": "all",
+    "count": "{count} open achievement | {count} open achievements",
+    "shown": ", {count} shown (at most {perGame} per game)",
+    "order": "by Steam rate, easiest first",
+    "page": "page {page} of {pages}",
+    "notCounted": "{count} game is not counted because its achievements have not been fetched yet. | {count} games are not counted because their achievements have not been fetched yet.",
+    "empty": "Nothing open.",
+    "notShown": "This account's open achievements are not visible."
+  },
+  "missed": {
+    "perPlayer": "At most per player",
+    "perPlayerOff": "Does not apply while a player is filtered",
+    "hideDlc": "Hide DLC achievements",
+    "mostOfUs": "Only what most of us have",
+    "mostOfUsInfo": "Only achievements more than half of our players who started the game have, and only from {count} such players on. This drops e.g. multiplayer achievements almost all of us lack.",
+    "mostOfUsOff": "Needs at least {count} players with visible achievements",
+    "beta": "Beta",
+    "onlyFor": "Only for:",
+    "showAll": "show all",
+    "single": "{name} lacks it, after {time}",
+    "several": "{count} of {owners} lack it: {names}",
+    "ours": "{have} of {owners} of us have it",
+    "avatar": "{name}, played {time}: show only this player",
+    "notCounted": "{count} game of our players is not counted because its achievements have not been fetched yet. | {count} games of our players are not counted because their achievements have not been fetched yet.",
+    "empty": "Nothing found.",
+    "more": "Show {count} more",
+    "end": "End of the top {count}."
+  },
+  "rarest": {
+    "count": "{count} unlocked achievement | {count} unlocked achievements",
+    "perGame": " (at most {perGame} per game)",
+    "order": "rarest first",
+    "several": "{count} of us: {names}",
+    "avatar": "{name}: show only this player",
+    "strip": {
+      "title": "Rare achievements per player, below",
+      "lowest": "from {percent}",
+      "onlyOf": "Only {name}'s",
+      "showAll": "Show all",
+      "empty": "None of us has an achievement below {limit}."
+    },
+    "distribution": {
+      "title": "Achievements by Steam rate",
+      "kind": "Which achievements",
+      "unlocked": "Unlocked",
+      "open": "Open",
+      "both": "Both",
+      "summary": {
+        "unlocked": "{count} unlocked achievement | {count} unlocked achievements",
+        "openStarted": "{count} open achievement in started games | {count} open achievements in started games",
+        "openAll": "{count} open achievement in all games | {count} open achievements in all games",
+        "bothStarted": "{count} achievement in started games | {count} achievements in started games",
+        "bothAll": "{count} achievement in all games | {count} achievements in all games"
+      }
+    },
+    "notShown": "This account's achievements are not visible."
+  },
+  "achievements": {
+    "nav": {
+      "label": "Achievement analyses",
+      "missed": "Easily missed",
+      "mine": "What am I missing?",
+      "rarest": "Rarest",
+      "recent": "Recently unlocked",
+      "search": "Search"
+    },
+    "missed": {
+      "title": "Easily missed",
+      "subtitle": "Achievements almost everyone has, except some of us",
+      "groupSubtitle": "Achievements almost everyone has, except some of these players"
+    },
+    "mine": {
+      "title": "What am I missing?",
+      "subtitle": "Open achievements of your account, easiest first"
+    },
+    "rarest": {
+      "title": "Rarest",
+      "subtitle": "The rarest achievements our players have unlocked",
+      "groupSubtitle": "The rarest achievements these players have unlocked"
+    },
+    "recent": {
+      "title": "Recently unlocked",
+      "subtitle": "What our players unlocked lately",
+      "groupSubtitle": "What these players unlocked lately"
+    },
+    "search": {
+      "title": "Search achievements",
+      "subtitle": "In all games, by name and description",
+      "groupSubtitle": "In all games. “Who has it” only counts these players."
+    }
+  },
+  "achievementSearch": {
+    "placeholder": "Search achievements, typos allowed …",
+    "inDescriptions": "Also in descriptions",
+    "tooShort": "Enter at least three characters.",
+    "noMatch": "No achievement found.",
+    "count": "{achievements} in {games}",
+    "achievements": "{count} achievement | {count} achievements",
+    "games": "{count} game | {count} games"
+  },
+  "feed": {
+    "count": "{count} achievement | {count} achievements",
+    "rareOnly": "Only rare ones (below {limit})",
+    "onlyOf": "Only from:",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "undatedMissing": "{count} achievement with an unknown date is missing here | {count} achievements with an unknown date are missing here",
+    "inGame": "{achievements} in {game}",
+    "rarest": "rarest",
+    "time": "{time}",
+    "timeRange": "{from}–{to}",
+    "more": "and {count} more | and {count} more",
+    "empty": "Nothing found."
+  },
+  "activity": {
+    "title": "Activity",
+    "empty": "No achievement with a known date.",
+    "year": "Year",
+    "allYears": "All years",
+    "previousYear": "Previous year",
+    "nextYear": "Next year",
+    "perYear": "Achievements per year",
+    "inYear": "year {year}",
+    "labelAll": "Activity over all years. Arrow keys move, Enter chooses a field.",
+    "labelYear": "Activity in {year}. Arrow keys move, Enter chooses a day.",
+    "figures": {
+      "unlocks": "Achievements",
+      "unlocksInYear": "Achievements {year}",
+      "undated": "and {count} with an unknown date",
+      "activeDays": "Active days",
+      "perActiveDay": "{average} achievements per active day",
+      "bestDay": "Best day",
+      "streak": "Longest streak",
+      "streakDays": "{count} day | {count} days",
+      "streakUntil": "until {date}"
+    },
+    "field": {
+      "future": "not yet",
+      "nothing": "nothing unlocked",
+      "week": "{weekday}, {from} to {to}",
+      "never": "never active",
+      "years": "active in {active} of {years} year | active in {active} of {years} years"
+    },
+    "legend": {
+      "perDay": "Achievements per day:",
+      "share": "Active in this share of the years:",
+      "never": "never",
+      "upTo": "up to {percent}",
+      "more": "more",
+      "from": "from {count}"
+    },
+    "pickedWeek": "All {weekdays}, {from} to {to}",
+    "clearPick": "Clear selection",
+    "weekdays": {
+      "1": "Mondays",
+      "2": "Tuesdays",
+      "3": "Wednesdays",
+      "4": "Thursdays",
+      "5": "Fridays",
+      "6": "Saturdays",
+      "7": "Sundays"
+    },
+    "undated": {
+      "title": "Date unknown ({count})",
+      "hint": "Steam gives no time"
+    }
+  },
+  "groups": {
+    "title": "Groups",
+    "subtitle": "{count} group · everyone can create, change and delete groups | {count} groups · everyone can create, change and delete groups",
+    "compare": "Compare players",
+    "new": "New group",
+    "empty": "No groups yet. Create the first one.",
+    "card": {
+      "games": "{count} group game | {count} group games",
+      "together": "together",
+      "tooFew": "Too few members with visible achievements."
+    }
+  },
+  "group": {
+    "breadcrumb": "Breadcrumb",
+    "comparison": "Comparison",
+    "titleMore": "{names} and {count} others",
+    "players": "{count} player | {count} players",
+    "notStored": "not saved",
+    "backToList": "To the groups",
+    "edit": "Edit",
+    "changePlayers": "Change players",
+    "store": "Save as group",
+    "leftOut": {
+      "profile_private": "{names}: private profile, counts nowhere. | {names}: private profiles, count nowhere.",
+      "game_details_hidden": "{names}: game details private, counts nowhere. | {names}: game details private, count nowhere.",
+      "unknown": "{names}: not checked yet, counts nowhere. | {names}: not checked yet, count nowhere."
+    },
+    "tooFew": "The achievements of fewer than two members are visible, so there is nothing to show together.",
+    "notCounted": "{count} game does not count towards the shared progress because no member's achievements were fetched there. | {count} games do not count towards the shared progress because no member's achievements were fetched there.",
+    "tiles": {
+      "games": {
+        "label": "Group games",
+        "sub": "at least two own them",
+        "info": "Games with achievements that at least two members own."
+      },
+      "sharedGames": {
+        "label": "Shared games",
+        "sub": "both own them",
+        "info": "Games with achievements that both own."
+      },
+      "unlocked": {
+        "label": "Unlocked together",
+        "sub": "of {count} achievement | of {count} achievements",
+        "info": "Different achievements of the group games that at least one member has unlocked."
+      },
+      "share": {
+        "label": "Shared progress",
+        "sub": "one member per achievement is enough",
+        "info": "Achievements unlocked together divided by all achievements of the group games."
+      },
+      "perfect": {
+        "label": "Completed together",
+        "sub": "games with all achievements",
+        "onlyTogether": "{count} of them only as a group | {count} of them only as a group",
+        "info": "Group games in which every achievement was unlocked by at least one member."
+      }
+    },
+    "delete": {
+      "button": "Delete",
+      "title": "Delete group?",
+      "text": "“{name}” will be deleted for everyone. The players and their achievements stay."
+    },
+    "nav": {
+      "label": "Pages of the group",
+      "overview": "Overview",
+      "players": "Players",
+      "games": "Games"
+    },
+    "topics": {
+      "players": {
+        "title": "Players",
+        "text": "{name} leads with an average completion of {share}",
+        "textLoading": "Key figures of the members"
+      },
+      "games": {
+        "title": "Games",
+        "text": "game is owned by everyone | games are owned by everyone",
+        "textPair": "game in which the two complement each other | games in which the two complement each other"
+      },
+      "open": {
+        "title": "Open achievements",
+        "text": "Easy achievements members still lack"
+      },
+      "rarity": {
+        "title": "Rarity",
+        "text": "Achievement below {limit} that members have unlocked | Achievements below {limit} that members have unlocked",
+        "textLoading": "The rarest achievements of the members"
+      },
+      "activity": {
+        "title": "Activity",
+        "textLoading": "What the members unlocked lately"
+      }
+    },
+    "playersHint": "The figures are about all games of a player, not only the shared ones. A click on a row opens the profile.",
+    "games": {
+      "empty": "No game with achievements is owned by at least two members.",
+      "emptyPair": "No game with achievements is owned by both.",
+      "ownedByAll": "Only games everyone owns",
+      "game": "Game",
+      "together": "Together",
+      "unknown": "unknown",
+      "sort": {
+        "joint": "Shared progress",
+        "gain": "Gain by the group",
+        "owners": "Number of owners",
+        "name": "Name"
+      },
+      "cell": {
+        "progress": "{name}: {unlocked} of {count} achievement ({share}) | {name}: {unlocked} of {count} achievements ({share})",
+        "unknown": "{name}: unknown, the achievements were not fetched",
+        "notOwned": "{name} does not own the game"
+      },
+      "hint": "The stronger the blue, the further the player is. “?” means that their achievements were not fetched, an empty field that they do not own the game."
+    },
+    "joint": {
+      "title": "Best member alone {best}, together {joint}",
+      "best": "best member alone",
+      "others": "added by the others"
+    }
+  },
+  "groupDialog": {
+    "new": {
+      "title": "New group",
+      "confirm": "Create"
+    },
+    "edit": {
+      "title": "Edit group",
+      "confirm": "Save"
+    },
+    "compare": {
+      "title": "Compare players",
+      "confirm": "Compare"
+    },
+    "name": "Name",
+    "nameTaken": "There is already a group with this name.",
+    "players": "Players",
+    "count": "{count} of at most {max}",
+    "remove": "Remove {name}",
+    "nobody": "Nobody yet, choose at least two.",
+    "search": "Search players …",
+    "noMatch": "Nobody found.",
+    "full": "No more than {max} players. Remove someone to choose others."
+  },
+  "groupBar": {
+    "pick": "Show only one group",
+    "only": "Only {name}",
+    "toGroup": "To the group",
+    "toComparison": "To the comparison",
+    "allPlayers": "All players",
+    "comparison": "Comparison: {name}",
+    "error": "The group cannot be shown: {error}"
+  },
+  "admin": {
+    "title": "User management",
+    "subtitle": "Who may sign in",
+    "nav": {
+      "label": "Areas of the administration",
+      "users": "Users"
+    },
+    "users": {
+      "search": "Name or Steam account",
+      "filters": {
+        "label": "Filter users",
+        "all": "All",
+        "roles": "With a role",
+        "locked": "Locked",
+        "off": "Deactivated"
+      },
+      "columns": {
+        "name": "Name",
+        "roles": "Roles",
+        "status": "Status",
+        "accounts": "Steam accounts",
+        "created": "Created",
+        "actions": "Actions"
+      },
+      "you": "You",
+      "roles": {
+        "admin": "Admin",
+        "user_manager": "User manager",
+        "queue_manager": "Queue manager"
+      },
+      "status": {
+        "active": "Active",
+        "off": "Deactivated",
+        "locked": "Locked until {time}",
+        "lockedTitle": "Locked after too many wrong passwords until {time}"
+      },
+      "notManageable": {
+        "admin": "Admins cannot be managed here",
+        "has_role": "Only an admin manages users with a role"
+      },
+      "empty": "No user matches.",
+      "create": "Add user",
+      "actions": {
+        "label": "Actions for {name}",
+        "unlock": "Unlock",
+        "password": "New start password",
+        "role": "Change role",
+        "deactivate": "Deactivate",
+        "activate": "Reactivate",
+        "delete": "Delete"
+      },
+      "done": {
+        "created": "{name} is added and can sign in.",
+        "password": "{name} has a new start password and is signed out everywhere.",
+        "roles": "Roles of {name}: {roles}.",
+        "noRole": "{name} has no role any more.",
+        "activated": "{name} can sign in again.",
+        "deactivated": "{name} is deactivated and signed out everywhere.",
+        "deleted": "{name} is deleted.",
+        "unlocked": "{name} is unlocked."
+      }
+    },
+    "dialogs": {
+      "username": "Sign-in name",
+      "usernameHelp": "{min} to {max} characters: Latin letters (also with umlauts and accents), digits and _ - . (not at the start or end). The user signs in with it.",
+      "usernameRefused": "This sign-in name is not accepted.",
+      "startPassword": "Start password",
+      "newStartPassword": "New start password",
+      "passwordHelp": "{min} to {max} characters, some characters count more than once. Pass it on yourself, the page will not show it again.",
+      "startPasswordLength": {
+        "short": "The start password needs at least {min} characters.",
+        "long": "The start password may have at most {max} characters. Some characters count more than once, e.g. letters with accents."
+      },
+      "passwordRefused": "This password is not accepted.",
+      "showPassword": "Show password",
+      "roles": "Roles",
+      "rolesHelp": "No box ticked means no role. User managers add and manage users without a role, queue managers run the task queue. Admins can only be managed on the server.",
+      "create": {
+        "title": "Add user",
+        "confirm": "Add"
+      },
+      "password": {
+        "title": "New start password for {name}",
+        "text": "The old password stops working, and {name} is signed out everywhere.",
+        "unlocks": "The lock ends too.",
+        "confirm": "Set password"
+      },
+      "roleDialog": {
+        "title": "Roles of {name}",
+        "confirm": "Save"
+      },
+      "deactivate": {
+        "title": "Deactivate {name}?",
+        "text": "{name} is signed out everywhere at once and cannot sign in any more. Linked accounts and groups stay. You can undo this at any time.",
+        "confirm": "Deactivate"
+      },
+      "delete": {
+        "title": "Delete {name} for good?",
+        "groups": "This group is deleted too, also for everyone else: | These {count} groups are deleted too, also for everyone else:",
+        "text": "This cannot be undone. The Steam accounts and their achievements stay.",
+        "deactivateHint": "If the user should only no longer sign in, deactivating is enough.",
+        "deactivateInstead": "Deactivate instead",
+        "confirm": "Delete for good"
+      }
+    }
+  },
+  "queue": {
+    "title": "Task queue",
+    "subtitle": "Syncs with Steam",
+    "app": "App {appId}",
+    "nav": {
+      "label": "Areas of the queue",
+      "overview": "Overview",
+      "syncs": "Syncs",
+      "players": "Players",
+      "games": "Games",
+      "hidden": "Dead data"
+    },
+    "live": {
+      "on": "Refreshes every {seconds} s",
+      "off": "Stopped",
+      "loadedAt": "As of {time}",
+      "stop": "Stop",
+      "go": "Resume"
+    },
+    "overview": {
+      "unreachable": "The task queue cannot be reached. What the workers do is unknown, and new syncs start only once it is back.",
+      "noWorker": "No worker answers. Syncs are queued but not worked on.",
+      "cooldown": "Steam pause until {time}. Steam answered 429 (too many requests). All tasks wait until then and go on by themselves.",
+      "running": "Running",
+      "nothing": "nothing",
+      "waiting": "Planned",
+      "byHand": "{count} of them by hand",
+      "lastDay": "Last 24 hours",
+      "lastDayProblems": "{withFailedGames} with failed games, {failed} failed",
+      "workers": "Workers",
+      "unknown": "unknown",
+      "asking": "asking …",
+      "noneAnswers": "none answers",
+      "slots": "{busy} of {slots} slots busy",
+      "queues": "Queues: {queues}",
+      "waitingTasks": "Waiting tasks: {list}",
+      "steam": {
+        "title": "Calls to Steam today (UTC)",
+        "limits": "Warning at {warning} · Steam's limit {limit}",
+        "bar": "{calls} of {limit} calls",
+        "overWarning": "Above the warning threshold. Syncs go on; there is no hard limit yet.",
+        "pause": "Pause after 429 until {time}",
+        "noPause": "No pause",
+        "unreachable": "The counter cannot be read right now."
+      }
+    },
+    "syncs": {
+      "running": "Running",
+      "noneRunning": "Nothing is running.",
+      "waiting": "Planned",
+      "waitingOrder": "in the order they start",
+      "noneWaiting": "Nothing planned.",
+      "ended": "Ended",
+      "endedHint": "last 90 days",
+      "noneEnded": "No ended syncs.",
+      "reload": "Reload",
+      "new": "new",
+      "byHand": "by hand",
+      "schedule": "Schedule",
+      "deletedUser": "deleted user",
+      "startedAt": "started {time}",
+      "cancel": "Cancel",
+      "cancelOf": "Cancel the sync of {name}",
+      "gameRuns": "Fetches store data, achievements and percentages again.",
+      "steps": {
+        "import": "Fetching game data",
+        "link": "Recording achievements",
+        "count": "{done} / {planned}",
+        "importsNone": "all up to date",
+        "linksNone": "nothing to record"
+      },
+      "gamesDone": "{done} of {planned} games done",
+      "eta": "Ends about {time}",
+      "minutesLeft": "(~{minutes} min left)",
+      "etaSoon": "about done",
+      "etaComputing": "Working out the end …",
+      "planning": "Finding the games …",
+      "counters": {
+        "imported": "new",
+        "updated": "updated",
+        "linked": "linked",
+        "skipped": "skipped",
+        "hidden": "hidden",
+        "failed": "failed"
+      },
+      "results": {
+        "finished": "Done",
+        "failed": "Failed",
+        "aborted": "Aborted",
+        "cancelled": "Cancelled by hand",
+        "gamesFailed": "Done, {count} game failed | Done, {count} games failed"
+      },
+      "filter": "Filter ended syncs",
+      "filters": {
+        "all": "All",
+        "problems": "With problems"
+      },
+      "columns": {
+        "what": "What",
+        "result": "Result",
+        "finished": "End",
+        "duration": "Duration",
+        "games": "Games",
+        "failed": "Failed",
+        "details": "Details",
+        "trigger": "Started by",
+        "queued": "Queued",
+        "actions": "Actions"
+      },
+      "underAMinute": "< 1 min",
+      "minutes": "{minutes} min",
+      "details": "Details of sync #{id}",
+      "number": "Sync #{id}",
+      "queuedAt": "queued {time}",
+      "failedGames": "Failed games:",
+      "allFailedGames": "Show all {count}",
+      "importGame": "fetch again",
+      "importGameAgain": "Fetch again",
+      "retry": "Start again",
+      "queued": "{name} is queued.",
+      "queuedLater": "{name} is queued. The task queue could not be reached; the schedule starts the sync within 5 minutes."
+    },
+    "cancelDialog": {
+      "title": "Cancel the sync of {name}?",
+      "keep": "Keep it running",
+      "running": "{done} of {planned} games are stored already and stay. The others wait for the next sync.",
+      "waiting": "The sync is still waiting and is taken off the list.",
+      "schedule": "The schedule queues the account again on its next run.",
+      "done": "The sync of {name} is cancelled."
+    },
+    "addDialog": {
+      "title": "Add account",
+      "confirm": "Add and sync",
+      "profile": "Steam profile",
+      "profilePlaceholder": "76561198… or https://steamcommunity.com/id/…",
+      "profileHelp": "SteamID64 or link to the profile (…/profiles/… or …/id/…).",
+      "profileInvalid": "This is neither a SteamID64 (17 digits, starting with 7656119) nor a link to a Steam profile.",
+      "nameLabel": "Name",
+      "nameHelp": "The player is shown under this name here, whatever their Steam name. At most {max} characters.",
+      "name": {
+        "empty": "Please enter a name.",
+        "length": "At most {max} characters.",
+        "control": "The name contains control characters."
+      },
+      "nameInvalid": "The name is empty, longer than {max} characters or contains control characters.",
+      "noPreview": "There is no preview. The sync is queued at once. If Steam does not know the profile, it fails with a reason and shows under “Ended”. A private account is added too, with name and avatar.",
+      "done": "{name} is queued and comes before the scheduled syncs.",
+      "toPlayers": "Go to the player"
+    },
+    "players": {
+      "search": "Name or SteamID",
+      "none": "No accounts yet.",
+      "noHits": "No player matches the search.",
+      "columns": {
+        "player": "Player",
+        "visibility": "Visibility",
+        "games": "Games",
+        "lastFetched": "Last synced",
+        "nextSync": "Scheduled"
+      },
+      "public": "public",
+      "nextRun": "on the next run",
+      "running": "running, {percent}%",
+      "waiting": "waiting",
+      "syncNow": "Sync now",
+      "hint": "Every account in the database. While a sync runs or waits, its state stands in place of the buttons; the account cannot be deleted then. A sync by hand comes before the scheduled ones.",
+      "delete": {
+        "button": "Delete {name}",
+        "title": "Delete {name}?",
+        "text": "This deletes the account, its ownership of {games} stored games and {unlocks} unlocks. The games themselves stay; those nobody else owns are listed under “Dead data” afterwards.",
+        "groups": "It leaves this group: | It leaves these {count} groups:",
+        "tooFew": "then only {count} player | then only {count} players",
+        "linkedBy": "Linked as their own account by: | Linked as their own account by {count} users:",
+        "again": "This cannot be undone. The account can be added again later; a sync then fetches everything again.",
+        "confirm": "Delete for good",
+        "done": "{name} was deleted."
+      }
+    },
+    "games": {
+      "search": "Name from {min} characters, or app id",
+      "filter": "Filter games",
+      "hits": "{count} hit | {count} hits",
+      "none": "No game matches.",
+      "columns": {
+        "game": "Game",
+        "achievements": "Achievements",
+        "fetched": "Last fetched",
+        "problem": "Problem"
+      },
+      "never": "never",
+      "running": "running",
+      "skip": {
+        "store_unavailable": "not in the store",
+        "unsupported_type": "not a game"
+      },
+      "hint": "The game fetched longest ago is at the top. Yellow: its last import failed. Grey: the app is not stored. “Fetch again” comes before every account sync."
+    },
+    "hidden": {
+      "intro": "Accounts that hid their profile or game details. What they own and unlocked stays in the database but is shown nowhere. The games themselves stay visible on their game pages.",
+      "none": "No hidden account has stored data.",
+      "columns": {
+        "since": "Hidden since",
+        "unlocks": "Unlocks",
+        "checked": "Last checked"
+      },
+      "unknownSince": "never seen visible",
+      "total": "Total",
+      "orphans": {
+        "title": "Games without a visible owner",
+        "intro": "Stored games that no account showing its games owns. They stay visible on their game pages. “Hidden owners” counts the hidden accounts that own the game; “none” means no stored account owns it, e.g. because its owners were deleted.",
+        "none": "Every stored game is owned by at least one account that shows its games.",
+        "owners": "{count} hidden owner | {count} hidden owners",
+        "sort": {
+          "name": "Game",
+          "achievements": "Achievements",
+          "fetched": "Last fetched",
+          "owners": "Hidden owners"
+        },
+        "noOwner": "none",
+        "delete": {
+          "button": "Delete {count} game without an owner | Delete {count} games without an owner",
+          "title": "Delete {count} game without an owner? | Delete {count} games without an owner?",
+          "text": "This deletes the games no account owns (“none”), with their achievements and texts. Games with hidden owners stay. If an account owns one again later, its sync fetches it anew; that may take a while.",
+          "confirm": "Delete for good",
+          "done": "{count} game deleted. | {count} games deleted."
+        }
+      }
+    }
+  }
+}
