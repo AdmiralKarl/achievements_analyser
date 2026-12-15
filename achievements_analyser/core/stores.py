@@ -172,6 +172,10 @@ class SyncActiveError(Exception):
     """A sync of the same account or game waits or runs already."""
 
 
+class ChangedMeanwhileError(Exception):
+    """A sync changed the same rows at the same moment; trying again helps."""
+
+
 class QueueAdminStore(Protocol):
     """What the queue area needs from the database to start syncs by hand."""
 

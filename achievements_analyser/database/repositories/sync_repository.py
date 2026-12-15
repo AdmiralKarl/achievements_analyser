@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from achievements_analyser.core.account_enums import Platform
-from achievements_analyser.core.stores import SyncActiveError
+from achievements_analyser.core.stores import ChangedMeanwhileError, SyncActiveError
 from achievements_analyser.core.sync_dto import GameOutcome, KnownAccount, PlannedWork, StartedSync, SyncTarget
 from achievements_analyser.core.sync_enums import GameStep, SyncCounter, SyncKind, SyncStatus, SyncTrigger
 from achievements_analyser.database.models.account_models import OwnedGame, PlayerAccount
@@ -255,9 +255,13 @@ class SyncRepository:
 
     def delete_unowned_games(self) -> int:
         # Checked by the database at this moment, not by a list shown before; owned_game is RESTRICT anyway
-        deleted = self._session.scalars(
-            delete(Game).where(~exists().where(OwnedGame.app_id == Game.app_id)).returning(Game.app_id)
-        ).all()
+        try:
+            deleted = self._session.scalars(
+                delete(Game).where(~exists().where(OwnedGame.app_id == Game.app_id)).returning(Game.app_id)
+            ).all()
+        except IntegrityError as error:
+            # A sync gave one of them an owner meanwhile; the caller's transaction is rolled back
+            raise ChangedMeanwhileError("A sync stored an owner of a game being deleted") from error
         return len(deleted)
 
     def add_game_sync(self, app_id: int, requested_by: int) -> int:

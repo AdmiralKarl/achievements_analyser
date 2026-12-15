@@ -20,7 +20,7 @@ from achievements_analyser.api_dto.queue_dto import (
 )
 from achievements_analyser.core.queue_control import QueueControl, QueueUnreachableError
 from achievements_analyser.core.rate_limit import RateLimitError, RateLimitMonitor
-from achievements_analyser.core.stores import SyncActiveError
+from achievements_analyser.core.stores import ChangedMeanwhileError, SyncActiveError
 from achievements_analyser.database.repositories.queue_repository import QueueRepository
 from achievements_analyser.database.repositories.sync_repository import SyncRepository
 from achievements_analyser.database.transactions import RequestTransactions
@@ -108,7 +108,11 @@ def admin_queue_blueprint(session: Callable[[], Session], backends: QueueBackend
     def delete_orphans() -> dict[str, Any]:
         # Can take many games at once, and fetching them again takes long
         require_fresh_login()
-        return OrphansDeleted(deleted=admin().delete_unowned_games()).to_json()
+        try:
+            deleted = admin().delete_unowned_games()
+        except ChangedMeanwhileError:
+            raise ApiError(409, ErrorCode.CHANGED_MEANWHILE) from None
+        return OrphansDeleted(deleted=deleted).to_json()
 
     @blueprint.post("/accounts")
     def add_account() -> tuple[dict[str, Any], int]:

@@ -101,6 +101,7 @@
     "account_known": "Diesen Account gibt es schon als „{name}“. Abgleichen kannst du ihn unter „Spieler“.",
     "sync_active": "Hierfür wartet oder läuft schon ein Abgleich.",
     "sync_ended": "Dieser Abgleich ist schon beendet.",
+    "changed_meanwhile": "Ein Abgleich hat gerade dieselben Daten geändert. Bitte noch einmal versuchen.",
     "queue_unreachable": "Die Task-Queue ist gerade nicht erreichbar. Bitte später erneut versuchen.",
     "reauth_required": "Bitte bestätige zuerst dein Passwort.",
     "too_many_attempts": "Zu viele falsche Passwörter. Bitte später erneut versuchen.",

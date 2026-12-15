@@ -33,6 +33,8 @@ class ErrorCode(StrEnum):
     SYNC_ACTIVE = "sync_active"
     # 409 in the queue area: the sync has ended already, there is nothing to cancel
     SYNC_ENDED = "sync_ended"
+    # 409 in the queue area: a sync changed the same data at the same moment, trying again helps
+    CHANGED_MEANWHILE = "changed_meanwhile"
     # 503: the task queue (Redis) is not reachable, the task was not sent
     QUEUE_UNREACHABLE = "queue_unreachable"
     # 403: the password must be entered again first (POST /api/auth/verify), see web/auth/security.py
