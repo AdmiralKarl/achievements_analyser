@@ -32,6 +32,7 @@ from achievements_analyser.web.auth.security import init_security, security_conf
 from achievements_analyser.web.commands import register_commands
 from achievements_analyser.web.errors import init_error_handlers
 from achievements_analyser.web.security_headers import init_security_headers
+from achievements_analyser.web.time_zones import TimeZones
 from achievements_analyser.web.views.accounts_views import accounts_blueprint
 from achievements_analyser.web.views.achievements_views import achievements_blueprint
 from achievements_analyser.web.views.admin_queue_views import QueueBackends, admin_queue_blueprint
@@ -89,8 +90,9 @@ def create_app(
     init_security_headers(app, web_env.secure_cookies)
     init_error_handlers(app)
     app.register_blueprint(me_blueprint(db_session))
-    app.register_blueprint(stats_blueprint(db_session))
-    app.register_blueprint(accounts_blueprint(db_session))
+    time_zones = TimeZones()
+    app.register_blueprint(stats_blueprint(db_session, time_zones))
+    app.register_blueprint(accounts_blueprint(db_session, time_zones))
     app.register_blueprint(games_blueprint(db_session))
     app.register_blueprint(achievements_blueprint(db_session))
     app.register_blueprint(groups_blueprint(db_session))

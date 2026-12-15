@@ -31,6 +31,7 @@ from achievements_analyser.web.params import (
     time_zone_param,
 )
 from achievements_analyser.web.paths import API_PREFIX
+from achievements_analyser.web.time_zones import TimeZones
 
 # Defaults of the top lists "missed" and "rarest", decided at the prototypes (PLAN.md T6, T9)
 TOP_PER_GAME: Final = 3
@@ -42,8 +43,8 @@ FEED_PAGE_SIZE: Final = 50
 FEED_MAX_PAGE_SIZE: Final = 100
 
 
-def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
-    """`session` returns the database session of the current request (the app's scoped_session)."""
+def stats_blueprint(session: Callable[[], Session], time_zones: TimeZones) -> Blueprint:
+    """`session` returns the database session of the current request (the app's scoped_session); `time_zones` is the app's."""
     blueprint = Blueprint("stats", __name__, url_prefix=f"{API_PREFIX}/stats")
 
     @blueprint.get("/overview")
@@ -121,7 +122,7 @@ def stats_blueprint(session: Callable[[], Session]) -> Blueprint:
         feed = UnlockFeedRepository(session())
         query = UnlockFeedQuery(
             account_id=player,
-            time_zone=time_zone_param(feed.knows_time_zone),
+            time_zone=time_zone_param(time_zones, feed.knows_time_zone),
             period=None,
             app_id=app_id,
             rare_only=flag_param("rare"),

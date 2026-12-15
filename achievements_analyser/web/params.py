@@ -12,7 +12,6 @@ Single values of a list endpoint (filters, limits, switches) are read with the s
 from collections.abc import Callable, Collection
 from datetime import date
 from typing import Any, Final, Optional, cast
-from zoneinfo import available_timezones
 
 from flask import request
 
@@ -20,7 +19,7 @@ from achievements_analyser.api_dto.stats_dto import GameFilter
 from achievements_analyser.core.game_enums import Language
 from achievements_analyser.database.repositories.stats_repository import StatsRepository
 from achievements_analyser.web.errors import ApiError, ErrorCode
-from achievements_analyser.web.time_zones import CURRENT_NAMES
+from achievements_analyser.web.time_zones import CURRENT_NAMES, TimeZones
 
 # player_account.id is a PostgreSQL integer; a larger number would make the query fail instead of finding nothing
 MAX_ID: Final = 2**31 - 1
@@ -57,15 +56,14 @@ def game_filter_param(stats: StatsRepository) -> GameFilter:
     return GameFilter(account_ids=account_ids)
 
 
-def time_zone_param(known_to_database: Callable[[str], bool]) -> str:
+def time_zone_param(time_zones: TimeZones, known_to_database: Callable[[str], bool]) -> str:
     """An IANA time zone as browsers name it, returned with its current name; 400 for any other text.
 
-    Both lists have to know it (UnlockFeedRepository.knows_time_zone): the database's lacks second names like US/Eastern,
-    Python's keeps out abbreviations and formulas ("CET-1CEST") that the database would take.
+    known_to_database: UnlockFeedRepository.knows_time_zone, asked only for a zone not yet known.
     """
     value = request.args.get("tz", DEFAULT_TIME_ZONE)
     value = CURRENT_NAMES.get(value, value)
-    if value not in available_timezones() or not known_to_database(value):
+    if not time_zones.knows(value, known_to_database):
         raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": "tz"})
     return value
 

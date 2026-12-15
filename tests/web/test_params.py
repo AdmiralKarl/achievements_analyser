@@ -22,6 +22,7 @@ from achievements_analyser.web.params import (
     search_param,
     time_zone_param,
 )
+from achievements_analyser.web.time_zones import TimeZones
 
 
 def _read[T](app: Flask, query: str, reader: Callable[[], T]) -> T:
@@ -119,16 +120,33 @@ def test_flag_param_rejects(offline_app: Flask) -> None:
     ],
 )
 def test_time_zone_param(offline_app: Flask, query: str, expected: str) -> None:
-    assert _read(offline_app, query, lambda: time_zone_param(lambda name: name == expected)) == expected
+    assert _read(offline_app, query, lambda: time_zone_param(TimeZones(), lambda name: name == expected)) == expected
 
 
 @pytest.mark.parametrize("value", ["", "Europe", "Europe/Nowhere", "europe/berlin", "../../etc/passwd", "right/Europe/Berlin", "CET-1CEST", "%00"])
 def test_time_zone_param_rejects(offline_app: Flask, value: str) -> None:
-    assert _rejected(offline_app, f"tz={value}", lambda: time_zone_param(lambda _name: True)) == "tz"
+    assert _rejected(offline_app, f"tz={value}", lambda: time_zone_param(TimeZones(), lambda _name: True)) == "tz"
 
 
 def test_time_zone_param_rejects_what_the_database_does_not_know(offline_app: Flask) -> None:
-    assert _rejected(offline_app, "tz=Europe/Berlin", lambda: time_zone_param(lambda _name: False)) == "tz"
+    assert _rejected(offline_app, "tz=Europe/Berlin", lambda: time_zone_param(TimeZones(), lambda _name: False)) == "tz"
+
+
+def test_time_zone_param_asks_the_database_once_per_known_zone(offline_app: Flask) -> None:
+    time_zones, asked = TimeZones(), list[str]()
+
+    def known_to_database(name: str) -> bool:
+        asked.append(name)
+        return name != "Europe/Paris"
+
+    def read() -> str:
+        return time_zone_param(time_zones, known_to_database)
+
+    assert [_read(offline_app, "tz=Europe/Berlin", read) for _ in range(2)] == ["Europe/Berlin"] * 2
+    assert [_rejected(offline_app, "tz=Europe/Paris", read) for _ in range(2)] == ["tz"] * 2
+
+    # A zone the database lacks is asked again: it could know it after an update
+    assert asked == ["Europe/Berlin", "Europe/Paris", "Europe/Paris"]
 
 
 def test_optional_int_param(offline_app: Flask) -> None:

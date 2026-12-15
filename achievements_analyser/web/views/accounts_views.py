@@ -46,6 +46,7 @@ from achievements_analyser.web.params import (
     time_zone_param,
 )
 from achievements_analyser.web.paths import API_PREFIX
+from achievements_analyser.web.time_zones import TimeZones
 
 # Of all paged lists
 LIST_PAGE_SIZE: Final = 50
@@ -55,8 +56,8 @@ PRIVATE_OVERVIEW: Final = AccountOverview(
 )
 
 
-def accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
-    """`session` returns the database session of the current request (the app's scoped_session)."""
+def accounts_blueprint(session: Callable[[], Session], time_zones: TimeZones) -> Blueprint:
+    """`session` returns the database session of the current request (the app's scoped_session); `time_zones` is the app's."""
     blueprint = Blueprint("accounts", __name__, url_prefix=f"{API_PREFIX}/accounts")
 
     @blueprint.get("")
@@ -135,7 +136,7 @@ def accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
             members=None,
             account_id=account_id,
             show_hidden=is_admin(),
-            time_zone=time_zone_param(feed.knows_time_zone),
+            time_zone=time_zone_param(time_zones, feed.knows_time_zone),
             period=_period_param(),
             app_id=id_param("app_id"),
             rare_only=flag_param("rare"),
@@ -155,7 +156,7 @@ def accounts_blueprint(session: Callable[[], Session]) -> Blueprint:
     @blueprint.get("/<int:account_id>/stats/unlocks/per-day")
     def unlocks_per_day(account_id: int) -> dict[str, Any]:
         feed = UnlockFeedRepository(session())
-        time_zone = time_zone_param(feed.knows_time_zone)
+        time_zone = time_zone_param(time_zones, feed.knows_time_zone)
         account = _account_or_404(AccountStatsRepository(session()), account_id)
         if not _shows_data(account):
             return UnlocksPerDay(days=[], undated=None, not_counted_games=None).to_json()
