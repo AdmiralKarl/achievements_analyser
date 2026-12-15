@@ -90,7 +90,7 @@ def test_set_roles_replaces_all_roles(session: Session) -> None:
     user = _add_user(session)
     repository = WebUserRepository(session)
 
-    def roles() -> list[str]:
+    def roles() -> list[RoleName]:
         stored = repository.user(user.id)
         assert stored is not None
         return stored.roles

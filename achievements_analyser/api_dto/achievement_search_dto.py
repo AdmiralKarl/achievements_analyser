@@ -2,21 +2,13 @@
 
 from collections.abc import Collection
 from dataclasses import dataclass
-from enum import StrEnum
 from typing import Annotated, Optional
 
 from msgspec import Meta
 
 from achievements_analyser.api_dto.achievement_list_dto import ListedAchievement
 from achievements_analyser.api_dto.api_dto import ApiDto
-
-
-class FoundIn(StrEnum):
-    """Which text of an achievement the search matched; the best one, if several do."""
-
-    NAME = "name"  # as shown: in the requested language, else English
-    NAME_ENGLISH = "name_english"  # only the English name, which is not the one shown
-    DESCRIPTION = "description"
+from achievements_analyser.core.game_enums import FoundIn
 
 
 @dataclass(slots=True, frozen=True)

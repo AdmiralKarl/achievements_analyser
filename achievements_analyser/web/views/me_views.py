@@ -12,6 +12,7 @@ from flask_security import auth_required, current_user
 from sqlalchemy.orm import Session
 
 from achievements_analyser.api_dto.me_dto import Freshness, Me
+from achievements_analyser.core.user_enums import RoleName
 from achievements_analyser.database.repositories.linked_account_repository import LinkedAccountRepository
 from achievements_analyser.services.linked_account_service import (
     AccountNotLinkedError,
@@ -40,7 +41,7 @@ def me_blueprint(session: Callable[[], Session]) -> Blueprint:
     def me() -> dict[str, Any]:
         return Me(
             username=current_user.username,
-            roles=sorted(role.name for role in current_user.roles),
+            roles=sorted(RoleName(role.name) for role in current_user.roles),
             accounts=service().linked_accounts(_web_user_id()),
         ).to_json()
 

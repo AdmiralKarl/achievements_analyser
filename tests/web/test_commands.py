@@ -29,7 +29,7 @@ def _delete_user(app: Flask, username: str, answer: str) -> Result:
     return app.test_cli_runner().invoke(args=["delete-user", username], input=f"{answer}\n")
 
 
-def _stored(roles: list[str], accounts: list[UserAccount], groups: list[UserGroup]) -> StoredUser:
+def _stored(roles: list[RoleName], accounts: list[UserAccount], groups: list[UserGroup]) -> StoredUser:
     return StoredUser(1, "Georg", roles, True, None, datetime(2026, 12, 14, tzinfo=UTC), accounts, groups)
 
 
@@ -105,7 +105,7 @@ def test_taken_username_in_other_case_is_rejected(app: Flask) -> None:
 
 
 def test_deletion_summary_names_what_goes_with_the_user() -> None:
-    user = _stored(["admin", "user_manager"], [UserAccount(7, "Ada")], [UserGroup(3, "Koop"), UserGroup(4, "Raid")])
+    user = _stored([RoleName.ADMIN, RoleName.USER_MANAGER], [UserAccount(7, "Ada")], [UserGroup(3, "Koop"), UserGroup(4, "Raid")])
 
     assert deletion_summary(ConsoleDeletion(user, last_admin=False)) == [
         "User: Georg",

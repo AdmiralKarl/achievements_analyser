@@ -6,8 +6,8 @@ from typing import Optional
 
 import pytest
 
-from achievements_analyser.api_dto.user_admin_dto import Refusal, StoredUser
-from achievements_analyser.core.user_enums import RoleName
+from achievements_analyser.api_dto.user_admin_dto import StoredUser
+from achievements_analyser.core.user_enums import Refusal, RoleName
 from achievements_analyser.services.user_admin_service import (
     UnknownUserError,
     UserAdminService,
@@ -54,7 +54,7 @@ class FakeUserStore:
 
     def __init__(self, *users: tuple[str, Collection[str]]) -> None:
         self.stored = {
-            user_id: StoredUser(user_id, name, list(roles), True, None, datetime(2026, 12, 14, tzinfo=UTC), [], [])
+            user_id: StoredUser(user_id, name, [RoleName(role) for role in roles], True, None, datetime(2026, 12, 14, tzinfo=UTC), [], [])
             for user_id, (name, roles) in enumerate(users, start=1)
         }
 

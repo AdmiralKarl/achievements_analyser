@@ -7,10 +7,10 @@ from typing import Final, Optional
 import pytest
 from sqlalchemy.orm import Session
 
-from achievements_analyser.api_dto.achievement_search_dto import AchievementSearchPage, AchievementSearchQuery, FoundIn
+from achievements_analyser.api_dto.achievement_search_dto import AchievementSearchPage, AchievementSearchQuery
 from achievements_analyser.core.account_enums import Platform
 from achievements_analyser.core.game_dto import AchievementText
-from achievements_analyser.core.game_enums import Language
+from achievements_analyser.core.game_enums import FoundIn, Language
 from achievements_analyser.database.models.account_models import OwnedGame, PlayerAccount, UnlockedAchievement
 from achievements_analyser.database.models.game_models import Achievement
 from achievements_analyser.database.repositories.achievement_search_repository import (

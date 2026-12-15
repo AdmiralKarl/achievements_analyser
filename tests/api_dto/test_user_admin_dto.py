@@ -1,11 +1,12 @@
 from datetime import UTC, datetime
 
-from achievements_analyser.api_dto.user_admin_dto import ManagedUser, Refusal, StoredUser, UserAccount, UserGroup
+from achievements_analyser.api_dto.user_admin_dto import ManagedUser, StoredUser, UserAccount, UserGroup
+from achievements_analyser.core.user_enums import Refusal, RoleName
 
 USER = StoredUser(
     user_id=1,
     username="alice",
-    roles=["user_manager"],
+    roles=[RoleName.USER_MANAGER],
     active=True,
     locked_until=None,
     created_at=datetime(2026, 12, 7, 10, 0, tzinfo=UTC),

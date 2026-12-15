@@ -1,4 +1,4 @@
-"""Enums around games. Each one is stored as a PostgreSQL ENUM type."""
+"""Enums around games. Each one but FoundIn is stored as a PostgreSQL ENUM type."""
 
 from enum import StrEnum
 
@@ -51,3 +51,11 @@ class SkipReason(StrEnum):
 
     STORE_UNAVAILABLE = "store_unavailable"  # the Steam store has no visible entry (delisted, hidden, no such app)
     UNSUPPORTED_TYPE = "unsupported_type"  # a kind of app this project does not store (DLC, music, advertising, ...)
+
+
+class FoundIn(StrEnum):
+    """Which text of an achievement the search matched; the best one, if several do."""
+
+    NAME = "name"  # as shown: in the requested language, else English
+    NAME_ENGLISH = "name_english"  # only the English name, which is not the one shown
+    DESCRIPTION = "description"

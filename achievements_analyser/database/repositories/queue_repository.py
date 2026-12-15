@@ -26,8 +26,9 @@ from achievements_analyser.api_dto.queue_dto import (
     SyncAccount,
     TiedGroup,
 )
+from achievements_analyser.core.account_enums import AccountVisibility
 from achievements_analyser.core.game_enums import Language, SkipReason
-from achievements_analyser.core.sync_enums import SyncKind, SyncStatus
+from achievements_analyser.core.sync_enums import ProblemKind, SyncKind, SyncStatus
 from achievements_analyser.database.models.account_models import OwnedGame, PlayerAccount, UnlockedAchievement
 from achievements_analyser.database.models.game_models import Achievement, Game, SkippedAppRow
 from achievements_analyser.database.models.group_models import AccountGroup, AccountGroupMember
@@ -104,7 +105,7 @@ class QueueRepository:
                 account_id=account_id,
                 name=name,
                 external_id=external_id,
-                visibility=account_visibility,
+                visibility=AccountVisibility(account_visibility),
                 games=game_count,
                 last_fetched_at=fetched_at,
                 next_sync_at=None if finished_at is None else finished_at + interval,
@@ -220,7 +221,7 @@ class QueueRepository:
             HiddenData(
                 account_id=account_id,
                 name=name,
-                visibility=account_visibility,
+                visibility=AccountVisibility(account_visibility),
                 hidden_since=hidden_since,
                 unlocks=unlock_count,
                 visibility_checked_at=checked_at,
@@ -311,9 +312,9 @@ class QueueRepository:
     def _game(row: Row[Any]) -> QueueGame:
         problem = None
         if row.failed:
-            problem = GameProblem(kind="failed", reason=row.failure)
+            problem = GameProblem(kind=ProblemKind.FAILED, reason=row.failure)
         elif row.skip_reason is not None:
-            problem = GameProblem(kind="skipped", reason=SkipReason(row.skip_reason).value, detail=row.skip_detail)
+            problem = GameProblem(kind=ProblemKind.SKIPPED, reason=SkipReason(row.skip_reason).value, detail=row.skip_detail)
         return QueueGame(
             app_id=row.app_id, name=row.name, achievements=row.achievements, fetched_at=row.fetched_at, problem=problem
         )
@@ -351,12 +352,12 @@ class QueueRepository:
     ) -> QueueSync:
         account = None
         if sync.account_id is not None and account_name is not None and account_visibility is not None:
-            account = SyncAccount(account_id=sync.account_id, name=account_name, visibility=account_visibility)
+            account = SyncAccount(account_id=sync.account_id, name=account_name, visibility=AccountVisibility(account_visibility))
         return QueueSync(
             sync_id=sync.id,
-            kind=sync.kind.value,
-            status=sync.status.value,
-            trigger=sync.trigger.value,
+            kind=sync.kind,
+            status=sync.status,
+            trigger=sync.trigger,
             requested_by=username,
             account=account,
             external_id=sync.external_id,

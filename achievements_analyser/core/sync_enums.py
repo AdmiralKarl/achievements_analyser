@@ -50,3 +50,10 @@ class GameStep(StrEnum):
     LINK = "link"
     # The import was skipped or failed, so the game is not linked
     LINK_DROPPED = "link_dropped"
+
+
+class ProblemKind(StrEnum):
+    """What went wrong with a game in the queue area (GameProblem); not stored."""
+
+    FAILED = "failed"
+    SKIPPED = "skipped"

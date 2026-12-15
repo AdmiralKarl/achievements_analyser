@@ -1,4 +1,4 @@
-"""Roles of web users."""
+"""Roles of web users and why one may not manage another."""
 
 from enum import StrEnum
 
@@ -9,3 +9,10 @@ class RoleName(StrEnum):
     ADMIN = "admin"
     USER_MANAGER = "user_manager"
     QUEUE_MANAGER = "queue_manager"
+
+
+class Refusal(StrEnum):
+    """Why the logged-in user may not manage someone."""
+
+    ADMIN = "admin"
+    HAS_ROLE = "has_role"

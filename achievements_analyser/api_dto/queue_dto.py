@@ -7,6 +7,8 @@ from typing import Annotated, Optional
 from msgspec import Meta
 
 from achievements_analyser.api_dto.api_dto import ApiDto
+from achievements_analyser.core.account_enums import AccountVisibility
+from achievements_analyser.core.sync_enums import ProblemKind, SyncKind, SyncStatus, SyncTrigger
 
 
 class QueueWorker(ApiDto, frozen=True):
@@ -46,7 +48,7 @@ class QueueOverview(ApiDto, frozen=True):
 class SyncAccount(ApiDto, frozen=True):
     account_id: int
     name: str
-    visibility: str
+    visibility: AccountVisibility
 
 
 class FailedGame(ApiDto, frozen=True):
@@ -59,9 +61,9 @@ class QueueSync(ApiDto, frozen=True):
     """A row of the sync table: an account sync or a single game."""
 
     sync_id: int
-    kind: str
-    status: str
-    trigger: str
+    kind: SyncKind
+    status: SyncStatus
+    trigger: SyncTrigger
     requested_by: Annotated[Optional[str], Meta(description="username; null for the schedule or a deleted user")]
     account: Annotated[
         Optional[SyncAccount], Meta(description="null for a game, and for an account not yet saved or deleted since")
@@ -106,7 +108,7 @@ class QueuePlayer(ApiDto, frozen=True):
     account_id: int
     name: str
     external_id: str
-    visibility: str
+    visibility: AccountVisibility
     games: Annotated[int, Meta(description="stored games, also of an account that hides them now")]
     last_fetched_at: Annotated[datetime, Meta(description="last sync that reached Steam, also one that failed later")]
     next_sync_at: Annotated[
@@ -116,7 +118,7 @@ class QueuePlayer(ApiDto, frozen=True):
 
 
 class GameProblem(ApiDto, frozen=True):
-    kind: Annotated[str, Meta(description="failed: the last import failed; skipped: the import does not store the app")]
+    kind: Annotated[ProblemKind, Meta(description="failed: the last import failed; skipped: the import does not store the app")]
     reason: Annotated[str, Meta(description="failed: the error; skipped: a SkipReason")]
     detail: Optional[str] = None
 
@@ -149,7 +151,7 @@ class QueueGamePage(ApiDto, frozen=True):
 class HiddenData(ApiDto, frozen=True):
     account_id: int
     name: str
-    visibility: str
+    visibility: AccountVisibility
     hidden_since: Annotated[Optional[datetime], Meta(description="null if the account was never seen showing its games")]
     unlocks: Annotated[int, Meta(description="stored unlocks nobody is shown")]
     visibility_checked_at: Optional[datetime]

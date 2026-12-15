@@ -9,8 +9,8 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from typing import Optional, Protocol
 
-from achievements_analyser.api_dto.user_admin_dto import ManagedUser, Refusal, StoredUser
-from achievements_analyser.core.user_enums import RoleName
+from achievements_analyser.api_dto.user_admin_dto import ManagedUser, StoredUser
+from achievements_analyser.core.user_enums import Refusal, RoleName
 
 
 class UnknownUserError(LookupError):

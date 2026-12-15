@@ -1,19 +1,12 @@
 """The user management (T14)."""
 
 from datetime import datetime
-from enum import StrEnum
 from typing import Annotated, Optional
 
 from msgspec import Meta, structs
 
 from achievements_analyser.api_dto.api_dto import ApiDto
-
-
-class Refusal(StrEnum):
-    """Why the logged-in user may not manage someone."""
-
-    ADMIN = "admin"
-    HAS_ROLE = "has_role"
+from achievements_analyser.core.user_enums import Refusal, RoleName
 
 
 class UserAccount(ApiDto, frozen=True):
@@ -31,7 +24,7 @@ class StoredUser(ApiDto, frozen=True):
 
     user_id: int
     username: str
-    roles: Annotated[list[str], Meta(description="by name")]
+    roles: Annotated[list[RoleName], Meta(description="by name")]
     active: bool
     locked_until: Annotated[Optional[datetime], Meta(description="null also once the lock has ended")]
     created_at: datetime
@@ -51,7 +44,7 @@ class ManagedUser(StoredUser, frozen=True):
 
 class UserList(ApiDto, frozen=True):
     users: Annotated[list[ManagedUser], Meta(description="by name")]
-    grantable_roles: Annotated[list[str], Meta(description="the roles the logged-in user may give")]
+    grantable_roles: Annotated[list[RoleName], Meta(description="the roles the logged-in user may give")]
 
 
 class DeletedUser(ApiDto, frozen=True):

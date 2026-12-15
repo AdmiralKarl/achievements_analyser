@@ -133,9 +133,9 @@ class WebUserRepository:
             users = users.with_for_update()
 
         rows = self._session.execute(users).all()
-        role_names: defaultdict[int, list[str]] = defaultdict(list)
+        role_names: defaultdict[int, list[RoleName]] = defaultdict(list)
         for owner, name in self._session.execute(roles):
-            role_names[owner].append(name)
+            role_names[owner].append(RoleName(name))
         linked: defaultdict[int, list[UserAccount]] = defaultdict(list)
         for owner, account_id, name in self._session.execute(accounts):
             linked[owner].append(UserAccount(account_id, name))
