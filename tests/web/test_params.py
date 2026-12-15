@@ -9,11 +9,13 @@ from flask import Flask
 
 from achievements_analyser.web.errors import ApiError
 from achievements_analyser.web.params import (
+    MAX_FILTER_ACCOUNTS,
     MAX_ID,
     cap_param,
     choice_param,
     date_param,
     flag_param,
+    game_filter_param,
     id_param,
     ids_param,
     limit_param,
@@ -167,3 +169,18 @@ def test_date_param(offline_app: Flask) -> None:
 @pytest.mark.parametrize("value", ["", "2026-02-29", "20260101", "2026-W01-1", "2026-1-1", "2026-01-01T00", "0000-01-01", "٢٠٢٦-01-01"])
 def test_date_param_rejects(offline_app: Flask, value: str) -> None:
     assert _rejected(offline_app, f"day={value}", lambda: date_param("day")) == "day"
+
+
+def _not_asked(account_ids: frozenset[int]) -> frozenset[int]:
+    """game_filter_param only asks the database once the values are valid."""
+    raise AssertionError(f"asked for {sorted(account_ids)}")
+
+
+@pytest.mark.parametrize("value", ["x", "-1", "1.5", "", "²", "9" * 4301, str(MAX_ID + 1)])
+def test_game_filter_param_rejects(offline_app: Flask, value: str) -> None:
+    assert _rejected(offline_app, f"account={value}", lambda: game_filter_param(_not_asked)) == "account"
+
+
+def test_game_filter_param_rejects_too_many_accounts(offline_app: Flask) -> None:
+    query = "&".join(f"account={number}" for number in range(1, MAX_FILTER_ACCOUNTS + 2))
+    assert _rejected(offline_app, query, lambda: game_filter_param(_not_asked)) == "account"

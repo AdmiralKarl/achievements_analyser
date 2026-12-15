@@ -17,7 +17,6 @@ from flask import request
 
 from achievements_analyser.api_dto.stats_dto import GameFilter
 from achievements_analyser.core.game_enums import Language
-from achievements_analyser.database.repositories.stats_repository import StatsRepository
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.time_zones import CURRENT_NAMES, TimeZones
 
@@ -25,6 +24,8 @@ from achievements_analyser.web.time_zones import CURRENT_NAMES, TimeZones
 MAX_ID: Final = 2**31 - 1
 DEFAULT_LANGUAGE: Final = Language.ENGLISH
 DEFAULT_TIME_ZONE: Final = "UTC"
+# For game_filter_param: far more accounts than any page offers, few enough to keep the query small
+MAX_FILTER_ACCOUNTS: Final = 100
 # For cap_param. Only keeps the number sane: a game can have more achievements (Payday 2: 1342); "all" lists them.
 MAX_CAP: Final = 1000
 
@@ -40,18 +41,20 @@ def language_param() -> Language:
         raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": "lang"}) from None
 
 
-def game_filter_param(stats: StatsRepository) -> GameFilter:
-    """400 for an id that is not a whole number within the integer range, 404 if one of the accounts does not exist."""
+def game_filter_param(known_accounts: Callable[[frozenset[int]], frozenset[int]]) -> GameFilter:
+    """400 for an id that is not a whole number within the integer range or for more than MAX_FILTER_ACCOUNTS values,
+    404 if one of the accounts does not exist.
+
+    known_accounts: StatsRepository.known_accounts, asked only once the values are valid.
+    """
     values = request.args.getlist("account")
     if not values:
         return GameFilter()
-    # isdigit() alone would accept "²" or "٣"; only plain ASCII digits are an id
-    if not all(value.isascii() and value.isdigit() for value in values):
+    numbers = [_whole_number(value) for value in values]
+    if len(values) > MAX_FILTER_ACCOUNTS or not all(number is not None and number <= MAX_ID for number in numbers):
         raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": "account"})
-    account_ids = frozenset(int(value) for value in values)
-    if max(account_ids) > MAX_ID:
-        raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": "account"})
-    if stats.known_accounts(account_ids) != account_ids:
+    account_ids = frozenset(number for number in numbers if number is not None)
+    if known_accounts(account_ids) != account_ids:
         raise ApiError(404, ErrorCode.NOT_FOUND, {"parameter": "account"})
     return GameFilter(account_ids=account_ids)
 

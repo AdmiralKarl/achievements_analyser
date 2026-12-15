@@ -50,19 +50,19 @@ def stats_blueprint(session: Callable[[], Session], time_zones: TimeZones) -> Bl
     @blueprint.get("/overview")
     def overview() -> dict[str, Any]:
         repository = StatsRepository(session())
-        return repository.overview(game_filter_param(repository)).to_json()
+        return repository.overview(game_filter_param(repository.known_accounts)).to_json()
 
     @blueprint.get("/achievements/global-percentage-distribution")
     def global_percentage_distribution() -> dict[str, Any]:
         repository = StatsRepository(session())
-        return repository.global_percentage_distribution(game_filter_param(repository)).to_json()
+        return repository.global_percentage_distribution(game_filter_param(repository.known_accounts)).to_json()
 
     @blueprint.get("/games/summary")
     def game_summaries() -> list[dict[str, Any]]:
         repository = StatsRepository(session())
         # Parameters first: an invalid lang answers 400 before the account ids are looked up
         language = language_param()
-        summaries = repository.game_summaries(language, game_filter_param(repository))
+        summaries = repository.game_summaries(language, game_filter_param(repository.known_accounts))
         # The whole list without paging: it stays small for now (CONVENTIONS.md §12, exception for the list of games)
         return [summary.to_json() for summary in summaries]
 

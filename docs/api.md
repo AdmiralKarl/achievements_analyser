@@ -38,7 +38,7 @@ The column Answer names the class in `achievements_analyser/api_dto/` that descr
 | `tz` | time zone in which days begin and end, e.g. `Europe/Berlin` | `UTC` |
 | `page`, `page_size` | one page of a long list | `1`, `50` (at most 100) |
 | `limit` | length of a top list | `100` (at most 200) |
-| `account` | only games these accounts own, can be repeated | all games |
+| `account` | only games these accounts own, can be repeated up to 100 times | all games |
 | `group` **or** `members` | only the members of a stored group (`group=3`) or of a comparison of 2 to 10 accounts (`members=7,8`) | all public accounts |
 | `player` | only this account | all |
 | `app_id` | only this game | all |
