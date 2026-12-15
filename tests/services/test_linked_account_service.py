@@ -25,7 +25,7 @@ class FakeStore:
 
     def linked_accounts(self, web_user_id: int) -> list[LinkedAccount]:
         return [
-            LinkedAccount(account_id, Platform.STEAM, str(account_id), f"name {account_id}", "display", None, is_main, AccountVisibility.PUBLIC)
+            LinkedAccount(account_id, Platform.STEAM, str(account_id), f"name {account_id}", "display", None, AccountVisibility.PUBLIC, is_main)
             for (user, account_id), is_main in self.links.items()
             if user == web_user_id
         ]

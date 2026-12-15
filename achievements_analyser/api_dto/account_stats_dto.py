@@ -14,8 +14,8 @@ from achievements_analyser.api_dto.api_dto import ApiDto
 from achievements_analyser.core.account_enums import AccountVisibility, AchievementsStatus, Platform
 
 
-class AccountInfo(ApiDto, frozen=True):
-    """The account itself, as stored by the last sync, without figures."""
+class AccountBase(ApiDto, frozen=True):
+    """A player account as stored by the last sync."""
 
     account_id: int
     platform: Platform
@@ -26,6 +26,11 @@ class AccountInfo(ApiDto, frozen=True):
     display_name: Annotated[str, Meta(description="chosen by the player on the platform")]
     avatar_url: Optional[str]
     visibility: AccountVisibility
+
+
+class AccountInfo(AccountBase, frozen=True):
+    """The account itself, without figures."""
+
     data_shown: Annotated[
         bool, Meta(description="whether the account's pages show its stored data to the caller: public, or the caller is admin")
     ]
