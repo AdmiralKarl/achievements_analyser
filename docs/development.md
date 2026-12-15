@@ -7,6 +7,12 @@
 
 How the code is laid out: [architecture.md](architecture.md).
 
+## Checks
+
+`scripts/check.sh` runs every check that needs no database: Pyright, `ruff check`, `lint-imports`, `pytest -m "not db"`, `npm run check` and `npm run build` (`py` or `web` for one half). The database tests need Docker: `pytest -m db`.
+
+`lint-imports` checks the direction of the layers ([conventions.md](conventions.md) §4). The contracts and every exception with its reason are in `pyproject.toml` under `[tool.importlinter]`.
+
 ## Package versions
 
 `pyproject.toml` names the packages, two generated files pin every version with its hashes. Commit them with the change of `pyproject.toml`, never edit them by hand.

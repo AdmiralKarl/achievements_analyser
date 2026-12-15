@@ -25,7 +25,7 @@ web | task_queue  →  services  →  database | crawler  →  api_dto  →  cor
 
 A layer imports only layers to its right; `|` marks two layers that do not import each other. The services know the database, Steam and the queue only through protocols. The entry points (`web/app.py`, `task_queue/worker.py`) build everything and are the exceptions.
 
-`lint-imports` checks this in `scripts/check.sh`. The contracts and every exception with its reason are in `pyproject.toml` under `[tool.importlinter]`.
+How this is checked: [development.md](development.md#checks).
 
 ## Import graph
 
