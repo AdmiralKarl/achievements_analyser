@@ -13,7 +13,7 @@
  *   repeated them until 2026-12-02.
  */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
-import { computed, watch } from 'vue'
+import { computed } from 'vue'
 import { useRoute, type RouteLocationRaw } from 'vue-router'
 
 import type { AccountGame } from '@/api/types'
@@ -25,7 +25,6 @@ import GameProgress from '@/components/GameProgress.vue'
 import GameViewSwitch from '@/components/GameViewSwitch.vue'
 import SortableHeader from '@/components/SortableHeader.vue'
 import SortSelect from '@/components/SortSelect.vue'
-import { useAnswer } from '@/composables/useAnswer'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useFuzzySearch } from '@/composables/useFuzzySearch'
 import { useGameName } from '@/composables/useGameName'
@@ -37,22 +36,18 @@ import { useStoredChoice } from '@/composables/useStoredChoice'
 import { useUrlSearch } from '@/composables/useUrlSearch'
 import { useUrlSorting } from '@/composables/useUrlSorting'
 import { GAME_LIST_VIEWS } from '@/gameList'
-import { languageOf, useI18n } from '@/i18n'
+import { useI18n } from '@/i18n'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const { formatPlaytime } = useNumberFormat()
 const { formatDate, formatDateTime } = useDateFormat()
 const route = useRoute()
 const params = useQueryParams()
-const { account } = usePlayerProfile()
+const profile = usePlayerProfile()
+const { account } = profile
 
 const accountId = computed(() => String(route.params.id))
-/** Names come in the chosen language, so a language switch loads the list again */
-const { data: games, error } = useAnswer<AccountGame[]>(
-  () => `/api/accounts/${encodeURIComponent(accountId.value)}/games?lang=${encodeURIComponent(languageOf(locale.value))}`,
-)
-// Another account: nothing of the last one stays
-watch(accountId, () => (games.value = null))
+const { data: games, error } = profile.games()
 
 // --- Status filter ---
 

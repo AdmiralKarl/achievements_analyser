@@ -24,11 +24,14 @@ import { useAnswer } from '@/composables/useAnswer'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { achievementKey, useOpenRow } from '@/composables/useOpenRow'
 import { usePagedList } from '@/composables/usePagedList'
+import type { ProfileGames } from '@/composables/usePlayerProfile'
 import { useQueryParams } from '@/composables/useQueryParams'
 import { languageOf, useI18n } from '@/i18n'
 
-const { accountId } = defineProps<{
+const { accountId, profileGames = null } = defineProps<{
   accountId: number
+  /** In a profile its games, loaded once there; elsewhere ("What am I missing?") the list loads them itself */
+  profileGames?: ProfileGames | null
 }>()
 
 const { t, locale } = useI18n()
@@ -62,9 +65,11 @@ function setAppId(value: number | null): void {
 
 // --- The account's games: game filter and counts ---
 
-const { data: games, error: gamesError } = useAnswer<AccountGame[]>(
-  () => `/api/accounts/${accountId}/games?lang=${encodeURIComponent(languageOf(locale.value))}`,
+const ownGames = useAnswer<AccountGame[]>(() =>
+  profileGames === null ? `/api/accounts/${accountId}/games?lang=${encodeURIComponent(languageOf(locale.value))}` : null,
 )
+const games = computed(() => (profileGames ?? ownGames).data.value)
+const gamesError = computed(() => (profileGames ?? ownGames).error.value)
 const known = (game: AccountGame) => game.achievements > 0 && game.unlocked !== null
 const openIn = (game: AccountGame) => game.achievements - (game.unlocked ?? 0)
 const isStarted = (game: AccountGame) => (game.unlocked ?? 0) > 0
@@ -92,7 +97,7 @@ const { isOpen, toggleRow } = useOpenRow(url)
 watch(
   () => accountId,
   () => {
-    games.value = null
+    ownGames.data.value = null
     result.value = null
   },
 )

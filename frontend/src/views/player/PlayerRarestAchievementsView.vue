@@ -14,7 +14,8 @@ import { useI18n } from '@/i18n'
 
 const { t } = useI18n()
 const route = useRoute()
-const { account, overview } = usePlayerProfile()
+const { account, overview, games } = usePlayerProfile()
+const profileGames = games()
 
 const accountId = computed(() => Number(route.params.id))
 const nothingKnown = computed(() => overview.value?.games?.counted === 0)
@@ -24,6 +25,6 @@ const nothingKnown = computed(() => overview.value?.games?.counted === 0)
   <p v-if="account && !account.data_shown" class="text-body-secondary">{{ t('rarest.notShown') }}</p>
   <div v-else :key="accountId">
     <AccountPercentageHistogram v-if="!nothingKnown" :account-id="accountId" class="mb-4" />
-    <AccountRarestList :account-id="accountId" />
+    <AccountRarestList :account-id="accountId" :profile-games="profileGames" />
   </div>
 </template>

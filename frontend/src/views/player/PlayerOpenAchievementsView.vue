@@ -12,12 +12,13 @@ import { useI18n } from '@/i18n'
 
 const { t } = useI18n()
 const route = useRoute()
-const { account } = usePlayerProfile()
+const { account, games } = usePlayerProfile()
+const profileGames = games()
 
 const accountId = computed(() => Number(route.params.id))
 </script>
 
 <template>
   <p v-if="account && !account.data_shown" class="text-body-secondary">{{ t('openList.notShown') }}</p>
-  <OpenAchievementList v-else :account-id="accountId" />
+  <OpenAchievementList v-else :account-id="accountId" :profile-games="profileGames" />
 </template>

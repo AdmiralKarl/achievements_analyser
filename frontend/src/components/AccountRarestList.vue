@@ -10,21 +10,25 @@
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
 import { computed, ref } from 'vue'
 
-import type { AccountGame, AccountRarestPage } from '@/api/types'
+import type { AccountRarestPage } from '@/api/types'
 import GamePicker from '@/components/GamePicker.vue'
 import ListedAchievementItem from '@/components/ListedAchievementItem.vue'
 import PaginationBar from '@/components/PaginationBar.vue'
-import { useAnswer } from '@/composables/useAnswer'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
+import type { ProfileGames } from '@/composables/usePlayerProfile'
 import { achievementKey, useOpenRow } from '@/composables/useOpenRow'
 import { usePagedList } from '@/composables/usePagedList'
 import { useQueryParams } from '@/composables/useQueryParams'
-import { languageOf, useI18n } from '@/i18n'
+import { useI18n } from '@/i18n'
 
-const { accountId } = defineProps<{ accountId: number }>()
+const { accountId, profileGames } = defineProps<{
+  accountId: number
+  /** The account's games, loaded once by the profile page */
+  profileGames: ProfileGames
+}>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const { formatNumber } = useNumberFormat()
 const { formatDate } = useDateFormat()
 const params = useQueryParams()
@@ -61,9 +65,8 @@ const { result, loading, error, url, page, pageCount, pageText, setFilters } = u
   return { path: `/api/accounts/${accountId}/stats/achievements/rarest`, query }
 }, top)
 
-const { data: games, error: gamesError } = useAnswer<AccountGame[]>(
-  () => `/api/accounts/${accountId}/games?lang=${encodeURIComponent(languageOf(locale.value))}`,
-)
+const games = computed(() => profileGames.data.value)
+const gamesError = computed(() => profileGames.error.value)
 const pickerGames = computed(() => (games.value ?? []).filter((game) => (game.unlocked ?? 0) > 0))
 const shownError = computed(() => error.value ?? gamesError.value)
 

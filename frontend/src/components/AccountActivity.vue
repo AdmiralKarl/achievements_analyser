@@ -14,19 +14,24 @@ import { BAlert, BSpinner } from 'bootstrap-vue-next'
 import { computed } from 'vue'
 
 import { browserTimeZone, fixedWeekBounds, isDay, today, unlocksPerYear, WEEKDAYS, WEEKS, yearOf, type CalendarPick } from '@/activityCalendar'
-import type { AccountGame, UnlocksPerDay } from '@/api/types'
+import type { UnlocksPerDay } from '@/api/types'
 import ActivityCalendar from '@/components/ActivityCalendar.vue'
 import UndatedUnlocks from '@/components/UndatedUnlocks.vue'
 import UnlockFeed from '@/components/UnlockFeed.vue'
 import { useAnswer } from '@/composables/useAnswer'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
+import type { ProfileGames } from '@/composables/usePlayerProfile'
 import { useQueryParams } from '@/composables/useQueryParams'
-import { languageOf, useI18n } from '@/i18n'
+import { useI18n } from '@/i18n'
 
-const { accountId } = defineProps<{ accountId: number }>()
+const { accountId, profileGames } = defineProps<{
+  accountId: number
+  /** The account's games, loaded once by the profile page */
+  profileGames: ProfileGames
+}>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const { formatLongDay, formatDayOfYear } = useDateFormat()
 const { formatNumber } = useNumberFormat()
 const params = useQueryParams()
@@ -34,9 +39,8 @@ const params = useQueryParams()
 const base = computed(() => `/api/accounts/${accountId}`)
 
 const { data: perDay, error } = useAnswer<UnlocksPerDay>(() => `${base.value}/stats/unlocks/per-day?tz=${encodeURIComponent(browserTimeZone())}`)
-const { data: games, error: gamesError } = useAnswer<AccountGame[]>(
-  () => `${base.value}/games?lang=${encodeURIComponent(languageOf(locale.value))}`,
-)
+const games = computed(() => profileGames.data.value)
+const gamesError = computed(() => profileGames.error.value)
 const pickerGames = computed(() => (games.value ?? []).filter((game) => (game.unlocked ?? 0) > 0))
 const shownError = computed(() => error.value ?? gamesError.value)
 

@@ -22,7 +22,7 @@ import StatCard from '@/components/StatCard.vue'
 import { useAnswer } from '@/composables/useAnswer'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
-import { providePlayerProfile } from '@/composables/usePlayerProfile'
+import { providePlayerProfile, useProfileGames } from '@/composables/usePlayerProfile'
 import { useProfileTiles } from '@/composables/useProfileTiles'
 import { choiceOfMembers, groupRoute } from '@/groupChoice'
 import { languageOf, useI18n } from '@/i18n'
@@ -45,6 +45,9 @@ const {
   notFound: overviewNotFound,
 } = useAnswer<AccountOverview>(() => `${path.value}/stats/overview?lang=${encodeURIComponent(languageOf(locale.value))}`)
 
+// For the sub-pages "Games", "Open achievements", "Rarity" and "Activity"; none of them loads it again
+const games = useProfileGames(() => path.value)
+
 // The same view is reused when going from one profile to another
 watch(accountId, () => {
   account.value = null
@@ -54,7 +57,7 @@ watch(accountId, () => {
 // An unknown account makes both fail, but one message is enough
 const error = computed(() => accountError.value ?? (overviewNotFound.value ? null : overviewError.value))
 const failed = computed(() => error.value !== null)
-providePlayerProfile({ account, overview, failed })
+providePlayerProfile({ account, overview, failed, games })
 
 const meta = computed(() => {
   const data = account.value
