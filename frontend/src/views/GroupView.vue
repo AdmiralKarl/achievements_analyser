@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Page of a group (/groups/3) or of a comparison (/groups/compare?members=7,8): a comparison is a group that is not
- * stored (T12, PLAN_frontend/prototyp_T12.html). The head names the members and what they reached together.
+ * stored. The head names the members and what they reached together.
  * Members whose achievements are not visible count nowhere; a hint names them. If fewer than two are left, there is
  * nothing to show together, and no sub-pages (useGroupPage).
  */

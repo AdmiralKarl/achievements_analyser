@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Adding a Steam account (T15): its first sync is queued at once, without a preview. A profile Steam does not know
+ * Adding a Steam account: its first sync is queued at once, without a preview. A profile Steam does not know
  * fails as that sync, with its reason.
  */
 import { BAlert, BModal } from 'bootstrap-vue-next'

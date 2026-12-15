@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** A start password for someone else (T14): visible while typing, so it can be passed on; a button hides it. */
+/** A start password for someone else: visible while typing, so it can be passed on; a button hides it. */
 import { ref, useTemplateRef } from 'vue'
 
 import { PASSWORD_MAX, PASSWORD_MIN } from '@/accountRules'

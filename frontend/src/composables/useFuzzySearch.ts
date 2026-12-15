@@ -13,7 +13,7 @@ export interface FuzzyHit<T> {
 }
 
 /**
- * Settings for every list (PLAN_frontend/PLAN.md, T5), tried out with game names:
+ * Settings for every list, tried out with game names:
  * - threshold 0.4: "protal" still finds Portal, "hollow night" Hollow Knight; 0.3 missed "protal"
  * - ignoreLocation: a word may stand anywhere in a long name ("civ" in "Sid Meier's Civilization VI")
  * - minMatchCharLength 2: no single letters marked all over a name
@@ -28,7 +28,7 @@ const OPTIONS: IFuseOptions<unknown> = {
 }
 
 /**
- * Fault-tolerant search in a list that is completely in the browser (CONVENTIONS.md §12), with Fuse.js.
+ * Fault-tolerant search in a list that is completely in the browser (docs/conventions.md §12), with Fuse.js.
  * Searches the string fields `keys` of each item; null fields are skipped. `hits` is null for an empty query
  * (nothing searched: show the list as it is), else the matching items, best first.
  */

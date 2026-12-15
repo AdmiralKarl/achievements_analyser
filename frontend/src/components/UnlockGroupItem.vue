@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * What one player unlocked in one game on one day, as one row of the feed (T10, PLAN_frontend/prototyp_T10.html,
- * variant A). A single achievement is simply its AchievementRow; several are one row with their icons, the time span and
+ * What one player unlocked in one game on one day, as one row of the feed.
+ * A single achievement is simply its AchievementRow; several are one row with their icons, the time span and
  * the rarest percentage, which opens a panel with the single achievements, latest first.
  * The server sends at most 100 of a group, the panel says how many more there are.
  */

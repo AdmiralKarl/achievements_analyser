@@ -68,7 +68,7 @@ celery -A achievements_analyser.task_queue.beat_main flower --address=127.0.0.1
 
 ### Account syncs
 
-- Beat queues every known account once an hour if its last finished sync is older than `[sync] interval_hours`, then the worker syncs one account at a time. New accounts come with the admin page (T15).
+- Beat queues every known account once an hour if its last finished sync is older than `[sync] interval_hours`, then the worker syncs one account at a time. New accounts are added in the queue area of the admin page.
 - To queue the due accounts at once instead of at the full hour (the worker must run):
   `celery -A achievements_analyser.task_queue.beat_main call sync.enqueue_due_syncs`
 - Progress and results are in the table `sync_run`, failed games with their reason in `sync_failed_game`. A sync without progress for about 27 minutes is aborted, e.g. after the worker was stopped in the middle; the next hour queues the account again.

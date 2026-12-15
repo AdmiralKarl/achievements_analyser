@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The counter "k of n" of who of us has an achievement (T7, PLAN_frontend/prototyp_T7_V2.html, variant A), in an
+ * The counter "k of n" of who of us has an achievement, in an
  * expandable AchievementRow. A click on it opens the panel (AchievementOwners) like a click anywhere on the row; it is no
  * button of its own, the row's arrow is. Left out on a phone to give the text room; the panel has the numbers too.
  */

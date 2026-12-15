@@ -14,8 +14,8 @@ const UNITS: [unit: Intl.RelativeTimeFormatUnit, seconds: number][] = [
 ]
 
 /**
- * Points in time (ISO 8601 from the API, CONVENTIONS.md §12) in the chosen language and the browser's time zone, and
- * calendar days ("2026-12-01", T10). A day has no time zone any more: it is read and shown as UTC, so it stays that day.
+ * Points in time (ISO 8601 from the API, docs/conventions.md §12) in the chosen language and the browser's time zone, and
+ * calendar days ("2026-12-01"). A day has no time zone any more: it is read and shown as UTC, so it stays that day.
  */
 export function useDateFormat() {
   const { locale } = useI18n()

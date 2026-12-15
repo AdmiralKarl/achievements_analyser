@@ -1,4 +1,4 @@
-"""The group in the address of an endpoint (T12, CONVENTIONS.md §12), and what GroupService raises as answers.
+"""The group in the address of an endpoint (docs/conventions.md §12), and what GroupService raises as answers.
 
     ?group=<id>      only the members of this stored group count
     ?members=7,8     the same for a comparison that is not stored

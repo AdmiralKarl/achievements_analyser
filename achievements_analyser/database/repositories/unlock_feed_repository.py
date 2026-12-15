@@ -1,4 +1,4 @@
-"""Read-only unlocks over time, for the web layer (CONVENTIONS.md §4: reading without logic).
+"""Read-only unlocks over time, for the web layer (docs/conventions.md §4: reading without logic).
 
 - The database stores points in time; a day exists only in a time zone. Feed and calendar form the days with the same
   expression (_dated), so a day of the calendar always has exactly the unlocks the feed shows for it.
@@ -60,7 +60,7 @@ type _GroupKey = tuple[int, int, date]  # account id, app id, day
 
 
 class UnlockFeedRepository:
-    # A group can have hundreds (276 on one day happened); the rest is only counted (PLAN.md T10)
+    # A group can have hundreds (276 on one day happened); the rest is only counted
     MAX_PER_GROUP: Final = 100
     # What "recent" and "rare" mean in the tiles (summary). Steam calls below 10 % rare, but that are thousands
     RECENT_DAYS: Final = 30

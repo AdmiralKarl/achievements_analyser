@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Active, locked until when, or deactivated (T14) */
+/** Active, locked until when, or deactivated */
 import { BBadge } from 'bootstrap-vue-next'
 import { computed } from 'vue'
 

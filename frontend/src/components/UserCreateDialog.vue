@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Adding a web user with a start password the creator makes up (T14). The rules are checked here first. */
+/** Adding a web user with a start password the creator makes up. The rules are checked here first. */
 import { BAlert, BModal } from 'bootstrap-vue-next'
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 

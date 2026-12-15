@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * Profile of a player account in the style of SteamDB (PLAN_frontend/PLAN.md): head with picture, names and links,
+ * Profile of a player account in the style of SteamDB: head with picture, names and links,
  * the four most important key figures (useProfileTiles; the others are on the sub-page "Overview"), and a sidebar
  * with the sub-pages (nested routes below /players/:id).
- * Only games with fetched unlocks count (CONVENTIONS.md §12); a hint names the games left out or possibly outdated.
+ * Only games with fetched unlocks count (docs/conventions.md §12); a hint names the games left out or possibly outdated.
  * A private profile shows its head, but no figures.
- * "Compare with …" asks for the other players and opens the comparison, the page of a group that is not stored (T12).
+ * "Compare with …" asks for the other players and opens the comparison, the page of a group that is not stored.
  */
 import { BAlert, BButton, BSpinner } from 'bootstrap-vue-next'
 import { computed, ref, watch } from 'vue'

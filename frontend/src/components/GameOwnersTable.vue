@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * Our players in one game (T7): every public owner with progress, playtime and last unlock, sorted by the column
+ * Our players in one game: every public owner with progress, playtime and last unlock, sorted by the column
  * heads (useSorting / SortableHeader). Owners without a single unlock (never started, or unknown because never
  * fetched) are folded away behind "+ N owners without achievement". A click on a row opens the game page in that
  * player's view (?account=); the chosen player's row is highlighted.
- * Of a chosen group (T12) the first row is what its members reached together. The page then names the others itself, so
+ * Of a chosen group the first row is what its members reached together. The page then names the others itself, so
  * there is nothing to unfold.
  */
 import { computed, ref } from 'vue'
@@ -24,7 +24,7 @@ import { useI18n } from '@/i18n'
 
 export interface OwnerProgress {
   owner: GameOwner
-  /** null: unknown, never fetched (CONVENTIONS.md §12) */
+  /** null: unknown, never fetched (docs/conventions.md §12) */
   unlocked: number | null
   /** ISO 8601 */
   lastUnlockedAt: string | null

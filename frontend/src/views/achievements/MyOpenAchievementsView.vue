@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * "What am I missing?" on the achievements page (T6): the open achievements of the active linked account (store
+ * "What am I missing?" on the achievements page: the open achievements of the active linked account (store
  * activeAccount, chosen with the AccountPicker in the page head). Without a linked account: LinkAccountHint.
  */
 import { showsAchievements } from '@/accountVisibility'

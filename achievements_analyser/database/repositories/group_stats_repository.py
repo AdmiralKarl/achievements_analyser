@@ -1,4 +1,4 @@
-"""Read-only: what groups of accounts have reached together, for the web layer (CONVENTIONS.md §4: reading without
+"""Read-only: what groups of accounts have reached together, for the web layer (docs/conventions.md §4: reading without
 logic).
 
 The caller names the accounts that count (Group.counted_accounts); nothing here checks whether they are public.
@@ -184,7 +184,7 @@ class GroupStatsRepository:
 
     @staticmethod
     def _unlocks(owned: CTE) -> CTE:
-        """Every counted unlock of the accounts (CONVENTIONS.md §12), also in games only one of them owns."""
+        """Every counted unlock of the accounts (docs/conventions.md §12), also in games only one of them owns."""
         return (
             select(owned.c.key, owned.c.account_id, owned.c.app_id, UnlockedAchievement.api_name)
             .join(

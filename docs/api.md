@@ -163,7 +163,7 @@ Who may manage whom is decided in `services/user_admin_service.py`. `403 forbidd
 
 ## Queue (`web/views/admin_queue_views.py`)
 
-The task queue as `QueueControl` (`core/queue_control.py`) sees it, and the syncs in the database. No fresh login (PLAN.md T15).
+The task queue as `QueueControl` (`core/queue_control.py`) sees it, and the syncs in the database. No fresh login.
 
 | Endpoint | Method | Access | Arguments | Effect on the server | Purpose | Answer |
 |---|---|---|---|---|---|---|

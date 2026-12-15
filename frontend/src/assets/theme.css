@@ -1,5 +1,5 @@
 /*
- * Our colors on top of Bootstrap, only through its CSS variables (no Sass yet, see TODO.md "Frontend-Bundle verkleinern").
+ * Our colors on top of Bootstrap, only through its CSS variables (no Sass yet).
  * Loaded after bootstrap.css: same selectors, so these win.
  *
  * Dark mode is the default (colorMode.ts) and leans towards Steam: blue-grey surfaces, Steam's light blue for links.

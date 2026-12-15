@@ -1,4 +1,4 @@
-"""Syncs by hand in the queue area (T15): add an account, sync a known one now, cancel, start again, import a game."""
+"""Syncs by hand in the queue area: add an account, sync a known one now, cancel, start again, import a game."""
 
 import logging
 import re

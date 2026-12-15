@@ -1,4 +1,4 @@
-"""Groups of player accounts and comparisons (T12)."""
+"""Groups of player accounts and comparisons."""
 
 from typing import Annotated, Optional
 
@@ -56,7 +56,7 @@ class GroupOverview(ApiDto, frozen=True):
     games: Optional[GamesTogether]
     achievements: Optional[AchievementsTogether]
     perfect_games: Optional[PerfectGames]
-    not_counted_games: Annotated[Optional[int], Meta(description="nobody's unlocks were ever fetched (CONVENTIONS.md §12)")]
+    not_counted_games: Annotated[Optional[int], Meta(description="nobody's unlocks were ever fetched (docs/conventions.md §12)")]
 
     @classmethod
     def of_figures(

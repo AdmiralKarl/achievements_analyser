@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * "Easily missed" (T6, PLAN_frontend/prototyp_T6_V2.html): achievements almost everyone has, only some of us not.
+ * "Easily missed": achievements almost everyone has, only some of us not.
  * A top list, not pages: the server sends the first 100 rows, "Show 100 more" asks for 200, more there are not.
  *
  * - One row per achievement with the avatars of every account lacking it (from 6 on "+N"). A click on an avatar,

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * The achievements page over all players (navbar "Achievements", T6): a sidebar of analyses, the first one
+ * The achievements page over all players (navbar "Achievements"): a sidebar of analyses, the first one
  * "Easily missed". The head shows the current sub-page's title (route meta title, subtitle) and, on pages with a
  * "me" part, the AccountPicker.
- * The lists over all players can be limited to a group or comparison (T12, useChosenGroup), which stays when going from
+ * The lists over all players can be limited to a group or comparison (useChosenGroup), which stays when going from
  * one list to another. "What am I missing?" is about one player alone and has no group.
  */
 import { computed } from 'vue'

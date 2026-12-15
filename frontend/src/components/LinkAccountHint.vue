@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * In place of the "me" part of a page when the user has no linked account (PLAN_frontend/PLAN.md, T4): a friendly
+ * In place of the "me" part of a page when the user has no linked account: a friendly
  * hint instead of an error, with the way to the settings and to the other players. Linking is optional.
  */
 import { BButton, BCard } from 'bootstrap-vue-next'

@@ -1,10 +1,10 @@
-"""Parameters shared by the API endpoints, from the query and the JSON body (CONVENTIONS.md §12). Invalid values raise
+"""Parameters shared by the API endpoints, from the query and the JSON body (docs/conventions.md §12). Invalid values raise
 ApiError.
 
     ?lang=<Language value>      language of names and texts; without it english
     ?account=<id>[&account=..]  only the games these accounts own (a filter on the games, not on the unlocks)
-    ?page=1&page_size=50        one page of a list the server pages (CONVENTIONS.md §12)
-    ?tz=Europe/Berlin           time zone in which days begin and end (T10); without it UTC
+    ?page=1&page_size=50        one page of a list the server pages (docs/conventions.md §12)
+    ?tz=Europe/Berlin           time zone in which days begin and end; without it UTC
 
 Single values of a list endpoint (filters, limits, switches) are read with the small helpers below.
 """

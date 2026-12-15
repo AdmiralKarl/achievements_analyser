@@ -2,7 +2,7 @@ import type { AccountInfo } from '@/api/types'
 
 /**
  * Whether the account's unlocks can be in a list over all players: only public ones are, for admin too (server side,
- * CONVENTIONS.md §12), so choosing another one there would always show nothing.
+ * docs/conventions.md §12), so choosing another one there would always show nothing.
  */
 export function showsAchievements(account: Pick<AccountInfo, 'visibility'>): boolean {
   return account.visibility === 'public'

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Language and color mode. Stored in this browser as before, not with the user (PLAN_frontend/PLAN.md, T4). */
+/** Language and color mode. Stored in this browser as before, not with the user. */
 import { BCard, BFormSelect } from 'bootstrap-vue-next'
 import { computed, useId } from 'vue'
 

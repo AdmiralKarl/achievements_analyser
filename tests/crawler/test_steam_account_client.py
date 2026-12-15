@@ -1,4 +1,4 @@
-"""SteamAccountClient with a fake HTTP session (CONVENTIONS.md §8: tests never call Steam)."""
+"""SteamAccountClient with a fake HTTP session (docs/conventions.md §8: tests never call Steam)."""
 
 from datetime import UTC, datetime
 from typing import Any, Optional, cast

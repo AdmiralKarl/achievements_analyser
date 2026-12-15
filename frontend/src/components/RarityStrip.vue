@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Above the list of the rarest achievements (T9, PLAN_frontend/prototyp_T9_V2.html): per player how many of their
+ * Above the list of the rarest achievements: per player how many of their
  * unlocks lie below a limit (1, 5 or 10 %) and their rarest one. A click shows only that player's achievements.
  *
  * - The limit only changes the numbers here, not the list: the rarest are at its top anyway.

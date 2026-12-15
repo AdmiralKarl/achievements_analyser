@@ -1,5 +1,5 @@
 /**
- * What the activity calendar of a profile (T10, ActivityCalendar.vue) computes from the number of unlocks per day: the
+ * What the activity calendar of a profile (ActivityCalendar.vue) computes from the number of unlocks per day: the
  * fields of one year or of all years together, the years and the key figures. No Vue and no texts in here.
  *
  * A day is a calendar date as the API sends it ("2026-12-01"), formed by the database in the browser's time zone. Here

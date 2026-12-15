@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Every game in the database with its last import (T15), oldest first. The server pages and searches; search, filter
+ * Every game in the database with its last import, oldest first. The server pages and searches; search, filter
  * and page live in the URL. A game can be fetched again; that runs before every account sync.
  */
 import { BAlert, BButton } from 'bootstrap-vue-next'

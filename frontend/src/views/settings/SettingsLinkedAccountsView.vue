@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * The player accounts the user linked, and linking more (PLAN_frontend/PLAN.md, T4, variant A): a list of the
- * accounts in the database with a search and "This is me". New accounts are added by an admin (later T15).
+ * The player accounts the user linked, and linking more: a list of the
+ * accounts in the database with a search and "This is me". New accounts are added in the queue area.
  * A link proves nothing and grants no rights; several users may link the same account.
  * The first linked account becomes the main account; unlinking the main account promotes no other one.
- * The search looks for parts of the names and the Steam id for now; the fault-tolerant search follows with T5.
+ * The search looks for parts of the names and the Steam id.
  */
 import { BAlert, BButton, BCard, BFormInput, BSpinner } from 'bootstrap-vue-next'
 import { computed, onMounted, ref } from 'vue'

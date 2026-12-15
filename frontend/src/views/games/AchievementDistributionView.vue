@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** "Distribution of achievements" (T13): how many achievements have which global unlock rate. */
+/** "Distribution of achievements": how many achievements have which global unlock rate. */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
 
 import type { PercentageHistogram as PercentageHistogramData } from '@/api/types'

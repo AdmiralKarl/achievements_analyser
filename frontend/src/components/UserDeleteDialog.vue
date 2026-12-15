@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Deleting a user for good, with the groups they made (T14). Deactivating is offered as the usual way. */
+/** Deleting a user for good, with the groups they made. Deactivating is offered as the usual way. */
 import { BAlert, BButton, BModal } from 'bootstrap-vue-next'
 import { computed } from 'vue'
 

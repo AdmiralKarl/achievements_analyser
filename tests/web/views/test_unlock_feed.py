@@ -1,4 +1,4 @@
-"""The endpoints about unlocks over time (T10). Tests marked db run against the PostgreSQL test container.
+"""The endpoints about unlocks over time. Tests marked db run against the PostgreSQL test container.
 
 The queries are tested in tests/database/repositories/test_unlock_feed_repository.py; here the answers' shape and parameters.
 """

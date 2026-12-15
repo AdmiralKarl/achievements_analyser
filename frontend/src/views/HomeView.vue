@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Start page in the style of Bootstrap's blog example: a featured post at the top (for now a welcome text),
- * below it fixed topics, each with a current figure as teaser and a link to its page (PLAN_frontend/PLAN.md).
+ * below it fixed topics, each with a current figure as teaser and a link to its page.
  * Topics without a page yet show a "soon" badge.
  */
 import { BAlert } from 'bootstrap-vue-next'

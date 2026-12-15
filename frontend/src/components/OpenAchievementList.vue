@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * The open achievements of one account as a flat list, most common (by Steam's percentage) first (T6,
- * PLAN_frontend/prototyp_T6_V2.html). Used by the profile's sub-page and by "What am I missing?".
+ * The open achievements of one account as a flat list, most common (by Steam's percentage) first.
+ * Used by the profile's sub-page and by "What am I missing?".
  *
  * - An account can have over 10,000 open achievements, so the server pages (50 per page, PaginationBar).
  * - Settings live in the URL: games=all (default: started games only), per_game=1|3|5 (default: all), app_id, page.
@@ -10,7 +10,7 @@
  *   row was tried and dropped on 2026-11-30: it cluttered the list, and whoever sets a limit expects rows to go.)
  * - The game filter searches the account's games (GET /api/accounts/<id>/games, which also gives the counts of the
  *   switch and of all open achievements) and sends the picked app id to the server.
- * - Only games with fetched unlocks count (CONVENTIONS.md §12); a hint names the games left out.
+ * - Only games with fetched unlocks count (docs/conventions.md §12); a hint names the games left out.
  * - Each row has the counter "k of n" and opens the panel "who of us has it" (ListedAchievementItem); only one at a time.
  */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'

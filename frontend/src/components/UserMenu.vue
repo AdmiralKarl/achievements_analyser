@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * The user menu at the right of the navbar, one flat menu (no dropdown inside a dropdown, PLAN_frontend/PLAN.md):
+ * The user menu at the right of the navbar, one flat menu (no dropdown inside a dropdown):
  * "My profile" (only with a main account), "Settings" and sign-out. Language, color mode and the linked accounts
- * are on the settings page (T4); whose view a page shows is switched on the page itself (AccountPicker).
- * "My watchlist" joins with the watchlist, postponed to version 2.0 (PLAN_frontend/PLAN.md, T8).
+ * are on the settings page; whose view a page shows is switched on the page itself (AccountPicker).
+ * "My watchlist" joins with the watchlist, postponed to version 2.0.
  */
 import { BDropdownDivider, BDropdownItem, BDropdownItemButton, BModal, BNavItemDropdown } from 'bootstrap-vue-next'
 import { ref } from 'vue'

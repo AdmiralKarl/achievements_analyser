@@ -1,4 +1,4 @@
-"""The rarest unlocks in AchievementListRepository (T9) against a real PostgreSQL test container. Needs Docker."""
+"""The rarest unlocks in AchievementListRepository against a real PostgreSQL test container. Needs Docker."""
 
 from collections.abc import Collection
 from datetime import UTC, datetime

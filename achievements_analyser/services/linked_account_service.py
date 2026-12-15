@@ -1,6 +1,6 @@
 """Linking player accounts to a web user: "this is me, show me the pages from my point of view".
 
-Rules (PLAN_frontend/PLAN.md, T4, decided 2026-11-27):
+Rules:
 - Linking is optional. Anyone may link any account in the database, several web users the same one.
 - A link proves nothing and grants no rights. Nothing may ever depend on it for access while ownership is unproven.
 - The first linked account becomes the main account. Unlinking the main account promotes none of the others:

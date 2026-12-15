@@ -5,7 +5,7 @@ import { useQueryParams, type QueryChanges } from '@/composables/useQueryParams'
 import { PAGE_SIZE, pageParam, usePageText, useUrlPage } from '@/composables/useUrlPage'
 import { languageOf, useI18n } from '@/i18n'
 
-/** What every answer with one page of a list has (CONVENTIONS.md §12) */
+/** What every answer with one page of a list has (docs/conventions.md §12) */
 interface PagedAnswer {
   total: number
   page: number

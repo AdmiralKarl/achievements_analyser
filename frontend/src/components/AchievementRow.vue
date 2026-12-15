@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * One achievement in a flat list (T6, PLAN_frontend/prototyp_T6_V2.html): the game's header large on the left (on a
+ * One achievement in a flat list: the game's header large on the left (on a
  * phone the game's name below the description instead), the grey icon, name, description and Steam's percentage.
  *
  * - A hidden achievement keeps its description covered until clicked, as on Steam.
@@ -10,11 +10,11 @@
  *   `below-name` right below the name (e.g. its English name).
  * - A search marks what it looked for (`marked`), in the description only with `markDescription`.
  *
- * On the game page (T7) the row shows no game (`showGame`), and `unlocked` tells one player's state: true colors
+ * On the game page the row shows no game (`showGame`), and `unlocked` tells one player's state: true colors
  * the icon and marks the row with a green edge (a hidden description is shown then), null colors it without a mark
  * (nobody chosen). `expandable` turns the row into the head of a panel below it, like an FAQ: the arrow on the right
  * is the button that emits `toggle`, and so does a click anywhere else on the row (isRowClick). The slot `details`
- * fills the panel while `expanded`. The panel is the place for more about the achievement later (T16).
+ * fills the panel while `expanded`. The panel is the place for more about the achievement later.
  */
 import { BBadge } from 'bootstrap-vue-next'
 import { computed, ref } from 'vue'
@@ -159,7 +159,7 @@ const setBadge = computed(() => {
   border-radius: var(--bs-border-radius);
 }
 
-/* Unlocked by the chosen player: a green edge on the left, as the prototype of T7 */
+/* Unlocked by the chosen player: a green edge on the left */
 .achievement-row.done {
   box-shadow: inset 3px 0 0 var(--bs-success);
 }

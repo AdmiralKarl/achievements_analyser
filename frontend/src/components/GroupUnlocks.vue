@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Who of a group has an achievement, as on Steam (T12): everyone who started the game as a picture, grey for those who
+ * Who of a group has an achievement, as on Steam: everyone who started the game as a picture, grey for those who
  * lack it, with the date as tooltip. A group has at most ten members, so all of them fit; "k of n" (WhoCounter) is for
  * the pages about all our players.
  */

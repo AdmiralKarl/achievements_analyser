@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Frame of every page after the login: navbar at the top, footer at the bottom (PLAN_frontend/PLAN.md).
+ * Frame of every page after the login: navbar at the top, footer at the bottom.
  * Pages with many analyses get their own sidebar inside the content; the navbar itself has no nested menus.
  * Below the lg breakpoint the navbar collapses behind a toggle button.
  */

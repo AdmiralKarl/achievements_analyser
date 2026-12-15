@@ -1,5 +1,5 @@
 /**
- * Answers of the API, kept by hand in sync with the Python side (CONVENTIONS.md §12).
+ * Answers of the API, kept by hand in sync with the Python side (docs/conventions.md §12).
  * Field names are snake_case, as the API sends them.
  */
 
@@ -87,7 +87,7 @@ export interface AccountInfo {
 
 /**
  * One entry of GET /api/stats/accounts/progress (web/views/stats_views.py): the figures of a public account.
- * Only games with fetched unlocks count (CONVENTIONS.md §12); not_counted_games says how many games with
+ * Only games with fetched unlocks count (docs/conventions.md §12); not_counted_games says how many games with
  * achievements are left out. Percentages are 0–100.
  */
 export interface AccountFigures {
@@ -154,7 +154,7 @@ export interface AccountOverview {
 
 /**
  * One entry of GET /api/accounts/<id>/games?lang=<Language> (web/views/accounts_views.py): every owned game, sorted by
- * app id; empty for a private profile. Searching, filtering and sorting happen in the browser (CONVENTIONS.md §12).
+ * app id; empty for a private profile. Searching, filtering and sorting happen in the browser (docs/conventions.md §12).
  */
 export interface AccountGame {
   app_id: number
@@ -175,7 +175,7 @@ export interface AccountGame {
 /**
  * A player account the logged-in web user linked: "accounts" in GET /api/me and the answer of every write to
  * /api/me/accounts (web/views/me_views.py), in the order they were linked. At most one has is_main.
- * A link proves nothing and grants no rights (PLAN_frontend/PLAN.md, T4).
+ * A link proves nothing and grants no rights.
  */
 export interface LinkedAccount {
   account_id: number
@@ -194,7 +194,7 @@ export interface Freshness {
 }
 
 /**
- * The set of an achievement in a list, null for the default set (T6). With dlc_app_id it is a DLC, otherwise a
+ * The set of an achievement in a list, null for the default set. With dlc_app_id it is a DLC, otherwise a
  * category of the base game (Portal 2: single player / coop).
  */
 export interface SetLabel {
@@ -237,7 +237,7 @@ export interface OpenAchievementPage {
   total: number
   page: number
   page_size: number
-  /** Games with achievements whose unlocks were never fetched (CONVENTIONS.md §12); null for a private profile */
+  /** Games with achievements whose unlocks were never fetched (docs/conventions.md §12); null for a private profile */
   not_counted_games: number | null
 }
 
@@ -251,7 +251,7 @@ export interface AccountRarestPage {
   total: number
   page: number
   page_size: number
-  /** Games with achievements whose unlocks were never fetched (CONVENTIONS.md §12); null for a private profile */
+  /** Games with achievements whose unlocks were never fetched (docs/conventions.md §12); null for a private profile */
   not_counted_games: number | null
 }
 
@@ -293,7 +293,7 @@ export interface RarestAchievement extends ListedAchievement {
 export interface RarestAchievementList {
   items: RarestAchievement[]
   has_more: boolean
-  /** Owned games of public accounts whose unlocks were never fetched (CONVENTIONS.md §12) */
+  /** Owned games of public accounts whose unlocks were never fetched (docs/conventions.md §12) */
   not_counted_games: number
 }
 
@@ -336,7 +336,7 @@ export interface MissedAchievement extends ListedAchievement {
 export interface MissedAchievementList {
   items: MissedAchievement[]
   has_more: boolean
-  /** Owned games of public accounts whose unlocks were never fetched (CONVENTIONS.md §12) */
+  /** Owned games of public accounts whose unlocks were never fetched (docs/conventions.md §12) */
   not_counted_games: number
 }
 
@@ -402,7 +402,7 @@ export interface GameAchievementSet {
 
 /**
  * One entry of GET /api/games/<app_id>/accounts (web/views/games_views.py): a public account owning the game, by name.
- * unlocks maps api_name → time (ISO 8601, null if Steam gave none); null while never fetched (CONVENTIONS.md §12).
+ * unlocks maps api_name → time (ISO 8601, null if Steam gave none); null while never fetched (docs/conventions.md §12).
  */
 export interface GameOwner {
   account_id: number
@@ -470,7 +470,7 @@ export interface UnlockFeedPage {
    * null for a private profile
    */
   undated: number | null
-  /** Games with achievements whose unlocks were never fetched (CONVENTIONS.md §12); null for a private profile */
+  /** Games with achievements whose unlocks were never fetched (docs/conventions.md §12); null for a private profile */
   not_counted_games: number | null
 }
 
@@ -531,7 +531,7 @@ export type GroupOverview =
       achievements: { unlocked: number; total: number }
       /** only_together: of those, the games no member completed alone */
       perfect_games: { total: number; only_together: number }
-      /** Games in which nobody's unlocks were ever fetched (CONVENTIONS.md §12); only `games` counts them */
+      /** Games in which nobody's unlocks were ever fetched (docs/conventions.md §12); only `games` counts them */
       not_counted_games: number
     }
   /** Fewer than two members count */

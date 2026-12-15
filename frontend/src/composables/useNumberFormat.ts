@@ -5,7 +5,7 @@ import { useI18n } from '@/i18n'
 /**
  * Numbers in the format of the chosen language, e.g. 1.234 (German) or 1,234 (English).
  *
- * Percentages come in four kinds (decided 2026-12-01, Nachbesserungen vor T9):
+ * Percentages come in four kinds:
  * - `formatShare`: rates we compute ourselves (progress, completion, averages), always two decimals.
  * - `formatRoundedShare`: the same without decimals, for narrow cells. Never 0 % or 100 % for something in between.
  * - `formatSteamPercent`: Steam's unlock rate of an achievement, at most one decimal, as Steam sends it.

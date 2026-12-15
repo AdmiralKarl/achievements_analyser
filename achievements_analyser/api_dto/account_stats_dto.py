@@ -46,7 +46,7 @@ class AccountInfo(AccountBase, frozen=True):
 
 
 class AccountGames(ApiDto, frozen=True):
-    """The games of an account and how far their unlocks are known (CONVENTIONS.md §12)."""
+    """The games of an account and how far their unlocks are known (docs/conventions.md §12)."""
 
     total: int
     with_achievements: Annotated[int, Meta(description="at least one not archived achievement")]

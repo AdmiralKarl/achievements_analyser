@@ -5,9 +5,9 @@ import type { LinkedAccount } from '@/api/types'
 import { useAuthStore } from '@/stores/auth'
 
 /**
- * Whose point of view the pages with a "me" part show (PLAN_frontend/PLAN.md, T4): one of the linked accounts,
+ * Whose point of view the pages with a "me" part show: one of the linked accounts,
  * chosen with AccountPicker on those pages. The choice is remembered in this browser (localStorage), like language
- * and color mode; it belongs to the cookie question in TODO.md (Betrieb).
+ * and color mode.
  *
  * Falls back to the main account when nothing was chosen or the chosen one is no longer linked, and to the first
  * linked account if there is no main account. null without linked accounts: the pages show LinkAccountHint.

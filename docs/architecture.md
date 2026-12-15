@@ -29,7 +29,7 @@ How this is checked: [development.md](development.md#checks).
 
 ## Import graph
 
-Between the packages, as of the new structure (2026-12-14). `top_level` are the modules directly in `achievements_analyser/`.
+Between the packages. `top_level` are the modules directly in `achievements_analyser/`.
 
 ```mermaid
 flowchart TD

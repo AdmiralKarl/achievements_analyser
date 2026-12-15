@@ -144,7 +144,7 @@ def test_set_main_and_unlink(client: FlaskClient, connection: Connection) -> Non
     assert response.status_code == 200
     assert _main_ids(response.get_json()) == [second]
 
-    # Unlinking the main account makes no other one the main account (decided 2026-11-27)
+    # Unlinking the main account makes no other one the main account
     response = client.delete(f"{ACCOUNTS_URL}/{second}", headers=_headers(client))
     assert response.status_code == 200
     assert [(account["account_id"], account["is_main"]) for account in response.get_json()] == [(first, False)]

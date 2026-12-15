@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The task queue (T15, PLAN_frontend/prototyp_T15.html): a sidebar of pages for queue managers and admins. */
+/** The task queue: a sidebar of pages for queue managers and admins. */
 import { computed } from 'vue'
 
 import PageHeader from '@/components/PageHeader.vue'

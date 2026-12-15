@@ -1,4 +1,4 @@
-"""The queue area (T15)."""
+"""The queue area."""
 
 from dataclasses import dataclass
 from datetime import datetime

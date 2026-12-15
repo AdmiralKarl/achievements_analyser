@@ -1,4 +1,4 @@
-"""The endpoints about rare unlocks (T9). Tests marked db run against the PostgreSQL test container.
+"""The endpoints about rare unlocks. Tests marked db run against the PostgreSQL test container.
 
 The lists themselves are tested in tests/database/repositories/test_achievement_list_repository_rarest.py; here the answers' shape and parameters.
 """

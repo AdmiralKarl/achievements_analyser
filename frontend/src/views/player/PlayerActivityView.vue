@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Sub-page "Activity" of a profile (T10): AccountActivity, which starts anew for another account (key) */
+/** Sub-page "Activity" of a profile: AccountActivity, which starts anew for another account (key) */
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 

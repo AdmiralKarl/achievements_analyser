@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * "Rarest" (T9, PLAN_frontend/prototyp_T9_V2.html): the rarest achievements, by Steam's percentage, that our players
+ * "Rarest": the rarest achievements, by Steam's percentage, that our players
  * have unlocked. A top list as "Easily missed": the first 100 rows, "Show 100 more" asks for 200, more there are not.
  *
  * - One row per achievement with everyone of us who has it. A click on an avatar, or on a player in the strip above

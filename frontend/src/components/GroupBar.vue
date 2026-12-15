@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Below the head of a page that is limited to a group or comparison (useChosenGroup, T12): whom it is about, the way to
+ * Below the head of a page that is limited to a group or comparison (useChosenGroup): whom it is about, the way to
  * the page of the group, and back to all players. Members that count nowhere are named below it. If there is no such
  * group, it says so.
  */

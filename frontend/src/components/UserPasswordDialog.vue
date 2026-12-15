@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** A new start password for a user who forgot theirs (T14); ends all their sessions and a lock. */
+/** A new start password for a user who forgot theirs; ends all their sessions and a lock. */
 import { BAlert, BModal } from 'bootstrap-vue-next'
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 

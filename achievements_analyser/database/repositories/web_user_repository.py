@@ -37,7 +37,7 @@ class WebUserRepository:
             .where(WebUser.id == user_id, or_(WebUser.locked_until.is_(None), WebUser.locked_until <= func.now()))
             .values(
                 failed_login_count=case((reached, 0), else_=WebUser.failed_login_count + 1),
-                # The database clock, like every stored time (CONVENTIONS.md §11)
+                # The database clock, like every stored time (docs/conventions.md §11)
                 locked_until=case((reached, func.now() + lock_duration), else_=WebUser.locked_until),
             )
             .returning(WebUser.failed_login_count)

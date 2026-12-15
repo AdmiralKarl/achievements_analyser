@@ -205,7 +205,7 @@ class AccountSyncService:
         """Recently skipped apps are neither imported nor updated, but still linked: a stored game can be skipped
         later (e.g. removed from the store), and link_game answers GAME_MISSING without asking the platform.
         """
-        # Only compared, never stored, so Python's clock is fine here (CONVENTIONS.md §11 is about stored times)
+        # Only compared, never stored, so Python's clock is fine here (docs/conventions.md §11 is about stored times)
         oldest_allowed = datetime.now(UTC) - self._game_max_age
         to_fetch = [game.app_id for game in games if game.app_id not in recently_skipped]
         return AccountSyncPlan(
@@ -245,5 +245,5 @@ class AccountSyncService:
             return True
         if state.achievements_playtime != playtime_minutes:
             return True
-        # Only compared, never stored, so Python's clock is fine here (CONVENTIONS.md §11 is about stored times)
+        # Only compared, never stored, so Python's clock is fine here (docs/conventions.md §11 is about stored times)
         return state.achievements_fetched_at < datetime.now(UTC) - self._unlocks_max_age

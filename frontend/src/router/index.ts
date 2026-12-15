@@ -47,7 +47,7 @@ const router = createRouter({
       component: HomeView,
     },
     {
-      // Analyses over all games with a sidebar (T13); /games/<app_id> below is a page of its own
+      // Analyses over all games with a sidebar; /games/<app_id> below is a page of its own
       path: '/games',
       component: () => import('@/views/GamesView.vue'),
       children: [
@@ -72,7 +72,7 @@ const router = createRouter({
       ],
     },
     {
-      // Page of one game (T7); ?account=<id> for one player's point of view, ?filter= and ?sort= for the list
+      // Page of one game; ?account=<id> for one player's point of view, ?filter= and ?sort= for the list
       path: '/games/:appId(\\d+)',
       name: 'game',
       component: () => import('@/views/GameView.vue'),
@@ -83,7 +83,7 @@ const router = createRouter({
       component: () => import('@/views/PlayersView.vue'),
     },
     {
-      // Only numeric ids; anything else is the 404 page. The sub-pages are the profile's sidebar (T5, T6, T9, T10, T12).
+      // Only numeric ids; anything else is the 404 page. The sub-pages are the profile's sidebar.
       path: '/players/:id(\\d+)',
       component: () => import('@/views/PlayerProfileView.vue'),
       children: [
@@ -96,7 +96,7 @@ const router = createRouter({
       ],
     },
     {
-      // Settings of the logged-in user (T4); /settings itself shows the first sub-page
+      // Settings of the logged-in user; /settings itself shows the first sub-page
       path: '/settings',
       component: () => import('@/views/SettingsView.vue'),
       children: [
@@ -112,7 +112,7 @@ const router = createRouter({
       component: () => import('@/views/GroupsView.vue'),
     },
     {
-      // A group (T12); a comparison is one that is not stored, its members are only in the address
+      // A group; a comparison is one that is not stored, its members are only in the address
       path: '/groups/:id(\\d+)',
       component: () => import('@/views/GroupView.vue'),
       props: (route) => ({ groupId: route.params.id }),
@@ -125,7 +125,7 @@ const router = createRouter({
       children: groupPages('comparison'),
     },
     {
-      // Analyses over all players with a sidebar (T6, T9, T10, T13); /achievements itself shows the first one
+      // Analyses over all players with a sidebar; /achievements itself shows the first one
       path: '/achievements',
       component: () => import('@/views/AchievementsView.vue'),
       children: [
@@ -188,7 +188,7 @@ const router = createRouter({
       ],
     },
     {
-      // The task queue (T15); a navbar entry of its own, not under /admin
+      // The task queue; a navbar entry of its own, not under /admin
       path: '/queue',
       component: () => import('@/views/QueueView.vue'),
       meta: { managesQueue: true },

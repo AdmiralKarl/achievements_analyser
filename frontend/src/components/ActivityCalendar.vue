@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * When an account unlocked its achievements (T10, PLAN_frontend/prototyp_T10.html): small bars per year, key figures and
+ * When an account unlocked its achievements: small bars per year, key figures and
  * one band of fields in the style of activitymap, weeks from left to right and weekdays from top to bottom.
  *
  * - One year: every field is a day, its color the number of unlocks.

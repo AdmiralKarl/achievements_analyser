@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Administration (T14, PLAN_frontend/prototyp_T14.html): a sidebar of areas, for now only the users. */
+/** Administration: a sidebar of areas, for now only the users. */
 import { computed } from 'vue'
 
 import PageHeader from '@/components/PageHeader.vue'

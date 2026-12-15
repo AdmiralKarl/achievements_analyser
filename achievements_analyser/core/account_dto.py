@@ -1,4 +1,4 @@
-"""Data classes for player accounts, passed between the layers (CONVENTIONS.md §4).
+"""Data classes for player accounts, passed between the layers (docs/conventions.md §4).
 
 Everything a step of the account sync takes or returns is built from simple values (and datetimes),
 so a task queue can serialize it.

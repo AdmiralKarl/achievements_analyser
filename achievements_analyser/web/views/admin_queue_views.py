@@ -1,4 +1,4 @@
-"""The queue area (T15): what the task queue does, and what can be started or stopped there."""
+"""The queue area: what the task queue does, and what can be started or stopped there."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -212,7 +212,7 @@ def _queue_state(control: QueueControl) -> QueueWorkers:
         workers, waiting = control.workers(), control.waiting_tasks()
     except QueueUnreachableError:
         return QueueWorkers(workers=None, waiting_tasks=None)
-    # An optional worker for the interactive queue alone is not shown (PLAN.md T15)
+    # An optional worker for the interactive queue alone is not shown
     main = [
         QueueWorker(name=worker.name, queues=list(worker.queues), busy=worker.busy, slots=worker.slots)
         for worker in workers

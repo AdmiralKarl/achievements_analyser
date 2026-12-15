@@ -1,5 +1,5 @@
 """The tracked player accounts and their own statistics. Plain reading without logic, so the views use the repositories
-directly (CONVENTIONS.md §4). Not to be confused with web/views/me_views.py, the logged-in web user.
+directly (docs/conventions.md §4). Not to be confused with web/views/me_views.py, the logged-in web user.
 
 A private account: the lists are empty, every figure null, `total` is 0.
 """
@@ -62,7 +62,7 @@ def accounts_blueprint(session: Callable[[], Session], time_zones: TimeZones) ->
 
     @blueprint.get("")
     def accounts() -> list[dict[str, Any]]:
-        # The whole list: it grows with the accounts someone adds by hand, not with the database (CONVENTIONS.md §12)
+        # The whole list: it grows with the accounts someone adds by hand, not with the database (docs/conventions.md §12)
         return [info.to_json() for info in AccountStatsRepository(session()).accounts(is_admin())]
 
     @blueprint.get("/<int:account_id>")
@@ -85,7 +85,7 @@ def accounts_blueprint(session: Callable[[], Session], time_zones: TimeZones) ->
         repository = AccountStatsRepository(session())
         if not _shows_data(_account_or_404(repository, account_id)):
             return []
-        # The whole list: limited by the account's library (CONVENTIONS.md §12, sorting in the browser)
+        # The whole list: limited by the account's library (docs/conventions.md §12, sorting in the browser)
         return [game.to_json() for game in repository.games(account_id, language)]
 
     @blueprint.get("/<int:account_id>/stats/achievements/open")

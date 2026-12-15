@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * One account's achievements by Steam's percentage (T9, PLAN_frontend/prototyp_T9_V2.html): PercentageHistogram with
+ * One account's achievements by Steam's percentage: PercentageHistogram with
  * two more choices, which achievements (unlocked, open or both stacked) and, for the open ones, in which games
  * (started or all). The browser remembers them like the others. The filters of the list below do not apply here.
  */

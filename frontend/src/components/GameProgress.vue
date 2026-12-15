@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Progress of one account in one game: a bar with "unlocked / total" and the share, green at 100 %.
- * Without known unlocks (CONVENTIONS.md §12) or without achievements a badge says why instead.
+ * Without known unlocks (docs/conventions.md §12) or without achievements a badge says why instead.
  * After an earlier fetch the bar stays, with a badge that the state may be outdated (hidden, schema_outdated).
  */
 import { BBadge } from 'bootstrap-vue-next'
@@ -12,7 +12,7 @@ import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useI18n } from '@/i18n'
 
 const { game, compact = false } = defineProps<{
-  /** A game of an account (T5), or an owner on the game page (T7) */
+  /** A game of an account, or an owner on the game page */
   game: Pick<AccountGame, 'achievements' | 'unlocked' | 'achievements_status'>
   /** Narrow places (tiles): share below the bar instead of next to it */
   compact?: boolean

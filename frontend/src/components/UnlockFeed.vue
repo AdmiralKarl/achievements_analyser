@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Unlocks over time, latest first, with a heading per day (T10, PLAN_frontend/prototyp_T10.html): the list of both
+ * Unlocks over time, latest first, with a heading per day: the list of both
  * "Recently unlocked" (all players) and the activity of a profile. The page says which unlocks (`endpoint`, `scope`).
  *
  * - One row per player, game and day (UnlockGroupItem), grouped by the server. A page counts these rows, 50 each.

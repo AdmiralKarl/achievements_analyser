@@ -1,4 +1,4 @@
-"""The rule whose stored data other web users see (G4), against a real PostgreSQL test container. Needs Docker."""
+"""The rule whose stored data other web users see, against a real PostgreSQL test container. Needs Docker."""
 
 from typing import Optional
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Dashboard layout of a page with many analyses (PLAN_frontend/PLAN.md): a sidebar of sub-pages, the content next
+ * Dashboard layout of a page with many analyses: a sidebar of sub-pages, the content next
  * to it (default slot, usually a RouterView). Below the lg breakpoint the sidebar becomes a horizontal bar above the
  * content that scrolls sideways.
  * `count` adds a small number behind the label, e.g. how many accounts are linked.

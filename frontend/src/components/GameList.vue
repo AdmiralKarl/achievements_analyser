@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="T extends ListedGame">
 /**
- * A list of games in one of three views (T5, PLAN_frontend/prototyp_T5.html): a table, rows like Steam with a large
+ * A list of games in one of three views: a table, rows like Steam with a large
  * header image, or tiles. Image, name (with the parts a search matched) and the link to the game are the same for
  * every list; what else is known about a game comes from the page:
  *

@@ -1,11 +1,11 @@
-"""Read-only data of the games for the web layer (CONVENTIONS.md §4: reading without logic): their names, and one game
+"""Read-only data of the games for the web layer (docs/conventions.md §4: reading without logic): their names, and one game
 for its page.
 
 Everything of a game comes at once, without pages: even a game with 5000 achievements stays small enough, and the
-browser filters and sorts (CONVENTIONS.md §12, decided in PLAN.md).
+browser filters and sorts (docs/conventions.md §12).
 - Archived achievements count nowhere, neither as achievement nor as unlock.
 - Owners are public accounts only: a private profile's stored games and unlocks may be long outdated.
-- Unlocks count only once fetched (CONVENTIONS.md §12).
+- Unlocks count only once fetched (docs/conventions.md §12).
 """
 
 from collections import defaultdict
@@ -122,7 +122,7 @@ class GameStatsRepository:
         return list(sets.values())
 
     def owners(self, app_id: int, members: Optional[Collection[int]] = None) -> list[GameOwner]:
-        """The public accounts owning the game, by name; with `members` only these of them (a group, T12)."""
+        """The public accounts owning the game, by name; with `members` only these of them (a group)."""
         accounts = public_accounts(members)
         owners = self._session.execute(
             select(
@@ -153,7 +153,7 @@ class GameStatsRepository:
                 avatar_url=avatar_url,
                 playtime_minutes=playtime,
                 achievements_status=status,
-                # Unlocks stored before a first successful fetch are not trusted either (CONVENTIONS.md §12)
+                # Unlocks stored before a first successful fetch are not trusted either (docs/conventions.md §12)
                 unlocks=unlocks.get(account_id, {}) if known else None,
             )
             for account_id, name, avatar_url, playtime, status, known in owners

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * One row of a list of single achievements ("easily missed", open achievements; T6) with the panel "who of us has
- * it", as on the game page (T7, variant A): AchievementRow with the game, the counter "k of n" (WhoCounter) and the
+ * One row of a list of single achievements ("easily missed", open achievements) with the panel "who of us has
+ * it", as on the game page: AchievementRow with the game, the counter "k of n" (WhoCounter) and the
  * panel (AchievementOwners). Only our public players who started the game count.
  *
  * - The lists mix achievements of many games, so the panel loads its data only when opened

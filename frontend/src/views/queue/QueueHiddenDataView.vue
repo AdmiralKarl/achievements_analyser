@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * "Dead data" (T15): accounts that hide their games now, with how much of them is stored but shown nowhere, and the
+ * "Dead data": accounts that hide their games now, with how much of them is stored but shown nowhere, and the
  * orphans, stored games that no account showing its games owns. Only counts and games every user sees on "All games",
  * so the queue role is enough; who owns an orphan only for admin, as the stored data itself on the player pages. The
  * orphans no account owns any more can be deleted, all at once.

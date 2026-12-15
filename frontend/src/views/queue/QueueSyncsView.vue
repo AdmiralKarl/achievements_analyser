@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Syncs (T15, variant a): running and planned refresh themselves; ended ones only when a sync ends or with "Reload",
+ * Syncs: running and planned refresh themselves; ended ones only when a sync ends or with "Reload",
  * so the sorted table does not jump under the pointer.
  */
 import { BAlert, BButton } from 'bootstrap-vue-next'

@@ -3,7 +3,7 @@ import { ref, shallowRef, watch, type Ref } from 'vue'
 import { useReauthStore } from '@/stores/reauth'
 
 /**
- * Sends the change of a user dialog (T14). If the server wants the password first, it is asked for and the change
+ * Sends the change of a user dialog. If the server wants the password first, it is asked for and the change
  * sent once more, so the inputs stay. Done, the dialog closes and `done` gets the message for the page.
  * `reset` fills the inputs anew each time the dialog opens, also if it is already open when it is created: the page
  * creates its dialogs only once a user is chosen, and that is the moment the first one opens.

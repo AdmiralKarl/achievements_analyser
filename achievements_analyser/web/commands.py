@@ -7,7 +7,7 @@
 For create-user, the password is asked for twice and hidden, so it never ends up in the shell history.
 Flask-Security's own `users create` cannot be used: it insists on an email address, and our users have none.
 Flask-Security has no command to delete a user. delete-user is the only way to delete an admin: in the web no role
-manages its own kind (CONVENTIONS.md §11).
+manages its own kind (docs/conventions.md §11).
 Everything else comes from Flask-Security's commands, with the username as identity, e.g.
 
     flask --app achievements_analyser.web.app users deactivate <name>

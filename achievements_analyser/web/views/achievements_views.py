@@ -1,5 +1,5 @@
 """Achievements of all games. Plain reading without logic, so the views use the repositories directly
-(CONVENTIONS.md §4)."""
+(docs/conventions.md §4)."""
 
 from collections.abc import Callable
 from typing import Any, Final

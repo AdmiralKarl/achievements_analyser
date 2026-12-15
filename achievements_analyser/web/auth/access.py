@@ -48,7 +48,7 @@ class Access(StrEnum):
 
     def allows(self, roles: Collection[str]) -> bool:
         """Whether a logged-in user with these roles may call an endpoint with this access."""
-        # admin passes every role check (CONVENTIONS.md §11)
+        # admin passes every role check (docs/conventions.md §11)
         return self.role is None or self.role in roles or RoleName.ADMIN in roles
 
 

@@ -1,4 +1,4 @@
-"""Data classes of the sync table, passed between the layers (CONVENTIONS.md §4)."""
+"""Data classes of the sync table, passed between the layers (docs/conventions.md §4)."""
 
 from dataclasses import dataclass
 from typing import Optional

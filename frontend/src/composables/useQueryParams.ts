@@ -13,7 +13,7 @@ export type QueryChanges = Record<string, string | undefined>
 const underway = new WeakMap<Router, { query: LocationQueryRaw; push: boolean }>()
 
 /**
- * Settings of a list kept in the URL's query (T6), so a link or the back button shows the same list. Pages read
+ * Settings of a list kept in the URL's query, so a link or the back button shows the same list. Pages read
  * single values with `get` and parse them themselves (an invalid value counts as missing); `set` changes several at
  * once in one history entry. A value equal to its default is left out (undefined), so the URLs stay short.
  */

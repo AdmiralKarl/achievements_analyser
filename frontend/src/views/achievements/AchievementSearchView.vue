@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * "Search" (T13, variant A of PLAN_frontend/prototyp_T13.html): achievements of all games by name, in the chosen language
+ * "Search": achievements of all games by name, in the chosen language
  * and in English, and by description. The server searches, also with typing errors, and sends pages, best hits first; the
  * rules are in AchievementSearchRepository.
  *

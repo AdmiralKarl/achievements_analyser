@@ -25,12 +25,12 @@ export interface ProfileTile {
 const DASH = '–'
 
 /**
- * The key figures of a profile in two rows (decided 2026-12-02, Nachbesserungen vor T9):
+ * The key figures of a profile in two rows:
  * - `head`: the four that matter most, in the head of every sub-page: Ø completion as Steam, Ø completion over all
  *   games, unlocked achievements and their share of all achievements.
  * - `more`: nice to know, on the sub-page "Overview": last unlock (is the account active?), perfect games, rarest
  *   unlock, Ø rarity.
- * Only games with fetched unlocks count (CONVENTIONS.md §12). An account whose data is not shown, or one where nothing is known yet,
+ * Only games with fetched unlocks count (docs/conventions.md §12). An account whose data is not shown, or one where nothing is known yet,
  * gets dashes: "0 achievements" would claim more than we know.
  */
 export function useProfileTiles(account: Ref<AccountInfo | null>, overview: Ref<AccountOverview | null>) {

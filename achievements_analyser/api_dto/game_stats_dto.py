@@ -80,7 +80,7 @@ class GameOwner(AccountLabel, frozen=True):
     unlocks: Annotated[
         Optional[dict[str, Optional[datetime]]],
         Meta(
-            description="by api_name; null while never fetched (CONVENTIONS.md §12), with hidden or schema_outdated the "
+            description="by api_name; null while never fetched (docs/conventions.md §12), with hidden or schema_outdated the "
             "state of an earlier fetch. The time is null if the platform gave none."
         ),
     ]

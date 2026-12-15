@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Sub-page "Groups" of a profile (T12): the groups the player is in, also with a private profile. A new group starts
+ * Sub-page "Groups" of a profile: the groups the player is in, also with a private profile. A new group starts
  * with the player, unless they show no achievements: nobody can add them to a group then (useMemberChoice).
  */
 import { BAlert, BButton, BSpinner } from 'bootstrap-vue-next'

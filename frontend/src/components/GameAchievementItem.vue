@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * One achievement on the game page (T7): AchievementRow without the game, with the chosen player's state, the counter
+ * One achievement on the game page: AchievementRow without the game, with the chosen player's state, the counter
  * "k of n" (WhoCounter) and the panel with who of us has it (AchievementOwners). The lists of single achievements use
  * ListedAchievementItem instead, which loads the panel's data when opened; here the page has it all already.
  *

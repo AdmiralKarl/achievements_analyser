@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Deleting the orphans no account owns, after asking once more (decided 2026-12-13: fresh login, all at once). */
+/** Deleting the orphans no account owns, after asking once more (fresh login, all at once). */
 import { BAlert, BModal } from 'bootstrap-vue-next'
 import { computed } from 'vue'
 

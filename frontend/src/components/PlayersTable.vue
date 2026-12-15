@@ -63,7 +63,7 @@ const progressOf = computed(() => new Map(progress.map((figures) => [figures.acc
 
 /**
  * null: unknown. Figures over the unlocks are also unknown when no game with achievements counts yet (none fetched,
- * e.g. all hidden): "0 achievements" would claim more than we know (CONVENTIONS.md §12)
+ * e.g. all hidden): "0 achievements" would claim more than we know (docs/conventions.md §12)
  */
 function figureOf(account: AccountInfo, key: Exclude<keyof AccountFigures, 'account_id'>): number | null {
   const figures = progressOf.value.get(account.account_id)

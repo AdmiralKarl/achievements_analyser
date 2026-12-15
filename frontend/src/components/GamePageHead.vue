@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Head of a game's page (T7): picture, name, release, link to the store and the key figures. The default slot comes
+ * Head of a game's page: picture, name, release, link to the store and the key figures. The default slot comes
  * between them, for whom the figures are about.
  */
 import { BBadge } from 'bootstrap-vue-next'

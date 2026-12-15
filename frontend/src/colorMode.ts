@@ -8,7 +8,7 @@ import { readonly, ref } from 'vue'
  * Bootstrap's examples set the attribute in an inline script at the top of <head>; our CSP forbids inline
  * scripts, so main.ts calls initColorMode() before mounting the app. The page is still empty until then.
  *
- * Without a stored choice the page is dark (decided 2026-11-26, PLAN_frontend/PLAN.md); "auto" stays selectable.
+ * Without a stored choice the page is dark; "auto" stays selectable.
  */
 export const COLOR_MODES = ['light', 'dark', 'auto'] as const
 export type ColorMode = (typeof COLOR_MODES)[number]

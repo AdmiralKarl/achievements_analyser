@@ -92,7 +92,7 @@ select = [
 ]
 ignore = [
     "E501",  # long lines: texts and comments may stick out
-    "UP045",  # we write Optional[X] (CONVENTIONS.md)
+    "UP045",  # we write Optional[X] (docs/conventions.md §6)
     "RUF002", "RUF003",  # typographic characters such as "–" in comments and docstrings
 ]
 
@@ -108,7 +108,7 @@ script_location = "%(here)s/migrations"
 #   alembic revision --autogenerate --rev-id 0002 -m "add first seen"
 file_template = "%%(rev)s_%%(slug)s"
 
-# Which layer may import which (CONVENTIONS.md §4), checked by lint-imports in scripts/check.sh
+# Which layer may import which (docs/conventions.md §4), checked by lint-imports in scripts/check.sh
 [tool.importlinter]
 root_package = "achievements_analyser"
 # needed to forbid libraries such as sqlalchemy in the services
@@ -163,7 +163,7 @@ forbidden_modules = ["achievements_analyser.crawler"]
 ignore_imports = [
     # Composition root
     "achievements_analyser.task_queue.worker -> achievements_analyser.crawler.*",
-    # A6: retries depend on SteamApiError, the time limits on constants of the clients (TODO_CODE_backend.md)
+    # Known flaw: retries depend on SteamApiError, the time limits on constants of the clients
     "achievements_analyser.task_queue.steam_task -> achievements_analyser.crawler.steam_http",
     "achievements_analyser.task_queue.time_limits -> achievements_analyser.crawler.*",
 ]

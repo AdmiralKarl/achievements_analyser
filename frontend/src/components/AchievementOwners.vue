@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * Who of us has an achievement (T7, PLAN_frontend/prototyp_T7_V2.html, variant A), shown in the panel below its row:
+ * Who of us has an achievement, shown in the panel below its row:
  * on the left those who have it with the date, earliest first and the first one marked; on the right those who lack
  * it with their playtime, most first. Only owners who started the game count, as in the counter "k of n" (WhoCounter).
- * Used on the game page and, since the Nachbesserungen vor T9, below the rows of the lists of single achievements.
+ * Used on the game page and below the rows of the lists of single achievements.
  * Where a name leads, the page decides (accountLink): on the game page and in the lists the game in that player's
  * view (?account=).
  */

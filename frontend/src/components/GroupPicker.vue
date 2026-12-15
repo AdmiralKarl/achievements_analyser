@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Limits a page over all players to one of the groups (useChosenGroup, T12). A comparison is only offered while it is chosen. */
+/** Limits a page over all players to one of the groups (useChosenGroup). A comparison is only offered while it is chosen. */
 import { computed, useId } from 'vue'
 
 import type { GroupListEntry } from '@/api/types'

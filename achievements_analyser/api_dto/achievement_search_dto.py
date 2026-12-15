@@ -1,4 +1,4 @@
-"""The achievement search (T13)."""
+"""The achievement search."""
 
 from collections.abc import Collection
 from dataclasses import dataclass
@@ -18,7 +18,7 @@ class AchievementSearchQuery:
     text: str  # single spaces, none around it
     in_descriptions: bool
     app_id: Optional[int]  # only this game
-    members: Optional[Collection[int]]  # only these accounts are counted (a group, T12); does not change the hits
+    members: Optional[Collection[int]]  # only these accounts are counted (a group); does not change the hits
     page: int  # from 1
     page_size: int
 

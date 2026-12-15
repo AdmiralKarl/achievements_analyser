@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** "Games by rate" (T13): every game with achievements as a dot at its global unlock rate. */
+/** "Games by rate": every game with achievements as a dot at its global unlock rate. */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
 
 import type { GameSummary } from '@/api/types'

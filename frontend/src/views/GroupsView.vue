@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Every group of players as a card (T12, PLAN_frontend/prototyp_T12.html). Everybody sees, changes and deletes all of them.
+ * Every group of players as a card. Everybody sees, changes and deletes all of them.
  * "Compare players" opens the same page as a group, only without a name and without storing anything.
  */
 import { BAlert, BButton, BSpinner } from 'bootstrap-vue-next'

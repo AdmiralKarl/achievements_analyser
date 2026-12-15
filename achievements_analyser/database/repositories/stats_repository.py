@@ -1,4 +1,4 @@
-"""Read-only statistics over the database, for the web layer (CONVENTIONS.md §4: reading without logic).
+"""Read-only statistics over the database, for the web layer (docs/conventions.md §4: reading without logic).
 
 Each statistic is a single SQL statement that only returns counts; no ORM objects are loaded.
 Every statistic takes a GameFilter: over all games, or only over the games some accounts own.
@@ -79,7 +79,7 @@ class StatsRepository:
     def game_summaries(self, language: Language, games: GameFilter = ALL_GAMES) -> list[GameSummary]:
         """Every game, also those without achievements, sorted by app_id.
 
-        Names are in `language`; a missing translation falls back to English (decided in PROJEKTWISSEN.md, Analysen).
+        Names are in `language`; a missing translation falls back to English.
         Owners are public accounts only, and all of them, also when the games are filtered.
         """
         active = (Achievement.archived.is_(False), self._game_condition(games, Achievement.app_id))

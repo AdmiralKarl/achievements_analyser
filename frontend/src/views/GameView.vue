@@ -1,19 +1,19 @@
 <script setup lang="ts">
 /**
- * Page of one game (T7, PLAN_frontend/prototyp_T7_V2.html, variant A): head with key figures, our players in the
+ * Page of one game: head with key figures, our players in the
  * game, and every achievement by set with who of us has it.
  *
  * - Everything of the game comes at once (even 5000 achievements, useGamePage); filter, search and sorting happen here
- *   (CONVENTIONS.md §12, useAchievementFilter). Rows are drawn step by step per set (100, then "100 more · all"); from
+ *   (docs/conventions.md §12, useAchievementFilter). Rows are drawn step by step per set (100, then "100 more · all"); from
  *   300 achievements on, every set but the first starts folded.
  * - ?account=<id> shows the page from one player's point of view: their achievements colored with date and a green
  *   edge, open ones grey, and the filter "open for X". A click on a player (table, panel) sets it.
  * - A click on an achievement's row (or its counter "k of n") opens a panel below it with who has it and who lacks
- *   it; only one is open at a time. T16 adds more to that panel later.
- * - ?group= or ?members= limits the page to the members of a group or comparison (T12, useChosenGroup): what they
+ *   it; only one is open at a time.
+ * - ?group= or ?members= limits the page to the members of a group or comparison (useChosenGroup): what they
  *   reached together, a filter by who has an achievement, and all of them at every achievement.
  * - Filter and sorting live in the URL as well (useQueryParams), so a link shows the same list.
- * - Only owners with fetched unlocks count (CONVENTIONS.md §12); "started" means at least one unlock.
+ * - Only owners with fetched unlocks count (docs/conventions.md §12); "started" means at least one unlock.
  */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
 import { computed, ref, watch } from 'vue'
@@ -35,7 +35,7 @@ import { useQueryParams } from '@/composables/useQueryParams'
 import { useI18n } from '@/i18n'
 import { hasUnlocked } from '@/unlocks'
 
-/** Rows drawn per set at first and per "more" (PLAN.md T7) */
+/** Rows drawn per set at first and per "more" */
 const STEP = 100
 /** From this many achievements on, every set but the first starts folded */
 const FOLD_FROM = 300

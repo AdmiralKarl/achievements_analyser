@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The activity of one account (T10): the calendar (ActivityCalendar) and below it the unlocks over time
+ * The activity of one account: the calendar (ActivityCalendar) and below it the unlocks over time
  * (UnlockFeed), at the very end those Steam gives no time for (UndatedUnlocks).
  *
  * - The year and a field chosen in the calendar filter the list. They live in the URL: year=2026, with a day of it

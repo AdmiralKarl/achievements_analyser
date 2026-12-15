@@ -6,7 +6,7 @@ import { useQueryParams } from '@/composables/useQueryParams'
 import { groupApiPath, type GroupChoice } from '@/groupChoice'
 
 /**
- * The group or comparison a page over all players is limited to, in the URL as ?group=3 or ?members=7,8 (T12). The page
+ * The group or comparison a page over all players is limited to, in the URL as ?group=3 or ?members=7,8. The page
  * provides it; its parts use it for their requests and to keep the group in their links to a game.
  */
 export interface ChosenGroup {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Every stored account with the state of its syncs (T15). Searched in the browser (CONVENTIONS.md §12); `?q=` fills
+ * Every stored account with the state of its syncs. Searched in the browser (docs/conventions.md §12); `?q=` fills
  * the search, e.g. from "add account" for an account that is known already. An account can be deleted while no sync of
  * it waits or runs.
  */

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Sub-page "Games" of a profile (T5, PLAN_frontend/prototyp_T5.html): every owned game with the account's progress.
- * The whole list comes in one answer; search (Fuse.js), status filter and sorting happen here (CONVENTIONS.md §12).
+ * Sub-page "Games" of a profile: every owned game with the account's progress.
+ * The whole list comes in one answer; search (Fuse.js), status filter and sorting happen here (docs/conventions.md §12).
  *
  * - Three views, chosen with icon buttons above the list and remembered in the browser: table, rows like Steam with a
  *   large header image (default), tiles (GameList). Every view sorts with a select next to them, so it does not vanish in one;
@@ -59,7 +59,7 @@ const FILTERS = {
   started: (game: AccountGame) => known(game) && game.unlocked > 0 && game.unlocked < game.achievements,
   notStarted: (game: AccountGame) => known(game) && game.unlocked === 0,
   perfect: (game: AccountGame) => known(game) && game.unlocked === game.achievements,
-  // Unknown or possibly outdated (CONVENTIONS.md §12); the outdated ones also count in the filters above
+  // Unknown or possibly outdated (docs/conventions.md §12); the outdated ones also count in the filters above
   missing: (game: AccountGame) => hasAchievements(game) && (game.unlocked === null || game.achievements_status !== 'fetched'),
   withoutAchievements: (game: AccountGame) => !hasAchievements(game),
   all: () => true,
@@ -118,7 +118,7 @@ const compare = sorting.comparator<AccountGame>(sortValue, (a, b) => sorting.col
 
 const rows = computed(() => {
   const test = FILTERS[filter.value]
-  // Searching: best hits first (decided at the prototype), the sorting applies again once the field is empty
+  // Searching: best hits first, the sorting applies again once the field is empty
   if (hits.value) return hits.value.map((hit) => hit.item).filter(test)
   return (games.value ?? []).filter(test).sort(compare)
 })

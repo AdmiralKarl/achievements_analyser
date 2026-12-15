@@ -13,10 +13,10 @@
  * Zoom as in PercentageHistogram (useAxisZoom). Zoomed in, the dots get more room, so the swarm flattens; the labels go
  * to the lowest and highest games of the visible range.
  * The chart has a fixed height in every mode and zoom: the lowest games are labeled above, the highest below the swarm.
- * A click on a dot (or Enter on the game chosen with the arrow keys) opens the game page (T7).
+ * A click on a dot (or Enter on the game chosen with the arrow keys) opens the game page.
  *
  * A search (Fuse.js, text in the URL) highlights games: the others fade, and the labels go to the best hits. The values
- * as a table are the list of all games (T13), which can be sorted by them.
+ * as a table are the list of all games, which can be sorted by them.
  */
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useRouter } from 'vue-router'

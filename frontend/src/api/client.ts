@@ -2,7 +2,7 @@
  * The only place that talks to the Flask API (/api/...). Every answer is JSON, except 204 without a body; errors have the shape
  * {"meta": {"code": 400}, "response": {"errors": ["Bad Request"]}} (web/errors.py, Flask-Security).
  *
- * Our own errors also carry a machine-readable `code` (ErrorCode in web/errors.py, CONVENTIONS.md §12);
+ * Our own errors also carry a machine-readable `code` (ErrorCode in web/errors.py, docs/conventions.md §12);
  * Flask-Security's do not, but its forms (change password, change username) name the fields that failed in
  * `field_errors`. Their texts are English only, so the frontend shows its own text per field.
  *

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Deactivating a user (T14): logged out everywhere and no more logins; accounts and groups stay. */
+/** Deactivating a user: logged out everywhere and no more logins; accounts and groups stay. */
 import { BAlert, BModal } from 'bootstrap-vue-next'
 import { computed } from 'vue'
 

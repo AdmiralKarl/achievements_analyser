@@ -1,4 +1,4 @@
-"""Base class of the API's answers (CONVENTIONS.md §12)."""
+"""Base class of the API's answers (docs/conventions.md §12)."""
 
 from datetime import datetime, timedelta
 from typing import Any

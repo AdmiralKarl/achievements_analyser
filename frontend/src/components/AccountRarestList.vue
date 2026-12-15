@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /**
- * The unlocked achievements of one account, the rarest (by Steam's percentage) first (T9,
- * PLAN_frontend/prototyp_T9_V2.html). The counterpart of OpenAchievementList, with the same rules:
+ * The unlocked achievements of one account, the rarest (by Steam's percentage) first.
+ * The counterpart of OpenAchievementList, with the same rules:
  * - The server pages (50 per page, PaginationBar). Settings live in the URL: per_game=1|3|5 (default: all), app_id,
  *   hide_dlc=1, page.
  * - While a game is filtered, the limit per game does not apply.
- * - Only games with fetched unlocks count (CONVENTIONS.md §12); a hint names the games left out.
+ * - Only games with fetched unlocks count (docs/conventions.md §12); a hint names the games left out.
  */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
 import { computed, ref } from 'vue'

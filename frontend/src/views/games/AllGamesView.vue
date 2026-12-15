@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * "All games" (T13, variant A of PLAN_frontend/prototyp_T13.html): key figures and every game in the database, also
+ * "All games": key figures and every game in the database, also
  * those without achievements. The whole list comes in one answer; search (Fuse.js, also by the English name), filters,
- * sorting and pages happen here (CONVENTIONS.md §12) and live in the URL.
+ * sorting and pages happen here (docs/conventions.md §12) and live in the URL.
  *
  * - The three views of the list are those of a profile's games (GameList), remembered for this page on its own.
  * - The numbers at the filters count the hits of the search, each filter with the other one applied.

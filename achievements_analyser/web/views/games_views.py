@@ -1,5 +1,5 @@
 """The games, and one game with how our players stand in it, for the game page. Plain reading without logic, so
-the views use the repositories directly (CONVENTIONS.md §4)."""
+the views use the repositories directly (docs/conventions.md §4)."""
 
 from collections.abc import Callable
 from typing import Any
@@ -21,14 +21,14 @@ def games_blueprint(session: Callable[[], Session]) -> Blueprint:
 
     @blueprint.get("")
     def games() -> list[dict[str, Any]]:
-        # The whole list: the browser searches it, and a name is little data (CONVENTIONS.md §12)
+        # The whole list: the browser searches it, and a name is little data (docs/conventions.md §12)
         return [game.to_json() for game in GameStatsRepository(session()).names(language_param())]
 
     @blueprint.get("/<int:app_id>")
     def game(app_id: int) -> dict[str, Any]:
         # Parameters first: an invalid lang answers 400 before the game is looked up
         language = language_param()
-        # Every set at once, even for 5000 achievements: the browser searches, filters and sorts (CONVENTIONS.md §12)
+        # Every set at once, even for 5000 achievements: the browser searches, filters and sorts (docs/conventions.md §12)
         head = GameStatsRepository(session()).head(app_id, language) if app_id <= MAX_ID else None
         if head is None:
             raise ApiError(404, ErrorCode.NOT_FOUND)

@@ -1,13 +1,13 @@
 """Database models for the web login: users and their roles.
 
-Exception to CONVENTIONS.md §4: this is the only module of the database layer that imports the web library.
+Exception to docs/conventions.md §4: this is the only module of the database layer that imports the web library.
 Flask-Security needs its UserMixin/RoleMixin on the mapped classes; the mixins only add methods, no columns.
 Kept apart from the other models so the import and the Pyright exception below stay in this one file.
 
 A web user is someone who logs in to the site. It is independent of the player accounts in account_models.py.
 There is deliberately no email column (no mail server yet) and no login tracking (no IP addresses stored).
 A web user may link player accounts (web_user_linked_account) to see pages from their point of view. A link proves
-nothing and grants no rights: anyone may link any account, several users the same one (PLAN_frontend/PLAN.md, T4).
+nothing and grants no rights: anyone may link any account, several users the same one.
 
 Roles are rows, but every role the code checks is a member of RoleName and is created by a migration,
 never by hand: a new role needs a RoleName member plus a migration that inserts it, removing one needs a
@@ -30,7 +30,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from achievements_analyser.database.models.orm_base import Base
 
-# Association table: which user has which role. Allowed at module level (CONVENTIONS.md §3) like the models.
+# Association table: which user has which role. Allowed at module level (docs/conventions.md §3) like the models.
 WEB_USER_ROLE: Final = Table(
     "web_user_role",
     Base.metadata,
@@ -75,7 +75,7 @@ class WebUser(Base, UserMixin):
         generic failure a wrong password gets. Without one the response would differ and tell an attacker that
         the password was right.
         """
-        # Only compared, never stored, so Python's clock is fine here (CONVENTIONS.md §11 is about stored times)
+        # Only compared, never stored, so Python's clock is fine here (docs/conventions.md §11 is about stored times)
         locked = self.locked_until is not None and self.locked_until > datetime.now(UTC)
         if locked and form_error is not None:
             form_error.append(get_message("GENERIC_AUTHN_FAILED")[0])
@@ -93,7 +93,7 @@ class WebUserLinkedAccount(Base):
     __tablename__ = "web_user_linked_account"
     __table_args__ = (
         # At most one main account per web user. Having none is valid, also with linked accounts: unlinking the main
-        # account does not promote another one (decided 2026-11-27).
+        # account does not promote another one.
         Index("ix_web_user_linked_account_main", "web_user_id", unique=True, postgresql_where=text("is_main")),
     )
 

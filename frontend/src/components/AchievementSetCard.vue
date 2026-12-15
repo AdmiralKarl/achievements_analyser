@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * One set of a game's achievements on the game page (T7), collapsible. The head names the set (the default set as
- * "main game", a DLC with the badge "DLC", a category of the game with a neutral badge, as AchievementRow in T6), how
+ * One set of a game's achievements on the game page, collapsible. The head names the set (the default set as
+ * "main game", a DLC with the badge "DLC", a category of the game with a neutral badge, as AchievementRow does), how
  * many achievements it shows, the chosen player's progress in it and how many of us have all of them.
  * The rows come through the default slot. Large lists are drawn step by step: below the rows the card offers
  * "show N more · show all" while `shown` < `matching`.

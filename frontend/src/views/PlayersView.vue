@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * List of the tracked players (PlayersTable). The accounts and their figures come in two answers, each with the whole
- * list; sorting and searching happen here (CONVENTIONS.md §12).
+ * list; sorting and searching happen here (docs/conventions.md §12).
  */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'
 import { computed, ref } from 'vue'

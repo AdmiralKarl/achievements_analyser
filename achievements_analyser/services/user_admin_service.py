@@ -1,6 +1,6 @@
-"""Managing the web users (T14).
+"""Managing the web users.
 
-Rule (PLAN_frontend/PLAN.md, T14; CONVENTIONS.md §11): no role manages its own kind. Admins are untouchable in the web,
+Rule (docs/conventions.md §11): no role manages its own kind. Admins are untouchable in the web,
 also for themselves; an admin manages everyone else and grants every other role. A user manager manages only users
 without a role and grants nothing. A user may have several roles.
 """

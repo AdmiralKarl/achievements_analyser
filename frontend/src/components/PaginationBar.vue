@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Pages of a list the server pages (CONVENTIONS.md §12): back, the first and last page, two pages around the
+ * Pages of a list the server pages (docs/conventions.md §12): back, the first and last page, two pages around the
  * current one, forward. v-model is the page (from 1). Nothing is shown for a single page.
  */
 import { computed } from 'vue'

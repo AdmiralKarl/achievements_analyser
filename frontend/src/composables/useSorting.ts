@@ -24,7 +24,7 @@ export interface Sorting<K extends string> {
   sortBy: (key: K) => void
   toggleDirection: () => void
   ariaSort: (key: K) => 'ascending' | 'descending' | 'none'
-  /** The state as one value for the server or the URL, as CONVENTIONS.md §12 names it: `name` or `-name` */
+  /** The state as one value for the server or the URL: `name`, or `-name` for descending */
   param: ComputedRef<string>
   /** Takes a value made by `param`; false (and nothing changed) for an unknown key */
   setParam: (value: string) => boolean
@@ -38,7 +38,7 @@ export interface Sorting<K extends string> {
 }
 
 /**
- * Which column a list is sorted by and in which direction, for a table sorted in the browser (CONVENTIONS.md §12)
+ * Which column a list is sorted by and in which direction, for a table sorted in the browser (docs/conventions.md §12)
  * as well as for a list the server sorts (`param`). The column heads are SortableHeader.
  */
 export function useSorting<K extends string>(options: SortingOptions<K>): Sorting<K> {

@@ -1,4 +1,4 @@
-"""UnlockFeedRepository (T10) against a real PostgreSQL test container. Needs Docker, except for the fixed weeks."""
+"""UnlockFeedRepository against a real PostgreSQL test container. Needs Docker, except for the fixed weeks."""
 
 from collections.abc import Collection, Mapping
 from datetime import UTC, date, datetime, timedelta

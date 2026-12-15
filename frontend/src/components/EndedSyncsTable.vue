@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The ended syncs, sorted in the browser (CONVENTIONS.md §12; the server keeps history_days of them). A row opens to
+ * The ended syncs, sorted in the browser (docs/conventions.md §12; the server keeps history_days of them). A row opens to
  * the error, a button to start it again and the failed games.
  */
 import { BButton } from 'bootstrap-vue-next'

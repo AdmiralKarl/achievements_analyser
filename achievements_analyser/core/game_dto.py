@@ -1,4 +1,4 @@
-"""Data classes passed between the layers (CONVENTIONS.md §4).
+"""Data classes passed between the layers (docs/conventions.md §4).
 
 They know neither Steam's JSON format nor the database models.
 """

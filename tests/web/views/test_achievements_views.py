@@ -1,4 +1,4 @@
-"""The achievement search (T13). Tests marked db run against the PostgreSQL test container.
+"""The achievement search. Tests marked db run against the PostgreSQL test container.
 
 What is found and in which order is tested in tests/database/repositories/test_achievement_search_repository.py; here the answer's
 shape and the parameters.

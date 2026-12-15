@@ -1,5 +1,5 @@
 """Statistics over the database. Plain reading without logic, so the views use the repositories directly
-(CONVENTIONS.md §4).
+(docs/conventions.md §4).
 
 ?account=<id> only changes which games are counted. With ?group=<id> or ?members=7,8 (web/group_param.py) "our
 accounts" are only the members of this group or comparison, in every respect.
@@ -33,7 +33,7 @@ from achievements_analyser.web.params import (
 from achievements_analyser.web.paths import API_PREFIX
 from achievements_analyser.web.time_zones import TimeZones
 
-# Defaults of the top lists "missed" and "rarest", decided at the prototypes (PLAN.md T6, T9)
+# Defaults of the top lists "missed" and "rarest"
 TOP_PER_GAME: Final = 3
 TOP_PER_PLAYER: Final = 10
 TOP_LIMIT: Final = 100
@@ -63,7 +63,8 @@ def stats_blueprint(session: Callable[[], Session], time_zones: TimeZones) -> Bl
         # Parameters first: an invalid lang answers 400 before the account ids are looked up
         language = language_param()
         summaries = repository.game_summaries(language, game_filter_param(repository.known_accounts))
-        # The whole list without paging: it stays small for now (CONVENTIONS.md §12, exception for the list of games)
+        # The whole list, although it grows with the database: the chart needs every value and the browser searches it.
+        # Page it or make it smaller from about 2000 games on.
         return [summary.to_json() for summary in summaries]
 
     @blueprint.get("/achievements/missed")

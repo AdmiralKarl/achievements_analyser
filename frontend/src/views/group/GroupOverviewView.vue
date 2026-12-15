@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Sub-page "Overview" of a group (T12): its topics as on the start page, each with a figure of the group and a link.
+ * Sub-page "Overview" of a group: its topics as on the start page, each with a figure of the group and a link.
  * Players and games are sub-pages of the group; the others are the lists of the achievements page, limited to it.
  */
 import { BAlert } from 'bootstrap-vue-next'

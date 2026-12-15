@@ -1,7 +1,7 @@
-"""Read-only lists of single achievements, for the web layer (CONVENTIONS.md §4: reading without logic).
+"""Read-only lists of single achievements, for the web layer (docs/conventions.md §4: reading without logic).
 
 The database filters, limits and sorts; Python only shapes the rows. Common rules:
-- Only unlocks of games fetched at least once count (CONVENTIONS.md §12); the answers say how many games are left out.
+- Only unlocks of games fetched at least once count (docs/conventions.md §12); the answers say how many games are left out.
 - Archived achievements count nowhere, neither as open nor as unlock.
 - "Started" means at least one unlock of a not archived achievement in the game.
 - "Who of us has it" (the counter "k of n" and its panel) only looks at public accounts that started the game.
@@ -57,9 +57,9 @@ from achievements_analyser.database.queries.listed_achievements import (
 
 
 class AchievementListRepository:
-    # The beta "most of us": at least this many public accounts must have started the game (PLAN.md T6, fixed for now)
+    # The beta "most of us": at least this many public accounts must have started the game (fixed for now)
     MOST_OF_US_MIN_OWNERS: Final = 3
-    # rare_unlocks counts the unlocks below each of these percentages (PLAN.md T9; Steam calls below 10 % rare)
+    # rare_unlocks counts the unlocks below each of these percentages (Steam calls below 10 % rare)
     RARE_LIMITS: Final = (1, 5, 10)
 
     def __init__(self, session: Session) -> None:

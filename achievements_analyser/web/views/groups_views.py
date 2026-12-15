@@ -27,7 +27,7 @@ def groups_blueprint(session: Callable[[], Session]) -> Blueprint:
 
     @blueprint.get("")
     def groups() -> list[dict[str, Any]]:
-        # The whole list: it grows with the groups someone creates by hand (CONVENTIONS.md §12)
+        # The whole list: it grows with the groups someone creates by hand (docs/conventions.md §12)
         found = service().groups()
         overviews = GroupStatsRepository(session()).overviews([group.counted_accounts for group in found])
         return [GroupListEntry.of(group, overview).to_json() for group, overview in zip(found, overviews, strict=True)]
@@ -75,7 +75,7 @@ def groups_blueprint(session: Callable[[], Session]) -> Blueprint:
         # Parameters first: an invalid lang answers 400 before the group is looked up
         language = language_param()
         accounts = _group_or_comparison(group_id).counted_accounts
-        # The whole list: limited by the members' libraries (CONVENTIONS.md §12, sorting in the browser)
+        # The whole list: limited by the members' libraries (docs/conventions.md §12, sorting in the browser)
         return [game.to_json() for game in GroupStatsRepository(session()).games(accounts, language)]
 
     def _group_or_comparison(group_id: Optional[int]) -> Group:

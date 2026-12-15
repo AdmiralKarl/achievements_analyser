@@ -1,6 +1,6 @@
-"""Read-only statistics per player account, for the web layer (CONVENTIONS.md §4: reading without logic).
+"""Read-only statistics per player account, for the web layer (docs/conventions.md §4: reading without logic).
 
-- Only games whose unlocks were fetched at least once count towards the figures (CONVENTIONS.md §12).
+- Only games whose unlocks were fetched at least once count towards the figures (docs/conventions.md §12).
 - Archived achievements count nowhere: neither as achievement of a game nor as unlock.
 - A private account gets no figures (None), even if the database still holds data from when it was public.
 """
@@ -198,7 +198,7 @@ class AccountStatsRepository:
                 playtime_minutes=playtime,
                 achievements_status=status,
                 achievements=count,
-                # Unlocks stored before a first successful fetch are not trusted either (CONVENTIONS.md §12)
+                # Unlocks stored before a first successful fetch are not trusted either (docs/conventions.md §12)
                 unlocked=unlocked if known else None,
                 last_unlocked_at=last if known else None,
             )

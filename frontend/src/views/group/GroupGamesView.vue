@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Sub-page "Games" of a group (T12, variant A of PLAN_frontend/prototyp_T12.html): every game with achievements that at
+ * Sub-page "Games" of a group: every game with achievements that at
  * least two members own, with one column per member and what they reached together. The whole list comes in one answer;
- * search, filter and sorting happen here (CONVENTIONS.md §12) and live in the URL.
+ * search, filter and sorting happen here (docs/conventions.md §12) and live in the URL.
  * On a phone the table scrolls sideways, the names of the games stay.
  */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'

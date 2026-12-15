@@ -10,7 +10,7 @@ const STATUS_CODES: Record<number, string> = {
 }
 
 /**
- * A text for the user in the current language: errors.<code> from the language files (CONVENTIONS.md §12).
+ * A text for the user in the current language: errors.<code> from the language files (docs/conventions.md §12).
  * Anything that is not an answer of the API (no connection, invalid JSON) counts as "server not reachable".
  */
 export function errorMessage(error: unknown): string {

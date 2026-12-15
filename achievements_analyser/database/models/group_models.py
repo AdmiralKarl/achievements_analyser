@@ -1,4 +1,4 @@
-"""Database models for groups: player accounts whose achievements are looked at together (T12).
+"""Database models for groups: player accounts whose achievements are looked at together.
 
 Every web user sees every group and may change or delete it; `created_by` grants no rights. How many members a group
 has (2 to 10) is checked by the service, not by the database. An account deleted later leaves its groups, so a group can
@@ -18,7 +18,7 @@ class AccountGroup(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(50))
-    # A deleted web user takes their groups along (decided 2026-12-03)
+    # A deleted web user takes their groups along
     created_by: Mapped[int] = mapped_column(ForeignKey("web_user.id", ondelete="CASCADE"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

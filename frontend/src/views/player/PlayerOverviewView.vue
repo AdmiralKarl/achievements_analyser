@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * Sub-page "Overview" of a profile (variant A of PLAN_frontend/prototyp_T3.html): the second row of key figures
+ * Sub-page "Overview" of a profile: the second row of key figures
  * (last unlock, perfect games, rarest unlock, Ø rarity; the four most important are in the head, useProfileTiles)
- * and how complete the data is. Lists such as "almost complete" follow later (T10).
+ * and how complete the data is. Lists such as "almost complete" follow later.
  * Uses what PlayerProfileView has loaded, no request of its own.
  */
 import { BSpinner } from 'bootstrap-vue-next'

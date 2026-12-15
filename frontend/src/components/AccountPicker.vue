@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * "View for …": switches the point of view of a page with a "me" part between the linked accounts
- * (PLAN_frontend/PLAN.md, T4, variant B). Only on such pages, usually in the actions of the PageHeader, and only
+ * "View for …": switches the point of view of a page with a "me" part between the linked accounts.
+ * Only on such pages, usually in the actions of the PageHeader, and only
  * with at least two linked accounts; with one there is nothing to choose. The choice holds on every such page.
  */
 import { BFormSelect } from 'bootstrap-vue-next'

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Above the game page while it shows one player's point of view (T7, ?account=): whose, how far they are, and the way back. */
+/** Above the game page while it shows one player's point of view (?account=): whose, how far they are, and the way back. */
 import { BSpinner } from 'bootstrap-vue-next'
 
 import type { AccountInfo, GameOwner } from '@/api/types'

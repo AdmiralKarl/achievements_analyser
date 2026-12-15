@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The games page over all players (navbar "Games", T13): a sidebar of analyses, the first one the list of all games.
+ * The games page over all players (navbar "Games"): a sidebar of analyses, the first one the list of all games.
  * The head shows the current sub-page's title (route meta title, subtitle).
  */
 import { computed } from 'vue'

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Choosing 2 to 10 players: for a new group, for changing one, or only to compare them (T12). v-model opens it.
+ * Choosing 2 to 10 players: for a new group, for changing one, or only to compare them. v-model opens it.
  * - A group is saved here; `saved` then has it. `compared` has the chosen account ids, nothing is stored.
  * - Players without visible achievements are grey and cannot be added (useMemberChoice).
  * - Whether a name is free, only the server knows; its answer is shown below the field.

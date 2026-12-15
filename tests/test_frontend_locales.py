@@ -36,7 +36,7 @@ def test_every_language_file_has_the_same_keys():
 
 
 def test_every_api_error_code_has_a_text():
-    """The frontend shows errors.<code> for every error the API answers with (CONVENTIONS.md §12)."""
+    """The frontend shows errors.<code> for every error the API answers with (docs/conventions.md §12)."""
     keys = _keys(_load(Language.ENGLISH))  # the other files have the same keys, see above
 
     assert {f"errors.{code}" for code in ErrorCode} <= keys

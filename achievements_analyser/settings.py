@@ -1,4 +1,4 @@
-"""Settings from environment variables and the config file, read once at an entry point and passed on (CONVENTIONS.md §5).
+"""Settings from environment variables and the config file, read once at an entry point and passed on (docs/conventions.md §5).
 
 This is the only module that reads the environment and the config file.
 """
@@ -58,7 +58,7 @@ def _decode_path(type_: type, value: Any) -> Any:
 class _EnvGroup(Struct, frozen=True):
     """A group of environment variables; the field names map to the variables with `rename`."""
 
-    # Left out of repr(), so the settings can show up in logs and tracebacks (CONVENTIONS.md §7)
+    # Left out of repr(), so the settings can show up in logs and tracebacks (docs/conventions.md §7)
     SECRETS: ClassVar[frozenset[str]] = frozenset()
 
     @classmethod

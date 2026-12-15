@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Giving a user roles or taking them away (T14); only roles the logged-in user may give are offered. */
+/** Giving a user roles or taking them away; only roles the logged-in user may give are offered. */
 import { BAlert, BModal } from 'bootstrap-vue-next'
 import { computed, ref, useId } from 'vue'
 

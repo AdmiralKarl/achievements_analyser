@@ -14,7 +14,7 @@ from achievements_analyser.core.game_enums import AppType, Language, SkipReason
 from achievements_analyser.database.models.orm_base import Base, enum_type
 
 # PostgreSQL ENUM type "language", shared by all translation tables.
-# Allowed at module level (CONVENTIONS.md §3): it is an immutable type description like the
+# Allowed at module level (docs/conventions.md §3): it is an immutable type description like the
 # models themselves, and all tables must use this one object so PostgreSQL gets a single type.
 LANGUAGE_TYPE: Final = enum_type(Language, "language")
 

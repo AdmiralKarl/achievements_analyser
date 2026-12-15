@@ -1,4 +1,4 @@
-"""Error answers of the API and their machine-readable codes (CONVENTIONS.md §12).
+"""Error answers of the API and their machine-readable codes (docs/conventions.md §12).
 
 Every error answer carries one of them, so the frontend can show a translated text (errors.<code> in
 frontend/src/locales/).
@@ -89,7 +89,7 @@ def init_error_handlers(app: Flask) -> None:
 
 
 def error_response(status: int, code: Optional[ErrorCode] = None, details: Optional[Mapping[str, str]] = None) -> Response:
-    """An error in the shape of Flask-Security's, plus a machine-readable code (CONVENTIONS.md §12).
+    """An error in the shape of Flask-Security's, plus a machine-readable code (docs/conventions.md §12).
 
     Only the generic name of the status ("Not Found"), never an exception's description or anything internal.
     Without a code, the general one of the status is used.

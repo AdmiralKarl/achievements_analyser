@@ -1,4 +1,4 @@
-"""The search for achievements of all games (T13), for the web layer (CONVENTIONS.md §4: reading without logic).
+"""The search for achievements of all games, for the web layer (docs/conventions.md §4: reading without logic).
 
 What matches:
 - A name, in the requested language or in English, if it contains the text as typed, or if every word of the text
@@ -14,7 +14,7 @@ achievement, then app id and api name, so pages do not overlap.
 
 PostgreSQL's fuzzystrmatch counts the errors (migration 0012). It counts two swapped letters, the most common typing
 error, as two. So the swapped forms of a word are compared as they are and count as one.
-pg_trgm was tried and found far more wrong words (PLAN.md T13). There is no index: the search reads all names.
+pg_trgm was tried and found far more wrong words. There is no index: the search reads all names.
 """
 
 import re

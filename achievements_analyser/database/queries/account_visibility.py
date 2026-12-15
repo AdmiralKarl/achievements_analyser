@@ -1,4 +1,4 @@
-"""Whose stored games and achievements other web users see (G4)."""
+"""Whose stored games and achievements other web users see."""
 
 from collections.abc import Collection
 from typing import Optional
@@ -14,7 +14,7 @@ def shows_games() -> ColumnElement[bool]:
 
 
 def public_accounts(members: Optional[Collection[int]] = None) -> ColumnElement[bool]:
-    """The accounts that lists and figures over all players are about; with `members` only these of them (a group, T12)."""
+    """The accounts that lists and figures over all players are about; with `members` only these of them (a group)."""
     shown = shows_games()
     return shown if members is None else and_(shown, PlayerAccount.id.in_(members))
 

@@ -10,7 +10,7 @@ const withoutHtmlComments: Plugin = {
   transformIndexHtml: { order: 'post', handler: (html) => html.replace(/[ \t]*<!--[\s\S]*?-->\n?/g, '') },
 }
 
-// Flask serves the built files from dist/ (PROJEKTWISSEN.md, Frontend). There is no dev server:
+// Flask serves the built files from dist/. There is no dev server:
 //   npm run build   production build (minified, type-checked)
 //   npm run watch   rebuilds on every change, readable output for development
 //   npm run check   types, ESLint and the tests (*.test.ts next to the file they test)

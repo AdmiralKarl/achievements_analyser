@@ -1,7 +1,7 @@
 """What the read-only lists of achievements share: which unlocks count, who started a game, and the columns
 of a row.
 
-Shared so that all lists follow the same rules (CONVENTIONS.md §12): only unlocks of games fetched at least once, no
+Shared so that all lists follow the same rules (docs/conventions.md §12): only unlocks of games fetched at least once, no
 archived achievements.
 """
 

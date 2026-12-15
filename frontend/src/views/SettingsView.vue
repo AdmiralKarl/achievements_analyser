@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Settings of the logged-in user (PLAN_frontend/PLAN.md, T4), reached through "Settings" in the user menu.
+ * Settings of the logged-in user, reached through "Settings" in the user menu.
  * Sub-pages in a sidebar: account (username, password), linked accounts, display (language, color mode).
  */
 import { computed } from 'vue'

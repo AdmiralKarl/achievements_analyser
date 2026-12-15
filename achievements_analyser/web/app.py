@@ -1,4 +1,4 @@
-"""Web app entry point and composition root (CONVENTIONS.md §2).
+"""Web app entry point and composition root (docs/conventions.md §2).
 
     flask --app achievements_analyser.web.app run --debug
     flask --app achievements_analyser.web.app access    # list all routes and who may call them
@@ -76,7 +76,7 @@ def create_app(
     app.config.update(security_config(web_env, timedelta(minutes=config.login.reauth_minutes)))
 
     # The "declarative" pattern from the Flask docs (patterns/sqlalchemy), but built here instead of at import
-    # time (CONVENTIONS.md §3): one session per thread and request, removed when the app context ends
+    # time (docs/conventions.md §3): one session per thread and request, removed when the app context ends
     db_session = scoped_session(session_factory)
 
     @app.teardown_appcontext

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * The web users (T14, variant A of PLAN_frontend/prototyp_T14.html). The server says whom the logged-in user may
+ * The web users. The server says whom the logged-in user may
  * manage (not_manageable); the page does not repeat the rule. Search and filter live in the URL.
- * Before a dialog opens the password is asked for if needed (variant A); unlocking and activating have no dialog.
+ * Before a dialog opens the password is asked for if needed; unlocking and activating have no dialog.
  */
 import { BAlert, BBadge, BButton, BDropdown, BDropdownDivider, BDropdownItemButton, BSpinner } from 'bootstrap-vue-next'
 import { computed, ref, shallowRef } from 'vue'

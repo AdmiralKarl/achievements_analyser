@@ -1,6 +1,6 @@
-"""Groups of player accounts whose achievements are looked at together, and comparisons that are not stored (T12).
+"""Groups of player accounts whose achievements are looked at together, and comparisons that are not stored.
 
-Rules (PLAN_frontend/PLAN.md, T12):
+Rules:
 - Every web user sees, changes and deletes every group; who created it makes no difference.
 - A group has 2 to 10 members and a name no other group has, whatever the case.
 - An account whose achievements are not visible cannot be added. One that is in a group already may stay when

@@ -25,7 +25,7 @@ export type NoOwnerReason = 'private' | 'notInGroup' | 'hidden' | 'notOwned'
 
 /**
  * What the page of a game (GameView) shows: the game, its achievements, our players in it and the chosen one (?account=).
- * With a chosen group only its members are "our players" (T12).
+ * With a chosen group only its members are "our players".
  */
 export function useGamePage(appId: Readonly<Ref<number>>, chosen: ChosenGroup) {
   const { locale } = useI18n()

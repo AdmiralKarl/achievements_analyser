@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The players a row of a list is about, as overlapping pictures at its right end (T6, T9): a click on one emits
+ * The players a row of a list is about, as overlapping pictures at its right end: a click on one emits
  * `pick`, the page then filters by that player. From the sixth on "+N" with the names as tooltip.
  */
 import PlayerAvatar from '@/components/PlayerAvatar.vue'

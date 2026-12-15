@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Filter, search and sorting above the achievements of a game (T7); the state is in useAchievementFilter. With a chosen
- * group the filter asks who of its members has an achievement, with the number of achievements for each answer (T12).
+ * Filter, search and sorting above the achievements of a game; the state is in useAchievementFilter. With a chosen
+ * group the filter asks who of its members has an achievement, with the number of achievements for each answer.
  */
 import { useId } from 'vue'
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Filter on one game for a list the server pages (T6): the server can only filter by app id, so the user picks the
+ * Filter on one game for a list the server pages: the server can only filter by app id, so the user picks the
  * game here. SearchPicker searches `games`, which the page loads as a whole; a pick sets v-model to its app id and
  * shows the game as a chip with a button to remove it. The focus goes with it: to that button, and back to the field.
  */

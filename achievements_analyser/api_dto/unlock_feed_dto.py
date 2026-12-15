@@ -39,7 +39,7 @@ type UnlockPeriod = DayRange | WeekdayOfWeek
 class UnlockFeedQuery:
     """Which unlocks the feed shows; see UnlockFeedRepository.feed."""
 
-    members: Optional[Collection[int]]  # only these accounts count (a group, T12); None: every public one
+    members: Optional[Collection[int]]  # only these accounts count (a group); None: every public one
     account_id: Optional[int]  # only this account of them
     time_zone: str  # IANA name, e.g. Europe/Berlin: where a day begins and ends
     period: Optional[UnlockPeriod]
@@ -103,7 +103,7 @@ class UnlockFeedPage(ApiDto, frozen=True):
         Optional[int], Meta(description="unlocks without one that match the filters except the period; not in the list")
     ]
     not_counted_games: Annotated[
-        Optional[int], Meta(description="games with achievements whose unlocks were never fetched (CONVENTIONS.md §12)")
+        Optional[int], Meta(description="games with achievements whose unlocks were never fetched (docs/conventions.md §12)")
     ]
 
 

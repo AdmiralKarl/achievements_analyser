@@ -15,7 +15,7 @@ const VERIFY_PATH = '/api/auth/verify'
 export const isReauthRequired = (error: unknown): boolean => error instanceof ApiError && error.code === 'reauth_required'
 
 /**
- * Asking for the password again before sensitive changes (PLAN_frontend/PLAN.md, T14). ReauthDialog in AppLayout
+ * Asking for the password again before sensitive changes. ReauthDialog in AppLayout
  * shows the question while `asking` is true; everyone who asks at the same time gets the same answer.
  *
  * Two ways in, both needed:

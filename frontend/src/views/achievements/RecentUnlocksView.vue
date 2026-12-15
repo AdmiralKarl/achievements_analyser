@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * "Recently unlocked" (T10, PLAN_frontend/prototyp_T10.html): what all our public players unlocked, latest first
+ * "Recently unlocked": what all our public players unlocked, latest first
  * (UnlockFeed), or only those of a chosen group (useChosenGroup). ?player= shows only one of them. The line above the
  * list says how old the data is: a player's latest unlocks are only here after the next sync.
  */

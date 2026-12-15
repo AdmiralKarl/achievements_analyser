@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Sub-page "Open achievements" of a profile (T6): the account's to-do list, the most common achievements first.
+ * Sub-page "Open achievements" of a profile: the account's to-do list, the most common achievements first.
  * The list itself is OpenAchievementList, shared with "What am I missing?".
  */
 import { computed } from 'vue'

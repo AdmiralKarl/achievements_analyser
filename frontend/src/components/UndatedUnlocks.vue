@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The unlocks of an account Steam gives no time for (T10), at the very end of its activity, as on Steam. Closed at
+ * The unlocks of an account Steam gives no time for, at the very end of its activity, as on Steam. Closed at
  * first; the list loads when opened and follows the filters of the list above it (app_id and rare=1 in the URL).
  * Why there is no time is unknown, so the text only says that Steam gives none.
  */

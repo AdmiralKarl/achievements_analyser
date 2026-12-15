@@ -1,4 +1,4 @@
-"""The user management (T14)."""
+"""The user management."""
 
 from datetime import datetime
 from typing import Annotated, Optional

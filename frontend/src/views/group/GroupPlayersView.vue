@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Sub-page "Players" of a group (T12): the table of the player list with its members only. The figures are about all
+ * Sub-page "Players" of a group: the table of the player list with its members only. The figures are about all
  * games of a player, not only those of the group. Members that count nowhere are listed too, without figures.
  */
 import { BAlert, BSpinner } from 'bootstrap-vue-next'

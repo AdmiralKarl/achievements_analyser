@@ -77,7 +77,7 @@ class OpenAchievementPage(ApiDto, frozen=True):
     page_size: int
     not_counted_games: Annotated[
         Optional[int],
-        Meta(description="games with achievements whose unlocks were never fetched (CONVENTIONS.md §12); null for a private account"),
+        Meta(description="games with achievements whose unlocks were never fetched (docs/conventions.md §12); null for a private account"),
     ]
 
 
@@ -85,7 +85,7 @@ class OpenAchievementPage(ApiDto, frozen=True):
 class MissedAchievementQuery:
     """What "easily missed" shows; see AchievementListRepository.missed_achievements for the exact rules."""
 
-    members: Optional[Collection[int]]  # only these accounts count (a group, T12); None: every public one
+    members: Optional[Collection[int]]  # only these accounts count (a group); None: every public one
     per_game: Optional[int]  # None: no limit. Does not apply with app_id
     per_player: Optional[int]  # counts only rows with a single missing account; None: no limit. Not with player or app_id
     player: Optional[int]  # only achievements this account misses
@@ -118,7 +118,7 @@ class MissedAchievementList(ApiDto, frozen=True):
     items: list[MissedAchievement]
     has_more: Annotated[bool, Meta(description="more rows than the limit")]
     not_counted_games: Annotated[
-        int, Meta(description="owned games of public accounts whose unlocks were never fetched (CONVENTIONS.md §12)")
+        int, Meta(description="owned games of public accounts whose unlocks were never fetched (docs/conventions.md §12)")
     ]
 
 
@@ -138,7 +138,7 @@ class AccountRarestQuery:
     app_id: Optional[int]  # only this game
     hide_dlc: bool
     rare_only: bool  # only below RARE_BELOW
-    undated_only: bool  # only those the platform gave no time for (T10)
+    undated_only: bool  # only those the platform gave no time for
     page: int  # from 1
     page_size: int
 
@@ -169,7 +169,7 @@ class AccountRarestPage(ApiDto, frozen=True):
 class RarestAchievementQuery:
     """What the rarest unlocks over all accounts show; see AchievementListRepository.rarest_achievements."""
 
-    members: Optional[Collection[int]]  # only these accounts count (a group, T12); None: every public one
+    members: Optional[Collection[int]]  # only these accounts count (a group); None: every public one
     per_game: Optional[int]  # None: no limit. Does not apply with app_id
     per_player: Optional[int]  # counts only rows with a single account; None: no limit. Not with player or app_id
     player: Optional[int]  # only achievements this account has
@@ -218,5 +218,5 @@ class RareUnlocks(ApiDto, frozen=True):
         dict[int, int], Meta(description="limit in percent -> different achievements below it that at least one account has")
     ]
     not_counted_games: Annotated[
-        int, Meta(description="owned games of public accounts whose unlocks were never fetched (CONVENTIONS.md §12)")
+        int, Meta(description="owned games of public accounts whose unlocks were never fetched (docs/conventions.md §12)")
     ]
