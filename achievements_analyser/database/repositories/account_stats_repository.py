@@ -7,9 +7,9 @@
 
 from collections import defaultdict
 from collections.abc import Collection, Sequence
-from typing import Final, Optional
+from typing import Any, Final, Optional
 
-from sqlalchemy import ColumnElement, Float, Integer, Subquery, and_, cast, exists, func, select, true
+from sqlalchemy import CTE, ColumnElement, Float, Integer, Row, Subquery, and_, cast, exists, func, select, true
 from sqlalchemy.orm import InstrumentedAttribute, Session, aliased
 
 from achievements_analyser.api_dto.account_stats_dto import (
@@ -84,7 +84,10 @@ class AccountStatsRepository:
         return found[0] if found else None
 
     def rarity(self, account_id: int, language: Language) -> Optional[AccountRarity]:
-        """None for an account without any counted unlock."""
+        """None for an account without any counted unlock.
+
+        One statement, so all parts see the same state even while a sync stores new percentages.
+        """
         unlocks = (
             select(Achievement.app_id, Achievement.api_name, Achievement.icon_url, Achievement.global_percent, UnlockedAchievement.unlocked_at)
             .select_from(UnlockedAchievement)
@@ -95,52 +98,62 @@ class AccountStatsRepository:
                 OwnedGame.achievements_fetched_at.is_not(None),
                 Achievement.archived.is_(False),
             )
-            .subquery("unlocks")
+            .cte("unlocks")
         )
-        average, last_unlocked_at = self._session.execute(
-            select(func.avg(unlocks.c.global_percent), func.max(unlocks.c.unlocked_at))
-        ).one()
-        if average is None:
-            return None
-
         lowest = select(func.min(unlocks.c.global_percent)).scalar_subquery()
-        percent, ties, rarest = self._first_of(unlocks, unlocks.c.global_percent == lowest, language)
+        latest_at = select(func.max(unlocks.c.unlocked_at)).scalar_subquery()
+        rarest = self._first_of(unlocks, unlocks.c.global_percent == lowest, "rarest")
+        latest = self._first_of(unlocks, unlocks.c.unlocked_at == latest_at, "latest")
+        # An aggregate without GROUP BY: always one row, the others joined to it
+        average = select(func.avg(unlocks.c.global_percent).label("average")).subquery("average")
+        row = self._session.execute(
+            select(average.c.average, *self._named(rarest, "rarest", language), *self._named(latest, "latest", language))
+            .select_from(average)
+            .outerjoin(rarest, true())
+            .outerjoin(latest, true())
+        ).one()
+        if row.average is None:
+            return None
+        rarest_unlock = self._unlock_name(row, "rarest")
         last_unlock = None
-        if last_unlocked_at is not None:
+        if row.latest_ties is not None:
             # Of several unlocks at the same time, the rarest is named (LastUnlock)
-            _, last_ties, latest = self._first_of(unlocks, unlocks.c.unlocked_at == last_unlocked_at, language)
-            last_unlock = LastUnlock(unlocked_at=last_unlocked_at, count=last_ties, achievement=latest)
+            last_unlock = LastUnlock(unlocked_at=row.latest_unlocked_at, count=row.latest_ties, achievement=self._unlock_name(row, "latest"))
         return AccountRarity(
-            average_percent=average,
-            rarest=RarestUnlock(global_percent=percent, count=ties, achievement=rarest if ties == 1 else None),
+            average_percent=row.average,
+            rarest=RarestUnlock(
+                global_percent=row.rarest_global_percent, count=row.rarest_ties, achievement=rarest_unlock if row.rarest_ties == 1 else None
+            ),
             last_unlock=last_unlock,
         )
 
-    def _first_of(self, unlocks: Subquery, condition: ColumnElement[bool], language: Language) -> tuple[float, int, UnlockedAchievementName]:
-        """Of the unlocks matching `condition`, the rarest (ties by app id and api name), named in `language`.
-
-        Returns its global percentage, how many unlocks match, and the unlock itself.
-        """
+    @staticmethod
+    def _first_of(unlocks: CTE, condition: ColumnElement[bool], name: str) -> Subquery:
+        """Of the unlocks matching `condition`, the rarest (ties by app id and api name), with how many match."""
         # count() over () is computed before LIMIT: the number of all matching unlocks
-        first = (
-            select(unlocks.c.app_id, unlocks.c.api_name, unlocks.c.icon_url, unlocks.c.global_percent, func.count().over().label("ties"))
+        return (
+            select(unlocks, func.count().over().label("ties"))
             .where(condition)
             .order_by(unlocks.c.global_percent, unlocks.c.app_id, unlocks.c.api_name)
             .limit(1)
-            .subquery("first")
+            .subquery(name)
         )
-        app_id, api_name, icon_url, percent, ties, name, game = self._session.execute(
-            select(
-                first.c.app_id,
-                first.c.api_name,
-                first.c.icon_url,
-                first.c.global_percent,
-                first.c.ties,
-                achievement_name(first.c.app_id, first.c.api_name, language),
-                game_name(first.c.app_id, language),
-            )
-        ).one()
-        return percent, ties, UnlockedAchievementName(app_id, api_name, name, game, icon_url)
+
+    @staticmethod
+    def _named(first: Subquery, prefix: str, language: Language) -> list[ColumnElement[Any]]:
+        """The columns of `first` with its names in `language`, each label starting with `prefix`."""
+        return [
+            *(column.label(f"{prefix}_{column.name}") for column in first.c),
+            achievement_name(first.c.app_id, first.c.api_name, language).label(f"{prefix}_name"),
+            game_name(first.c.app_id, language).label(f"{prefix}_game"),
+        ]
+
+    @staticmethod
+    def _unlock_name(row: Row[Any], prefix: str) -> UnlockedAchievementName:
+        def value(column: str) -> Any:
+            return getattr(row, f"{prefix}_{column}")
+
+        return UnlockedAchievementName(value("app_id"), value("api_name"), value("name"), value("game"), value("icon_url"))
 
     def games(self, account_id: int, language: Language) -> list[AccountGame]:
         """Every owned game of the account, sorted by app id."""
