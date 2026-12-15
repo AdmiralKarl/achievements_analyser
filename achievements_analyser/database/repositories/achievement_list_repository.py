@@ -281,21 +281,28 @@ class AchievementListRepository:
         top = select(kept).order_by(*self._rarest_order(kept)).limit(query.limit + 1).subquery("top")
         rows = self._session.execute(
             listed_achievement_columns(top.c.app_id, top.c.api_name, language)
+            .add_columns(self._started_by(top.c.app_id, accounts).label("owners"))
             .join(top, and_(top.c.app_id == Achievement.app_id, top.c.api_name == Achievement.api_name))
             .order_by(*self._rarest_order(top))
         ).all()
         rows, has_more = rows[: query.limit], len(rows) > query.limit
-        keys = [(row.app_id, row.api_name) for row in rows]
-        unlocked_by = self._unlocking_accounts(keys, accounts)
-        counts = who_counts(self._session, keys, accounts)
+        # A query of its own: if a sync stored between the two, a row may name nobody, but nothing fails
+        unlocked_by = self._unlocking_accounts([(row.app_id, row.api_name) for row in rows], accounts)
         return RarestAchievementList(
-            items=[
-                # Whoever has it started the game, so every row has a count
-                RarestAchievement.of(listed_achievement(row), unlocked_by[row.app_id, row.api_name], counts[row.app_id, row.api_name][0])
-                for row in rows
-            ],
+            items=[RarestAchievement.of(listed_achievement(row), unlocked_by[row.app_id, row.api_name], row.owners) for row in rows],
             has_more=has_more,
             not_counted_games=not_counted_games(self._session, accounts),
+        )
+
+    @staticmethod
+    def _started_by(app_id: ColumnElement[Any], accounts: ColumnElement[bool]) -> ColumnElement[int]:
+        """How many of the accounts started the game `app_id`, with known unlocks."""
+        return (
+            select(func.count())
+            .select_from(OwnedGame)
+            .join(PlayerAccount, PlayerAccount.id == OwnedGame.account_id)
+            .where(OwnedGame.app_id == app_id, accounts, OwnedGame.achievements_fetched_at.is_not(None), started_game())
+            .scalar_subquery()
         )
 
     def rare_unlocks(self, members: Optional[Collection[int]] = None) -> RareUnlocks:
