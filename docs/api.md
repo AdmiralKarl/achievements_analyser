@@ -122,7 +122,7 @@ Every logged-in user may create, change and delete every group. `compare` stands
 | `/api/groups` | POST | USER | Body: `name`, `members` (list of 2 to 10 account ids) | CREATE `account_group`, `account_group_member` | Create a group | `Group`, status `201` |
 | `/api/groups/<group_id>` | GET | USER | Path: `group_id` | READ | One group with its members | `Group` |
 | `/api/groups/<group_id>` | PUT | USER | Path: `group_id`<br>Body: `name`, `members` (the complete new list) | UPDATE `account_group`<br>DELETE and CREATE `account_group_member`: all members are written anew | Change a group | `Group` |
-| `/api/groups/<group_id>` | DELETE | USER | Path: `group_id` | DELETE `account_group`, its `account_group_member` rows go with it. The accounts stay. | Delete a group for everyone | `DeletedGroup` |
+| `/api/groups/<group_id>` | DELETE | USER | Path: `group_id` | DELETE `account_group`, its `account_group_member` rows go with it. The accounts stay. | Delete a group for everyone | status `204` |
 | `/api/groups/<group_id>/games` | GET | USER | Path: `group_id`<br>Query: `lang` | READ | Games of the group with the progress of each member | `[GroupGame]` |
 | `/api/groups/<group_id>/stats/overview` | GET | USER | Path: `group_id` | READ | What the group reached together | `GroupOverview` |
 | `/api/groups/compare` | GET | USER | Query: `members` (required) | READ | The compared accounts | `Group` |
@@ -158,7 +158,7 @@ Who may manage whom is decided in `services/user_admin_service.py`. `403 forbidd
 | `/api/admin/users` | GET | USER_MANAGER | – | READ | All web users, whether the caller may manage each, and the roles the caller may grant | `UserList` |
 | `/api/admin/users` | POST | USER_MANAGER (fresh login) | Body: `username`, `password`, `roles` (list of the roles in `grantable_roles`, may be empty) | CREATE `web_user`, `web_user_role` | Create a user with a start password | `ManagedUser`, status `201`; `409 name_taken` for a taken name |
 | `/api/admin/users/<user_id>` | PATCH | USER_MANAGER (fresh login) | Path: `user_id`<br>Body: `roles` (the complete list afterwards, may be empty) and/or `active` | UPDATE `web_user_role`, `web_user`; deactivating ends all sessions of the user | Change the roles, deactivate or activate | `ManagedUser` |
-| `/api/admin/users/<user_id>` | DELETE | USER_MANAGER (fresh login) | Path: `user_id` | DELETE `web_user`, with the groups the user created, their links and roles | Delete a user | `DeletedUser` |
+| `/api/admin/users/<user_id>` | DELETE | USER_MANAGER (fresh login) | Path: `user_id` | DELETE `web_user`, with the groups the user created, their links and roles | Delete a user | status `204` |
 | `/api/admin/users/<user_id>/password` | PUT | USER_MANAGER (fresh login) | Path: `user_id`<br>Body: `password` | UPDATE `web_user`: new hash, ends all sessions and the lock | Set a new start password | `ManagedUser` |
 | `/api/admin/users/<user_id>/lock` | DELETE | USER_MANAGER (fresh login) | Path: `user_id` | UPDATE `web_user`: ends the lock after wrong passwords | Lift the lock | `ManagedUser` |
 

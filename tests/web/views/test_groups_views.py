@@ -102,7 +102,7 @@ def test_create_change_and_delete(client: FlaskClient, accounts: list[int]) -> N
     assert client.get(path).get_json() == changed.get_json()
 
     deleted = _send(client, "delete", path)
-    assert (deleted.status_code, deleted.get_json()) == (200, {"group_id": group["group_id"]})
+    assert (deleted.status_code, deleted.data) == (204, b"")
     assert client.get(GROUPS).get_json() == []
     for method in ("get", "put", "delete"):
         assert _error(_send(client, method, path, {"name": "Duo", "members": [ada, ben]})) == (404, "not_found", {})

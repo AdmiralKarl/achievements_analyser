@@ -16,4 +16,4 @@ export const setStartPassword = (userId: number, password: string) => putJson<Ma
 
 export const unlockUser = (userId: number) => deleteJson<ManagedUser>(`${USERS}/${userId}/lock`)
 
-export const deleteUser = (userId: number) => deleteJson<{ user_id: number }>(`${USERS}/${userId}`)
+export const deleteUser = (userId: number) => deleteJson<null>(`${USERS}/${userId}`)

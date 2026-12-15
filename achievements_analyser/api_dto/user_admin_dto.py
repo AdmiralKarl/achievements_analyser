@@ -46,6 +46,3 @@ class UserList(ApiDto, frozen=True):
     users: Annotated[list[ManagedUser], Meta(description="by name")]
     grantable_roles: Annotated[list[RoleName], Meta(description="the roles the logged-in user may give")]
 
-
-class DeletedUser(ApiDto, frozen=True):
-    user_id: int

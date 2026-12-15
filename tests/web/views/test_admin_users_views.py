@@ -237,7 +237,8 @@ def test_delete_takes_the_groups_along(login: Login, client: FlaskClient, connec
         session.commit()
     login("georg", PASSWORD)
 
-    assert _send(client, "DELETE", f"{USERS}/{alice}").get_json() == {"user_id": alice}
+    deleted = _send(client, "DELETE", f"{USERS}/{alice}")
+    assert (deleted.status_code, deleted.data) == (204, b"")
 
     assert "alice" not in _users(client)
     assert connection.scalar(select(AccountGroup.id).where(AccountGroup.name == "Koop")) is None

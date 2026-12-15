@@ -8,7 +8,7 @@ from flask import Blueprint
 from flask_security import auth_required, current_user
 from sqlalchemy.orm import Session
 
-from achievements_analyser.api_dto.group_dto import DeletedGroup, Group, GroupListEntry
+from achievements_analyser.api_dto.group_dto import Group, GroupListEntry
 from achievements_analyser.database.repositories.group_repository import GroupRepository
 from achievements_analyser.database.repositories.group_stats_repository import GroupStatsRepository
 from achievements_analyser.services.group_service import GroupService, UnknownGroupError
@@ -57,11 +57,11 @@ def groups_blueprint(session: Callable[[], Session]) -> Blueprint:
 
     @blueprint.delete("/<int:group_id>")
     @auth_required("session")
-    def delete(group_id: int) -> dict[str, Any]:
+    def delete(group_id: int) -> tuple[str, int]:
         with group_errors():
             service().delete(_group_id(group_id))
         session().commit()
-        return DeletedGroup(group_id).to_json()
+        return "", 204
 
     @blueprint.get("/compare/stats/overview")
     @blueprint.get("/<int:group_id>/stats/overview")

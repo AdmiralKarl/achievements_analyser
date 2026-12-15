@@ -8,7 +8,7 @@ from flask import Blueprint, request
 from flask_security import Security, current_user, hash_password
 from sqlalchemy.orm import Session
 
-from achievements_analyser.api_dto.user_admin_dto import DeletedUser, UserList
+from achievements_analyser.api_dto.user_admin_dto import UserList
 from achievements_analyser.core.user_enums import RoleName
 from achievements_analyser.database.repositories.web_user_repository import WebUserRepository
 from achievements_analyser.services.user_admin_service import (
@@ -83,11 +83,11 @@ def admin_users_blueprint(session: Callable[[], Session], security: Security) ->
         return changed(user_id)
 
     @blueprint.delete("/<int:user_id>")
-    def delete(user_id: int) -> dict[str, Any]:
+    def delete(user_id: int) -> tuple[str, int]:
         with _errors():
             service().delete(_actor(), _user_id(user_id))
         session().commit()
-        return DeletedUser(user_id).to_json()
+        return "", 204
 
     return blueprint
 

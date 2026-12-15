@@ -29,10 +29,6 @@ class Group(ApiDto, frozen=True):
         return frozenset(member.account_id for member in self.members if member.left_out is None)
 
 
-class DeletedGroup(ApiDto, frozen=True):
-    group_id: int
-
-
 class GamesTogether(ApiDto, frozen=True):
     total: int
     owned_by_all: int

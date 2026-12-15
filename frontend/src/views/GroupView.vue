@@ -142,7 +142,7 @@ async function remove(): Promise<void> {
   deleting.value = true
   deleteError.value = null
   try {
-    await deleteJson(groupApiPath(choice.value))
+    await deleteJson<null>(groupApiPath(choice.value))
     deleteOpen.value = false
     // "Back" must not lead to a page that is gone
     await router.replace({ name: 'groups' })
