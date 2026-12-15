@@ -11,6 +11,7 @@ from typing import Annotated, Optional
 
 from msgspec import Meta
 
+from achievements_analyser.api_dto.account_stats_dto import AccountLabel
 from achievements_analyser.api_dto.achievement_list_dto import AchievementWithoutGame, ListedAchievement
 from achievements_analyser.api_dto.api_dto import ApiDto
 
@@ -61,12 +62,6 @@ class FeedAchievement(AchievementWithoutGame, frozen=True):
         return cls(**own, unlocked_at=unlocked_at)
 
 
-class FeedAccount(ApiDto, frozen=True):
-    account_id: int
-    name: str
-    avatar_url: Optional[str]
-
-
 class UnlockGroup(ApiDto, frozen=True, omit_defaults=True):
     """What one account unlocked in one game on one day. The counts cover the whole group."""
 
@@ -83,7 +78,7 @@ class UnlockGroup(ApiDto, frozen=True, omit_defaults=True):
         Meta(description="latest first, at most UnlockFeedRepository.MAX_PER_GROUP, so count can be higher"),
     ]
     account: Annotated[
-        Optional[FeedAccount], Meta(description="only in the feed over all accounts; left out, not null, in the others")
+        Optional[AccountLabel], Meta(description="only in the feed over all accounts; left out, not null, in the others")
     ] = None
 
 

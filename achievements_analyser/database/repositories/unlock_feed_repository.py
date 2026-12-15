@@ -29,10 +29,10 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Session
 
+from achievements_analyser.api_dto.account_stats_dto import AccountLabel
 from achievements_analyser.api_dto.unlock_feed_dto import (
     DayCount,
     DayRange,
-    FeedAccount,
     FeedAchievement,
     RareAchievementCount,
     RecentUnlocks,
@@ -125,7 +125,7 @@ class UnlockFeedRepository:
                     first_unlocked_at=row.first_unlocked_at,
                     last_unlocked_at=row.last_unlocked_at,
                     achievements=achievements[row.account_id, row.app_id, row.day],
-                    account=FeedAccount(row.account_id, row.account_name, row.avatar_url) if query.with_account else None,
+                    account=AccountLabel(row.account_id, row.account_name, row.avatar_url) if query.with_account else None,
                 )
                 for row in rows
             ],

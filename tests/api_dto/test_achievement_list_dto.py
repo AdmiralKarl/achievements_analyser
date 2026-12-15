@@ -1,7 +1,8 @@
 from datetime import UTC, date, datetime
 
+from achievements_analyser.api_dto.account_stats_dto import AccountLabel
 from achievements_analyser.api_dto.achievement_list_dto import ListedAchievement, OpenAchievement, SetLabel
-from achievements_analyser.api_dto.unlock_feed_dto import FeedAccount, FeedAchievement, UnlockGroup
+from achievements_analyser.api_dto.unlock_feed_dto import FeedAchievement, UnlockGroup
 
 AT = datetime(2026, 12, 7, 10, 0, tzinfo=UTC)
 LISTED = ListedAchievement(
@@ -25,7 +26,7 @@ def test_a_row_is_the_achievement_with_its_own_fields_beside() -> None:
     assert row.to_json() == LISTED.to_json() | {"owners": 3, "have": 1}
 
 
-def _group(account: FeedAccount | None) -> UnlockGroup:
+def _group(account: AccountLabel | None) -> UnlockGroup:
     return UnlockGroup(
         app_id=620,
         game_name="Portal 2",
@@ -49,5 +50,5 @@ def test_the_achievements_of_a_group_leave_their_game_to_the_group() -> None:
 
 def test_a_group_without_account_leaves_the_field_out() -> None:
     assert "account" not in _group(None).to_json()
-    assert _group(FeedAccount(7, "alice", None)).to_json()["account"] == {"account_id": 7, "name": "alice", "avatar_url": None}
+    assert _group(AccountLabel(7, "alice", None)).to_json()["account"] == {"account_id": 7, "name": "alice", "avatar_url": None}
     assert _group(None).to_json()["day"] == "2026-12-07"

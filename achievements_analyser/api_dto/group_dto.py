@@ -5,6 +5,7 @@ from typing import Annotated, Optional
 
 from msgspec import Meta
 
+from achievements_analyser.api_dto.account_stats_dto import AccountLabel
 from achievements_analyser.api_dto.api_dto import ApiDto
 from achievements_analyser.core.account_enums import AccountVisibility
 
@@ -88,18 +89,12 @@ class GroupOverview(ApiDto, frozen=True):
         )
 
 
-class GroupListMember(ApiDto, frozen=True):
-    account_id: int
-    name: str
-    avatar_url: Optional[str]
-
-
 class GroupListEntry(GroupOverview, frozen=True):
     """A stored group in the list of all groups, with the figures of its overview."""
 
     group_id: int
     name: str
-    members: Annotated[list[GroupListMember], Meta(description="by name")]
+    members: Annotated[list[AccountLabel], Meta(description="by name")]
 
     @classmethod
     def of(cls, group: Group, overview: GroupOverview) -> GroupListEntry:
@@ -108,7 +103,7 @@ class GroupListEntry(GroupOverview, frozen=True):
         return cls(
             group_id=group.group_id,
             name=group.name,
-            members=[GroupListMember(member.account_id, member.name, member.avatar_url) for member in group.members],
+            members=[AccountLabel(member.account_id, member.name, member.avatar_url) for member in group.members],
             games=overview.games,
             achievements=overview.achievements,
             perfect_games=overview.perfect_games,

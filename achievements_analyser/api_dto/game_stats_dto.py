@@ -9,6 +9,7 @@ from typing import Annotated, Optional
 
 from msgspec import Meta
 
+from achievements_analyser.api_dto.account_stats_dto import AccountLabel
 from achievements_analyser.api_dto.api_dto import ApiDto
 from achievements_analyser.core.account_enums import AchievementsStatus
 from achievements_analyser.core.game_enums import AppType
@@ -76,12 +77,9 @@ class GameAchievementSet(ApiDto, frozen=True):
     achievements: list[GameAchievement]
 
 
-class GameOwner(ApiDto, frozen=True):
+class GameOwner(AccountLabel, frozen=True):
     """A public account owning the game, with its unlocks of not archived achievements."""
 
-    account_id: int
-    name: str
-    avatar_url: Optional[str]
     playtime_minutes: int
     achievements_status: AchievementsStatus
     unlocks: Annotated[

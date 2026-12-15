@@ -3,12 +3,12 @@ from typing import Optional
 
 import pytest
 
+from achievements_analyser.api_dto.account_stats_dto import AccountLabel
 from achievements_analyser.api_dto.group_dto import (
     AchievementsTogether,
     GamesTogether,
     Group,
     GroupListEntry,
-    GroupListMember,
     GroupMember,
     GroupOverview,
     PerfectGames,
@@ -45,7 +45,7 @@ def test_list_entry_has_the_group_and_its_overview() -> None:
     entry = GroupListEntry.of(Group(1, "Koop", [_member(1, AccountVisibility.PROFILE_PRIVATE), _member(2)]), _overview())
 
     assert (entry.group_id, entry.name) == (1, "Koop")
-    assert entry.members == [GroupListMember(1, "name 1", "1.jpg"), GroupListMember(2, "name 2", "2.jpg")]
+    assert entry.members == [AccountLabel(1, "name 1", "1.jpg"), AccountLabel(2, "name 2", "2.jpg")]
     assert GroupOverview(entry.games, entry.achievements, entry.perfect_games, entry.not_counted_games) == _overview()
 
 

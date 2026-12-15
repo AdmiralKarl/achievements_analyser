@@ -7,11 +7,11 @@ from typing import Final, Optional
 import pytest
 from sqlalchemy.orm import Session
 
+from achievements_analyser.api_dto.account_stats_dto import AccountLabel
 from achievements_analyser.api_dto.achievement_list_dto import AccountRarestQuery
 from achievements_analyser.api_dto.unlock_feed_dto import (
     DayCount,
     DayRange,
-    FeedAccount,
     RareAchievementCount,
     RecentUnlocks,
     UnlockFeedPage,
@@ -99,7 +99,7 @@ def _keys(page: UnlockFeedPage) -> list[tuple[int, int, date, int]]:
     return [(_account(group).account_id, group.app_id, group.day, group.count) for group in page.items]
 
 
-def _account(group: UnlockGroup) -> FeedAccount:
+def _account(group: UnlockGroup) -> AccountLabel:
     assert group.account is not None
     return group.account
 

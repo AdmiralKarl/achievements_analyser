@@ -14,6 +14,14 @@ from achievements_analyser.api_dto.api_dto import ApiDto
 from achievements_analyser.core.account_enums import AccountVisibility, AchievementsStatus, Platform
 
 
+class AccountLabel(ApiDto, frozen=True):
+    """How a row names a player account."""
+
+    account_id: int
+    name: Annotated[str, Meta(description="chosen by whoever added the account")]
+    avatar_url: Optional[str]
+
+
 class AccountBase(ApiDto, frozen=True):
     """A player account as stored by the last sync."""
 

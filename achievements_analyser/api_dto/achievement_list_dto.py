@@ -11,6 +11,7 @@ from typing import Annotated, Any, Optional
 
 from msgspec import Meta, structs
 
+from achievements_analyser.api_dto.account_stats_dto import AccountLabel
 from achievements_analyser.api_dto.api_dto import ApiDto
 
 
@@ -94,12 +95,9 @@ class MissedAchievementQuery:
     limit: int
 
 
-class MissingAccount(ApiDto, frozen=True):
+class MissingAccount(AccountLabel, frozen=True):
     """An account lacking an achievement in a game it started."""
 
-    account_id: int
-    name: str
-    avatar_url: Optional[str]
     playtime_minutes: int
 
 
@@ -124,12 +122,9 @@ class MissedAchievementList(ApiDto, frozen=True):
     ]
 
 
-class AchievementAccount(ApiDto, frozen=True):
+class AchievementAccount(AccountLabel, frozen=True):
     """A public account that started the achievement's game, and whether it has the achievement."""
 
-    account_id: int
-    name: str
-    avatar_url: Optional[str]
     playtime_minutes: int
     unlocked: bool
     unlocked_at: Annotated[Optional[datetime], Meta(description="null if not unlocked, or if the platform gave no time")]
@@ -183,12 +178,9 @@ class RarestAchievementQuery:
     limit: int
 
 
-class UnlockingAccount(ApiDto, frozen=True):
+class UnlockingAccount(AccountLabel, frozen=True):
     """An account that has an achievement."""
 
-    account_id: int
-    name: str
-    avatar_url: Optional[str]
     unlocked_at: Annotated[Optional[datetime], Meta(description="null if the platform gave no time")]
 
 
@@ -209,12 +201,9 @@ class RarestAchievementList(ApiDto, frozen=True):
     not_counted_games: Annotated[int, Meta(description="as in MissedAchievementList")]
 
 
-class AccountRareUnlocks(ApiDto, frozen=True):
+class AccountRareUnlocks(AccountLabel, frozen=True):
     """How many rare achievements a public account has."""
 
-    account_id: int
-    name: str
-    avatar_url: Optional[str]
     lowest_percent: Annotated[Optional[float], Meta(description="of its rarest unlock; null without any unlock")]
     below: Annotated[
         dict[int, int], Meta(description="limit in percent -> unlocks below it, every limit of RARE_LIMITS")
