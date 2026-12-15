@@ -1,12 +1,13 @@
 [build-system]
-# 64 is the first setuptools version that supports editable installs (pip install -e) via pyproject.toml
-requires = ["setuptools>=64"]
+# 77 is the first setuptools version that reads the license as an SPDX expression
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "achievements_analyser"
 version = "0.1.0"
 description = "Steam achievements analyser"
+license = "AGPL-3.0-or-later"
 requires-python = ">=3.15"
 dependencies = [
     "requests",
