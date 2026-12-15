@@ -102,6 +102,9 @@ const textsOf = (key: Figure['key']) =>
     <template #image>
       <GameImage :name="name" :url="game.header_url" :width="276" />
     </template>
+    <template v-if="game.app_type !== 'game'" #title-extra>
+      <span class="badge text-bg-secondary fw-normal align-middle">{{ t(`appType.${game.app_type}`) }}</span>
+    </template>
     <template #subtitle>
       <template v-if="releaseLine">{{ releaseLine }}</template>
       <BBadge v-if="game.is_early_access" variant="warning" class="ms-1">{{ t('gamePage.release.badge') }}</BBadge>
