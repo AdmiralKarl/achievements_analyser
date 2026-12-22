@@ -15,9 +15,10 @@ import SyncTriggerLabel from '@/components/SyncTriggerLabel.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useOpenRow } from '@/composables/useOpenRow'
+import { useSyncName } from '@/composables/useSyncName'
 import { useSorting, type SortValue } from '@/composables/useSorting'
 import { useI18n } from '@/i18n'
-import { FAILED_GAMES_SHOWN, hasProblem, shownFailedGames, SYNC_RESULTS, syncName, syncResult } from '@/queueSync'
+import { FAILED_GAMES_SHOWN, hasProblem, shownFailedGames, SYNC_RESULTS, syncResult } from '@/queueSync'
 
 const { syncs, busy } = defineProps<{
   syncs: readonly QueueSync[]
@@ -29,6 +30,7 @@ const emit = defineEmits<{ retry: [sync: QueueSync]; importGame: [appId: number]
 const { t } = useI18n()
 const { formatNumber } = useNumberFormat()
 const { formatDateTime } = useDateFormat()
+const nameOf = useSyncName()
 
 type Filter = 'all' | 'problems'
 const filter = ref<Filter>('all')
@@ -50,7 +52,7 @@ function duration(sync: QueueSync): number | null {
 function value(sync: QueueSync, column: Column): SortValue {
   switch (column) {
     case 'what':
-      return syncName(sync) ?? String(sync.app_id)
+      return nameOf(sync)
     case 'result':
       return SYNC_RESULTS.indexOf(syncResult(sync))
     case 'finished':
@@ -141,7 +143,7 @@ function formatDuration(sync: QueueSync): string {
           <tr v-if="isOpen(String(sync.sync_id))">
             <td colspan="7" class="small">
               <div v-if="sync.error" class="text-danger-emphasis mb-1"><i class="bi bi-x-octagon me-1" aria-hidden="true"></i>{{ sync.error }}</div>
-              <div v-if="sync.kind === 'account'" class="mb-1"><SyncCounters :sync="sync" /></div>
+              <div v-if="sync.kind !== 'game'" class="mb-1"><SyncCounters :sync="sync" /></div>
               <div class="text-body-secondary">
                 {{ t('queue.syncs.number', { id: sync.sync_id }) }} · {{ t('queue.syncs.queuedAt', { time: formatDateTime(sync.created_at) }) }} ·
                 <SyncTriggerLabel :sync="sync" />

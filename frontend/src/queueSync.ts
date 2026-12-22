@@ -2,9 +2,10 @@ import type { ActiveSyncs, QueueSync } from '@/api/types'
 
 /**
  * Whom or what a sync is about: the account's name, the name it is added under, the profile as entered, or the game.
- * null for a game without a name in the database; the page shows its app id then.
+ * null for all games and for a game without a name in the database; useSyncName has a text for them.
  */
 export function syncName(sync: QueueSync): string | null {
+  if (sync.kind === 'all_games') return null
   if (sync.kind === 'game') return sync.game_name
   return sync.account?.name ?? sync.new_account_name ?? sync.external_id
 }

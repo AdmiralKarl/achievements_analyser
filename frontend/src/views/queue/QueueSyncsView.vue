@@ -20,8 +20,9 @@ import SyncTriggerLabel from '@/components/SyncTriggerLabel.vue'
 import { useAnswer } from '@/composables/useAnswer'
 import { useAutoRefresh } from '@/composables/useAutoRefresh'
 import { useDateFormat } from '@/composables/useDateFormat'
+import { useSyncName } from '@/composables/useSyncName'
 import { languageOf, useI18n } from '@/i18n'
-import { someSyncEnded, syncName } from '@/queueSync'
+import { someSyncEnded } from '@/queueSync'
 
 const { t, locale } = useI18n()
 const { formatTime, formatClock } = useDateFormat()
@@ -71,7 +72,8 @@ async function queue(step: () => Promise<SyncQueued>, name: string): Promise<voi
     busy.value = false
   }
 }
-const nameOf = (sync: QueueSync) => syncName(sync) ?? t('queue.app', { appId: sync.app_id ?? '?' })
+const nameOf = useSyncName()
+const cancelLabel = (sync: QueueSync) => (sync.kind === 'all_games' ? t('queue.allGames.cancel.button') : t('queue.syncs.cancelOf', { name: nameOf(sync) }))
 const retry = (sync: QueueSync) => queue(() => retrySync(sync.sync_id), nameOf(sync))
 const refetch = (appId: number) => queue(() => importGame(appId), t('queue.app', { appId }))
 </script>
@@ -120,7 +122,7 @@ const refetch = (appId: number) => queue(() => importGame(appId), t('queue.app',
             <td class="small"><SyncTriggerLabel :sync="sync" /></td>
             <td class="small num d-none d-sm-table-cell">{{ formatTime(sync.created_at) }}</td>
             <td class="text-end">
-              <BButton size="sm" variant="outline-secondary" :aria-label="t('queue.syncs.cancelOf', { name: nameOf(sync) })" @click="askCancel(sync)">
+              <BButton size="sm" variant="outline-secondary" :aria-label="cancelLabel(sync)" @click="askCancel(sync)">
                 <i class="bi bi-x-lg" aria-hidden="true"></i>
               </BButton>
             </td>

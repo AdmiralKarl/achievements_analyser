@@ -39,6 +39,7 @@ test.each([
   [{}, 'https://steamcommunity.com/id/klaus'],
   [{ kind: 'game' as const, app_id: 620, game_name: 'Portal 2' }, 'Portal 2'],
   [{ kind: 'game' as const, app_id: 620 }, null],
+  [{ kind: 'all_games' as const, external_id: null }, null],
 ])('%j is about %s', (fields, name) => {
   expect(syncName({ ...SYNC, ...fields })).toBe(name)
 })
@@ -53,6 +54,13 @@ test('progress over the weighted steps, 0 before the plan', () => {
   expect(syncProgress({ ...SYNC, planned: 4, planned_imports: 3, imports_done: 3, planned_links: 4, links_done: 4 })).toBe(100)
   // Counted twice after a worker died: never above 100
   expect(syncProgress({ ...SYNC, planned: 1, planned_imports: 1, imports_done: 2 })).toBe(100)
+})
+
+test('an import of all games has a progress and an end without links', () => {
+  const sync = { ...SYNC, kind: 'all_games' as const, planned: 200, planned_imports: 200, imports_done: 50, started_at: '2026-12-13T10:00:00+00:00' }
+
+  expect(syncProgress(sync)).toBe(25)
+  expect(syncEta(sync, START + 5 * MINUTE)).toEqual({ kind: 'at', endsAt: START + 20 * MINUTE, minutesLeft: 15 })
 })
 
 test('the two steps, each full if there is nothing to do', () => {

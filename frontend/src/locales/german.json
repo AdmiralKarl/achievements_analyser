@@ -1139,6 +1139,7 @@
       "planning": "Spiele werden ermittelt …",
       "counters": {
         "imported": "neu",
+        "reimported": "neu importiert",
         "updated": "aktualisiert",
         "linked": "verknüpft",
         "skipped": "übersprungen",
@@ -1181,6 +1182,23 @@
       "retry": "Erneut starten",
       "queued": "{name} ist eingereiht.",
       "queuedLater": "{name} ist eingereiht. Die Task-Queue war nicht erreichbar, der Zeitplan startet den Abgleich in spätestens 5 Minuten."
+    },
+    "allGames": {
+      "name": "Import aller Spiele",
+      "button": "Alle neu abrufen",
+      "running": "Import aller Spiele läuft, {percent} %",
+      "waiting": "Import aller Spiele wartet",
+      "title": "Alle Spiele neu abrufen?",
+      "text": "{count} gespeichertes Spiel wird vollständig neu von Steam geholt. | {count} gespeicherte Spiele werden vollständig neu von Steam geholt.",
+      "duration": "Das dauert mindestens {duration}",
+      "waits": "Der Import kommt vor den Abgleichen aus dem Zeitplan dran. Solange er läuft, startet kein Abgleich eines Accounts.",
+      "confirm": "Alle neu abrufen",
+      "cancel": {
+        "button": "Import aller Spiele abbrechen",
+        "title": "Import aller Spiele abbrechen?",
+        "running": "{done} von {planned} Spielen sind fertig. Die übrigen behalten ihren bisherigen Stand.",
+        "done": "Der Import aller Spiele ist abgebrochen."
+      }
     },
     "cancelDialog": {
       "title": "Abgleich von {name} abbrechen?",

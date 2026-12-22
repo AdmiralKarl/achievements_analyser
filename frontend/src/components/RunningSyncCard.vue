@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** A running sync: its two steps, the guessed end and what it did so far, with a button to cancel it. */
+/** A running sync: its steps, the guessed end and what it did so far, with a button to cancel it. */
 import { BButton } from 'bootstrap-vue-next'
 import { computed } from 'vue'
 
@@ -24,10 +24,10 @@ const { formatNumber } = useNumberFormat()
 const { formatTime } = useDateFormat()
 const steps = computed(() => {
   const { imports, links } = syncSteps(sync)
-  return [
-    { key: 'import', label: t('queue.syncs.steps.import'), step: imports, none: t('queue.syncs.steps.importsNone') },
-    { key: 'link', label: t('queue.syncs.steps.link'), step: links, none: t('queue.syncs.steps.linksNone') },
-  ]
+  const importRow = { key: 'import', label: t('queue.syncs.steps.import'), step: imports, none: t('queue.syncs.steps.importsNone') }
+  // An import of all games links nothing
+  if (sync.kind === 'all_games') return [importRow]
+  return [importRow, { key: 'link', label: t('queue.syncs.steps.link'), step: links, none: t('queue.syncs.steps.linksNone') }]
 })
 const eta = computed(() => syncEta(sync, now))
 </script>

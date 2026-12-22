@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Every game in the database with its last import, oldest first. The server pages and searches; search, filter
- * and page live in the URL. A game can be fetched again; that runs before every account sync.
+ * and page live in the URL. A game can be fetched again; that runs before every account sync. All of them together
+ * take their turn among the account syncs.
  */
 import { BAlert, BButton } from 'bootstrap-vue-next'
 import { computed, ref, watch } from 'vue'
@@ -9,6 +10,7 @@ import { computed, ref, watch } from 'vue'
 import { errorMessage } from '@/api/errorMessage'
 import { importGame } from '@/api/queue'
 import type { ActiveSyncs, QueueGame, QueueGamePage, QueueSync } from '@/api/types'
+import AllGamesImportDialog from '@/components/AllGamesImportDialog.vue'
 import AutoRefreshBar from '@/components/AutoRefreshBar.vue'
 import ErrorAlert from '@/components/ErrorAlert.vue'
 import FuzzySearchInput from '@/components/FuzzySearchInput.vue'
@@ -23,6 +25,7 @@ import { useQueryParams } from '@/composables/useQueryParams'
 import { useUrlSearch } from '@/composables/useUrlSearch'
 import { isMessageKey, useI18n } from '@/i18n'
 import { GAME_SEARCH_MIN, gameSearchText } from '@/queueGames'
+import { syncProgress } from '@/queueSync'
 
 /** Milliseconds */
 const TYPING_PAUSE = 300
@@ -53,10 +56,9 @@ const active = useAnswer<ActiveSyncs>('/api/admin/queue/syncs/active')
 const auto = useAutoRefresh(active.reload)
 const loadedAt = ref<string | null>(null)
 watch(active.data, () => (loadedAt.value = new Date().toISOString()))
-const syncOf = computed(() => {
-  const syncs = active.data.value ? [...active.data.value.running, ...active.data.value.waiting] : []
-  return new Map<number, QueueSync>(syncs.flatMap((sync) => (sync.app_id === null ? [] : [[sync.app_id, sync]])))
-})
+const syncs = computed(() => (active.data.value ? [...active.data.value.running, ...active.data.value.waiting] : []))
+const syncOf = computed(() => new Map<number, QueueSync>(syncs.value.flatMap((sync) => (sync.app_id === null ? [] : [[sync.app_id, sync]]))))
+const allGamesSync = computed(() => syncs.value.find((sync) => sync.kind === 'all_games'))
 
 const doneMessage = ref<string | null>(null)
 const actionError = ref<string | null>(null)
@@ -75,6 +77,13 @@ async function refetch(game: QueueGame): Promise<void> {
   } finally {
     busy.value = false
   }
+}
+
+const allGamesOpen = ref(false)
+function allGamesQueued(message: string): void {
+  actionError.value = null
+  doneMessage.value = message
+  active.reload()
 }
 
 function problemText(problem: NonNullable<QueueGame['problem']>): string {
@@ -110,6 +119,15 @@ const summary = computed(() => {
       </BButton>
     </div>
     <span v-if="summary" class="ms-auto small text-body-secondary" aria-live="polite">{{ summary }}</span>
+  </div>
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    <span v-if="allGamesSync" class="small text-body-secondary">
+      <i :class="['bi me-1', allGamesSync.status === 'running' ? 'bi-arrow-repeat' : 'bi-hourglass']" aria-hidden="true"></i>
+      {{ allGamesSync.status === 'running' ? t('queue.allGames.running', { percent: formatNumber(syncProgress(allGamesSync)) }) : t('queue.allGames.waiting') }}
+    </span>
+    <BButton v-else size="sm" variant="outline-primary" :disabled="active.data.value === null" @click="allGamesOpen = true">
+      <i class="bi bi-cloud-download me-1" aria-hidden="true"></i>{{ t('queue.allGames.button') }}
+    </BButton>
   </div>
   <AutoRefreshBar :on="auto.on.value" :loaded-at="loadedAt" @toggle="auto.toggle" />
   <ErrorAlert :message="error" />
@@ -170,6 +188,8 @@ const summary = computed(() => {
     <p class="small text-body-secondary mt-2">{{ t('queue.games.hint') }}</p>
   </template>
   <p v-else-if="loading" class="text-body-secondary">{{ t('common.loading') }}</p>
+
+  <AllGamesImportDialog v-model="allGamesOpen" @done="allGamesQueued" />
 </template>
 
 <style scoped>

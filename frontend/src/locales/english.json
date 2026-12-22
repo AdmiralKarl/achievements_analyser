@@ -1139,6 +1139,7 @@
       "planning": "Finding the games …",
       "counters": {
         "imported": "new",
+        "reimported": "imported again",
         "updated": "updated",
         "linked": "linked",
         "skipped": "skipped",
@@ -1181,6 +1182,23 @@
       "retry": "Start again",
       "queued": "{name} is queued.",
       "queuedLater": "{name} is queued. The task queue could not be reached; the schedule starts the sync within 5 minutes."
+    },
+    "allGames": {
+      "name": "Import of all games",
+      "button": "Fetch all again",
+      "running": "Import of all games is running, {percent}%",
+      "waiting": "Import of all games is waiting",
+      "title": "Fetch all games again?",
+      "text": "{count} stored game is fetched from Steam again in full. | {count} stored games are fetched from Steam again in full.",
+      "duration": "This takes at least {duration}",
+      "waits": "The import comes before the scheduled syncs. While it runs, no account sync starts.",
+      "confirm": "Fetch all again",
+      "cancel": {
+        "button": "Cancel the import of all games",
+        "title": "Cancel the import of all games?",
+        "running": "{done} of {planned} games are done. The others stay as they were.",
+        "done": "The import of all games is cancelled."
+      }
     },
     "cancelDialog": {
       "title": "Cancel the sync of {name}?",

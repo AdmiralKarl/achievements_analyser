@@ -595,15 +595,15 @@ export interface QueueOverview {
   last_day: { ended: number; with_failed_games: number; failed: number }
 }
 
-/** A row of the sync table (QueueSync in api_dto/queue_dto.py): an account sync or a single game */
+/** A row of the sync table (QueueSync in api_dto/queue_dto.py): an account sync, a single game or all games */
 export interface QueueSync {
   sync_id: number
-  kind: 'account' | 'game'
+  kind: 'account' | 'game' | 'all_games'
   status: 'waiting' | 'running' | 'finished' | 'failed' | 'aborted' | 'cancelled'
   trigger: 'manual' | 'schedule'
   /** Username; null for the schedule or a deleted user */
   requested_by: string | null
-  /** null for a game, and for an account not yet saved or deleted since */
+  /** null for games, and for an account not yet saved or deleted since */
   account: { account_id: number; name: string; visibility: AccountVisibility } | null
   /** As entered: SteamID64 or profile link; only accounts */
   external_id: string | null
@@ -638,8 +638,16 @@ export interface QueueSync {
 /** GET /api/admin/queue/syncs/active */
 export interface ActiveSyncs {
   running: QueueSync[]
-  /** In the order they start: single games, then account syncs by hand, then by schedule */
+  /** In the order they start: single games, then account syncs and all games by hand, then by schedule */
   waiting: QueueSync[]
+}
+
+/** GET /api/admin/queue/games/import: what an import of all games takes */
+export interface AllGamesEffort {
+  /** Stored games, without skipped apps */
+  games: number
+  /** At least, if the calls to Steam only wait for the rate limit */
+  seconds: number
 }
 
 /** GET /api/admin/queue/accounts: every stored account with the state of its syncs */
