@@ -11,6 +11,7 @@ from enum import StrEnum
 class SyncKind(StrEnum):
     ACCOUNT = "account"  # an account sync: profile, owned games, imports and links
     GAME = "game"  # a single game imported by hand; not part of the queue of account syncs
+    ALL_GAMES = "all_games"  # a full import of every stored game; waits in the queue of account syncs
 
 
 class SyncStatus(StrEnum):
