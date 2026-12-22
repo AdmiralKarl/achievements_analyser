@@ -69,13 +69,11 @@ class GameImportService:
         with self._db() as store:
             stored_state = store.get_schema_state(app_id)
 
-        unchanged = stored_state == SchemaState(schema_version=first.schema_version, schema_hash=first.schema_hash)
+        unchanged = stored_state == self._state_of(first)
         if unchanged and not full:
-            percentages = {achievement.api_name: achievement.global_percent for achievement in first.achievements}
-            display_orders = {achievement.api_name: achievement.display_order for achievement in first.achievements}
             with self._db() as store:
                 store.delete_skipped_app(app_id)
-                store.update_percentages(app_id, percentages, display_orders)
+                self._update_percentages(store, first, game_fetched=True)
                 store.save_store_item(store_item)
             logger.info("Game %s: schema unchanged, updated percentages and store data", app_id)
             return ImportResult.UPDATED
@@ -101,6 +99,32 @@ class GameImportService:
             reason = "asked for, schema unchanged" if unchanged else "schema changed"
         logger.info("Game %s: full import (%s)", app_id, reason)
         return ImportResult.IMPORTED
+
+    def check_percentages(self, app_id: int) -> bool:
+        """Update only the global percentages of a stored game, with a single Steam call.
+
+        False if its schema has changed: then nothing is saved and the game needs an import. The new percentages
+        may belong to other sets than the stored ones.
+        """
+        with self._db() as store:
+            # Before asking Steam, so a game that keeps failing does not stay the first in line
+            store.note_percentages_check(app_id)
+        schema = self._steam.fetch_game_achievements(app_id, self._languages[0])
+        with self._db() as store:
+            if store.get_schema_state(app_id) != self._state_of(schema):
+                return False
+            self._update_percentages(store, schema, game_fetched=False)
+        return True
+
+    @staticmethod
+    def _state_of(schema: GameSchema) -> SchemaState:
+        return SchemaState(schema_version=schema.schema_version, schema_hash=schema.schema_hash)
+
+    @staticmethod
+    def _update_percentages(store: GameStore, schema: GameSchema, *, game_fetched: bool) -> None:
+        percentages = {achievement.api_name: achievement.global_percent for achievement in schema.achievements}
+        display_orders = {achievement.api_name: achievement.display_order for achievement in schema.achievements}
+        store.update_percentages(schema.app_id, percentages, display_orders, game_fetched=game_fetched)
 
     def _skip(self, skipped: SkippedApp) -> ImportResult:
         with self._db() as store:

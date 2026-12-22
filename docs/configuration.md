@@ -63,6 +63,15 @@ The fields with their description, lower bound and recommended value are `LoginC
 
 How often the task queue syncs the accounts. Beat looks for due accounts once an hour, so `interval_hours` takes effect to the hour at best. A sync fetches only what is older than the `*_max_age_days`; lower values mean more Steam calls per sync. Once a day beat deletes the rows of the sync table that ended more than `history_days` ago.
 
+### `[percentages]`
+
+How often the global percentages of the achievements are fetched, apart from the account syncs. Every `interval_minutes` beat queues a run, unless no game is due or the last run has not ended. It takes its turn among the syncs.
+
+- `delta_hours` is the time between two fetches of the same game. A run takes its share of the games at least one account owns: 24 runs in a delta of 24 hours take a twenty-fourth each, those not checked for the longest time first. A run that had to wait makes the time longer.
+- One call to Steam per game, and a full import if its achievements have changed.
+- A shorter `interval_minutes` means more, smaller runs in the list of syncs, a shorter `delta_hours` more calls to Steam.
+- An `interval_minutes` longer than `delta_hours` fetches every game in every run.
+
 ### `[web]`
 
 Only the web app reads it. `statement_timeout_seconds` is how long one database query of a request may run; then PostgreSQL cancels it and the request ends with `500` and a traceback in the log. Worker syncs and migrations have no limit.

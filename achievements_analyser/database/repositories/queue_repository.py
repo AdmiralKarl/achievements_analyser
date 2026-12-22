@@ -274,10 +274,14 @@ class QueueRepository:
     @staticmethod
     def _game_rows(language: Language) -> Select[*tuple[Any, ...]]:
         failed_at = func.coalesce(SyncRun.finished_at, func.now())
+        # A later fetch of the percentages settles only a failed one, not a failed import
+        settled = and_(SyncRun.kind == SyncKind.PERCENTAGES, func.coalesce(Game.percentages_checked_at > failed_at, False))
         # The last failure of each app
         failures = (
             select(SyncFailedGame.app_id, SyncFailedGame.reason, failed_at.label("failed_at"))
             .join(SyncRun, SyncRun.id == SyncFailedGame.sync_id)
+            .outerjoin(Game, Game.app_id == SyncFailedGame.app_id)
+            .where(~settled)
             .ext(distinct_on(SyncFailedGame.app_id))
             .order_by(SyncFailedGame.app_id, failed_at.desc())
             .subquery()

@@ -1,14 +1,15 @@
 """The sync table as the queue of syncs: only one runs at a time, the tasks note their progress there."""
 
 import logging
+import math
 from collections.abc import Mapping
 from datetime import timedelta
 from types import MappingProxyType
 from typing import Final, Optional
 
-from achievements_analyser.core.stores import SyncStore, Transactions
+from achievements_analyser.core.stores import SyncActiveError, SyncStore, Transactions
 from achievements_analyser.core.sync_dto import GameOutcome, PlannedWork, StartedSync
-from achievements_analyser.core.sync_enums import GameStep, SyncCounter, SyncStatus
+from achievements_analyser.core.sync_enums import GameStep, SyncCounter, SyncStatus, SyncTrigger
 from achievements_analyser.services.account_sync_service import LinkResult
 from achievements_analyser.services.game_import_service import ImportResult
 
@@ -33,11 +34,22 @@ class SyncQueueService:
     # A link answers SCHEMA_OUTDATED once more after the game was imported again
     SCHEMA_OUTDATED_REASON: Final = "schema still outdated after a new import"
 
-    def __init__(self, db: Transactions[SyncStore], interval: timedelta, history: timedelta, stalled_after: timedelta) -> None:
+    def __init__(
+        self,
+        db: Transactions[SyncStore],
+        interval: timedelta,
+        history: timedelta,
+        stalled_after: timedelta,
+        percentages_interval: timedelta,
+        percentages_delta: timedelta,
+    ) -> None:
+        """`percentages_interval`: between two runs, `percentages_delta`: between two fetches of the same game."""
         self._db = db
         self._interval = interval
         self._history = history
         self._stalled_after = stalled_after
+        self._percentages_interval = percentages_interval
+        self._percentages_delta = percentages_delta
 
     def is_running(self, sync_id: int) -> bool:
         """Tasks of a sync that has ended (failed, aborted) stop at once, so the queue empties quickly."""
@@ -66,6 +78,23 @@ class SyncQueueService:
             logger.info("%d accounts queued for a sync", queued)
         return queued
 
+    def enqueue_percentages(self) -> bool:
+        """Queue a run that fetches percentages. False if no game is due, or one waits or runs already."""
+        with self._db() as store:
+            if not store.percentages_due(self._percentages_age, limit=1):
+                return False
+            try:
+                store.add_percentages_sync(SyncTrigger.SCHEDULE, None)
+            except SyncActiveError:
+                return False
+        return True
+
+    @property
+    def _percentages_age(self) -> timedelta:
+        # One interval less than the delta: a game checked a few seconds into a run is due again in the run one
+        # delta later, not in the one after it
+        return self._percentages_delta - self._percentages_interval
+
     def delete_old(self) -> int:
         """Forget the syncs that ended longer ago than the history keeps them."""
         with self._db() as store:
@@ -74,11 +103,11 @@ class SyncQueueService:
         return deleted
 
     def start_next(self, celery_id: str) -> Optional[StartedSync]:
-        """Take the next waiting sync (an account or all games), if none runs. `celery_id` is the id its first task will get."""
+        """Take the next waiting sync that takes turns, if none runs. `celery_id` is the id its first task will get."""
         with self._db() as store:
             started = store.start_next(celery_id)
         if started is not None:
-            logger.info("Sync %s started for %s", started.sync_id, started.external_id or "all games")
+            logger.info("Sync %s started for %s", started.sync_id, started.external_id or started.kind)
         return started
 
     def start_game(self, sync_id: int, celery_id: str) -> Optional[int]:
@@ -97,6 +126,14 @@ class SyncQueueService:
         """The games to import: every one in the database now."""
         with self._db() as store:
             app_ids = store.stored_games()
+            store.set_plan(sync_id, None, PlannedWork(games=len(app_ids), imports=len(app_ids), links=0))
+        return app_ids
+
+    def plan_percentages(self, sync_id: int) -> tuple[int, ...]:
+        """The games of this run: an even share, so that every owned game gets its turn within the delta."""
+        with self._db() as store:
+            share = math.ceil(store.count_owned_games() * (self._percentages_interval / self._percentages_delta))
+            app_ids = store.percentages_due(self._percentages_age, limit=share)
             store.set_plan(sync_id, None, PlannedWork(games=len(app_ids), imports=len(app_ids), links=0))
         return app_ids
 

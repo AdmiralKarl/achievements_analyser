@@ -49,11 +49,18 @@ class GameStore(Protocol):
         """
         ...
 
-    def update_percentages(self, app_id: int, percentages: Mapping[str, float], display_orders: Mapping[str, int]) -> None:
+    def note_percentages_check(self, app_id: int) -> None:
+        """Set percentages_checked_at to now. Does nothing if the game is not in the database."""
+        ...
+
+    def update_percentages(
+        self, app_id: int, percentages: Mapping[str, float], display_orders: Mapping[str, int], *, game_fetched: bool
+    ) -> None:
         """Only update the global percentages and display orders (both by api_name) of a game whose schema is unchanged.
 
         The display order is written here too, so that achievements stored before migration 0010 get it on the next
         sync without a full import (and in case a developer reorders achievements without a new schema).
+        `game_fetched`: the store data is up to date too, so last_fetched_at becomes now.
 
         Raises GameNotFoundError if the game is not in the database.
         """
@@ -121,7 +128,7 @@ class SyncStore(Protocol):
     """What the queue of syncs needs from the database (sync_run, sync_failed_game)."""
 
     def start_next(self, celery_id: str) -> Optional[StartedSync]:
-        """Set the next waiting sync (an account or all games) to running, manual ones first, or None if one runs
+        """Set the next waiting sync that takes turns (SyncKind.takes_turns) to running, manual ones first, or None if one runs
         already or none waits."""
         ...
 
@@ -132,6 +139,18 @@ class SyncStore(Protocol):
 
     def stored_games(self) -> tuple[int, ...]:
         """The app ids of every game in the database."""
+        ...
+
+    def count_owned_games(self) -> int:
+        """How many stored games at least one account owns."""
+        ...
+
+    def percentages_due(self, not_checked_for: timedelta, limit: int) -> tuple[int, ...]:
+        """The owned games whose percentages were not checked for that long, the longest ago first."""
+        ...
+
+    def add_percentages_sync(self, trigger: SyncTrigger, requested_by: Optional[int]) -> int:
+        """Add a waiting fetch of the percentages and return its id. Raises SyncActiveError if one waits or runs."""
         ...
 
     def set_plan(self, sync_id: int, account_id: Optional[int], work: PlannedWork) -> None:

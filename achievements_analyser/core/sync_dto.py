@@ -20,7 +20,8 @@ class StartedSync:
     """A sync from the queue that has just been set to running."""
 
     sync_id: int
-    external_id: Optional[str]  # None: the import of all games
+    kind: SyncKind
+    external_id: Optional[str]  # only for an account
     new_account_name: Optional[str]  # only for an account that is not in the database yet
 
 

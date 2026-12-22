@@ -4,14 +4,14 @@ from datetime import UTC, datetime, timedelta
 from typing import Optional
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from achievements_analyser.core.account_enums import Platform
 from achievements_analyser.core.stores import SyncActiveError
 from achievements_analyser.core.sync_dto import GameOutcome, PlannedWork, StartedSync
 from achievements_analyser.core.sync_enums import GameStep, SyncCounter, SyncKind, SyncStatus, SyncTrigger
-from achievements_analyser.database.models.account_models import PlayerAccount
+from achievements_analyser.database.models.account_models import OwnedGame, PlayerAccount
 from achievements_analyser.database.models.sync_models import SyncFailedGame, SyncRun
 from achievements_analyser.database.models.user_models import WebUser
 from achievements_analyser.database.repositories.sync_repository import SyncRepository
@@ -46,7 +46,7 @@ def test_start_next_takes_the_oldest_waiting_sync(session: Session) -> None:
 
     started = SyncRepository(session).start_next("celery-1")
 
-    assert started == StartedSync(sync_id=first.id, external_id="1", new_account_name="Dave")
+    assert started == StartedSync(sync_id=first.id, kind=SyncKind.ACCOUNT, external_id="1", new_account_name="Dave")
     first = _reload(session, first)
     assert (first.status, first.celery_id) == (SyncStatus.RUNNING, "celery-1")
     assert first.started_at is not None
@@ -91,7 +91,9 @@ def test_start_next_takes_all_games_in_the_order_of_the_manual_syncs(session: Se
 
     started = SyncRepository(session).start_next("celery-1")
 
-    assert started == StartedSync(sync_id=all_games.id, external_id=None, new_account_name=None)
+    assert started == StartedSync(
+        sync_id=all_games.id, kind=SyncKind.ALL_GAMES, external_id=None, new_account_name=None
+    )
 
 
 def test_start_next_waits_while_all_games_are_imported(session: Session) -> None:
@@ -129,6 +131,28 @@ def test_percentages_are_added_only_once_and_beside_all_games(session: Session) 
     assert (added.kind, added.status, added.trigger, added.requested_by) == (
         SyncKind.PERCENTAGES, SyncStatus.WAITING, SyncTrigger.SCHEDULE, None
     )
+
+
+def test_percentages_due_takes_owned_games_the_longest_unchecked_first(session: Session) -> None:
+    now = session.scalars(select(func.now())).one()
+    account = PlayerAccount(platform=Platform.STEAM, external_id="1", name="Dave", display_name="Dave", is_public=True)
+    session.add(account)
+    ages: dict[int, Optional[int]] = {10: 23, 20: None, 30: 50, 40: 22, 50: None}
+    for app_id, hours in ages.items():
+        game = make_game(app_id)
+        game.percentages_checked_at = None if hours is None else now - timedelta(hours=hours, seconds=1)
+        session.add(game)
+    session.flush()
+    # Nobody owns 50
+    session.add_all(OwnedGame(account_id=account.id, app_id=app_id, playtime_minutes=1) for app_id in (10, 20, 30, 40))
+    session.flush()
+    repository = SyncRepository(session)
+
+    assert repository.count_owned_games() == 4
+    assert repository.percentages_due(timedelta(hours=23), limit=10) == (20, 30, 10)
+    assert repository.percentages_due(timedelta(hours=23), limit=2) == (20, 30)
+    # An interval longer than the delta: every game
+    assert repository.percentages_due(timedelta(hours=-1), limit=10) == (20, 30, 10, 40)
 
 
 def test_stored_games_are_listed_and_counted(session: Session) -> None:

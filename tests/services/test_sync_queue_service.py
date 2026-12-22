@@ -5,8 +5,9 @@ from typing import Optional
 
 import pytest
 
+from achievements_analyser.core.stores import SyncActiveError
 from achievements_analyser.core.sync_dto import GameOutcome, PlannedWork, StartedSync
-from achievements_analyser.core.sync_enums import GameStep, SyncCounter, SyncStatus
+from achievements_analyser.core.sync_enums import GameStep, SyncCounter, SyncKind, SyncStatus, SyncTrigger
 from achievements_analyser.services.sync_queue_service import SyncQueueService
 from tests.fakes import FakeTransactions
 
@@ -17,15 +18,32 @@ class FakeSyncStore:
         self.ended: list[tuple[int, SyncStatus, Optional[str]]] = []
         self.abort_error: Optional[str] = None
         self.plans: list[tuple[int, Optional[int], PlannedWork]] = []
+        self.owned_games = 653
+        self.due = tuple(range(1, 101))
+        self.due_age: Optional[timedelta] = None
+        self.percentages_active = False
 
     def start_next(self, celery_id: str) -> Optional[StartedSync]:
-        return StartedSync(1, "76561198000000001", None)
+        return StartedSync(1, SyncKind.ACCOUNT, "76561198000000001", None)
 
     def start_game(self, sync_id: int, celery_id: str) -> Optional[int]:
         return None
 
     def stored_games(self) -> tuple[int, ...]:
         return (10, 20)
+
+    def count_owned_games(self) -> int:
+        return self.owned_games
+
+    def percentages_due(self, not_checked_for: timedelta, limit: int) -> tuple[int, ...]:
+        self.due_age = not_checked_for
+        return self.due[:limit]
+
+    def add_percentages_sync(self, trigger: SyncTrigger, requested_by: Optional[int]) -> int:
+        if self.percentages_active:
+            raise SyncActiveError("percentages")
+        self.percentages_active = True
+        return 1
 
     def set_plan(self, sync_id: int, account_id: Optional[int], work: PlannedWork) -> None:
         self.plans.append((sync_id, account_id, work))
@@ -59,9 +77,14 @@ class FakeSyncStore:
         return 1
 
 
-def _service(store: FakeSyncStore) -> SyncQueueService:
+def _service(store: FakeSyncStore, percentages_interval: timedelta = timedelta(hours=1)) -> SyncQueueService:
     return SyncQueueService(
-        FakeTransactions(store), interval=timedelta(hours=24), history=timedelta(days=90), stalled_after=timedelta(minutes=27)
+        FakeTransactions(store),
+        interval=timedelta(hours=24),
+        history=timedelta(days=90),
+        stalled_after=timedelta(minutes=27),
+        percentages_interval=percentages_interval,
+        percentages_delta=timedelta(hours=24),
     )
 
 
@@ -106,3 +129,24 @@ def test_plan_all_games_plans_one_import_per_stored_game() -> None:
 
     assert _service(store).plan_all_games(1) == (10, 20)
     assert store.plans == [(1, None, PlannedWork(games=2, imports=2, links=0))]
+
+
+@pytest.mark.parametrize(("hours", "games"), [(1, 28), (3, 82), (24, 653), (48, 653)])
+def test_a_run_takes_the_share_of_its_interval(hours: int, games: int) -> None:
+    store = FakeSyncStore()
+    store.due = tuple(range(653))
+
+    assert len(_service(store, timedelta(hours=hours)).plan_percentages(1)) == games
+    assert store.plans == [(1, None, PlannedWork(games=games, imports=games, links=0))]
+    assert store.due_age == timedelta(hours=24 - hours)
+
+
+def test_percentages_are_queued_only_if_a_game_is_due_and_no_run_is_active() -> None:
+    store = FakeSyncStore()
+    service = _service(store)
+
+    assert service.enqueue_percentages()
+    assert not service.enqueue_percentages()
+
+    store.percentages_active, store.due = False, ()
+    assert not service.enqueue_percentages()

@@ -43,7 +43,7 @@ class Game(Base):
     # Set by PostgreSQL (now() = start of the transaction): server_default on insert,
     # the repository assigns func.now() on every later import
     last_fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    # When the global percentages were last fetched. None until the first time.
+    # When a fetch of the global percentages last started. None until the first time.
     percentages_checked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
     translations: Mapped[list[GameTranslation]] = relationship(back_populates="game", cascade="all, delete-orphan")

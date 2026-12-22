@@ -5,7 +5,7 @@ from datetime import timedelta
 from types import MappingProxyType
 from typing import Any, Final, Optional
 
-from sqlalchemy import and_, cast, delete, exists, func, literal, or_, select, update
+from sqlalchemy import ColumnElement, and_, cast, delete, exists, func, literal, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -38,7 +38,7 @@ class SyncRepository:
         if self._session.scalar(running.limit(1)) is not None:
             return None
         row = self._session.execute(
-            select(SyncRun.id, SyncRun.external_id, SyncRun.new_account_name)
+            select(SyncRun.id, SyncRun.kind, SyncRun.external_id, SyncRun.new_account_name)
             .where(takes_turns, SyncRun.status == SyncStatus.WAITING)
             # PostgreSQL sorts an enum in the order of its values: manual before schedule
             .order_by(SyncRun.trigger, SyncRun.created_at, SyncRun.id)
@@ -59,7 +59,9 @@ class SyncRepository:
         except IntegrityError:
             # Another worker started a sync since the check above (ix_sync_run_one_running)
             return None
-        return StartedSync(sync_id=row.id, external_id=row.external_id, new_account_name=row.new_account_name)
+        return StartedSync(
+            sync_id=row.id, kind=row.kind, external_id=row.external_id, new_account_name=row.new_account_name
+        )
 
     def start_game(self, sync_id: int, celery_id: str) -> Optional[int]:
         return self._session.scalar(
@@ -86,6 +88,24 @@ class SyncRepository:
 
     def stored_games(self) -> tuple[int, ...]:
         return tuple(self._session.scalars(select(Game.app_id).order_by(Game.app_id)))
+
+    def count_owned_games(self) -> int:
+        return self._session.scalars(select(func.count()).select_from(Game).where(self._is_owned())).one()
+
+    def percentages_due(self, not_checked_for: timedelta, limit: int) -> tuple[int, ...]:
+        checked_at = Game.percentages_checked_at
+        return tuple(
+            self._session.scalars(
+                select(Game.app_id)
+                .where(self._is_owned(), or_(checked_at.is_(None), checked_at < func.now() - not_checked_for))
+                .order_by(checked_at.nulls_first(), Game.app_id)
+                .limit(limit)
+            )
+        )
+
+    @staticmethod
+    def _is_owned() -> ColumnElement[bool]:
+        return exists().where(OwnedGame.app_id == Game.app_id)
 
     def set_plan(self, sync_id: int, account_id: Optional[int], work: PlannedWork) -> None:
         self._session.execute(
@@ -261,7 +281,7 @@ class SyncRepository:
         # Checked by the database at this moment, not by a list shown before; owned_game is RESTRICT anyway
         try:
             deleted = self._session.scalars(
-                delete(Game).where(~exists().where(OwnedGame.app_id == Game.app_id)).returning(Game.app_id)
+                delete(Game).where(~self._is_owned()).returning(Game.app_id)
             ).all()
         except IntegrityError as error:
             # A sync gave one of them an owner meanwhile; the caller's transaction is rolled back

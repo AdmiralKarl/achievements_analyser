@@ -220,6 +220,17 @@ class SyncConfig(Struct, frozen=True, forbid_unknown_fields=True):
     ]
 
 
+class PercentagesConfig(Struct, frozen=True, forbid_unknown_fields=True):
+    interval_minutes: Annotated[
+        int,
+        Meta(ge=1, description="Minutes between two runs that fetch global percentages", extra={"recommended": 60}),
+    ]
+    delta_hours: Annotated[
+        int,
+        Meta(ge=1, description="Hours between two fetches of the same game", extra={"recommended": 24}),
+    ]
+
+
 class WebConfig(Struct, frozen=True, forbid_unknown_fields=True):
     statement_timeout_seconds: Annotated[
         int,
@@ -237,6 +248,7 @@ class AppConfig(Struct, frozen=True, forbid_unknown_fields=True):
     login: LoginConfig
     steam: SteamApiConfig
     sync: SyncConfig
+    percentages: PercentagesConfig
     web: WebConfig
 
     @classmethod

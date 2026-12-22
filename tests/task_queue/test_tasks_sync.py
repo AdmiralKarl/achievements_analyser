@@ -14,7 +14,7 @@ from achievements_analyser.core.account_dto import Privacy
 from achievements_analyser.core.game_dto import SchemaState
 from achievements_analyser.core.game_enums import Language
 from achievements_analyser.core.sync_dto import GameOutcome, PlannedWork, StartedSync
-from achievements_analyser.core.sync_enums import GameStep, SyncCounter, SyncStatus
+from achievements_analyser.core.sync_enums import GameStep, SyncCounter, SyncStatus, SyncTrigger
 from achievements_analyser.services.account_sync_service import (
     AccountSyncPlan,
     AccountSyncService,
@@ -58,6 +58,15 @@ class RecordingSyncStore:
 
     def stored_games(self) -> tuple[int, ...]:
         return ()
+
+    def count_owned_games(self) -> int:
+        return 0
+
+    def percentages_due(self, not_checked_for: timedelta, limit: int) -> tuple[int, ...]:
+        return ()
+
+    def add_percentages_sync(self, trigger: SyncTrigger, requested_by: Optional[int]) -> int:
+        return 1
 
     def set_plan(self, sync_id: int, account_id: Optional[int], work: PlannedWork) -> None:
         pass
@@ -105,7 +114,8 @@ def _app(
             steam, FakeTransactions(account_store), timedelta(days=7), timedelta(days=30), timedelta(days=30)
         ),
         sync_queue=SyncQueueService(
-            FakeTransactions(sync_store), timedelta(hours=24), timedelta(days=90), TaskTimeLimits.stalled_after()
+            FakeTransactions(sync_store), timedelta(hours=24), timedelta(days=90), TaskTimeLimits.stalled_after(),
+            percentages_interval=timedelta(hours=1), percentages_delta=timedelta(hours=24),
         ),
     )
     return build_worker_celery(REDIS_ENV, deps)
@@ -125,6 +135,26 @@ def test_import_counts_its_result() -> None:
 
     assert _import(_app(FakePlatform(), store), 10, ends_game=False) == "imported"
     assert store.outcomes == [GameOutcome(10, SyncCounter.IMPORTED, ends_game=False, step=GameStep.IMPORT)]
+
+
+def test_check_of_the_percentages_counts_as_updated() -> None:
+    store = RecordingSyncStore()
+    state = schema(10, Language.ENGLISH, ("ACH_A",))
+    app = _app(
+        FakePlatform(achievements={10: ("ACH_A",)}), store,
+        schema_state=SchemaState(schema_version=state.schema_version, schema_hash=state.schema_hash),
+    )
+
+    assert app.tasks[names.CHECK_PERCENTAGES].apply(args=(SYNC_ID, 10)).get() == "updated"
+    assert store.outcomes == [GameOutcome(10, SyncCounter.UPDATED, ends_game=True, step=GameStep.IMPORT)]
+
+
+def test_check_of_the_percentages_that_keeps_failing_counts_as_failed() -> None:
+    store = RecordingSyncStore()
+
+    assert _app(FakePlatform(failing={10}), store).tasks[names.CHECK_PERCENTAGES].apply(args=(SYNC_ID, 10)).get() == FAILED
+    [outcome] = store.outcomes
+    assert (outcome.counter, outcome.ends_game) == (SyncCounter.FAILED, True)
 
 
 def test_import_that_keeps_failing_counts_as_failed_after_the_last_attempt() -> None:

@@ -467,6 +467,33 @@ def test_games_the_longest_unfetched_first_with_their_problems(client: FlaskClie
     assert [game["achievements"] for game in page["items"]][2:4] == [0, 3]
 
 
+@pytest.mark.usefixtures("queue_manager")
+def test_a_later_fetch_of_the_percentages_settles_only_a_failed_one(client: FlaskClient, connection: Connection) -> None:
+    now = datetime.now(UTC)
+    games = [make_game(app_id) for app_id in (10, 20, 30)]
+    for game, checked_days_ago in zip(games, (1, 3, 1), strict=True):
+        game.last_fetched_at = now - timedelta(days=9)
+        game.percentages_checked_at = now - timedelta(days=checked_days_ago)
+    [import_id, percentages_id, *_] = _add(
+        connection,
+        _account_sync("76561198000000001", SyncStatus.FINISHED, finished_at=now - timedelta(days=4)),
+        SyncRun(kind=SyncKind.PERCENTAGES, status=SyncStatus.FINISHED, trigger=SyncTrigger.SCHEDULE,
+                finished_at=now - timedelta(days=2)),
+        *games,
+    )
+    _add(
+        connection,
+        SyncFailedGame(sync_id=percentages_id, app_id=10, reason="percentages"),
+        SyncFailedGame(sync_id=percentages_id, app_id=20, reason="percentages"),
+        # The import failed before, the percentages too, but only these were fetched since
+        SyncFailedGame(sync_id=import_id, app_id=30, reason="import"),
+        SyncFailedGame(sync_id=percentages_id, app_id=30, reason="percentages"),
+    )
+
+    problems = {game["app_id"]: game["problem"]["reason"] for game in _games(client, "&problems=1")["items"]}
+    assert problems == {20: "percentages", 30: "import"}
+
+
 @pytest.mark.usefixtures("queue_manager", "queue_games")
 @pytest.mark.parametrize(
     ("query", "app_ids", "total"),

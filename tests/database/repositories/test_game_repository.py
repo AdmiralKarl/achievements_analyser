@@ -219,7 +219,7 @@ def test_update_percentages_writes_a_few_statements(session: Session, statements
     session.expire_all()
     statements.clear()
 
-    repository.update_percentages(APP_ID, {"a": 61.5, "b": 10.0}, {"a": 0, "b": 0})
+    repository.update_percentages(APP_ID, {"a": 61.5, "b": 10.0}, {"a": 0, "b": 0}, game_fetched=True)
 
     writes = [" ".join(s.split()) for s in statements if s.lstrip().upper().startswith(("UPDATE", "INSERT", "DELETE"))]
     # Nothing about sets or translations
@@ -230,6 +230,30 @@ def test_update_percentages_writes_a_few_statements(session: Session, statements
     assert session.get_one(Achievement, (APP_ID, "a")).global_percent == 61.5
 
 
+def test_update_percentages_alone_leaves_last_fetched_at(session: Session):
+    """Otherwise the account sync would never fetch the store data again."""
+    _save_full(session, 50.0)
+    fetched_at = datetime(2026, 1, 2, tzinfo=UTC)
+    session.execute(update(Game).values(last_fetched_at=fetched_at, percentages_checked_at=None))
+
+    GameRepository(session).update_percentages(APP_ID, {"a": 50.0}, {"a": 0}, game_fetched=False)
+
+    times = session.execute(select(Game.last_fetched_at, Game.percentages_checked_at)).one()
+    assert tuple(times) == (fetched_at, session.scalar(select(func.now())))
+
+
+def test_note_percentages_check_sets_only_its_time(session: Session):
+    _save_full(session, 50.0)
+    fetched_at = datetime(2026, 1, 2, tzinfo=UTC)
+    session.execute(update(Game).values(last_fetched_at=fetched_at, percentages_checked_at=None))
+
+    GameRepository(session).note_percentages_check(APP_ID)
+    GameRepository(session).note_percentages_check(440)  # not in the database
+
+    times = session.execute(select(Game.last_fetched_at, Game.percentages_checked_at)).one()
+    assert tuple(times) == (fetched_at, session.scalar(select(func.now())))
+
+
 def test_update_percentages_leaves_unchanged_achievements_untouched(session: Session):
     repository = GameRepository(session)
     repository.save_game(_schema(_achievement("a", percent=50.0), _achievement("b", percent=10.0)), STORE_ITEM)
@@ -238,7 +262,7 @@ def test_update_percentages_leaves_unchanged_achievements_untouched(session: Ses
     places = select(Achievement.api_name, literal_column("achievement.ctid::text")).order_by(Achievement.api_name)
     a_before, b_before = session.execute(places).all()
 
-    repository.update_percentages(APP_ID, {"a": 61.5, "b": 10.0}, {"a": 0, "b": 0})
+    repository.update_percentages(APP_ID, {"a": 61.5, "b": 10.0}, {"a": 0, "b": 0}, game_fetched=True)
 
     a_after, b_after = session.execute(places).all()
     assert a_after != a_before
@@ -250,7 +274,7 @@ def test_update_percentages_warns_about_unknown_achievements(session: Session, c
     repository.save_game(_schema(_achievement("a", percent=50.0)), STORE_ITEM)
     _age_history(session)
 
-    repository.update_percentages(APP_ID, {"a": 61.5, "new": 1.0}, {"a": 0, "new": 1})
+    repository.update_percentages(APP_ID, {"a": 61.5, "new": 1.0}, {"a": 0, "new": 1}, game_fetched=True)
 
     assert "not in the database: ['new']" in caplog.text
     assert session.scalars(select(Achievement.global_percent)).all() == [61.5]
@@ -277,7 +301,7 @@ def _save_full(session: Session, percent: float) -> None:
 
 
 def _save_percentages(session: Session, percent: float) -> None:
-    GameRepository(session).update_percentages(APP_ID, {"a": percent}, {"a": 0})
+    GameRepository(session).update_percentages(APP_ID, {"a": percent}, {"a": 0}, game_fetched=True)
 
 
 @pytest.mark.parametrize("save", [_save_full, _save_percentages])
@@ -315,7 +339,7 @@ def test_percent_history_leaves_out_achievements_steam_did_not_send(session: Ses
     repository.save_game(_schema(_achievement("a"), _achievement("gone")), STORE_ITEM)
     _age_history(session)
 
-    repository.update_percentages(APP_ID, {"a": 50.0}, {"a": 0})
+    repository.update_percentages(APP_ID, {"a": 50.0}, {"a": 0}, game_fetched=True)
     repository.save_game(_schema(_achievement("a")), STORE_ITEM)
 
     assert _history(session, "a") == [(0, 500, 1, 0)]
@@ -364,7 +388,7 @@ def test_update_percentages_fills_a_missing_display_order(session: Session):
     session.execute(update(Achievement).values(display_order=None))
     session.expire_all()
 
-    repository.update_percentages(APP_ID, {"a": 50.0, "b": 50.0}, {"a": 1, "b": 0})
+    repository.update_percentages(APP_ID, {"a": 50.0, "b": 50.0}, {"a": 1, "b": 0}, game_fetched=True)
 
     assert session.get_one(Achievement, (APP_ID, "a")).display_order == 1
     assert session.get_one(Achievement, (APP_ID, "b")).display_order == 0
@@ -414,7 +438,7 @@ def test_full_import_fills_a_missing_internal_key_but_not_first_seen_at(session:
 
 def test_update_percentages_of_unknown_game_raises(session: Session):
     with pytest.raises(GameNotFoundError):
-        GameRepository(session).update_percentages(APP_ID, {"a": 1.0}, {"a": 0})
+        GameRepository(session).update_percentages(APP_ID, {"a": 1.0}, {"a": 0}, game_fetched=True)
 
 
 def test_store_data_is_updated_in_place(session: Session, statements: list[str]):

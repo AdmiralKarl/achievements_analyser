@@ -8,7 +8,7 @@ An account sync runs as one workflow; the sync table (services/sync_queue_servic
                 entry: import_game [5] | link_game [6], or only one of them
 
 The import of all games is a workflow in the same queue: plan_all_games is replaced by a chord of import_game [5]
-and finish_sync [7].
+and finish_sync [7]. The percentages are fetched the same way, by plan_percentages and check_percentages.
 
 A single game imported by hand is one task, import_single_game, in the interactive queue.
 
@@ -24,7 +24,8 @@ from celery import Celery, chain, chord
 from celery.canvas import Signature
 from celery.utils import uuid
 
-from achievements_analyser.core.sync_dto import PlannedWork
+from achievements_analyser.core.sync_dto import PlannedWork, StartedSync
+from achievements_analyser.core.sync_enums import SyncKind
 from achievements_analyser.services.account_sync_service import (
     AccountSyncPlan,
     AccountSyncService,
@@ -112,17 +113,23 @@ def register_tasks(app: Celery, deps: WorkerDeps) -> None:
         started = sync_queue.start_next(workflow_id)
         if started is None:
             return None
-        workflow: Signature[Any]
-        if started.external_id is None:
-            workflow = plan_all_games.si(started.sync_id).set(task_id=workflow_id)
-        else:
-            workflow = chain(
-                fetch_account.si(started.sync_id, started.external_id).set(task_id=workflow_id),
-                plan_sync.s(started.sync_id, started.new_account_name),
-            )
         # Stays linked when the planning task replaces itself, then to every task of the chord too
-        workflow.apply_async(link_error=fail_sync.si(started.sync_id))
+        _workflow(started, workflow_id).apply_async(link_error=fail_sync.si(started.sync_id))
         return started.sync_id
+
+    def _workflow(started: StartedSync, workflow_id: str) -> Signature[Any]:
+        match started.kind:
+            case SyncKind.ALL_GAMES:
+                return plan_all_games.si(started.sync_id).set(task_id=workflow_id)
+            case SyncKind.PERCENTAGES:
+                return plan_percentages.si(started.sync_id).set(task_id=workflow_id)
+            case SyncKind.ACCOUNT if started.external_id is not None:
+                return chain(
+                    fetch_account.si(started.sync_id, started.external_id).set(task_id=workflow_id),
+                    plan_sync.s(started.sync_id, started.new_account_name),
+                )
+            case _:
+                raise ValueError(f"No workflow for {started}")
 
     @task(app, names.FETCH_ACCOUNT, TaskTimeLimits.fetch_account())
     def fetch_account(self: SteamTask, sync_id: int, external_id: str) -> Optional[dict[str, Any]]:
@@ -157,6 +164,14 @@ def register_tasks(app: Celery, deps: WorkerDeps) -> None:
         header = [import_game.si(sync_id, app_id, True, full=True) for app_id in sync_queue.plan_all_games(sync_id)]
         return self.replace(chord(header, finish_sync.si(sync_id)))
 
+    @task(app, names.PLAN_PERCENTAGES)
+    def plan_percentages(self: SteamTask, sync_id: int) -> Any:
+        """Only the database. Replaces itself with a chord like plan_all_games, one check per game that is due."""
+        if not sync_queue.is_running(sync_id):
+            return None
+        header = [check_percentages.si(sync_id, app_id) for app_id in sync_queue.plan_percentages(sync_id)]
+        return self.replace(chord(header, finish_sync.si(sync_id)))
+
     def _game_tasks(sync_id: int, plan: AccountSyncPlan, game: GameWork) -> Signature[Any]:
         if game.link is None:
             return import_game.si(sync_id, game.app_id, True)
@@ -177,6 +192,22 @@ def register_tasks(app: Celery, deps: WorkerDeps) -> None:
             return FAILED
         sync_queue.record_import(sync_id, app_id, result, ends_game)
         return result.value
+
+    @task(app, names.CHECK_PERCENTAGES)
+    def check_percentages(self: SteamTask, sync_id: int, app_id: int) -> Any:
+        """Counts like an import. A game whose schema has changed is imported instead."""
+        if not sync_queue.is_running(sync_id):
+            return SYNC_ENDED
+        try:
+            updated = deps.game_import.check_percentages(app_id)
+        except self.GAME_ERRORS as error:
+            sync_queue.record_import_failure(sync_id, app_id, self.failure_reason(error), ends_game=True)
+            return FAILED
+        if not updated:
+            sync_queue.note_progress(sync_id)
+            return self.replace(import_game.si(sync_id, app_id, True))
+        sync_queue.record_import(sync_id, app_id, ImportResult.UPDATED, ends_game=True)
+        return ImportResult.UPDATED.value
 
     @task(app, names.LINK_GAME)
     def link_game(
@@ -260,6 +291,14 @@ def register_tasks(app: Celery, deps: WorkerDeps) -> None:
         """Beat, every hour. Starts the queue in any case, in case a start got lost (e.g. a worker restarted)."""
         queued = sync_queue.enqueue_due()
         start_next_sync.delay()
+        return queued
+
+    @task(app, names.ENQUEUE_PERCENTAGES)
+    def enqueue_percentages(self: SteamTask) -> bool:
+        """Beat, every percentages.interval_minutes."""
+        queued = sync_queue.enqueue_percentages()
+        if queued:
+            start_next_sync.delay()
         return queued
 
     @task(app, names.ABORT_STALLED_SYNCS)

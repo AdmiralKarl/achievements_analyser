@@ -92,13 +92,16 @@ class GameRepository:
         self._apply_store_item(game, store_item)
         self._session.flush()
 
-    def update_percentages(self, app_id: int, percentages: Mapping[str, float], display_orders: Mapping[str, int]) -> None:
-        updated = self._session.scalar(
-            update(Game)
-            .where(Game.app_id == app_id)
-            .values(last_fetched_at=func.now(), percentages_checked_at=func.now())
-            .returning(Game.app_id)
-        )
+    def note_percentages_check(self, app_id: int) -> None:
+        self._session.execute(update(Game).where(Game.app_id == app_id).values(percentages_checked_at=func.now()))
+
+    def update_percentages(
+        self, app_id: int, percentages: Mapping[str, float], display_orders: Mapping[str, int], *, game_fetched: bool
+    ) -> None:
+        times: dict[str, Any] = {"percentages_checked_at": func.now()}
+        if game_fetched:
+            times["last_fetched_at"] = func.now()
+        updated = self._session.scalar(update(Game).where(Game.app_id == app_id).values(times).returning(Game.app_id))
         if updated is None:
             raise GameNotFoundError(f"Game {app_id} is not in the database")
 
