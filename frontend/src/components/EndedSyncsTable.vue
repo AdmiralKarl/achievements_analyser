@@ -25,12 +25,13 @@ const { syncs, busy } = defineProps<{
   /** An action runs: its buttons wait */
   busy: boolean
 }>()
-const emit = defineEmits<{ retry: [sync: QueueSync]; importGame: [appId: number] }>()
+const emit = defineEmits<{ retry: [sync: QueueSync]; importGame: [appId: number, name: string] }>()
 
 const { t } = useI18n()
 const { formatNumber } = useNumberFormat()
 const { formatDateTime } = useDateFormat()
 const nameOf = useSyncName()
+const gameNameOf = (game: { app_id: number; name: string | null }) => game.name ?? t('queue.app', { appId: game.app_id })
 
 type Filter = 'all' | 'problems'
 const filter = ref<Filter>('all')
@@ -157,8 +158,8 @@ function formatDuration(sync: QueueSync): string {
                 <div class="mt-2 mb-1">{{ t('queue.syncs.failedGames') }}</div>
                 <ul class="mb-1">
                   <li v-for="game in shownFailedGames(sync, allFailedShown.has(sync.sync_id))" :key="game.app_id">
-                    {{ game.name ?? t('queue.app', { appId: game.app_id }) }} <span class="text-body-secondary num">{{ game.app_id }}</span>: {{ game.reason }}
-                    <BButton variant="link" size="sm" class="p-0 ms-1 align-baseline" :disabled="busy" @click="emit('importGame', game.app_id)">
+                    {{ gameNameOf(game) }} <span class="text-body-secondary num">{{ game.app_id }}</span>: {{ game.reason }}
+                    <BButton variant="link" size="sm" class="p-0 ms-1 align-baseline" :disabled="busy" @click="emit('importGame', game.app_id, gameNameOf(game))">
                       {{ t('queue.syncs.importGame') }}
                     </BButton>
                   </li>

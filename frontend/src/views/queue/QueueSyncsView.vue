@@ -75,7 +75,7 @@ async function queue(step: () => Promise<SyncQueued>, name: string): Promise<voi
 const nameOf = useSyncName()
 const cancelLabel = (sync: QueueSync) => (sync.kind === 'all_games' ? t('queue.allGames.cancel.button') : t('queue.syncs.cancelOf', { name: nameOf(sync) }))
 const retry = (sync: QueueSync) => queue(() => retrySync(sync.sync_id), nameOf(sync))
-const refetch = (appId: number) => queue(() => importGame(appId), t('queue.app', { appId }))
+const refetch = (appId: number, name: string) => queue(() => importGame(appId), name)
 </script>
 
 <template>
