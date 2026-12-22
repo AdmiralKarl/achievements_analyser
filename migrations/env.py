@@ -3,11 +3,12 @@
 from logging.config import fileConfig
 
 from alembic import context
+from alembic.util import CommandError
 from sqlalchemy import URL, Connection, make_url
 
 from achievements_analyser.database.connection import create_db_engine
 from achievements_analyser.database.models.all_models import ALL_METADATA
-from achievements_analyser.settings import AppConfig, DatabaseEnv, load_env_file
+from achievements_analyser.settings import AppConfig, ConfigError, DatabaseEnv, load_env_file
 
 # DB_* settings from the .env next to compose.yaml; variables already set in the shell win
 load_env_file()
@@ -26,9 +27,13 @@ def _database_url() -> URL:
     # Read only here: with -x url=... or a connection from the tests, neither DB_* nor the config file is needed
     if override:
         return make_url(override)
-    # Not used here, but every entry point checks the whole file, so a broken one shows up at once
-    AppConfig.from_env()
-    return DatabaseEnv.from_env().url
+    try:
+        # Not used here, but every entry point checks the whole file, so a broken one shows up at once
+        AppConfig.from_env()
+        return DatabaseEnv.from_env().url
+    except ConfigError as error:
+        # Alembic shows only the message of a CommandError, without a traceback
+        raise CommandError(str(error)) from error
 
 
 def run_migrations_offline() -> None:
