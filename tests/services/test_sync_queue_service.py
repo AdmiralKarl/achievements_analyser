@@ -22,6 +22,7 @@ class FakeSyncStore:
         self.due = tuple(range(1, 101))
         self.due_age: Optional[timedelta] = None
         self.percentages_active = False
+        self.deleted_ages: list[timedelta] = []
 
     def start_next(self, celery_id: str) -> Optional[StartedSync]:
         return StartedSync(1, SyncKind.ACCOUNT, "76561198000000001", None)
@@ -64,7 +65,12 @@ class FakeSyncStore:
         return 2
 
     def delete_ended_before(self, age: timedelta) -> int:
-        return 0
+        self.deleted_ages.append(age)
+        return 2
+
+    def delete_flawless_percentages_before(self, age: timedelta) -> int:
+        self.deleted_ages.append(age)
+        return 3
 
     def is_running(self, sync_id: int) -> bool:
         return self.running
@@ -85,6 +91,7 @@ def _service(store: FakeSyncStore, percentages_interval: timedelta = timedelta(h
         stalled_after=timedelta(minutes=27),
         percentages_interval=percentages_interval,
         percentages_delta=timedelta(hours=24),
+        percentages_history=timedelta(days=7),
     )
 
 
@@ -150,3 +157,10 @@ def test_percentages_are_queued_only_if_a_game_is_due_and_no_run_is_active() -> 
 
     store.percentages_active, store.due = False, ()
     assert not service.enqueue_percentages()
+
+
+def test_delete_old_keeps_flawless_percentages_for_a_time_of_their_own() -> None:
+    store = FakeSyncStore()
+
+    assert _service(store).delete_old() == 5
+    assert store.deleted_ages == [timedelta(days=90), timedelta(days=7)]

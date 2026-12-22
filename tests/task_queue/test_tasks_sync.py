@@ -88,6 +88,9 @@ class RecordingSyncStore:
     def enqueue_due(self, interval: timedelta) -> int:
         return 2
 
+    def delete_flawless_percentages_before(self, age: timedelta) -> int:
+        return 0
+
     def delete_ended_before(self, age: timedelta) -> int:
         return 0
 
@@ -116,6 +119,7 @@ def _app(
         sync_queue=SyncQueueService(
             FakeTransactions(sync_store), timedelta(hours=24), timedelta(days=90), TaskTimeLimits.stalled_after(),
             percentages_interval=timedelta(hours=1), percentages_delta=timedelta(hours=24),
+            percentages_history=timedelta(days=7),
         ),
     )
     return build_worker_celery(REDIS_ENV, deps)

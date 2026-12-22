@@ -295,7 +295,7 @@ def register_tasks(app: Celery, deps: WorkerDeps) -> None:
 
     @task(app, names.ENQUEUE_PERCENTAGES)
     def enqueue_percentages(self: SteamTask) -> bool:
-        """Beat, every percentages.interval_minutes."""
+        """Beat, every percentage_sync.interval_minutes."""
         queued = sync_queue.enqueue_percentages()
         if queued:
             start_next_sync.delay()

@@ -220,7 +220,7 @@ class SyncConfig(Struct, frozen=True, forbid_unknown_fields=True):
     ]
 
 
-class PercentagesConfig(Struct, frozen=True, forbid_unknown_fields=True):
+class PercentageSyncConfig(Struct, frozen=True, forbid_unknown_fields=True):
     interval_minutes: Annotated[
         int,
         Meta(ge=1, description="Minutes between two runs that fetch global percentages", extra={"recommended": 60}),
@@ -228,6 +228,10 @@ class PercentagesConfig(Struct, frozen=True, forbid_unknown_fields=True):
     delta_hours: Annotated[
         int,
         Meta(ge=1, description="Hours between two fetches of the same game", extra={"recommended": 24}),
+    ]
+    history_days: Annotated[
+        int,
+        Meta(ge=1, description="Days the sync table keeps a run without failures after it ended", extra={"recommended": 7}),
     ]
 
 
@@ -248,7 +252,7 @@ class AppConfig(Struct, frozen=True, forbid_unknown_fields=True):
     login: LoginConfig
     steam: SteamApiConfig
     sync: SyncConfig
-    percentages: PercentagesConfig
+    percentage_sync: PercentageSyncConfig
     web: WebConfig
 
     @classmethod

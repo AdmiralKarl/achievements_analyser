@@ -324,6 +324,30 @@ def test_delete_ended_before_keeps_recent_and_active_syncs(session: Session) -> 
     assert session.scalars(select(SyncFailedGame)).all() == []
 
 
+def test_delete_flawless_percentages_keeps_failures_and_other_syncs(session: Session) -> None:
+    account = _account(session, "1")
+    now = session.scalars(select(func.now())).one()
+
+    def run(status: SyncStatus, days_ago: int, failed: int = 0) -> SyncRun:
+        sync = SyncRun(
+            kind=SyncKind.PERCENTAGES, status=status, trigger=SyncTrigger.SCHEDULE, finished_at=now - timedelta(days=days_ago),
+            failed=failed,
+        )
+        session.add(sync)
+        session.flush()
+        return sync
+
+    run(SyncStatus.FINISHED, 8)
+    run(SyncStatus.CANCELLED, 8)
+    kept = [
+        run(SyncStatus.FINISHED, 6), run(SyncStatus.FINISHED, 8, failed=1), run(SyncStatus.FAILED, 8), run(SyncStatus.ABORTED, 8),
+        _ended_sync(session, account, SyncStatus.FINISHED, timedelta(days=8)),
+    ]
+
+    assert SyncRepository(session).delete_flawless_percentages_before(timedelta(days=7)) == 2
+    assert sorted(session.scalars(select(SyncRun.id))) == sorted(sync.id for sync in kept)
+
+
 def test_start_plan_and_outcomes_note_progress(session: Session) -> None:
     sync = _sync(session)
     repository = SyncRepository(session)

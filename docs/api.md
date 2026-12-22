@@ -183,7 +183,7 @@ The task queue as `QueueControl` (`core/queue_control.py`) sees it, and the sync
 | `/api/admin/queue/games/<app_id>/import` | POST | QUEUE_MANAGER | Path: `app_id` (a game, a skipped app or a game that failed in a sync) | CREATE `sync_run`, UPDATE `sync_run`, TASK | Import the game again (store data, achievements, percentages): a full import, also with an unchanged schema. It runs in its own queue before any account sync | `SyncQueued`, status `201`; `404`; `409 sync_active`; `503 queue_unreachable`: the task was not sent and the sync is failed |
 | `/api/admin/queue/games/import` | GET | QUEUE_MANAGER | – | READ | How many games an import of all games takes and how long at least, for the question before it | `AllGamesEffort` |
 | `/api/admin/queue/games/import` | POST | QUEUE_MANAGER | – | CREATE `sync_run`, TASK | Import every stored game again, each as a full import; skipped apps are left out. One sync for all, queued like an account sync by hand: no account sync runs beside it | `SyncQueued`, status `201`; `409 sync_active` if such an import waits or runs |
-| `/api/admin/queue/syncs/ended` | GET | QUEUE_MANAGER | Query: `lang` | READ | Every ended sync the history keeps (`history_days`), the newest first, with its failed games | `[QueueSync]` |
+| `/api/admin/queue/syncs/ended` | GET | QUEUE_MANAGER | Query: `lang` | READ | Every ended sync the history keeps (`history_days` in `[sync]` and `[percentage_sync]`), the newest first, with its failed games | `[QueueSync]` |
 
 ## Frontend (`web/views/frontend_views.py`)
 

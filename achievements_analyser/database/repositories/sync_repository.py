@@ -333,6 +333,19 @@ class SyncRepository:
             .values(status=SyncStatus.FAILED, finished_at=func.now(), error=error)
         )
 
+    def delete_flawless_percentages_before(self, age: timedelta) -> int:
+        deleted = self._session.scalars(
+            delete(SyncRun)
+            .where(
+                SyncRun.kind == SyncKind.PERCENTAGES,
+                SyncRun.status.in_((SyncStatus.FINISHED, SyncStatus.CANCELLED)),
+                SyncRun.failed == 0,
+                SyncRun.finished_at < func.now() - age,
+            )
+            .returning(SyncRun.id)
+        )
+        return len(deleted.all())
+
     def delete_ended_before(self, age: timedelta) -> int:
         deleted = self._session.scalars(
             delete(SyncRun)

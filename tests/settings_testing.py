@@ -9,7 +9,7 @@ import tomlkit
 from achievements_analyser.settings import (
     AppConfig,
     LoginConfig,
-    PercentagesConfig,
+    PercentageSyncConfig,
     SteamApiConfig,
     SyncConfig,
     WebConfig,
@@ -23,7 +23,7 @@ TEST_CONFIG: Final = AppConfig(
     login=LoginConfig(max_failures=5, lock_minutes=15, reauth_minutes=10),
     steam=SteamApiConfig(calls_per_second=1.0, daily_warning=80_000),
     sync=SyncConfig(interval_hours=24, game_max_age_days=7, skip_max_age_days=30, unlocks_max_age_days=30, history_days=90),
-    percentages=PercentagesConfig(interval_minutes=60, delta_hours=24),
+    percentage_sync=PercentageSyncConfig(interval_minutes=60, delta_hours=24, history_days=7),
     web=WebConfig(statement_timeout_seconds=15),
 )
 

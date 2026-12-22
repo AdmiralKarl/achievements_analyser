@@ -191,6 +191,10 @@ class SyncStore(Protocol):
         """Delete the syncs that ended longer than `age` ago, with their failed games. Returns how many."""
         ...
 
+    def delete_flawless_percentages_before(self, age: timedelta) -> int:
+        """Delete the fetches of the percentages that ended longer than `age` ago without any failure. Returns how many."""
+        ...
+
 
 class SyncActiveError(Exception):
     """A sync of the same account or game, or of the same kind without a target, waits or runs already."""

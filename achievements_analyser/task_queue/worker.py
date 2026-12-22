@@ -64,8 +64,9 @@ def create_worker_celery(env: Optional[Mapping[str, str]] = None) -> Celery:
             interval=timedelta(hours=config.sync.interval_hours),
             history=timedelta(days=config.sync.history_days),
             stalled_after=TaskTimeLimits.stalled_after(),
-            percentages_interval=timedelta(minutes=config.percentages.interval_minutes),
-            percentages_delta=timedelta(hours=config.percentages.delta_hours),
+            percentages_interval=timedelta(minutes=config.percentage_sync.interval_minutes),
+            percentages_delta=timedelta(hours=config.percentage_sync.delta_hours),
+            percentages_history=timedelta(days=config.percentage_sync.history_days),
         ),
     )
     return build_worker_celery(redis_env, deps)

@@ -9,7 +9,7 @@ from celery.schedules import crontab
 from celery.signals import setup_logging
 
 from achievements_analyser.log_setup import configure_logging
-from achievements_analyser.settings import AppConfig, LogEnv, PercentagesConfig, RedisEnv, load_env_file
+from achievements_analyser.settings import AppConfig, LogEnv, PercentageSyncConfig, RedisEnv, load_env_file
 from achievements_analyser.task_queue import names
 
 # Redis delivers a message again if it stays unacknowledged this long, while the first run may still go on.
@@ -75,7 +75,7 @@ def use_own_logging(log_env: LogEnv) -> None:
     setup_logging.connect(setup, weak=False)
 
 
-def beat_schedule(percentages: PercentagesConfig) -> dict[str, dict[str, Any]]:
+def beat_schedule(percentage_sync: PercentageSyncConfig) -> dict[str, dict[str, Any]]:
     """Fixed in code except for the percentages; the intervals of the account syncs decide what is due.
 
     A message that waits longer than until the next run expires: a worker that was down does not get a pile of them.
@@ -88,8 +88,8 @@ def beat_schedule(percentages: PercentagesConfig) -> dict[str, dict[str, Any]]:
         },
         "enqueue-percentages": {
             "task": names.ENQUEUE_PERCENTAGES,
-            "schedule": timedelta(minutes=percentages.interval_minutes),
-            "options": {"expires": percentages.interval_minutes * 60},
+            "schedule": timedelta(minutes=percentage_sync.interval_minutes),
+            "options": {"expires": percentage_sync.interval_minutes * 60},
         },
         "abort-stalled-syncs": {
             "task": names.ABORT_STALLED_SYNCS,
@@ -112,5 +112,5 @@ def create_beat_celery(env: Optional[Mapping[str, str]] = None) -> Celery:
     config = AppConfig.from_env(env)
     use_own_logging(LogEnv.from_env(env))
     app = build_celery("achievements_analyser", redis_env)
-    app.conf.beat_schedule = beat_schedule(config.percentages)
+    app.conf.beat_schedule = beat_schedule(config.percentage_sync)
     return app

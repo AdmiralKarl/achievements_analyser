@@ -66,6 +66,7 @@ def _worker(db: sessionmaker[Session], redis_env: RedisEnv, steam: FakePlatform)
         sync_queue=SyncQueueService(
             SessionTransactions(db, SyncRepository), timedelta(hours=24), timedelta(days=90), TaskTimeLimits.stalled_after(),
             percentages_interval=timedelta(hours=1), percentages_delta=timedelta(hours=1),
+            percentages_history=timedelta(days=7),
         ),
     )
     app = build_worker_celery(redis_env, deps)

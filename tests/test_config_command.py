@@ -9,7 +9,7 @@ from achievements_analyser.config_command import cli
 from achievements_analyser.settings import (
     AppConfig,
     LoginConfig,
-    PercentagesConfig,
+    PercentageSyncConfig,
     SteamApiConfig,
     SyncConfig,
     WebConfig,
@@ -19,7 +19,7 @@ COMPLETE = (
     "[login]\nmax_failures = 3\nlock_minutes = 20\nreauth_minutes = 7\n"
     "[steam]\ncalls_per_second = 2.0\ndaily_warning = 1000\n"
     "[sync]\ninterval_hours = 12\ngame_max_age_days = 5\nskip_max_age_days = 20\nunlocks_max_age_days = 25\nhistory_days = 60\n"
-    "[percentages]\ninterval_minutes = 30\ndelta_hours = 12\n"
+    "[percentage_sync]\ninterval_minutes = 30\ndelta_hours = 12\nhistory_days = 3\n"
     "[web]\nstatement_timeout_seconds = 20\n"
 )
 COMPLETE_SPACED = COMPLETE.replace("\n[", "\n\n[")
@@ -43,7 +43,7 @@ def test_update_creates_the_file_with_the_recommended_values(path: Path) -> None
         login=LoginConfig(max_failures=5, lock_minutes=15, reauth_minutes=10),
         steam=SteamApiConfig(calls_per_second=1.0, daily_warning=80_000),
         sync=SyncConfig(interval_hours=24, game_max_age_days=7, skip_max_age_days=30, unlocks_max_age_days=30, history_days=90),
-        percentages=PercentagesConfig(interval_minutes=60, delta_hours=24),
+        percentage_sync=PercentageSyncConfig(interval_minutes=60, delta_hours=24, history_days=7),
         web=WebConfig(statement_timeout_seconds=15),
     )
     assert "# How long a locked account stays locked\nlock_minutes = 15" in path.read_text(encoding="utf-8")

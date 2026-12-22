@@ -42,14 +42,17 @@ class SyncQueueService:
         stalled_after: timedelta,
         percentages_interval: timedelta,
         percentages_delta: timedelta,
+        percentages_history: timedelta,
     ) -> None:
-        """`percentages_interval`: between two runs, `percentages_delta`: between two fetches of the same game."""
+        """`percentages_interval`: between two runs, `percentages_delta`: between two fetches of the same game,
+        `percentages_history`: how long a run without failures is kept."""
         self._db = db
         self._interval = interval
         self._history = history
         self._stalled_after = stalled_after
         self._percentages_interval = percentages_interval
         self._percentages_delta = percentages_delta
+        self._percentages_history = percentages_history
 
     def is_running(self, sync_id: int) -> bool:
         """Tasks of a sync that has ended (failed, aborted) stop at once, so the queue empties quickly."""
@@ -99,6 +102,7 @@ class SyncQueueService:
         """Forget the syncs that ended longer ago than the history keeps them."""
         with self._db() as store:
             deleted = store.delete_ended_before(self._history)
+            deleted += store.delete_flawless_percentages_before(self._percentages_history)
         logger.info("%d old syncs deleted", deleted)
         return deleted
 
