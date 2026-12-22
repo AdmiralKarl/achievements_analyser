@@ -89,6 +89,15 @@ def test_all_games_waits_or_runs_only_once(session: Session, first: SyncStatus) 
         _add(session, _all_games_sync())
 
 
+def test_all_games_and_the_percentages_wait_beside_each_other_but_only_one_of_them_runs(session: Session) -> None:
+    percentages = SyncRun(kind=SyncKind.PERCENTAGES, status=SyncStatus.WAITING, trigger=SyncTrigger.SCHEDULE)
+    _add(session, _all_games_sync(SyncStatus.RUNNING), percentages)
+
+    percentages.status = SyncStatus.RUNNING
+    with pytest.raises(IntegrityError, match="ix_sync_run_one_running"):
+        session.flush()
+
+
 def test_single_games_run_beside_each_other_and_beside_an_account_sync(session: Session) -> None:
     _add(session, _account_sync(STEAM_ID, SyncStatus.RUNNING), _game_sync(620), _game_sync(620))
 

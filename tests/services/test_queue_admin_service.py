@@ -7,7 +7,7 @@ import pytest
 from achievements_analyser.core.queue_control import QueueUnreachableError
 from achievements_analyser.core.stores import SyncActiveError
 from achievements_analyser.core.sync_dto import KnownAccount, SyncTarget
-from achievements_analyser.core.sync_enums import SyncKind, SyncStatus
+from achievements_analyser.core.sync_enums import SyncKind, SyncStatus, SyncTrigger
 from achievements_analyser.services.queue_admin_service import (
     AccountKnownError,
     ImportEffort,
@@ -37,6 +37,7 @@ class FakeQueueAdminStore:
         self.game_syncs: list[tuple[int, int]] = []
         self.failed: dict[int, str] = {}
         self.all_games_syncs: list[int] = []
+        self.percentages_syncs: list[tuple[SyncTrigger, Optional[int]]] = []
 
     def find_account(self, external_id: str) -> Optional[KnownAccount]:
         return next((self.accounts[id_] for id_, known in self.external_ids.items() if known == external_id), None)
@@ -88,6 +89,10 @@ class FakeQueueAdminStore:
             raise SyncActiveError("all games")
         self.all_games_syncs.append(requested_by)
         return 200
+
+    def add_percentages_sync(self, trigger: SyncTrigger, requested_by: Optional[int]) -> int:
+        self.percentages_syncs.append((trigger, requested_by))
+        return 300
 
     def count_games(self) -> int:
         return 2_000
@@ -316,6 +321,15 @@ def test_retry_of_all_games_queues_them_again() -> None:
 
     assert service.retry(3, 5) == QueuedSync(200, sent=True)
     assert (store.all_games_syncs, queue.starts, queue.games) == ([3], 1, [])
+
+
+def test_retry_of_the_percentages_queues_a_manual_run() -> None:
+    queue = FakeQueueControl()
+    service, store = _service(queue)
+    store.targets[5] = _target(SyncKind.PERCENTAGES, SyncStatus.CANCELLED)
+
+    assert service.retry(3, 5) == QueuedSync(300, sent=True)
+    assert (store.percentages_syncs, queue.starts) == ([(SyncTrigger.MANUAL, 3)], 1)
 
 
 def test_all_games_effort_rounds_the_seconds_up() -> None:

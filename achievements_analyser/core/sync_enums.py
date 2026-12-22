@@ -12,6 +12,7 @@ class SyncKind(StrEnum):
     ACCOUNT = "account"  # an account sync: profile, owned games, imports and links
     GAME = "game"  # a single game imported by hand
     ALL_GAMES = "all_games"  # a full import of every stored game
+    PERCENTAGES = "percentages"  # the global percentages of the games whose turn it is
 
     @property
     def takes_turns(self) -> bool:

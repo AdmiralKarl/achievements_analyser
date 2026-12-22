@@ -20,7 +20,7 @@ class SyncRun(Base):
             "(kind = 'account' AND external_id IS NOT NULL AND app_id IS NULL)"
             " OR (kind = 'game' AND app_id IS NOT NULL AND external_id IS NULL"
             " AND account_id IS NULL AND new_account_name IS NULL)"
-            # all_games: no target at all
+            # Every other kind: no target at all
             " OR (kind NOT IN ('account', 'game') AND external_id IS NULL AND account_id IS NULL"
             " AND new_account_name IS NULL AND app_id IS NULL)",
             name="target",
@@ -81,7 +81,7 @@ Index(
     unique=True,
     postgresql_where=(SyncRun.kind != SyncKind.GAME) & (SyncRun.status == SyncStatus.RUNNING),
 )
-# At most one waiting or running import of all games
+# At most one waiting or running sync per kind without a target
 Index(
     "ix_sync_run_one_active_all_games",
     SyncRun.kind,

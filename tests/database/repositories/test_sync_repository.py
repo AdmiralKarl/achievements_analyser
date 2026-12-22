@@ -118,6 +118,19 @@ def test_all_games_are_added_only_once(session: Session, status: SyncStatus) -> 
     assert added.requested_by == user.id
 
 
+def test_percentages_are_added_only_once_and_beside_all_games(session: Session) -> None:
+    _all_games_sync(session, SyncStatus.WAITING)
+    repository = SyncRepository(session)
+
+    added = session.get_one(SyncRun, repository.add_percentages_sync(SyncTrigger.SCHEDULE, None))
+    with pytest.raises(SyncActiveError):
+        repository.add_percentages_sync(SyncTrigger.SCHEDULE, None)
+
+    assert (added.kind, added.status, added.trigger, added.requested_by) == (
+        SyncKind.PERCENTAGES, SyncStatus.WAITING, SyncTrigger.SCHEDULE, None
+    )
+
+
 def test_stored_games_are_listed_and_counted(session: Session) -> None:
     session.add_all([make_game(620), make_game(10)])
     session.flush()

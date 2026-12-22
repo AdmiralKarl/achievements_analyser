@@ -11,7 +11,7 @@ from achievements_analyser.core.game_enums import Language
 from achievements_analyser.core.queue_control import QueueControl, QueueUnreachableError
 from achievements_analyser.core.stores import QueueAdminStore, SyncActiveError, Transactions
 from achievements_analyser.core.sync_dto import KnownAccount, SyncTarget
-from achievements_analyser.core.sync_enums import SyncKind
+from achievements_analyser.core.sync_enums import SyncKind, SyncTrigger
 from achievements_analyser.services.game_import_service import GameImportService
 
 logger = logging.getLogger(__name__)
@@ -147,6 +147,8 @@ class QueueAdminService:
                     new_id = self._add_again(store, target, requested_by)
                 case SyncKind.ALL_GAMES:
                     new_id = store.add_all_games_sync(requested_by)
+                case SyncKind.PERCENTAGES:
+                    new_id = store.add_percentages_sync(SyncTrigger.MANUAL, requested_by)
                 case SyncKind.GAME:
                     new_id = None
         if new_id is not None:

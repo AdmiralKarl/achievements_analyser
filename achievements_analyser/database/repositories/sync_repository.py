@@ -286,17 +286,21 @@ class SyncRepository:
         return sync.id
 
     def add_all_games_sync(self, requested_by: int) -> int:
+        return self._add_sync_without_target(SyncKind.ALL_GAMES, SyncTrigger.MANUAL, requested_by)
+
+    def add_percentages_sync(self, trigger: SyncTrigger, requested_by: Optional[int]) -> int:
+        return self._add_sync_without_target(SyncKind.PERCENTAGES, trigger, requested_by)
+
+    def _add_sync_without_target(self, kind: SyncKind, trigger: SyncTrigger, requested_by: Optional[int]) -> int:
         sync_id = self._session.scalar(
             insert(SyncRun)
-            .values(
-                kind=SyncKind.ALL_GAMES, status=SyncStatus.WAITING, trigger=SyncTrigger.MANUAL, requested_by=requested_by
-            )
+            .values(kind=kind, status=SyncStatus.WAITING, trigger=trigger, requested_by=requested_by)
             # ix_sync_run_one_active_all_games, the only index a new row can collide with
             .on_conflict_do_nothing()
             .returning(SyncRun.id)
         )
         if sync_id is None:
-            raise SyncActiveError("An import of all games waits or runs already")
+            raise SyncActiveError(f"A sync of the kind {kind} waits or runs already")
         return sync_id
 
     def count_games(self) -> int:

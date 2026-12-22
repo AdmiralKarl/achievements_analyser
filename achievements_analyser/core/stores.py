@@ -12,7 +12,7 @@ from achievements_analyser.core.account_dto import AccountProfile, AchievementUn
 from achievements_analyser.core.account_enums import AchievementsStatus, Platform
 from achievements_analyser.core.game_dto import GameSchema, SchemaState, SkippedApp, StoreItem
 from achievements_analyser.core.sync_dto import GameOutcome, KnownAccount, PlannedWork, StartedSync, SyncTarget
-from achievements_analyser.core.sync_enums import SyncStatus
+from achievements_analyser.core.sync_enums import SyncStatus, SyncTrigger
 
 
 class Transactions[StoreT](Protocol):
@@ -174,7 +174,7 @@ class SyncStore(Protocol):
 
 
 class SyncActiveError(Exception):
-    """A sync of the same account or game, or of all games, waits or runs already."""
+    """A sync of the same account or game, or of the same kind without a target, waits or runs already."""
 
 
 class ChangedMeanwhileError(Exception):
@@ -218,6 +218,10 @@ class QueueAdminStore(Protocol):
 
     def add_all_games_sync(self, requested_by: int) -> int:
         """Add a waiting import of all games and return its id. Raises SyncActiveError if one waits or runs."""
+        ...
+
+    def add_percentages_sync(self, trigger: SyncTrigger, requested_by: Optional[int]) -> int:
+        """Add a waiting fetch of the percentages and return its id. Raises SyncActiveError if one waits or runs."""
         ...
 
     def count_games(self) -> int:
