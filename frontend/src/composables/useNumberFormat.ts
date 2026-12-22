@@ -2,6 +2,16 @@ import { computed } from 'vue'
 
 import { useI18n } from '@/i18n'
 
+/** Sizes in steps of 1024, like PostgreSQL's own; the largest unit that leaves at least 1 */
+function inByteUnit(bytes: number): { value: number; unit: 'kilobyte' | 'megabyte' | 'gigabyte' } {
+  // From 1023.95 on, one decimal would round up to 1024
+  const kilobytes = bytes / 1024
+  if (kilobytes < 1023.95) return { value: kilobytes, unit: 'kilobyte' }
+  const megabytes = kilobytes / 1024
+  if (megabytes < 1023.95) return { value: megabytes, unit: 'megabyte' }
+  return { value: megabytes / 1024, unit: 'gigabyte' }
+}
+
 /**
  * Numbers in the format of the chosen language, e.g. 1.234 (German) or 1,234 (English).
  *
@@ -38,5 +48,10 @@ export function useNumberFormat() {
     formatAxisPercent: (value: number) => axis.value.format(value),
     /** Play time: 45 → "45 Min.", 754 → "12,6 Std." */
     formatPlaytime: (totalMinutes: number) => (totalMinutes < 60 ? minutes.value.format(totalMinutes) : hours.value.format(totalMinutes / 60)),
+    /** Size of stored data: 8192 → "8 kB", 13002342 → "12,4 MB" */
+    formatBytes: (bytes: number) => {
+      const { value, unit } = inByteUnit(bytes)
+      return new Intl.NumberFormat(locale.value, { style: 'unit', unit, maximumFractionDigits: 1 }).format(value)
+    },
   }
 }

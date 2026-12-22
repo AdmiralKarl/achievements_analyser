@@ -595,6 +595,22 @@ export interface QueueOverview {
   last_day: { ended: number; with_failed_games: number; failed: number }
 }
 
+/** GET /api/admin/queue/database-size (web/views/admin_queue_views.py) */
+export interface DatabaseSize {
+  /** More than the tables together: also the system tables of PostgreSQL */
+  total_bytes: number
+  /** The largest first */
+  tables: TableSize[]
+}
+
+export interface TableSize {
+  name: string
+  /** With its indexes */
+  total_bytes: number
+  /** As of the last VACUUM or ANALYZE; null before the first */
+  estimated_rows: number | null
+}
+
 /** A row of the sync table (QueueSync in api_dto/queue_dto.py): an account sync, a single game, all games or the percentages */
 export interface QueueSync {
   sync_id: number

@@ -1104,6 +1104,16 @@
         "pause": "Pause after 429 until {time}",
         "noPause": "No pause",
         "unreachable": "The counter cannot be read right now."
+      },
+      "database": {
+        "title": "Database",
+        "table": "Table",
+        "size": "Size",
+        "rows": "Rows (about)",
+        "rest": "The rest",
+        "others": "{count} more tables",
+        "system": "PostgreSQL itself",
+        "total": "Total"
       }
     },
     "syncs": {

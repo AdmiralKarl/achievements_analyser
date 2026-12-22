@@ -6,6 +6,7 @@ import { computed, ref, watch } from 'vue'
 import type { ActiveSyncs, QueueOverview, QueueWorkers } from '@/api/types'
 import AddAccountButton from '@/components/AddAccountButton.vue'
 import AutoRefreshBar from '@/components/AutoRefreshBar.vue'
+import DatabaseSizeCard from '@/components/DatabaseSizeCard.vue'
 import ErrorAlert from '@/components/ErrorAlert.vue'
 import StatCard from '@/components/StatCard.vue'
 import { useAnswer } from '@/composables/useAnswer'
@@ -192,6 +193,7 @@ const waitingTasks = computed(() =>
           </div>
         </section>
       </div>
+      <div class="col-lg-7"><DatabaseSizeCard /></div>
     </div>
   </template>
   <p v-else-if="loading" class="text-body-secondary">{{ t('common.loading') }}</p>

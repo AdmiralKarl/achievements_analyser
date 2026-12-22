@@ -1104,6 +1104,16 @@
         "pause": "Pause nach 429 bis {time}",
         "noPause": "Keine Pause",
         "unreachable": "Der Zähler ist gerade nicht lesbar."
+      },
+      "database": {
+        "title": "Datenbank",
+        "table": "Tabelle",
+        "size": "Größe",
+        "rows": "Zeilen (etwa)",
+        "rest": "Alles andere",
+        "others": "{count} weitere Tabellen",
+        "system": "PostgreSQL selbst",
+        "total": "Gesamt"
       }
     },
     "syncs": {
