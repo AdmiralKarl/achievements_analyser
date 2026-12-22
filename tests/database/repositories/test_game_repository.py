@@ -248,8 +248,10 @@ def test_skipped_app_is_saved_updated_and_deleted(session: Session, statements: 
     # checked_at is set by the database
     assert any("checked_at=now()" in statement for statement in statements)
 
+    statements.clear()
     repository.delete_skipped_app(476620)
     repository.delete_skipped_app(476620)  # a second time does nothing
+    assert [statement.split()[0] for statement in statements] == ["DELETE", "DELETE"]
     assert session.get(SkippedAppRow, 476620) is None
 
 

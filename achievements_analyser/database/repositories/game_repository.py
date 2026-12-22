@@ -4,7 +4,7 @@ import logging
 from collections.abc import Mapping
 from typing import Any, Optional
 
-from sqlalchemy import Double, Integer, Text, column, func, literal, or_, select, update
+from sqlalchemy import Double, Integer, Text, column, delete, func, literal, or_, select, update
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Session, selectinload
 
@@ -67,7 +67,7 @@ class GameRepository:
         self._session.flush()
 
     def save_store_item(self, store_item: StoreItem) -> None:
-        game = self._session.get(Game, store_item.app_id, options=[selectinload(Game.translations)])
+        game = self._session.get(Game, store_item.app_id)
         if game is None:
             raise GameNotFoundError(f"Game {store_item.app_id} is not in the database")
         self._apply_store_item(game, store_item)
@@ -123,10 +123,7 @@ class GameRepository:
         self._session.flush()
 
     def delete_skipped_app(self, app_id: int) -> None:
-        row = self._session.get(SkippedAppRow, app_id)
-        if row is not None:
-            self._session.delete(row)
-            self._session.flush()
+        self._session.execute(delete(SkippedAppRow).where(SkippedAppRow.app_id == app_id))
 
     def _load_game(self, app_id: int) -> Optional[Game]:
         # The whole game in a few queries instead of one per set / achievement / translation
