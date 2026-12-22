@@ -1,5 +1,6 @@
 """The base class SteamTask, run eagerly with apply(): retries then happen at once."""
 
+import logging
 from typing import Any
 
 import pytest
@@ -80,3 +81,14 @@ def test_retry_delay_doubles_up_to_the_maximum() -> None:
 
     assert delays[:3] == [10, 20, 40]
     assert max(delays) == SteamTask.RETRY_BACKOFF_MAX_SECONDS
+
+
+def test_result_is_not_logged(caplog: pytest.LogCaptureFixture) -> None:
+    app = _app()
+    _register_step_task(app, FlakySteam(0))
+
+    with caplog.at_level(logging.INFO, logger="celery.app.trace"):
+        assert app.tasks[NAME].apply().get() == "answer"
+
+    assert "succeeded in" in caplog.text
+    assert "answer" not in caplog.text
