@@ -74,6 +74,7 @@ class SyncRun(Base):
 # Defined after the class because they need the columns; they attach themselves to the table.
 # Only one sync runs at a time, single games aside: Steam calls are rate limited globally anyway.
 # On status, because it is the same in every row of the index; kind would allow one running sync per kind.
+# Written out instead of SyncKind.takes_turns: changing the condition needs a migration.
 Index(
     "ix_sync_run_one_running",
     SyncRun.status,

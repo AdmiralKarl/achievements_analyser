@@ -8,7 +8,7 @@ from achievements_analyser.core.sync_enums import GameStep, SyncCounter, SyncKin
 
 @dataclass(slots=True, frozen=True)
 class PlannedWork:
-    """How many games an account sync handles, and how many of them it imports and links."""
+    """How many games a sync handles, and how many of them it imports and links."""
 
     games: int
     imports: int
@@ -17,10 +17,10 @@ class PlannedWork:
 
 @dataclass(slots=True, frozen=True)
 class StartedSync:
-    """An account sync that has just been set to running."""
+    """A sync from the queue that has just been set to running."""
 
     sync_id: int
-    external_id: str
+    external_id: Optional[str]  # None: the import of all games
     new_account_name: Optional[str]  # only for an account that is not in the database yet
 
 

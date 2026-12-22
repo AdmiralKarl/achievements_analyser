@@ -363,6 +363,29 @@ def test_import_game_without_the_queue_fails_the_sync(
 
 
 @pytest.mark.usefixtures("queue_manager")
+def test_import_all_games_queues_one_sync(
+    client: FlaskClient, connection: Connection, queue_control: FakeQueueControl
+) -> None:
+    _add(connection, make_game(620), make_game(630), SkippedAppRow(app_id=1, reason=SkipReason.UNSUPPORTED_TYPE, achievement_count=0))
+
+    effort = _get(client, "/games/import")
+    assert effort["games"] == 2
+    assert effort["seconds"] > 0
+
+    response = _post(client, "/games/import")
+    assert response.status_code == 201
+    assert response.get_json()["sent"] is True
+    assert queue_control.starts == 1
+    [waiting] = _get(client, "/syncs/active")["waiting"]
+    assert (waiting["sync_id"], waiting["kind"], waiting["account"], waiting["app_id"]) == (
+        response.get_json()["sync_id"], "all_games", None, None
+    )
+    second = _post(client, "/games/import")
+    assert second.status_code == 409
+    assert second.get_json()["response"]["code"] == "sync_active"
+
+
+@pytest.mark.usefixtures("queue_manager")
 def test_players_by_name_with_games_and_the_next_scheduled_sync(client: FlaskClient, connection: Connection) -> None:
     finished = datetime(2026, 12, 1, 10, tzinfo=UTC)
     [bert, anna, *_] = _add(

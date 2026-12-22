@@ -64,11 +64,12 @@ class QueueRepository:
             self._select(language).where(SyncRun.status == SyncStatus.RUNNING).order_by(SyncRun.started_at, SyncRun.id),
             language,
         )
+        takes_turns = SyncRun.kind.in_([kind for kind in SyncKind if kind.takes_turns])
         waiting = self._syncs(
             self._select(language)
             .where(SyncRun.status == SyncStatus.WAITING)
-            # Single games go to their own queue at once; account syncs as start_next takes them
-            .order_by(SyncRun.kind == SyncKind.ACCOUNT, SyncRun.trigger, SyncRun.created_at, SyncRun.id),
+            # Single games go to their own queue at once; the others as start_next takes them
+            .order_by(takes_turns, SyncRun.trigger, SyncRun.created_at, SyncRun.id),
             language,
         )
         return ActiveSyncs(running=running, waiting=waiting)

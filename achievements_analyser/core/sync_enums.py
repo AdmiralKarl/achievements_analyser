@@ -10,8 +10,13 @@ from enum import StrEnum
 
 class SyncKind(StrEnum):
     ACCOUNT = "account"  # an account sync: profile, owned games, imports and links
-    GAME = "game"  # a single game imported by hand; not part of the queue of account syncs
-    ALL_GAMES = "all_games"  # a full import of every stored game; waits in the queue of account syncs
+    GAME = "game"  # a single game imported by hand
+    ALL_GAMES = "all_games"  # a full import of every stored game
+
+    @property
+    def takes_turns(self) -> bool:
+        """Waits until no other such sync runs; the others start at once."""
+        return self is not SyncKind.GAME
 
 
 class SyncStatus(StrEnum):

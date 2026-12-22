@@ -1,11 +1,14 @@
 """The tasks of the worker, registered on a given app with their dependencies. There is no module-level app.
 
-An account sync runs as one workflow; the sync table (services/sync_queue_service.py) says which account is next:
+An account sync runs as one workflow; the sync table (services/sync_queue_service.py) says which sync is next:
 
     start_next_sync
       └─ fetch_account [1] | plan_sync [2]                  link_error: fail_sync
            └─ replaced by chord(one entry per game, finish_sync [7])
                 entry: import_game [5] | link_game [6], or only one of them
+
+The import of all games is a workflow in the same queue: plan_all_games is replaced by a chord of import_game [5]
+and finish_sync [7].
 
 A single game imported by hand is one task, import_single_game, in the interactive queue.
 
@@ -103,17 +106,21 @@ def register_tasks(app: Celery, deps: WorkerDeps) -> None:
 
     @task(app, names.START_NEXT_SYNC)
     def start_next_sync(self: SteamTask) -> Optional[int]:
-        """Start the next waiting account sync, if none runs. Sent whenever a sync ends."""
+        """Start the next waiting sync, if none runs. Sent whenever a sync ends."""
         # Every task of the workflow gets it as root_id
         workflow_id = uuid()
         started = sync_queue.start_next(workflow_id)
         if started is None:
             return None
-        workflow = chain(
-            fetch_account.si(started.sync_id, started.external_id).set(task_id=workflow_id),
-            plan_sync.s(started.sync_id, started.new_account_name),
-        )
-        # Stays linked when plan_sync replaces itself, then to every task of the chord too
+        workflow: Signature[Any]
+        if started.external_id is None:
+            workflow = plan_all_games.si(started.sync_id).set(task_id=workflow_id)
+        else:
+            workflow = chain(
+                fetch_account.si(started.sync_id, started.external_id).set(task_id=workflow_id),
+                plan_sync.s(started.sync_id, started.new_account_name),
+            )
+        # Stays linked when the planning task replaces itself, then to every task of the chord too
         workflow.apply_async(link_error=fail_sync.si(started.sync_id))
         return started.sync_id
 
@@ -142,6 +149,14 @@ def register_tasks(app: Celery, deps: WorkerDeps) -> None:
         header = [_game_tasks(sync_id, plan, game) for game in work]
         return self.replace(chord(header, finish_sync.si(sync_id)))
 
+    @task(app, names.PLAN_ALL_GAMES)
+    def plan_all_games(self: SteamTask, sync_id: int) -> Any:
+        """Only the database. Replaces itself with a chord like plan_sync, one full import per stored game."""
+        if not sync_queue.is_running(sync_id):
+            return None
+        header = [import_game.si(sync_id, app_id, True, full=True) for app_id in sync_queue.plan_all_games(sync_id)]
+        return self.replace(chord(header, finish_sync.si(sync_id)))
+
     def _game_tasks(sync_id: int, plan: AccountSyncPlan, game: GameWork) -> Signature[Any]:
         if game.link is None:
             return import_game.si(sync_id, game.app_id, True)
@@ -151,12 +166,12 @@ def register_tasks(app: Celery, deps: WorkerDeps) -> None:
         return import_game.si(sync_id, game.app_id, False) | link_game.s(sync_id, plan.account_id, plan.external_id, link, True)
 
     @task(app, names.IMPORT_GAME, TaskTimeLimits.import_game())
-    def import_game(self: SteamTask, sync_id: int, app_id: int, ends_game: bool) -> str:
+    def import_game(self: SteamTask, sync_id: int, app_id: int, ends_game: bool, full: bool = False) -> str:
         """[5] Returns the ImportResult, FAILED or SYNC_ENDED, for a link_game after it."""
         if not sync_queue.is_running(sync_id):
             return SYNC_ENDED
         try:
-            result = deps.game_import.import_game(app_id)
+            result = deps.game_import.import_game(app_id, full=full)
         except self.GAME_ERRORS as error:
             sync_queue.record_import_failure(sync_id, app_id, self.failure_reason(error), ends_game)
             return FAILED

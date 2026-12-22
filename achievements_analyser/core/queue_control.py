@@ -20,7 +20,7 @@ class WorkerState:
 
 class QueueControl(Protocol):
     def start_next_sync(self) -> None:
-        """Start the next waiting account sync, if none runs. Raises QueueUnreachableError."""
+        """Start the next waiting sync (an account or all games), if none runs. Raises QueueUnreachableError."""
         ...
 
     def import_game(self, sync_id: int) -> None:

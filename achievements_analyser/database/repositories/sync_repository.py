@@ -1,4 +1,4 @@
-"""Database access for the sync table: the queue of account syncs, single games and their counters."""
+"""Database access for the sync table: the queue of syncs, single games and their counters."""
 
 from collections.abc import Mapping
 from datetime import timedelta
@@ -33,12 +33,13 @@ class SyncRepository:
         self._session = session
 
     def start_next(self, celery_id: str) -> Optional[StartedSync]:
-        running = select(SyncRun.id).where(SyncRun.kind == SyncKind.ACCOUNT, SyncRun.status == SyncStatus.RUNNING)
+        takes_turns = SyncRun.kind.in_([kind for kind in SyncKind if kind.takes_turns])
+        running = select(SyncRun.id).where(takes_turns, SyncRun.status == SyncStatus.RUNNING)
         if self._session.scalar(running.limit(1)) is not None:
             return None
         row = self._session.execute(
             select(SyncRun.id, SyncRun.external_id, SyncRun.new_account_name)
-            .where(SyncRun.kind == SyncKind.ACCOUNT, SyncRun.status == SyncStatus.WAITING)
+            .where(takes_turns, SyncRun.status == SyncStatus.WAITING)
             # PostgreSQL sorts an enum in the order of its values: manual before schedule
             .order_by(SyncRun.trigger, SyncRun.created_at, SyncRun.id)
             .limit(1)
@@ -83,7 +84,10 @@ class SyncRepository:
             .returning(SyncRun.app_id)
         )
 
-    def set_plan(self, sync_id: int, account_id: int, work: PlannedWork) -> None:
+    def stored_games(self) -> tuple[int, ...]:
+        return tuple(self._session.scalars(select(Game.app_id).order_by(Game.app_id)))
+
+    def set_plan(self, sync_id: int, account_id: Optional[int], work: PlannedWork) -> None:
         self._session.execute(
             update(SyncRun)
             .where(SyncRun.id == sync_id)
@@ -280,6 +284,23 @@ class SyncRepository:
         self._session.add(sync)
         self._session.flush()
         return sync.id
+
+    def add_all_games_sync(self, requested_by: int) -> int:
+        sync_id = self._session.scalar(
+            insert(SyncRun)
+            .values(
+                kind=SyncKind.ALL_GAMES, status=SyncStatus.WAITING, trigger=SyncTrigger.MANUAL, requested_by=requested_by
+            )
+            # ix_sync_run_one_active_all_games, the only index a new row can collide with
+            .on_conflict_do_nothing()
+            .returning(SyncRun.id)
+        )
+        if sync_id is None:
+            raise SyncActiveError("An import of all games waits or runs already")
+        return sync_id
+
+    def count_games(self) -> int:
+        return self._session.scalars(select(func.count()).select_from(Game)).one()
 
     def fail_waiting(self, sync_id: int, error: str) -> None:
         self._session.execute(

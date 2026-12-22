@@ -10,6 +10,7 @@ from achievements_analyser.core.sync_dto import KnownAccount, SyncTarget
 from achievements_analyser.core.sync_enums import SyncKind, SyncStatus
 from achievements_analyser.services.queue_admin_service import (
     AccountKnownError,
+    ImportEffort,
     InvalidAccountNameError,
     InvalidProfileError,
     QueueAdminService,
@@ -35,6 +36,7 @@ class FakeQueueAdminStore:
         self.apps = {440}
         self.game_syncs: list[tuple[int, int]] = []
         self.failed: dict[int, str] = {}
+        self.all_games_syncs: list[int] = []
 
     def find_account(self, external_id: str) -> Optional[KnownAccount]:
         return next((self.accounts[id_] for id_, known in self.external_ids.items() if known == external_id), None)
@@ -81,13 +83,22 @@ class FakeQueueAdminStore:
         self.game_syncs.append((app_id, requested_by))
         return 100 + len(self.game_syncs)
 
+    def add_all_games_sync(self, requested_by: int) -> int:
+        if self.all_games_syncs:
+            raise SyncActiveError("all games")
+        self.all_games_syncs.append(requested_by)
+        return 200
+
+    def count_games(self) -> int:
+        return 2_000
+
     def fail_waiting(self, sync_id: int, error: str) -> None:
         self.failed[sync_id] = error
 
 
 def _service(queue: Optional[FakeQueueControl] = None) -> tuple[QueueAdminService, FakeQueueAdminStore]:
     store = FakeQueueAdminStore()
-    return QueueAdminService(FakeTransactions(store), queue or FakeQueueControl()), store
+    return QueueAdminService(FakeTransactions(store), queue or FakeQueueControl(), calls_per_second=3), store
 
 
 @pytest.mark.parametrize(
@@ -186,10 +197,18 @@ def _target(
     return SyncTarget(kind, status, external_id, account_id, new_account_name, app_id)
 
 
-def test_cancelling_an_account_sync_starts_the_next_one() -> None:
+@pytest.mark.parametrize(
+    "target",
+    [
+        _target(SyncKind.ACCOUNT, SyncStatus.RUNNING, external_id=STEAM_ID, account_id=7),
+        _target(SyncKind.ALL_GAMES, SyncStatus.RUNNING),
+    ],
+    ids=["account", "all games"],
+)
+def test_cancelling_a_queued_sync_starts_the_next_one(target: SyncTarget) -> None:
     queue = FakeQueueControl()
     service, store = _service(queue)
-    store.targets[5] = _target(SyncKind.ACCOUNT, SyncStatus.RUNNING, external_id=STEAM_ID, account_id=7)
+    store.targets[5] = target
 
     service.cancel(5)
 
@@ -278,6 +297,32 @@ def test_retry_refuses_a_sync_that_did_not_end() -> None:
 
     with pytest.raises(SyncActiveError):
         service.retry(3, 5)
+
+
+def test_import_all_games_waits_once_and_starts_the_queue() -> None:
+    queue = FakeQueueControl()
+    service, store = _service(queue)
+
+    assert service.import_all_games(3) == QueuedSync(200, sent=True)
+    with pytest.raises(SyncActiveError):
+        service.import_all_games(4)
+    assert (store.all_games_syncs, queue.starts) == ([3], 1)
+
+
+def test_retry_of_all_games_queues_them_again() -> None:
+    queue = FakeQueueControl()
+    service, store = _service(queue)
+    store.targets[5] = _target(SyncKind.ALL_GAMES, SyncStatus.FAILED)
+
+    assert service.retry(3, 5) == QueuedSync(200, sent=True)
+    assert (store.all_games_syncs, queue.starts, queue.games) == ([3], 1, [])
+
+
+def test_all_games_effort_rounds_the_seconds_up() -> None:
+    service, _ = _service()
+
+    # 2,000 games, 2 calls in each of 2 languages, 3 calls per second
+    assert service.all_games_effort() == ImportEffort(games=2_000, seconds=2_667)
 
 
 def test_import_game_of_an_unknown_app() -> None:

@@ -10,6 +10,7 @@ from flask_security import current_user
 from sqlalchemy.orm import Session
 
 from achievements_analyser.api_dto.queue_dto import (
+    AllGamesEffort,
     OrphansDeleted,
     QueueGameQuery,
     QueueOverview,
@@ -57,12 +58,15 @@ class QueueBackends:
     rate_limits: RateLimitMonitor
 
 
-def admin_queue_blueprint(session: Callable[[], Session], backends: QueueBackends, sync_interval: timedelta) -> Blueprint:
-    """`sync_interval`: how often the schedule syncs an account (sync.interval_hours)."""
+def admin_queue_blueprint(
+    session: Callable[[], Session], backends: QueueBackends, sync_interval: timedelta, calls_per_second: float
+) -> Blueprint:
+    """`sync_interval`: how often the schedule syncs an account (sync.interval_hours).
+    `calls_per_second`: the limit for calls to Steam (steam.calls_per_second)."""
     blueprint = Blueprint("admin_queue", __name__, url_prefix=f"{API_PREFIX}/admin/queue")
 
     def admin() -> QueueAdminService:
-        return QueueAdminService(RequestTransactions(session, SyncRepository), backends.control)
+        return QueueAdminService(RequestTransactions(session, SyncRepository), backends.control, calls_per_second)
 
     @blueprint.get("/overview")
     def overview() -> dict[str, Any]:
@@ -179,6 +183,19 @@ def admin_queue_blueprint(session: Callable[[], Session], backends: QueueBackend
             raise ApiError(409, ErrorCode.SYNC_ACTIVE) from None
         except QueueUnreachableError:
             raise ApiError(503, ErrorCode.QUEUE_UNREACHABLE) from None
+        return _queued(queued), 201
+
+    @blueprint.get("/games/import")
+    def all_games_effort() -> dict[str, Any]:
+        effort = admin().all_games_effort()
+        return AllGamesEffort(games=effort.games, seconds=effort.seconds).to_json()
+
+    @blueprint.post("/games/import")
+    def import_all_games() -> tuple[dict[str, Any], int]:
+        try:
+            queued = admin().import_all_games(current_user.id)
+        except SyncActiveError:
+            raise ApiError(409, ErrorCode.SYNC_ACTIVE) from None
         return _queued(queued), 201
 
     @blueprint.post("/games/<int:app_id>/import")

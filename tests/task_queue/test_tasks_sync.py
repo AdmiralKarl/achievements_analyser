@@ -56,7 +56,10 @@ class RecordingSyncStore:
         self.game_starts.append(celery_id)
         return self.game
 
-    def set_plan(self, sync_id: int, account_id: int, work: PlannedWork) -> None:
+    def stored_games(self) -> tuple[int, ...]:
+        return ()
+
+    def set_plan(self, sync_id: int, account_id: Optional[int], work: PlannedWork) -> None:
         pass
 
     def add_reimport(self, sync_id: int) -> None:
@@ -244,6 +247,7 @@ def test_tasks_of_an_ended_sync_do_nothing() -> None:
 
     assert app.tasks[names.FETCH_ACCOUNT].apply(args=(SYNC_ID, STEAM_ID)).get() is None
     assert app.tasks[names.PLAN_SYNC].apply(args=({}, SYNC_ID, None)).get() is None
+    assert app.tasks[names.PLAN_ALL_GAMES].apply(args=(SYNC_ID,)).get() is None
     assert _import(app, 10) == SYNC_ENDED
     assert _link(app, 10, previous="imported") == SYNC_ENDED
     assert (steam.calls, store.outcomes) == ([], [])

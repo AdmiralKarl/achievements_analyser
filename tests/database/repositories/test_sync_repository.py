@@ -8,11 +8,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from achievements_analyser.core.account_enums import Platform
+from achievements_analyser.core.stores import SyncActiveError
 from achievements_analyser.core.sync_dto import GameOutcome, PlannedWork, StartedSync
 from achievements_analyser.core.sync_enums import GameStep, SyncCounter, SyncKind, SyncStatus, SyncTrigger
 from achievements_analyser.database.models.account_models import PlayerAccount
 from achievements_analyser.database.models.sync_models import SyncFailedGame, SyncRun
+from achievements_analyser.database.models.user_models import WebUser
 from achievements_analyser.database.repositories.sync_repository import SyncRepository
+from tests.factories import make_game
 
 pytestmark = pytest.mark.db
 
@@ -72,6 +75,55 @@ def test_start_next_ignores_single_games_and_ended_syncs(session: Session) -> No
     _sync(session, "1", status=SyncStatus.FINISHED)
 
     assert SyncRepository(session).start_next("celery-1") is None
+
+
+def _all_games_sync(session: Session, status: SyncStatus = SyncStatus.WAITING) -> SyncRun:
+    sync = SyncRun(kind=SyncKind.ALL_GAMES, status=status, trigger=SyncTrigger.MANUAL)
+    session.add(sync)
+    session.flush()
+    return sync
+
+
+def test_start_next_takes_all_games_in_the_order_of_the_manual_syncs(session: Session) -> None:
+    _sync(session, "1", trigger=SyncTrigger.SCHEDULE)
+    all_games = _all_games_sync(session)
+    _sync(session, "2", trigger=SyncTrigger.MANUAL)
+
+    started = SyncRepository(session).start_next("celery-1")
+
+    assert started == StartedSync(sync_id=all_games.id, external_id=None, new_account_name=None)
+
+
+def test_start_next_waits_while_all_games_are_imported(session: Session) -> None:
+    _all_games_sync(session, SyncStatus.RUNNING)
+    _sync(session, "1")
+
+    assert SyncRepository(session).start_next("celery-1") is None
+
+
+@pytest.mark.parametrize("status", [SyncStatus.WAITING, SyncStatus.RUNNING])
+def test_all_games_are_added_only_once(session: Session, status: SyncStatus) -> None:
+    active = _all_games_sync(session, status)
+    user = WebUser(username="alice", password="hash", active=True, fs_uniquifier="alice")
+    session.add(user)
+    session.flush()
+    repository = SyncRepository(session)
+
+    with pytest.raises(SyncActiveError):
+        repository.add_all_games_sync(user.id)
+    repository.cancel(active.id)
+    added = session.get_one(SyncRun, repository.add_all_games_sync(user.id))
+
+    assert (added.kind, added.status, added.trigger) == (SyncKind.ALL_GAMES, SyncStatus.WAITING, SyncTrigger.MANUAL)
+    assert added.requested_by == user.id
+
+
+def test_stored_games_are_listed_and_counted(session: Session) -> None:
+    session.add_all([make_game(620), make_game(10)])
+    session.flush()
+    repository = SyncRepository(session)
+
+    assert (repository.stored_games(), repository.count_games()) == ((10, 620), 2)
 
 
 def test_set_plan_notes_account_and_planned_work(session: Session) -> None:

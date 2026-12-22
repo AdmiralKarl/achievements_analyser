@@ -16,6 +16,7 @@ class FakeSyncStore:
         self.running = running
         self.ended: list[tuple[int, SyncStatus, Optional[str]]] = []
         self.abort_error: Optional[str] = None
+        self.plans: list[tuple[int, Optional[int], PlannedWork]] = []
 
     def start_next(self, celery_id: str) -> Optional[StartedSync]:
         return StartedSync(1, "76561198000000001", None)
@@ -23,8 +24,11 @@ class FakeSyncStore:
     def start_game(self, sync_id: int, celery_id: str) -> Optional[int]:
         return None
 
-    def set_plan(self, sync_id: int, account_id: int, work: PlannedWork) -> None:
-        pass
+    def stored_games(self) -> tuple[int, ...]:
+        return (10, 20)
+
+    def set_plan(self, sync_id: int, account_id: Optional[int], work: PlannedWork) -> None:
+        self.plans.append((sync_id, account_id, work))
 
     def add_reimport(self, sync_id: int) -> None:
         pass
@@ -95,3 +99,10 @@ def test_abort_stalled_names_the_limit() -> None:
 
     assert _service(store).abort_stalled() == 1
     assert store.abort_error == "no progress for 27 minutes"
+
+
+def test_plan_all_games_plans_one_import_per_stored_game() -> None:
+    store = FakeSyncStore()
+
+    assert _service(store).plan_all_games(1) == (10, 20)
+    assert store.plans == [(1, None, PlannedWork(games=2, imports=2, links=0))]

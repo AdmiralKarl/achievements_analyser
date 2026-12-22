@@ -1,4 +1,4 @@
-"""The sync table as the queue of account syncs: only one runs at a time, the tasks note their progress there."""
+"""The sync table as the queue of syncs: only one runs at a time, the tasks note their progress there."""
 
 import logging
 from collections.abc import Mapping
@@ -74,11 +74,11 @@ class SyncQueueService:
         return deleted
 
     def start_next(self, celery_id: str) -> Optional[StartedSync]:
-        """Take the next waiting account sync, if none runs. `celery_id` is the id its first task will get."""
+        """Take the next waiting sync (an account or all games), if none runs. `celery_id` is the id its first task will get."""
         with self._db() as store:
             started = store.start_next(celery_id)
         if started is not None:
-            logger.info("Sync %s started for %s", started.sync_id, started.external_id)
+            logger.info("Sync %s started for %s", started.sync_id, started.external_id or "all games")
         return started
 
     def start_game(self, sync_id: int, celery_id: str) -> Optional[int]:
@@ -92,6 +92,13 @@ class SyncQueueService:
     def record_plan(self, sync_id: int, account_id: int, work: PlannedWork) -> None:
         with self._db() as store:
             store.set_plan(sync_id, account_id, work)
+
+    def plan_all_games(self, sync_id: int) -> tuple[int, ...]:
+        """The games to import: every one in the database now."""
+        with self._db() as store:
+            app_ids = store.stored_games()
+            store.set_plan(sync_id, None, PlannedWork(games=len(app_ids), imports=len(app_ids), links=0))
+        return app_ids
 
     def record_reimport(self, sync_id: int) -> None:
         """A link found the stored game outdated and imports it once more."""

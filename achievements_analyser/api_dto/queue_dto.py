@@ -58,7 +58,7 @@ class FailedGame(ApiDto, frozen=True):
 
 
 class QueueSync(ApiDto, frozen=True):
-    """A row of the sync table: an account sync or a single game."""
+    """A row of the sync table: an account sync, a single game or all games."""
 
     sync_id: int
     kind: SyncKind
@@ -66,7 +66,7 @@ class QueueSync(ApiDto, frozen=True):
     trigger: SyncTrigger
     requested_by: Annotated[Optional[str], Meta(description="username; null for the schedule or a deleted user")]
     account: Annotated[
-        Optional[SyncAccount], Meta(description="null for a game, and for an account not yet saved or deleted since")
+        Optional[SyncAccount], Meta(description="null for games, and for an account not yet saved or deleted since")
     ]
     external_id: Annotated[Optional[str], Meta(description="as entered: SteamID64 or profile link; only accounts")]
     new_account_name: Annotated[Optional[str], Meta(description="only for an account added by hand")]
@@ -95,13 +95,20 @@ class ActiveSyncs(ApiDto, frozen=True):
     running: list[QueueSync]
     waiting: Annotated[
         list[QueueSync],
-        Meta(description="in the order they start: single games, then account syncs by hand, then by schedule"),
+        Meta(description="in the order they start: single games, then account syncs and all games by hand, then by schedule"),
     ]
 
 
 class SyncQueued(ApiDto, frozen=True):
     sync_id: int
     sent: Annotated[bool, Meta(description="false: the queue was not reachable, beat starts the sync within 5 minutes")]
+
+
+class AllGamesEffort(ApiDto, frozen=True):
+    """What an import of all games takes."""
+
+    games: Annotated[int, Meta(description="stored games, without skipped apps")]
+    seconds: Annotated[int, Meta(description="at least, if the calls to Steam only wait for the rate limit")]
 
 
 class QueuePlayer(ApiDto, frozen=True):
