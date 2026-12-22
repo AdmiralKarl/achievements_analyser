@@ -14,6 +14,7 @@ COMPLETE = (
     "[sync]\ninterval_hours = 12\ngame_max_age_days = 5\nskip_max_age_days = 20\nunlocks_max_age_days = 25\nhistory_days = 60\n"
     "[web]\nstatement_timeout_seconds = 20\n"
 )
+COMPLETE_SPACED = COMPLETE.replace("\n[", "\n\n[")
 WITH_UNKNOWN_FIELD = COMPLETE.replace("reauth_minutes = 7\n", "reauth_minutes = 7\nlock_minute = 20\n")
 
 
@@ -48,6 +49,28 @@ def test_update_adds_missing_fields_and_keeps_values_and_comments(path: Path) ->
     text = path.read_text(encoding="utf-8")
     assert text.startswith("# mine\n[login]\nmax_failures = 3  # keep this\n")
     assert AppConfig.load(path).login == LoginConfig(max_failures=3, lock_minutes=15, reauth_minutes=10)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param("", id="new file"),
+        pytest.param(COMPLETE_SPACED.partition("\n[web]")[0], id="last section missing"),
+        pytest.param(COMPLETE_SPACED.replace("daily_warning = 1000\n", ""), id="field in the middle missing"),
+        pytest.param(COMPLETE_SPACED.partition("history_days")[0], id="last field and a section missing"),
+    ],
+)
+def test_update_leaves_one_blank_line_between_sections(path: Path, text: str) -> None:
+    if text:
+        path.write_text(text, encoding="utf-8")
+
+    result = _run(path, "update")
+
+    assert result.exit_code == 0, result.output
+    updated = path.read_text(encoding="utf-8")
+    assert "\n\n\n" not in updated
+    assert updated.count("\n\n[") == updated.count("\n[")
+    assert not updated.endswith("\n\n")
 
 
 def test_update_leaves_a_complete_file_alone(path: Path) -> None:

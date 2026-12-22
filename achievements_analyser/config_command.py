@@ -89,7 +89,8 @@ class ConfigFile:
     def add_missing(self) -> list[FieldSpec]:
         """Add every missing field with its recommended value; existing values stay as they are."""
         added: list[FieldSpec] = []
-        touched: set[str] = set()
+        existing = list(self._document)
+        extended: set[str] = set()
         for spec in self.missing():
             table = self._document.get(spec.section)
             if table is None:
@@ -100,12 +101,12 @@ class ConfigFile:
             if spec.description:
                 table.add(tomlkit.comment(spec.description))
             table.add(spec.name, spec.recommended)
-            touched.add(spec.section)
+            extended.add(spec.section)
             added.append(spec)
-        # Keeps a blank line between an extended section and the next one
-        for section in touched:
+        # Keeps a blank line between an extended section and the next one; tomlkit adds the one before a new section
+        for section in existing[:-1]:
             section_table = self._document[section]
-            if isinstance(section_table, Table):
+            if section in extended and isinstance(section_table, Table):
                 section_table.add(tomlkit.nl())
         return added
 
