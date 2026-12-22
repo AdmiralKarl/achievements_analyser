@@ -22,6 +22,7 @@ from achievements_analyser.api_dto.queue_dto import (
 from achievements_analyser.core.queue_control import QueueControl, QueueUnreachableError
 from achievements_analyser.core.rate_limit import RateLimitError, RateLimitMonitor
 from achievements_analyser.core.stores import ChangedMeanwhileError, SyncActiveError
+from achievements_analyser.database.repositories.database_size_repository import DatabaseSizeRepository
 from achievements_analyser.database.repositories.queue_repository import QueueRepository
 from achievements_analyser.database.repositories.sync_repository import SyncRepository
 from achievements_analyser.database.transactions import RequestTransactions
@@ -78,6 +79,11 @@ def admin_queue_blueprint(
     def workers() -> dict[str, Any]:
         # Apart from the overview: without a cached answer, asking the workers takes seconds
         return _queue_state(backends.control).to_json()
+
+    @blueprint.get("/database-size")
+    def database_size() -> dict[str, Any]:
+        # Apart from the overview, which the browser asks for every few seconds: the size changes slowly
+        return DatabaseSizeRepository(session()).database_size().to_json()
 
     @blueprint.get("/syncs/active")
     def active_syncs() -> dict[str, Any]:

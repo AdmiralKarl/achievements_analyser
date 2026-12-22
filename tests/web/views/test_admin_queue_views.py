@@ -97,6 +97,14 @@ def test_without_a_cooldown_there_is_no_end(client: FlaskClient) -> None:
     assert _get(client, "/overview")["steam"]["cooldown_until"] is None
 
 
+@pytest.mark.usefixtures("queue_manager")
+def test_database_size_shows_the_whole_and_the_tables(client: FlaskClient) -> None:
+    size = _get(client, "/database-size")
+
+    assert size["total_bytes"] > 0
+    assert size["tables"][0].keys() == {"name", "total_bytes", "estimated_rows"}
+
+
 def _add(connection: Connection, *rows: object) -> list[int]:
     """Adds the rows in this order and returns their ids."""
     with Session(connection, join_transaction_mode="create_savepoint") as session:

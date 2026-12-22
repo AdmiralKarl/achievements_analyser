@@ -45,6 +45,17 @@ class QueueOverview(ApiDto, frozen=True):
     last_day: Annotated[EndedSyncCounts, Meta(description="syncs that ended in the last 24 hours")]
 
 
+class TableSize(ApiDto, frozen=True):
+    name: str
+    total_bytes: Annotated[int, Meta(description="with its indexes")]
+    estimated_rows: Annotated[Optional[int], Meta(description="as of the last VACUUM or ANALYZE; null before the first")]
+
+
+class DatabaseSize(ApiDto, frozen=True):
+    total_bytes: Annotated[int, Meta(description="more than the tables together: also the system tables of PostgreSQL")]
+    tables: Annotated[list[TableSize], Meta(description="the largest first")]
+
+
 class SyncAccount(ApiDto, frozen=True):
     account_id: int
     name: str
