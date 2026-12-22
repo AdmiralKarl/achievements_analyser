@@ -11,6 +11,7 @@ import pytest
 from celery import Celery
 
 from achievements_analyser.core.account_dto import Privacy
+from achievements_analyser.core.game_dto import SchemaState
 from achievements_analyser.core.game_enums import Language
 from achievements_analyser.core.sync_dto import GameOutcome, PlannedWork, StartedSync
 from achievements_analyser.core.sync_enums import GameStep, SyncCounter, SyncStatus
@@ -30,7 +31,7 @@ from achievements_analyser.task_queue.time_limits import TaskTimeLimits
 from achievements_analyser.task_queue.worker import build_worker_celery
 from tests.fakes import FakeTransactions
 from tests.services import test_account_sync_service, test_game_import_service
-from tests.task_queue.fake_platform import STEAM_ID, FakePlatform
+from tests.task_queue.fake_platform import STEAM_ID, FakePlatform, schema
 
 SYNC_ID = 3
 ACCOUNT_ID = test_account_sync_service.ACCOUNT_ID
@@ -88,10 +89,15 @@ class RecordingSyncStore:
         return 1
 
 
-def _app(steam: FakePlatform, sync_store: RecordingSyncStore, achievements: Optional[dict[int, frozenset[str]]] = None) -> Celery:
+def _app(
+    steam: FakePlatform,
+    sync_store: RecordingSyncStore,
+    achievements: Optional[dict[int, frozenset[str]]] = None,
+    schema_state: Optional[SchemaState] = None,
+) -> Celery:
     account_store = test_account_sync_service.FakeStore(achievements=achievements)
     deps = WorkerDeps(
-        game_import=GameImportService(steam, FakeTransactions(test_game_import_service.FakeStore()), (Language.ENGLISH,)),
+        game_import=GameImportService(steam, FakeTransactions(test_game_import_service.FakeStore(schema_state)), (Language.ENGLISH,)),
         account_sync=AccountSyncService(
             steam, FakeTransactions(account_store), timedelta(days=7), timedelta(days=30), timedelta(days=30)
         ),
@@ -269,6 +275,14 @@ def test_beat_tasks_start_the_queue_in_any_case(monkeypatch: pytest.MonkeyPatch,
 
     assert app.tasks[name].apply().get() == result
     assert len(started) == 1
+
+
+def test_only_a_single_game_is_imported_in_full_with_an_unchanged_schema() -> None:
+    fetched = schema(10, Language.ENGLISH, ())
+    unchanged = SchemaState(fetched.schema_version, fetched.schema_hash)
+
+    assert _import(_app(FakePlatform(), RecordingSyncStore(), schema_state=unchanged), 10) == "updated"
+    assert _import_single_game(_app(FakePlatform(), RecordingSyncStore(game=10), schema_state=unchanged)) == "imported"
 
 
 def _import_single_game(app: Celery) -> Any:

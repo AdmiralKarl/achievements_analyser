@@ -170,6 +170,16 @@ def test_changed_schema_does_a_full_import(stored: SchemaState):
     assert store.store_items == []
 
 
+def test_full_import_saves_everything_again_with_an_unchanged_schema():
+    steam, store = FakeGameDataApi(), FakeStore(state=SchemaState(schema_version=34, schema_hash=123))
+
+    assert _service(steam, store).import_game(1158310, full=True) is ImportResult.IMPORTED
+
+    assert steam.requested == [(1158310, language) for language in Language]
+    assert len(store.saved) == 1
+    assert (store.percentages, store.store_items) == ([], [])
+
+
 def test_new_game_without_schema_is_stored_and_fetched_in_one_language():
     steam, store = FakeGameDataApi(has_schema=False), FakeStore(state=None)
 
@@ -192,10 +202,11 @@ def test_game_still_without_schema_only_updates_store_data():
     assert len(store.store_items) == 1
 
 
-def test_game_that_loses_its_schema_keeps_the_stored_one(caplog: pytest.LogCaptureFixture):
+@pytest.mark.parametrize("full", [False, True])
+def test_game_that_loses_its_schema_keeps_the_stored_one(caplog: pytest.LogCaptureFixture, full: bool):
     steam, store = FakeGameDataApi(has_schema=False), FakeStore(state=SchemaState(schema_version=34, schema_hash=123))
 
-    assert _service(steam, store).import_game(1158310) is ImportResult.UPDATED
+    assert _service(steam, store).import_game(1158310, full=full) is ImportResult.UPDATED
 
     assert steam.requested == [(1158310, Language.ENGLISH)]
     assert (store.saved, store.percentages) == ([], [])

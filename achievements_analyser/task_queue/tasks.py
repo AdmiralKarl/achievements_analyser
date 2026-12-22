@@ -231,7 +231,7 @@ def register_tasks(app: Celery, deps: WorkerDeps) -> None:
         if app_id is None:
             return None
         try:
-            result = deps.game_import.import_game(app_id)
+            result = deps.game_import.import_game(app_id, full=True)
         except self.GAME_ERRORS as error:
             sync_queue.record_import_failure(sync_id, app_id, self.failure_reason(error), ends_game=True)
             sync_queue.finish(sync_id)
