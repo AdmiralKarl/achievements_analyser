@@ -125,6 +125,12 @@ class Achievement(Base):
     # Position in Steam's list of the game's achievements (the developer's order, e.g. story order), from 0. Sort a set's
     # achievements by it. None for achievements stored before migration 0010 until the game's next import.
     display_order: Mapped[Optional[int]]
+    # Steam's number of the achievement within the game: id of the stat * 256 + bit. None for achievements stored
+    # before migration 0022 until the game's next full import.
+    internal_key: Mapped[Optional[int]]
+    # When the import created the row; for a game's first import that says nothing about the achievement's age.
+    # None for achievements stored before migration 0022, and it stays None: their date is unknown.
+    first_seen_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
     achievement_set: Mapped[AchievementSet] = relationship(back_populates="achievements")
     translations: Mapped[list[AchievementTranslation]] = relationship(back_populates="achievement", cascade="all, delete-orphan")
