@@ -4,7 +4,8 @@ import logging
 from collections.abc import Mapping
 from typing import Any, Optional
 
-from sqlalchemy import func, select
+from sqlalchemy import Double, Integer, Text, column, func, literal, or_, select, update
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Session, selectinload
 
 from achievements_analyser.core.game_dto import (
@@ -73,24 +74,42 @@ class GameRepository:
         self._session.flush()
 
     def update_percentages(self, app_id: int, percentages: Mapping[str, float], display_orders: Mapping[str, int]) -> None:
-        game = self._session.get(Game, app_id)
-        if game is None:
+        updated = self._session.scalar(
+            update(Game).where(Game.app_id == app_id).values(last_fetched_at=func.now()).returning(Game.app_id)
+        )
+        if updated is None:
             raise GameNotFoundError(f"Game {app_id} is not in the database")
-        game.last_fetched_at = func.now()
 
-        achievements = self._session.scalars(select(Achievement).where(Achievement.app_id == app_id)).all()
-        for achievement in achievements:
-            if achievement.api_name in percentages:
-                self._assign(achievement, global_percent=percentages[achievement.api_name])
-            if achievement.api_name in display_orders:
-                self._assign(achievement, display_order=display_orders[achievement.api_name])
-
+        stored = frozenset(self._session.scalars(select(Achievement.api_name).where(Achievement.app_id == app_id)))
         # With an unchanged schema Steam returns exactly the stored achievements; anything else is worth noticing
-        unknown = percentages.keys() - {achievement.api_name for achievement in achievements}
+        unknown = percentages.keys() - stored
         if unknown:
             logger.warning("Game %s: percentages for achievements not in the database: %s", app_id, sorted(unknown))
 
-        self._session.flush()
+        names = sorted(percentages.keys() & display_orders.keys() & stored)
+        # Three arrays instead of a parameter per value: a game can have thousands of achievements
+        sent = (
+            func.unnest(
+                literal(names, ARRAY(Text)),
+                literal([percentages[name] for name in names], ARRAY(Double)),
+                literal([display_orders[name] for name in names], ARRAY(Integer)),
+            )
+            .table_valued(column("api_name", Text), column("global_percent", Double), column("display_order", Integer))
+            .render_derived()
+        )
+        self._session.execute(
+            update(Achievement)
+            .where(
+                Achievement.app_id == app_id,
+                Achievement.api_name == sent.c.api_name,
+                # Unchanged rows stay untouched
+                or_(
+                    Achievement.global_percent.is_distinct_from(sent.c.global_percent),
+                    Achievement.display_order.is_distinct_from(sent.c.display_order),
+                ),
+            )
+            .values(global_percent=sent.c.global_percent, display_order=sent.c.display_order)
+        )
 
     def save_skipped_app(self, skipped: SkippedApp) -> None:
         row = self._session.get(SkippedAppRow, skipped.app_id)

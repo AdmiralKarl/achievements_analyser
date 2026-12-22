@@ -5,7 +5,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
-from sqlalchemy import event, func, select, update
+from sqlalchemy import event, func, literal_column, select, update
 from sqlalchemy.orm import Session
 
 from achievements_analyser.core.game_dto import (
@@ -208,6 +208,30 @@ def test_update_percentages_touches_only_percentages_and_last_fetched_at(session
     assert any(w.startswith("UPDATE achievement SET global_percent=") for w in writes)
     assert any(w.startswith("UPDATE game SET last_fetched_at=now() WHERE") for w in writes)
     assert session.get_one(Achievement, (APP_ID, "a")).global_percent == 61.5
+
+
+def test_update_percentages_leaves_unchanged_achievements_untouched(session: Session):
+    repository = GameRepository(session)
+    repository.save_game(_schema(_achievement("a", percent=50.0), _achievement("b", percent=10.0)), STORE_ITEM)
+    # PostgreSQL writes an updated row to a new place, even if its values stay the same
+    places = select(Achievement.api_name, literal_column("achievement.ctid::text")).order_by(Achievement.api_name)
+    a_before, b_before = session.execute(places).all()
+
+    repository.update_percentages(APP_ID, {"a": 61.5, "b": 10.0}, {"a": 0, "b": 0})
+
+    a_after, b_after = session.execute(places).all()
+    assert a_after != a_before
+    assert b_after == b_before
+
+
+def test_update_percentages_warns_about_unknown_achievements(session: Session, caplog: pytest.LogCaptureFixture):
+    repository = GameRepository(session)
+    repository.save_game(_schema(_achievement("a", percent=50.0)), STORE_ITEM)
+
+    repository.update_percentages(APP_ID, {"a": 61.5, "new": 1.0}, {"a": 0, "new": 1})
+
+    assert "not in the database: ['new']" in caplog.text
+    assert session.scalars(select(Achievement.global_percent)).all() == [61.5]
 
 
 def test_skipped_app_is_saved_updated_and_deleted(session: Session, statements: list[str]):
