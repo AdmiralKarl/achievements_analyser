@@ -5,14 +5,15 @@ import { computed } from 'vue'
 import type { QueueSync } from '@/api/types'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useI18n } from '@/i18n'
+import { untargetedTexts } from '@/queueSync'
 
 const { sync } = defineProps<{ sync: QueueSync }>()
 
 const { t } = useI18n()
 const { formatNumber } = useNumberFormat()
-/** All games: every one is known already, and nothing is linked */
+/** Without a target every game is known already, and nothing is linked */
 const counters = computed(() =>
-  sync.kind === 'all_games'
+  untargetedTexts(sync)
     ? ([['reimported', 'imported'], ['updated', 'updated'], ['skipped', 'skipped']] as const)
     : ([['imported', 'imported'], ['updated', 'updated'], ['linked', 'linked'], ['skipped', 'skipped'], ['hidden', 'hidden']] as const),
 )

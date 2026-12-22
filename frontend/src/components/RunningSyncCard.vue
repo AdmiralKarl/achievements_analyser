@@ -10,7 +10,7 @@ import SyncTriggerLabel from '@/components/SyncTriggerLabel.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useI18n } from '@/i18n'
-import { syncEta, syncSteps } from '@/queueSync'
+import { syncEta, syncSteps, untargetedTexts } from '@/queueSync'
 
 const { sync, now } = defineProps<{
   sync: QueueSync
@@ -24,9 +24,9 @@ const { formatNumber } = useNumberFormat()
 const { formatTime } = useDateFormat()
 const steps = computed(() => {
   const { imports, links } = syncSteps(sync)
-  const importRow = { key: 'import', label: t('queue.syncs.steps.import'), step: imports, none: t('queue.syncs.steps.importsNone') }
-  // An import of all games links nothing
-  if (sync.kind === 'all_games') return [importRow]
+  const importRow = { key: 'import', label: t(sync.kind === 'percentages' ? 'queue.percentages.step' : 'queue.syncs.steps.import'), step: imports, none: t('queue.syncs.steps.importsNone') }
+  // Without an account there is nothing to link
+  if (untargetedTexts(sync)) return [importRow]
   return [importRow, { key: 'link', label: t('queue.syncs.steps.link'), step: links, none: t('queue.syncs.steps.linksNone') }]
 })
 const eta = computed(() => syncEta(sync, now))

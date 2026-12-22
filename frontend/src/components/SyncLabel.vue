@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Whom or what a sync is about: an account (marked if it is new), a single game with its app id, or all games. */
+/** Whom or what a sync is about: an account (marked if it is new), a single game with its app id, all games or the percentages. */
 import { BBadge } from 'bootstrap-vue-next'
 
 import type { QueueSync } from '@/api/types'
@@ -19,6 +19,9 @@ const nameOf = useSyncName()
   </span>
   <span v-else-if="sync.kind === 'all_games'">
     <i class="bi bi-collection me-1 text-body-secondary" aria-hidden="true"></i>{{ nameOf(sync) }}
+  </span>
+  <span v-else-if="sync.kind === 'percentages'">
+    <i class="bi bi-percent me-1 text-body-secondary" aria-hidden="true"></i>{{ nameOf(sync) }}
   </span>
   <span v-else>
     <i class="bi bi-person me-1 text-body-secondary" aria-hidden="true"></i>{{ nameOf(sync) }}

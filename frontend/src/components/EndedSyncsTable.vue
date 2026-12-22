@@ -18,7 +18,16 @@ import { useOpenRow } from '@/composables/useOpenRow'
 import { useSyncName } from '@/composables/useSyncName'
 import { useSorting, type SortValue } from '@/composables/useSorting'
 import { useI18n } from '@/i18n'
-import { FAILED_GAMES_SHOWN, hasProblem, shownFailedGames, SYNC_RESULTS, syncResult } from '@/queueSync'
+import {
+  ENDED_FILTERS,
+  type EndedFilter,
+  FAILED_GAMES_SHOWN,
+  hasProblem,
+  matchesEndedFilter,
+  shownFailedGames,
+  SYNC_RESULTS,
+  syncResult,
+} from '@/queueSync'
 
 const { syncs, busy } = defineProps<{
   syncs: readonly QueueSync[]
@@ -33,9 +42,9 @@ const { formatDateTime } = useDateFormat()
 const nameOf = useSyncName()
 const gameNameOf = (game: { app_id: number; name: string | null }) => game.name ?? t('queue.app', { appId: game.app_id })
 
-type Filter = 'all' | 'problems'
-const filter = ref<Filter>('all')
-const counts = computed(() => ({ all: syncs.length, problems: syncs.filter(hasProblem).length }))
+const filter = ref<EndedFilter>('all')
+const countOf = (key: EndedFilter) => syncs.filter((sync) => matchesEndedFilter(sync, key)).length
+const counts = computed(() => ({ all: countOf('all'), problems: countOf('problems'), percentages: countOf('percentages') }))
 
 const COLUMNS = ['what', 'result', 'finished', 'duration', 'games', 'failed'] as const
 type Column = (typeof COLUMNS)[number]
@@ -69,7 +78,7 @@ function value(sync: QueueSync, column: Column): SortValue {
 
 const rows = computed(() =>
   syncs
-    .filter((sync) => filter.value === 'all' || hasProblem(sync))
+    .filter((sync) => matchesEndedFilter(sync, filter.value))
     .sort(sorting.comparator(value, (a, b) => b.sync_id - a.sync_id)),
 )
 const { isOpen, toggleRow } = useOpenRow(filter)
@@ -89,7 +98,7 @@ function formatDuration(sync: QueueSync): string {
   <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
     <div class="btn-group btn-group-sm" role="group" :aria-label="t('queue.syncs.filter')">
       <BButton
-        v-for="key in ['all', 'problems'] as const"
+        v-for="key in ENDED_FILTERS"
         :key="key"
         :variant="filter === key ? 'primary' : 'outline-secondary'"
         :aria-pressed="filter === key"

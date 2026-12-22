@@ -1156,7 +1156,8 @@
       "filter": "Filter ended syncs",
       "filters": {
         "all": "All",
-        "problems": "With problems"
+        "problems": "With problems",
+        "percentages": "Percentages"
       },
       "columns": {
         "what": "What",
@@ -1198,6 +1199,17 @@
         "title": "Cancel the import of all games?",
         "running": "{done} of {planned} games are done. The others stay as they were.",
         "done": "The import of all games is cancelled."
+      }
+    },
+    "percentages": {
+      "name": "Fetch of the percentages",
+      "step": "Fetching percentages",
+      "cancel": {
+        "button": "Cancel the fetch of the percentages",
+        "title": "Cancel the fetch of the percentages?",
+        "running": "{done} of {planned} games are done. The others stay as they were.",
+        "schedule": "The remaining games get their turn in one of the next runs.",
+        "done": "The fetch of the percentages is cancelled."
       }
     },
     "cancelDialog": {

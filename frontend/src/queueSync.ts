@@ -1,11 +1,17 @@
 import type { ActiveSyncs, QueueSync } from '@/api/types'
 
+/** Where the texts of a sync without an account or a game are, below `queue`; null for the others */
+export function untargetedTexts(sync: QueueSync): 'allGames' | 'percentages' | null {
+  if (sync.kind === 'all_games') return 'allGames'
+  return sync.kind === 'percentages' ? 'percentages' : null
+}
+
 /**
  * Whom or what a sync is about: the account's name, the name it is added under, the profile as entered, or the game.
- * null for all games and for a game without a name in the database; useSyncName has a text for them.
+ * null for a sync without a target and for a game without a name in the database; useSyncName has a text for them.
  */
 export function syncName(sync: QueueSync): string | null {
-  if (sync.kind === 'all_games') return null
+  if (untargetedTexts(sync) !== null) return null
   if (sync.kind === 'game') return sync.game_name
   return sync.account?.name ?? sync.new_account_name ?? sync.external_id
 }
@@ -94,4 +100,13 @@ export function syncResult(sync: QueueSync): SyncResult {
 export function hasProblem(sync: QueueSync): boolean {
   const result = syncResult(sync)
   return result === 'failed' || result === 'aborted' || result === 'gamesFailed'
+}
+
+export const ENDED_FILTERS = ['all', 'problems', 'percentages'] as const
+export type EndedFilter = (typeof ENDED_FILTERS)[number]
+
+/** "all" leaves out the runs that fetch percentages: there are many, and they would hide the other syncs */
+export function matchesEndedFilter(sync: QueueSync, filter: EndedFilter): boolean {
+  if (filter === 'problems') return hasProblem(sync)
+  return (sync.kind === 'percentages') === (filter === 'percentages')
 }

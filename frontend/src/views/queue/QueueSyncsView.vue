@@ -22,7 +22,7 @@ import { useAutoRefresh } from '@/composables/useAutoRefresh'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useSyncName } from '@/composables/useSyncName'
 import { languageOf, useI18n } from '@/i18n'
-import { someSyncEnded } from '@/queueSync'
+import { someSyncEnded, untargetedTexts } from '@/queueSync'
 
 const { t, locale } = useI18n()
 const { formatTime, formatClock } = useDateFormat()
@@ -73,7 +73,10 @@ async function queue(step: () => Promise<SyncQueued>, name: string): Promise<voi
   }
 }
 const nameOf = useSyncName()
-const cancelLabel = (sync: QueueSync) => (sync.kind === 'all_games' ? t('queue.allGames.cancel.button') : t('queue.syncs.cancelOf', { name: nameOf(sync) }))
+const cancelLabel = (sync: QueueSync) => {
+  const texts = untargetedTexts(sync)
+  return texts ? t(`queue.${texts}.cancel.button`) : t('queue.syncs.cancelOf', { name: nameOf(sync) })
+}
 const retry = (sync: QueueSync) => queue(() => retrySync(sync.sync_id), nameOf(sync))
 const refetch = (appId: number, name: string) => queue(() => importGame(appId), name)
 </script>

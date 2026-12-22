@@ -595,10 +595,10 @@ export interface QueueOverview {
   last_day: { ended: number; with_failed_games: number; failed: number }
 }
 
-/** A row of the sync table (QueueSync in api_dto/queue_dto.py): an account sync, a single game or all games */
+/** A row of the sync table (QueueSync in api_dto/queue_dto.py): an account sync, a single game, all games or the percentages */
 export interface QueueSync {
   sync_id: number
-  kind: 'account' | 'game' | 'all_games'
+  kind: 'account' | 'game' | 'all_games' | 'percentages'
   status: 'waiting' | 'running' | 'finished' | 'failed' | 'aborted' | 'cancelled'
   trigger: 'manual' | 'schedule'
   /** Username; null for the schedule or a deleted user */

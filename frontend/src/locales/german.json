@@ -1156,7 +1156,8 @@
       "filter": "Beendete Abgleiche filtern",
       "filters": {
         "all": "Alle",
-        "problems": "Mit Problemen"
+        "problems": "Mit Problemen",
+        "percentages": "Prozentwerte"
       },
       "columns": {
         "what": "Was",
@@ -1198,6 +1199,17 @@
         "title": "Import aller Spiele abbrechen?",
         "running": "{done} von {planned} Spielen sind fertig. Die übrigen behalten ihren bisherigen Stand.",
         "done": "Der Import aller Spiele ist abgebrochen."
+      }
+    },
+    "percentages": {
+      "name": "Abruf der Prozentwerte",
+      "step": "Prozentwerte abrufen",
+      "cancel": {
+        "button": "Abruf der Prozentwerte abbrechen",
+        "title": "Abruf der Prozentwerte abbrechen?",
+        "running": "{done} von {planned} Spielen sind fertig. Die übrigen behalten ihren bisherigen Stand.",
+        "schedule": "Übrige Spiele kommen in einem der nächsten Läufe dran.",
+        "done": "Der Abruf der Prozentwerte ist abgebrochen."
       }
     },
     "cancelDialog": {

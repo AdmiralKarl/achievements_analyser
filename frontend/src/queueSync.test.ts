@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 
 import type { QueueSync } from '@/api/types'
-import { FAILED_GAMES_SHOWN, hasProblem, shownFailedGames, someSyncEnded, syncEta, syncName, syncProgress, syncResult, syncSteps } from '@/queueSync'
+import { ENDED_FILTERS, FAILED_GAMES_SHOWN, hasProblem, matchesEndedFilter, shownFailedGames, someSyncEnded, syncEta, syncName, syncProgress, syncResult, syncSteps } from '@/queueSync'
 
 const SYNC: QueueSync = {
   sync_id: 1,
@@ -40,6 +40,7 @@ test.each([
   [{ kind: 'game' as const, app_id: 620, game_name: 'Portal 2' }, 'Portal 2'],
   [{ kind: 'game' as const, app_id: 620 }, null],
   [{ kind: 'all_games' as const, external_id: null }, null],
+  [{ kind: 'percentages' as const, external_id: null }, null],
 ])('%j is about %s', (fields, name) => {
   expect(syncName({ ...SYNC, ...fields })).toBe(name)
 })
@@ -121,4 +122,15 @@ test.each([
 ])('%j ended as %s, a problem: %s', (fields, result, problem) => {
   expect(syncResult({ ...SYNC, ...fields })).toBe(result)
   expect(hasProblem({ ...SYNC, ...fields })).toBe(problem)
+})
+
+test.each([
+  [{}, ['all']],
+  [{ failed: 1 }, ['all', 'problems']],
+  [{ kind: 'percentages' as const }, ['percentages']],
+  [{ kind: 'percentages' as const, failed: 1 }, ['problems', 'percentages']],
+])('an ended sync with %j is listed under %j', (fields, filters) => {
+  const sync = { ...SYNC, status: 'finished' as const, ...fields }
+
+  expect(ENDED_FILTERS.filter((filter) => matchesEndedFilter(sync, filter))).toEqual(filters)
 })
