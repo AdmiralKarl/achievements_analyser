@@ -253,6 +253,36 @@ def test_display_order_is_saved_and_updated(session: Session):
     assert session.get_one(Achievement, (APP_ID, "b")).display_order == 0
 
 
+def test_new_achievement_gets_internal_key_and_first_seen_at(session: Session):
+    repository = GameRepository(session)
+    repository.save_game(_schema(_achievement("a")), STORE_ITEM)
+    seen_before = datetime(2026, 1, 2, tzinfo=UTC)
+    session.execute(update(Achievement).values(first_seen_at=seen_before))
+    session.expire_all()
+
+    repository.save_game(_schema(_achievement("a", percent=61.5), replace(_achievement("new"), internal_key=257)), STORE_ITEM)
+
+    new = session.get_one(Achievement, (APP_ID, "new"))
+    # now() is the start of the transaction, the same moment the database used for the insert
+    assert (new.internal_key, new.first_seen_at) == (257, session.scalar(select(func.now())))
+    assert session.get_one(Achievement, (APP_ID, "a")).first_seen_at == seen_before
+
+
+def test_full_import_fills_a_missing_internal_key_but_not_first_seen_at(session: Session):
+    """Achievements stored before migration 0022 have neither."""
+    repository = GameRepository(session)
+    schema = _schema(replace(_achievement("a"), internal_key=256))
+    repository.save_game(schema, STORE_ITEM)
+    session.execute(update(Achievement).values(internal_key=None, first_seen_at=None))
+    session.expire_all()
+
+    repository.save_game(schema, STORE_ITEM)
+    session.expire_all()
+
+    achievement = session.get_one(Achievement, (APP_ID, "a"))
+    assert (achievement.internal_key, achievement.first_seen_at) == (256, None)
+
+
 def test_update_percentages_of_unknown_game_raises(session: Session):
     with pytest.raises(GameNotFoundError):
         GameRepository(session).update_percentages(APP_ID, {"a": 1.0}, {"a": 0})

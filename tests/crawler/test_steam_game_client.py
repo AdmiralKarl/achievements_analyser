@@ -13,7 +13,7 @@ from achievements_analyser.crawler.steam_http import SteamApiError
 from tests.crawler.http_fakes import FakeSession
 from tests.fakes import FakeRateLimiter
 
-# Same structure and fields as a real Steam response (extra fields we do not use, e.g. internal_key, left out)
+# Same structure and fields as a real Steam response (extra fields we do not use, e.g. progress_type, left out)
 GAME_ACHIEVEMENTS_RESPONSE = {
     "response": {
         "schema_version": 34,
@@ -28,6 +28,7 @@ GAME_ACHIEVEMENTS_RESPONSE = {
                 "hidden": False,
                 "archived": False,
                 "player_percent_unlocked": "42.5",
+                "internal_key": 256,
                 "groupid": 0,
             },
             {
@@ -39,6 +40,7 @@ GAME_ACHIEVEMENTS_RESPONSE = {
                 "hidden": True,
                 "archived": True,
                 "player_percent_unlocked": "0.3",
+                "internal_key": 513,
                 "groupid": 1,
             },
         ],
@@ -142,6 +144,7 @@ def test_fetch_game_achievements_maps_fields_and_sets():
     assert base.icon_url == "https://shared.akamai.steamstatic.com/community_assets/images/apps/1158310/a.jpg"
     assert base.set_id == 0
     assert (base.display_order, dlc.display_order) == (0, 1)  # position in Steam's list
+    assert (base.internal_key, dlc.internal_key) == (256, 513)
 
     assert dlc.hidden is True
     assert dlc.archived is True
@@ -154,7 +157,7 @@ def test_fetch_game_achievements_maps_fields_and_sets():
 
 @pytest.mark.parametrize(
     ("section", "field"),
-    [("achievements", "groupid"), ("achievements", "player_percent_unlocked"), ("groups", "dlcappid"), ("groups", "order"), ("groups", "archived"), ("groups", "ispublic")],
+    [("achievements", "groupid"), ("achievements", "player_percent_unlocked"), ("achievements", "internal_key"), ("groups", "dlcappid"), ("groups", "order"), ("groups", "archived"), ("groups", "ispublic")],
 )
 def test_missing_field_raises_instead_of_guessing_a_default(section, field):
     data = deepcopy(GAME_ACHIEVEMENTS_RESPONSE)

@@ -137,6 +137,7 @@ class SteamGameClient(SteamHttp):
                 global_percent=float(entry["player_percent_unlocked"]),
                 # Steam sends no order per achievement; the list itself is in the developer's order
                 display_order=position,
+                internal_key=entry["internal_key"],
                 # Left out by Steam for an empty description (Planet Coaster: 19 of 22 achievements), like empty store fields
                 texts={language: AchievementText(display_name=entry["localized_name"], description=entry.get("localized_desc", ""))},
             )

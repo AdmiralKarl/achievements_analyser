@@ -78,6 +78,7 @@ def test_every_saved_response_parses_to_a_plausible_result(kind: str, app_id: in
         assert result.app_id == app_id
         api_names = [achievement.api_name for achievement in result.achievements]
         assert len(set(api_names)) == len(api_names)
+        assert len({achievement.internal_key for achievement in result.achievements}) == len(api_names)
         for achievement in result.achievements:
             assert achievement.texts[LANGUAGE].display_name
             assert 0.0 <= achievement.global_percent <= 100.0

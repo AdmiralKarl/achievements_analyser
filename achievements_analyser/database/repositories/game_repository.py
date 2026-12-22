@@ -191,6 +191,8 @@ class GameRepository:
             icon_gray_url=schema.icon_gray_url,
             global_percent=schema.global_percent,
             display_order=schema.display_order,
+            internal_key=schema.internal_key,
+            first_seen_at=func.now(),
             translations=[
                 AchievementTranslation(language=language, display_name=text.display_name, description=text.description)
                 for language, text in schema.texts.items()
@@ -218,6 +220,7 @@ class GameRepository:
             icon_gray_url=schema.icon_gray_url,
             global_percent=schema.global_percent,
             display_order=schema.display_order,
+            internal_key=schema.internal_key,
         )
         cls._update_texts(achievement, schema.texts)
 
