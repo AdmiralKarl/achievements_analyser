@@ -544,6 +544,70 @@ export type GroupListEntry = GroupOverview & {
   members: { account_id: number; name: string; avatar_url: string | null }[]
 }
 
+/**
+ * The counts of one game on every day one of them changed, from the first unlock on; each holds until the next day.
+ * All lists have the length of `days`.
+ */
+export interface GameSteps {
+  app_id: number
+  /** The earliest first */
+  days: string[]
+  /** An unlock without a time counts from the first one with a time in the same game, else of all games */
+  unlocked: number[]
+  /** Without the unlocks that may have come later */
+  unlocked_at_least: number[]
+  /** With the unlocks that may have come earlier */
+  unlocked_at_most: number[]
+  /** That existed by then, as far as it is known */
+  achievements: number[]
+  /** Without those of unknown age that may have come later */
+  achievements_at_least: number[]
+}
+
+/** One account, or a group as if it were one person */
+export interface CompletionLine {
+  /** null for the group */
+  account_id: number | null
+  /** In `games` of CompletionHistory, with and without a time */
+  unlocks: number
+  /** Empty if no unlock has a time: there is no history then */
+  games: GameSteps[]
+}
+
+/** What added achievements to a game, for the days in GameSteps on which their number grows */
+export interface AddedAchievements {
+  day: string
+  /** Of the update or the DLC */
+  name: string
+}
+
+export interface CompletionGame {
+  app_id: number
+  name: string | null
+  /** Nothing tells their age, they count from the game's release */
+  undated_achievements: number
+  /** Unlocks without a time, of all accounts in the answer */
+  undated_unlocks: number
+  /** The earliest first */
+  added: AddedAchievements[]
+}
+
+/**
+ * GET /api/accounts/<id>/stats/completion/history (web/views/accounts_views.py), the same for a group and a comparison
+ * (web/views/groups_views.py). All dates are days in UTC ("2026-12-01"). Of a private account and of a group with fewer
+ * than two counted members the lists are empty.
+ */
+export interface CompletionHistory {
+  /** A completion that may be off by more percentage points counts as uncertain */
+  uncertain_points: number
+  /** Every started game, by app id */
+  games: CompletionGame[]
+  /** The accounts by id, then the group */
+  lines: CompletionLine[]
+  /** Unlocks never fetched; null without lines */
+  not_counted_games: number | null
+}
+
 /** GET /api/stats/unlocks/summary (web/views/stats_views.py): all public accounts together */
 export interface UnlocksSummary {
   /** Unlocks of the last `days` days */
