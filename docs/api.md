@@ -125,9 +125,11 @@ Every logged-in user may create, change and delete every group. `compare` stands
 | `/api/groups/<group_id>` | DELETE | USER | Path: `group_id` | DELETE `account_group`, its `account_group_member` rows go with it. The accounts stay. | Delete a group for everyone | status `204` |
 | `/api/groups/<group_id>/games` | GET | USER | Path: `group_id`<br>Query: `lang` | READ | Games of the group with the progress of each member | `[GroupGame]` |
 | `/api/groups/<group_id>/stats/overview` | GET | USER | Path: `group_id` | READ | What the group reached together | `GroupOverview` |
+| `/api/groups/<group_id>/stats/completion/history` | GET | USER | Path: `group_id`<br>Query: `lang` | READ | How the completion of the members and of the group as one person developed, only over the games of the group | `CompletionHistory`, a line per counted member and one for the group. Empty lists with fewer than two counted members. |
 | `/api/groups/compare` | GET | USER | Query: `members` (required) | READ | The compared accounts | `Group` |
 | `/api/groups/compare/games` | GET | USER | Query: `members` (required), `lang` | READ | As for a group | `[GroupGame]` |
 | `/api/groups/compare/stats/overview` | GET | USER | Query: `members` (required) | READ | As for a group | `GroupOverview` |
+| `/api/groups/compare/stats/completion/history` | GET | USER | Query: `members` (required), `lang` | READ | As for a group | `CompletionHistory` |
 
 ## Achievements of all games (`web/views/achievements_views.py`)
 

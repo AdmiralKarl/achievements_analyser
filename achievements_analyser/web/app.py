@@ -96,7 +96,7 @@ def create_app(
     app.register_blueprint(accounts_blueprint(db_session, time_zones, config.web.progress_uncertain_points))
     app.register_blueprint(games_blueprint(db_session))
     app.register_blueprint(achievements_blueprint(db_session))
-    app.register_blueprint(groups_blueprint(db_session))
+    app.register_blueprint(groups_blueprint(db_session, config.web.progress_uncertain_points))
     app.register_blueprint(admin_users_blueprint(db_session, security))
     app.register_blueprint(admin_available_since_blueprint(db_session))
     app.register_blueprint(
