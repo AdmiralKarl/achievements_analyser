@@ -1281,6 +1281,13 @@
     "games": {
       "search": "Name from {min} characters, or app id",
       "filter": "Filter games",
+      "filters": {
+        "all": "All",
+        "achievements": "With achievements",
+        "missing_dates": "Dates incomplete",
+        "doubtful_dates": "Date doubtful",
+        "problems": "With problems"
+      },
       "hits": "{count} hit | {count} hits",
       "none": "No game matches.",
       "columns": {
@@ -1295,7 +1302,8 @@
         "store_unavailable": "not in the store",
         "unsupported_type": "not a game"
       },
-      "hint": "The game fetched longest ago is at the top. Yellow: its last import failed. Grey: the app is not stored. “Fetch again” comes before every account sync."
+      "hint": "The game fetched longest ago is at the top. Yellow row: its last import failed. Grey: the app is not stored. Warning sign at “Available since”: someone unlocked an achievement before its entered date. “Fetch again” comes before every account sync.",
+      "enteredDates": "{count} of {total} achievements have an entered date"
     },
     "hidden": {
       "intro": "Accounts that hid their profile or game details. What they own and unlocked stays in the database but is shown nowhere. The games themselves stay visible on their game pages.",
@@ -1322,11 +1330,145 @@
         "delete": {
           "button": "Delete {count} game without an owner | Delete {count} games without an owner",
           "title": "Delete {count} game without an owner? | Delete {count} games without an owner?",
-          "text": "This deletes the games no account owns (“none”), with their achievements and texts. Games with hidden owners stay. If an account owns one again later, its sync fetches it anew; that may take a while.",
+          "text": "This deletes the games no account owns (“none”), with their achievements, texts and the dates entered as “Available since”. Games with hidden owners stay. If an account owns one again later, its sync fetches it anew; that may take a while.",
           "confirm": "Delete for good",
           "done": "{count} game deleted. | {count} games deleted."
         }
       }
     }
+  },
+  "availableSince": {
+    "title": "Available since",
+    "heading": "{game}: available since",
+    "counts": {
+      "entered": "{count} of {total} entered",
+      "estimated": "{count} estimated",
+      "open": "{count} still without a date"
+    },
+    "unordered": "Steam's order does not fit the release dates of this game's DLCs. So there is one card per set and no hints from the order.",
+    "help": {
+      "picking": "Tick all achievements that were added on the same day, also from different cards, and enter the date.",
+      "range": "Click the first and then the last achievement added on the same day, and enter the date. New achievements are mostly at the end. If they are scattered, switch on “Pick single ones”."
+    },
+    "search": "Search achievements",
+    "filter": {
+      "label": "Filter achievements",
+      "all": "All",
+      "open": "Without a date {count}",
+      "chosen": "Chosen {count}"
+    },
+    "picking": "Pick single ones",
+    "nextOpen": "Next one without a date",
+    "nothingFound": "Nothing found.",
+    "dlc": "DLC",
+    "baseGame": "Base game",
+    "afterDlc": "after “{name}”",
+    "achievements": "{count} achievement | {count} achievements",
+    "noDate": "no date yet",
+    "basis": {
+      "entered": "entered",
+      "dlc_release": "release of the DLC",
+      "with_dlc": "probably together with the DLC",
+      "first_seen": "first seen",
+      "game_release": "release of the game",
+      "first_unlock": "earliest unlock"
+    },
+    "estimated": "estimated: {basis}",
+    "estimatedWith": "estimated: probably together with “{name}”",
+    "none": {
+      "dlc": "no DLC",
+      "firstSeen": "there from the start",
+      "firstUnlock": "nobody yet"
+    },
+    "inUse": "in use",
+    "sourcesOf": "Where the date comes from: {name}",
+    "source": "Source:",
+    "unlockedOn": "already unlocked on {date}",
+    "partOfUpdate": "Part of an update with {count} achievements, the rest is in another card. | Part of an update with {count} achievements, the rest is in other cards.",
+    "laterIsEarlier": "Further down in Steam's list there is already {date}. Is the date right?",
+    "choose": {
+      "none": "Deselect",
+      "hits": "Choose {count} hit | Choose {count} hits",
+      "all": "Choose | Choose all {count}"
+    },
+    "fields": {
+      "name": "Name (optional)",
+      "namePlaceholder": "Update, e.g. 1.35",
+      "source": "Source (optional)",
+      "sourcePlaceholder": "Link or text"
+    },
+    "assign": {
+      "chosen": "{count} achievement chosen: | {count} achievements chosen:",
+      "fromTo": "from “{first}” to “{last}”",
+      "name": "“{name}”",
+      "andMore": "{names} and {count} more | {names} and {count} more",
+      "help": {
+        "picks": "The selection stays when you search for something else.",
+        "pending": "Now click the last achievement of the same update. If it is only this one, go on right below.",
+        "range": "Only these achievements are assigned. Another click begins a new selection."
+      },
+      "clue": {
+        "between": "In Steam's list between “{before}” ({beforeDate}) and “{after}” ({afterDate}).",
+        "behind": "In Steam's list behind “{name}” ({date}).",
+        "before": "In Steam's list before “{name}” ({date})."
+      },
+      "restarted": "A selection from – to only works within one card, so it begins anew here.",
+      "alreadyThere": "Already belongs to this update. | Already belong to this update.",
+      "editWhole": "Edit the whole update",
+      "cancel": "Clear selection",
+      "replace": "One already belongs to an update. Reassign it too | {count} already belong to an update. Reassign them too",
+      "update": "Update",
+      "undecided": "different ones, please choose",
+      "newUpdate": "New update",
+      "unnamed": "without a name",
+      "save": {
+        "chosen": "Save this achievement | Save these {count} achievements",
+        "open": "Save the achievement without a date | Save the {count} achievements without a date"
+      },
+      "assign": {
+        "chosen": "Assign this achievement | Assign these {count} achievements",
+        "open": "Assign the achievement without a date | Assign the {count} achievements without a date"
+      },
+      "remove": "Take out of the update",
+      "takeRelease": "Use the release of the game ({date})"
+    },
+    "doubts": {
+      "gameRelease": "The game was only released on {date}.",
+      "later": "Further down in Steam's list there is already {date}.",
+      "unlocked": "{count} achievement was unlocked before that. | {count} achievements were unlocked before that.",
+      "saveAnyway": "You can save anyway."
+    },
+    "similar": {
+      "named": "The update “{name}” of {date} already exists.",
+      "unnamed": "An update of {date} already exists.",
+      "take": "Use it",
+      "merge": "If all values are the same, the two become one."
+    },
+    "edit": {
+      "button": "Edit update",
+      "title": "Edit update “{name}”",
+      "titleUnnamed": "Edit update of {date}",
+      "scope": "Applies to its only achievement. | Applies to all {count} achievements of this update.",
+      "otherCards": "They are also in another card. | They are also in {count} other cards.",
+      "save": "Save update",
+      "delete": "Delete update"
+    },
+    "saved": {
+      "named": "“{name}”",
+      "unnamed": "of {date}",
+      "assigned": "{count} achievement assigned to the update {update}. | {count} achievements assigned to the update {update}.",
+      "removed": "{count} achievement taken out of the update. | {count} achievements taken out of the update.",
+      "changed": "Update {update} changed, applies to {count} achievement. | Update {update} changed, applies to {count} achievements.",
+      "merged": "Merged with the identical update {update}.",
+      "deleted": "Update {update} deleted, {count} achievement without an entry again. | Update {update} deleted, {count} achievements without an entry again.",
+      "undone": "Undone.",
+      "confirmed": "Estimate entered for {count} achievement. | Estimate entered for {count} achievements."
+    },
+    "undo": "Undo",
+    "confirm": {
+      "all": "Accept estimate",
+      "some": "Accept {count} estimate | Accept {count} estimates"
+    },
+    "unlockedEarlier": "{count} achievement was unlocked before the entered date. | {count} achievements were unlocked before the entered date."
   }
 }

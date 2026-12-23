@@ -686,6 +686,10 @@ export interface QueueGame {
   /** null for an app that was never stored */
   name: string | null
   achievements: number | null
+  /** How many of them have an entered available-since date; null if not stored */
+  entered_dates: number | null
+  /** How many of these are after the first unlock of any stored account; null if not stored */
+  doubtful_dates: number | null
   /** Last import or check; null if it never succeeded */
   fetched_at: string | null
   /** failed: the last import failed, reason is the error; skipped: not stored, reason is a SkipReason */
@@ -701,6 +705,12 @@ export interface QueueGamePage {
   all_games: number
   /** Without search */
   with_problems: number
+  /** Stored games with at least one; without search */
+  with_achievements: number
+  /** Those of them whose available-since dates are not all entered; without search */
+  with_missing_dates: number
+  /** Games with doubtful_dates; without search */
+  with_doubtful_dates: number
 }
 
 /** An account that hides its games, with the count of what is stored of it */
@@ -763,4 +773,57 @@ export interface HiddenDataOverview {
   accounts: HiddenData[]
   /** Stored games that no account showing its games owns */
   orphans: OrphanGame[]
+}
+
+/** An update of a game that added achievements, entered by a user. All dates here are days in UTC ("2026-12-01"). */
+export interface GameUpdate {
+  update_id: number
+  available_since: string
+  name: string | null
+  /** Free text, may be a link */
+  source: string | null
+}
+
+export interface DatedSet {
+  /** 0 is the default set (name "") */
+  set_id: number
+  name: string | null
+  /** null for the default set and categories of the base game */
+  dlc_app_id: number | null
+  dlc_release: string | null
+}
+
+export type AvailableSinceBasis = 'entered' | 'dlc_release' | 'first_seen' | 'game_release' | 'first_unlock'
+
+export interface DatedAchievement {
+  api_name: string
+  name: string | null
+  description: string | null
+  icon_url: string
+  set_id: number
+  /** null without an entered date */
+  update_id: number | null
+  /** null if it was there when the game was first imported */
+  first_seen: string | null
+  /** Of all stored accounts, private ones too */
+  first_unlock: string | null
+  /** null if no date is known at all */
+  available_since: string | null
+  basis: AvailableSinceBasis | null
+  /** Nothing tells the achievement's age; available_since is only a stopgap */
+  undated: boolean
+}
+
+/** GET /api/admin/queue/games/<app_id>/available-since */
+export interface GameAvailableSince {
+  app_id: number
+  name: string | null
+  /** The start of early access, if the store tells it */
+  game_release: string | null
+  /** Only those of the achievements below */
+  sets: DatedSet[]
+  /** The newest first */
+  updates: GameUpdate[]
+  /** In Steam's order, across the sets */
+  achievements: DatedAchievement[]
 }

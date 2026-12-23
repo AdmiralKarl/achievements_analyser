@@ -197,6 +197,12 @@ const router = createRouter({
         { path: 'syncs', name: 'queue-syncs', component: () => import('@/views/queue/QueueSyncsView.vue') },
         { path: 'players', name: 'queue-players', component: () => import('@/views/queue/QueuePlayersView.vue') },
         { path: 'games', name: 'queue-games', component: () => import('@/views/queue/QueueGamesView.vue') },
+        {
+          path: 'games/:appId(\\d+)',
+          name: 'queue-available-since',
+          component: () => import('@/views/queue/QueueAvailableSinceView.vue'),
+          props: (route) => ({ appId: Number(route.params.appId) }),
+        },
         { path: 'hidden-data', name: 'queue-hidden-data', component: () => import('@/views/queue/QueueHiddenDataView.vue') },
       ],
     },
