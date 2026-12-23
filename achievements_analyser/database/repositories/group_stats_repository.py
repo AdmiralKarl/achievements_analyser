@@ -11,7 +11,7 @@ from typing import Final
 from sqlalchemy import CTE, Integer, Subquery, and_, cast, column, func, select, values
 from sqlalchemy.orm import Session
 
-from achievements_analyser.api_dto.group_dto import GroupGame, GroupGameMember, GroupOverview
+from achievements_analyser.api_dto.group_dto import Group, GroupGame, GroupGameMember, GroupOverview
 from achievements_analyser.core.game_enums import Language
 from achievements_analyser.database.models.account_models import OwnedGame, UnlockedAchievement
 from achievements_analyser.database.models.game_models import Achievement, Game
@@ -19,8 +19,6 @@ from achievements_analyser.database.queries.translated_names import game_name
 
 
 class GroupStatsRepository:
-    # With fewer counted members there is no "together", and a game is a group game from two owners on
-    MIN_ACCOUNTS: Final = 2
     NOT_TOGETHER: Final = GroupOverview(games=None, achievements=None, perfect_games=None, not_counted_games=None)
     NO_GAMES: Final = GroupOverview.of_figures(
         games=0, owned_by_all=0, complemented=0, unlocked=0, achievements=0, perfect_games=0, only_together=0, not_counted_games=0
@@ -36,7 +34,7 @@ class GroupStatsRepository:
     def overviews(self, groups: Sequence[Collection[int]]) -> list[GroupOverview]:
         """The same for several groups at once, each given as its accounts, in the same order."""
         # `key`: the position of the group, to tell the rows of the groups apart
-        counted = {key: account_ids for key, account_ids in enumerate(groups) if len(account_ids) >= self.MIN_ACCOUNTS}
+        counted = {key: account_ids for key, account_ids in enumerate(groups) if len(account_ids) >= Group.MIN_TOGETHER}
         if not counted:
             return [self.NOT_TOGETHER] * len(groups)
         owned = self._owned(counted)
@@ -93,7 +91,7 @@ class GroupStatsRepository:
 
     def games(self, account_ids: Collection[int], language: Language) -> list[GroupGame]:
         """Every group game, by app id. Empty for fewer than two accounts."""
-        if len(account_ids) < self.MIN_ACCOUNTS:
+        if len(account_ids) < Group.MIN_TOGETHER:
             return []
         owned = self._owned({0: account_ids})
         games = self._games(owned)
@@ -158,8 +156,8 @@ class GroupStatsRepository:
             .cte("owned")
         )
 
-    @classmethod
-    def _games(cls, owned: CTE) -> Subquery:
+    @staticmethod
+    def _games(owned: CTE) -> Subquery:
         """The group games: how many own them, of how many of those the unlocks are known, and their achievements."""
         achievements = (
             select(Achievement.app_id, func.count().label("achievements"))
@@ -176,7 +174,7 @@ class GroupStatsRepository:
                 func.count().filter(owned.c.known).label("known_owners"),
             )
             .group_by(owned.c.key, owned.c.accounts, owned.c.app_id)
-            .having(func.count() >= cls.MIN_ACCOUNTS)
+            .having(func.count() >= Group.MIN_TOGETHER)
             .subquery("shared")
         )
         # The join leaves out games without achievements

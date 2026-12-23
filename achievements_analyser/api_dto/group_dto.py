@@ -1,6 +1,6 @@
 """Groups of player accounts and comparisons."""
 
-from typing import Annotated, Optional
+from typing import Annotated, ClassVar, Optional
 
 from msgspec import Meta
 
@@ -18,6 +18,9 @@ class GroupMember(AccountLabel, frozen=True):
 
 class Group(ApiDto, frozen=True):
     """Player accounts looked at together: a stored group, or a comparison that only exists in its address."""
+
+    # With fewer counted members there is no "together", and a game is a group game from this many owners on
+    MIN_TOGETHER: ClassVar[int] = 2
 
     group_id: Annotated[Optional[int], Meta(description="null for a comparison")]
     name: Annotated[Optional[str], Meta(description="null for a comparison")]
