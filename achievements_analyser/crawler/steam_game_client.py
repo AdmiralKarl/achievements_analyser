@@ -2,7 +2,7 @@
 
 import json
 import logging
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from types import MappingProxyType
 from typing import Any, Final, Optional
@@ -73,13 +73,25 @@ class SteamGameClient(SteamHttp):
 
     def fetch_store_item(self, app_id: int, language: Language) -> StoreItem:
         """Name, short description, type, release dates and header over IStoreBrowseService/GetItems (no API key needed)."""
+        data = self._get_store_items([app_id], language)
+        try:
+            return self._parse_store_item(app_id, language, self._items_by_app(data)[app_id])
+        except self.FORMAT_ERRORS as error:
+            raise SteamApiError(f"Unexpected store response format for app {app_id}: {error!r}") from error
+
+    def _get_store_items(self, app_ids: Sequence[int], language: Language) -> dict[str, Any]:
+        """One call for all apps; Steam answered 200 at once (tried 2026-12-23)."""
         request = {
-            "ids": [{"appid": app_id}],
+            "ids": [{"appid": app_id} for app_id in app_ids],
             "context": {"language": language, "country_code": self.STORE_COUNTRY},
             "data_request": {"include_basic_info": True, "include_release": True, "include_assets": True},
         }
-        data = self._get_json(self.STORE_ITEMS_URL, {"input_json": json.dumps(request)})
-        return self._parse_store_item(app_id, language, data)
+        return self._get_json(self.STORE_ITEMS_URL, {"input_json": json.dumps(request)})
+
+    @staticmethod
+    def _items_by_app(data: dict[str, Any]) -> dict[int, dict[str, Any]]:
+        """By "id", the requested app: "appid" is 0 for an app the store does not know."""
+        return {item["id"]: item for item in data["response"]["store_items"]}
 
     @classmethod
     def _parse_game_achievements(cls, app_id: int, language: Language, response: dict[str, Any]) -> GameSchema:
@@ -153,16 +165,10 @@ class SteamGameClient(SteamHttp):
         )
 
     @classmethod
-    def _parse_store_item(cls, app_id: int, language: Language, data: dict[str, Any]) -> StoreItem:
-        try:
-            [item] = data["response"]["store_items"]
-            if item["id"] != app_id:
-                raise ValueError(f"store item for app {item['id']}")
-            if item["success"] != cls.STORE_ITEM_FOUND or not item["visible"]:
-                raise StoreItemUnavailableError(app_id, item.get("name") or None)
-            return cls._build_store_item(app_id, language, item)
-        except cls.FORMAT_ERRORS as error:
-            raise SteamApiError(f"Unexpected store response format for app {app_id}: {error!r}") from error
+    def _parse_store_item(cls, app_id: int, language: Language, item: dict[str, Any]) -> StoreItem:
+        if item["success"] != cls.STORE_ITEM_FOUND or not item["visible"]:
+            raise StoreItemUnavailableError(app_id, item.get("name") or None)
+        return cls._build_store_item(app_id, language, item)
 
     @classmethod
     def _app_type(cls, app_id: int, number: int) -> AppType:
