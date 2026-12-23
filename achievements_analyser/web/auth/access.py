@@ -55,6 +55,7 @@ class Access(StrEnum):
 ROLE_BLUEPRINTS: Final[Mapping[str, Access]] = MappingProxyType({
     "admin_users": Access.USER_MANAGER,
     "admin_queue": Access.QUEUE_MANAGER,
+    "admin_available_since": Access.QUEUE_MANAGER,
 })
 
 

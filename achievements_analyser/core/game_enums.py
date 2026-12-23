@@ -1,4 +1,4 @@
-"""Enums around games. Each one but FoundIn is stored as a PostgreSQL ENUM type."""
+"""Enums around games. Each one but FoundIn and AvailableSinceBasis is stored as a PostgreSQL ENUM type."""
 
 from enum import StrEnum
 
@@ -59,3 +59,13 @@ class FoundIn(StrEnum):
     NAME = "name"  # as shown: in the requested language, else English
     NAME_ENGLISH = "name_english"  # only the English name, which is not the one shown
     DESCRIPTION = "description"
+
+
+class AvailableSinceBasis(StrEnum):
+    """What the date since when an achievement is available rests on. All but ENTERED are estimates."""
+
+    ENTERED = "entered"  # by a user
+    DLC_RELEASE = "dlc_release"
+    FIRST_SEEN = "first_seen"  # the import found it in a game stored before
+    GAME_RELEASE = "game_release"
+    FIRST_UNLOCK = "first_unlock"  # earlier than every other estimate

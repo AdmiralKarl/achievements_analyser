@@ -35,6 +35,7 @@ from achievements_analyser.web.security_headers import init_security_headers
 from achievements_analyser.web.time_zones import TimeZones
 from achievements_analyser.web.views.accounts_views import accounts_blueprint
 from achievements_analyser.web.views.achievements_views import achievements_blueprint
+from achievements_analyser.web.views.admin_available_since_views import admin_available_since_blueprint
 from achievements_analyser.web.views.admin_queue_views import QueueBackends, admin_queue_blueprint
 from achievements_analyser.web.views.admin_users_views import admin_users_blueprint
 from achievements_analyser.web.views.frontend_views import init_frontend
@@ -97,6 +98,7 @@ def create_app(
     app.register_blueprint(achievements_blueprint(db_session))
     app.register_blueprint(groups_blueprint(db_session))
     app.register_blueprint(admin_users_blueprint(db_session, security))
+    app.register_blueprint(admin_available_since_blueprint(db_session))
     app.register_blueprint(
         admin_queue_blueprint(
             db_session, queue, timedelta(hours=config.sync.interval_hours), config.steam.calls_per_second
