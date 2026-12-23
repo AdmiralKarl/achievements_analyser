@@ -2,7 +2,8 @@
 
 import json
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import replace
 from datetime import UTC, datetime
 from types import MappingProxyType
 from typing import Any, Final, Optional
@@ -71,11 +72,13 @@ class SteamGameClient(SteamHttp):
             return GameSchema(app_id=app_id, schema_version=None, schema_hash=None, sets=(), achievements=())
         return self._parse_game_achievements(app_id, language, response)
 
-    def fetch_store_item(self, app_id: int, language: Language) -> StoreItem:
+    def fetch_store_item(self, app_id: int, language: Language, dlc_app_ids: Collection[int] = ()) -> StoreItem:
         """Name, short description, type, release dates and header over IStoreBrowseService/GetItems (no API key needed)."""
-        data = self._get_store_items([app_id], language)
+        data = self._get_store_items([app_id, *dlc_app_ids], language)
         try:
-            return self._parse_store_item(app_id, language, self._items_by_app(data)[app_id])
+            items = self._items_by_app(data)
+            store_item = self._parse_store_item(app_id, language, items[app_id])
+            return replace(store_item, dlc_release_dates=self._release_dates(items, dlc_app_ids))
         except self.FORMAT_ERRORS as error:
             raise SteamApiError(f"Unexpected store response format for app {app_id}: {error!r}") from error
 
@@ -92,6 +95,18 @@ class SteamGameClient(SteamHttp):
     def _items_by_app(data: dict[str, Any]) -> dict[int, dict[str, Any]]:
         """By "id", the requested app: "appid" is 0 for an app the store does not know."""
         return {item["id"]: item for item in data["response"]["store_items"]}
+
+    @classmethod
+    def _release_dates(cls, items: Mapping[int, dict[str, Any]], app_ids: Collection[int]) -> dict[int, datetime]:
+        """Only the apps with a date: a DLC may be hidden or gone from the store, which must not fail the game."""
+        dates: dict[int, datetime] = {}
+        for app_id in app_ids:
+            # Null for an app the store does not know
+            release = items.get(app_id, {}).get("release") or {}
+            date = cls._timestamp(release.get("steam_release_date"))
+            if date is not None:
+                dates[app_id] = date
+        return dates
 
     @classmethod
     def _parse_game_achievements(cls, app_id: int, language: Language, response: dict[str, Any]) -> GameSchema:
@@ -190,6 +205,7 @@ class SteamGameClient(SteamHttp):
             is_early_access=release.get("is_early_access", False),
             header_url=cls._asset_url(item.get("assets", {}), "header"),
             texts={language: GameText(name=item["name"], short_description=short_description)},
+            dlc_release_dates={},
         )
 
     @classmethod

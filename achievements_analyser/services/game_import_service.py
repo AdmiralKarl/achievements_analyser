@@ -60,7 +60,7 @@ class GameImportService:
         # Achievements first, so a skipped app still tells how many achievements it has
         first = self._steam.fetch_game_achievements(app_id, first_language)
         try:
-            store_item = self._merge_store_items([self._steam.fetch_store_item(app_id, language) for language in self._languages])
+            store_item = self._fetch_store_item(first)
         except StoreItemUnavailableError as error:
             return self._skip(SkippedApp(app_id, SkipReason.STORE_UNAVAILABLE, error.name, len(first.achievements)))
         except UnsupportedAppTypeError as error:
@@ -115,6 +115,13 @@ class GameImportService:
                 return False
             self._update_percentages(store, schema, game_fetched=False)
         return True
+
+    def _fetch_store_item(self, schema: GameSchema) -> StoreItem:
+        first_language, *other_languages = self._languages
+        dlc_app_ids = {achievement_set.dlc_app_id for achievement_set in schema.sets if achievement_set.dlc_app_id is not None}
+        # The dates are the same in every language, so once is enough
+        first = self._steam.fetch_store_item(schema.app_id, first_language, sorted(dlc_app_ids))
+        return self._merge_store_items([first, *(self._steam.fetch_store_item(schema.app_id, language) for language in other_languages)])
 
     @staticmethod
     def _state_of(schema: GameSchema) -> SchemaState:

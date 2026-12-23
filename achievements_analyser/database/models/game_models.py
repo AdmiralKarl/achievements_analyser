@@ -78,7 +78,7 @@ class AchievementSet(Base):
     display_order: Mapped[int]
     # Removed by the developer; kept instead of deleted, because unlocks will reference it
     archived: Mapped[bool]
-    # From the store entry of dlc_app_id. None if the set is no DLC or the store has no date.
+    # From the store entry of dlc_app_id. None if the set is no DLC or the store never had a date.
     dlc_release_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
     game: Mapped[Game] = relationship(back_populates="sets")

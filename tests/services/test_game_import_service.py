@@ -1,6 +1,7 @@
 """GameImportService with fakes for Steam and the database (no Docker needed)."""
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Optional
 
@@ -30,6 +31,7 @@ NAMES = {
     Language.ENGLISH: ("Northern Lords", "Far from Home", "Have your capital on an island"),
     Language.GERMAN: ("Nordmänner", "Fern der Heimat", "Habe deine Hauptstadt auf einer Insel"),
 }
+DLC_RELEASE_DATE = datetime(2021, 3, 16, tzinfo=UTC)
 GAME_TEXTS = {
     Language.ENGLISH: GameText("Crusader Kings III", "Paradox Development Studio brings you the sequel"),
     Language.GERMAN: GameText("Crusader Kings III", "Paradox Development Studio präsentiert die Fortsetzung"),
@@ -57,18 +59,20 @@ class FakeGameDataApi:
         self.store_error = store_error
         self.requested: list[tuple[int, Language]] = []
         self.store_requested: list[tuple[int, Language]] = []
+        self.dlcs_requested: list[tuple[int, ...]] = []
 
     def fetch_game_achievements(self, app_id: int, language: Language) -> GameSchema:
         self._assert_no_transaction()
         self.requested.append((app_id, language))
         return _response(language) if self.has_schema else make_game_without_schema(app_id)
 
-    def fetch_store_item(self, app_id: int, language: Language) -> StoreItem:
+    def fetch_store_item(self, app_id: int, language: Language, dlc_app_ids: Collection[int] = ()) -> StoreItem:
         self._assert_no_transaction()
         self.store_requested.append((app_id, language))
+        self.dlcs_requested.append(tuple(dlc_app_ids))
         if self.store_error is not None:
             raise self.store_error
-        return _store_response(language)
+        return replace(_store_response(language), dlc_release_dates=dict.fromkeys(dlc_app_ids, DLC_RELEASE_DATE))
 
     def _assert_no_transaction(self) -> None:
         if self.transactions is not None:
@@ -123,6 +127,18 @@ def test_a_full_import_makes_as_many_steam_calls_as_announced():
     _service(steam, FakeStore(state=None)).import_game(1158310)
 
     assert len(steam.requested) + len(steam.store_requested) == GameImportService.API_CALLS_PER_LANGUAGE * len(Language)
+
+
+@pytest.mark.parametrize("state", [None, SchemaState(schema_version=34, schema_hash=123)])
+def test_the_dlc_dates_come_with_the_first_store_call(state: Optional[SchemaState]):
+    """Also if the schema is unchanged."""
+    steam, store = FakeGameDataApi(), FakeStore(state)
+
+    _service(steam, store).import_game(1158310)
+
+    assert steam.dlcs_requested == [(1303183,), *[()] * (len(Language) - 1)]
+    [store_item] = store.store_items or [store_item for _, store_item in store.saved]
+    assert store_item.dlc_release_dates == {1303183: DLC_RELEASE_DATE}
 
 
 def test_new_game_fetches_every_language_and_merges_texts():

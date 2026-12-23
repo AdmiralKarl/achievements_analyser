@@ -1,5 +1,6 @@
 import json
 from copy import deepcopy
+from datetime import UTC, datetime
 from typing import Optional
 
 import pytest
@@ -244,6 +245,24 @@ def test_store_item_with_incomplete_assets_has_no_header(assets: dict):
     item, _ = _fetch_store_item(_store_item(assets=assets))
 
     assert item.header_url is None
+
+
+def test_dlc_release_dates_come_with_the_game():
+    data = _store_item()
+    data["response"]["store_items"] += [
+        {"id": 11, "success": 1, "visible": True, "type": 4, "name": "DLC", "release": {"steam_release_date": 1615914000}},
+        {"id": 12, "success": 1, "visible": True, "type": 4, "name": "No date yet", "release": {}},
+        {"id": 13, "success": 15, "visible": False, "type": None, "name": "", "release": None},  # unknown to the store
+    ]
+    session = _session(store_data=data)
+
+    # 14 is missing in the answer
+    item = SteamGameClient(session.as_session(), FakeRateLimiter()).fetch_store_item(1623730, Language.GERMAN, (11, 12, 13, 14))
+
+    [(_, params)] = session.calls
+    assert json.loads(params["input_json"])["ids"] == [{"appid": app_id} for app_id in (1623730, 11, 12, 13, 14)]
+    assert item.texts[Language.GERMAN].name == "Palworld"
+    assert item.dlc_release_dates == {11: datetime(2021, 3, 16, 17, tzinfo=UTC)}
 
 
 def test_invisible_store_item_raises():

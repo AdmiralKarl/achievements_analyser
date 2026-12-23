@@ -33,6 +33,8 @@ class StoreItem:
     # unlike the URL built from the app id alone, which may still show an old picture. None if the store has none.
     header_url: Optional[str]
     texts: Mapping[Language, GameText]
+    # By app id, only of the DLCs that were asked for and have a date
+    dlc_release_dates: Mapping[int, datetime]
 
 
 @dataclass(slots=True, frozen=True)

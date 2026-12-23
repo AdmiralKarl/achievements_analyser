@@ -81,6 +81,7 @@ class GameRepository:
 
         # Sets first: when an old game gets sets retrofitted, achievements move into sets that are new
         sets_by_id = self._save_sets(game, schema)
+        self._apply_dlc_release_dates(game, store_item)
         self._save_achievements(sets_by_id, schema.achievements)
         self._session.flush()
         self._record_percentages(schema.app_id, [achievement.api_name for achievement in schema.achievements])
@@ -90,6 +91,8 @@ class GameRepository:
         if game is None:
             raise GameNotFoundError(f"Game {store_item.app_id} is not in the database")
         self._apply_store_item(game, store_item)
+        if store_item.dlc_release_dates:
+            self._apply_dlc_release_dates(game, store_item)
         self._session.flush()
 
     def note_percentages_check(self, app_id: int) -> None:
@@ -234,6 +237,14 @@ class GameRepository:
                 )
             else:
                 cls._assign(translation, name=text.name, short_description=text.short_description)
+
+    @classmethod
+    def _apply_dlc_release_dates(cls, game: Game, item: StoreItem) -> None:
+        """A DLC without a date keeps the stored one: the store forgets DLCs that are no longer sold."""
+        for achievement_set in game.sets:
+            release_date = item.dlc_release_dates.get(achievement_set.dlc_app_id) if achievement_set.dlc_app_id else None
+            if release_date is not None:
+                cls._assign(achievement_set, dlc_release_date=release_date)
 
     @classmethod
     def _save_sets(cls, game: Game, schema: GameSchema) -> dict[int, AchievementSet]:

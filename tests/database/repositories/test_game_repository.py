@@ -3,6 +3,7 @@
 from collections.abc import Callable, Iterator
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from typing import Optional
 
 import pytest
 from sqlalchemy import delete, event, func, literal_column, select, update
@@ -474,6 +475,24 @@ def test_store_data_is_updated_in_place(session: Session, statements: list[str])
         "Kreuzritter-Könige III",
         "Fortsetzung",
     )
+
+
+def _dlc_dates(session: Session) -> dict[int, Optional[datetime]]:
+    session.expire_all()
+    return {row.set_id: row.dlc_release_date for row in session.execute(select(AchievementSet.set_id, AchievementSet.dlc_release_date))}
+
+
+def test_dlc_release_dates_are_saved_and_a_missing_one_keeps_the_stored(session: Session):
+    repository = GameRepository(session)
+    sets = (BASE_SET, make_set_schema(1, dlc_app_id=11), make_set_schema(2, dlc_app_id=12))
+    first, later = datetime(2021, 3, 16, tzinfo=UTC), datetime(2022, 2, 8, tzinfo=UTC)
+
+    repository.save_game(_schema(sets=sets), replace(STORE_ITEM, dlc_release_dates={11: first}))
+    assert _dlc_dates(session) == {0: None, 1: first, 2: None}
+
+    # The way of an import with an unchanged schema
+    repository.save_store_item(replace(STORE_ITEM, dlc_release_dates={12: later}))
+    assert _dlc_dates(session) == {0: None, 1: first, 2: later}
 
 
 def test_save_store_item_of_unknown_game_raises(session: Session):
