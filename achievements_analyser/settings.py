@@ -244,6 +244,14 @@ class WebConfig(Struct, frozen=True, forbid_unknown_fields=True):
             extra={"recommended": 15},
         ),
     ]
+    progress_uncertain_points: Annotated[
+        int,
+        Meta(
+            ge=0,
+            description="Percentage points a completion of the past may be off before it is shown as uncertain",
+            extra={"recommended": 5},
+        ),
+    ]
 
 
 class AppConfig(Struct, frozen=True, forbid_unknown_fields=True):

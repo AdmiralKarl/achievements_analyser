@@ -93,7 +93,7 @@ def create_app(
     app.register_blueprint(me_blueprint(db_session))
     time_zones = TimeZones()
     app.register_blueprint(stats_blueprint(db_session, time_zones))
-    app.register_blueprint(accounts_blueprint(db_session, time_zones))
+    app.register_blueprint(accounts_blueprint(db_session, time_zones, config.web.progress_uncertain_points))
     app.register_blueprint(games_blueprint(db_session))
     app.register_blueprint(achievements_blueprint(db_session))
     app.register_blueprint(groups_blueprint(db_session))

@@ -24,7 +24,7 @@ TEST_CONFIG: Final = AppConfig(
     steam=SteamApiConfig(calls_per_second=1.0, daily_warning=80_000),
     sync=SyncConfig(interval_hours=24, game_max_age_days=7, skip_max_age_days=30, unlocks_max_age_days=30, history_days=90),
     percentage_sync=PercentageSyncConfig(interval_minutes=60, delta_hours=24, history_days=7),
-    web=WebConfig(statement_timeout_seconds=15),
+    web=WebConfig(statement_timeout_seconds=15, progress_uncertain_points=5),
 )
 
 # Nothing listens there: building an app must not connect anywhere

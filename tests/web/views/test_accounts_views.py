@@ -26,6 +26,7 @@ PATHS = [
     "/api/accounts/1/stats/overview",
     "/api/accounts/1/games",
     "/api/accounts/1/stats/achievements/open",
+    "/api/accounts/1/stats/completion/history",
     DISTRIBUTION.format(id=1),
 ]
 UNLOCKED_AT = datetime(2026, 10, 3, 12, 30, tzinfo=UTC)
@@ -171,7 +172,14 @@ def test_overview_of_a_private_account_has_no_figures(client: FlaskClient, conne
 @pytest.mark.db
 @pytest.mark.usefixtures("logged_in")
 @pytest.mark.parametrize(
-    "path", ["/api/accounts/{id}", "/api/accounts/{id}/stats/overview", "/api/accounts/{id}/games", "/api/accounts/{id}/stats/achievements/open"]
+    "path",
+    [
+        "/api/accounts/{id}",
+        "/api/accounts/{id}/stats/overview",
+        "/api/accounts/{id}/games",
+        "/api/accounts/{id}/stats/achievements/open",
+        "/api/accounts/{id}/stats/completion/history",
+    ],
 )
 @pytest.mark.parametrize("account_id", ["424242", "99999999999", "x", "-1"])
 def test_unknown_account_is_not_found(client: FlaskClient, path: str, account_id: str) -> None:
@@ -230,13 +238,55 @@ def test_games_of_a_private_account_are_empty(client: FlaskClient, connection: C
 @pytest.mark.db
 @pytest.mark.usefixtures("logged_in")
 @pytest.mark.parametrize(
-    "path", ["/api/accounts/424242/stats/overview", "/api/accounts/424242/games", "/api/accounts/424242/stats/achievements/open"]
+    "path",
+    [
+        "/api/accounts/424242/stats/overview",
+        "/api/accounts/424242/games",
+        "/api/accounts/424242/stats/achievements/open",
+        "/api/accounts/424242/stats/completion/history",
+    ],
 )
 def test_rejects_unknown_language(client: FlaskClient, path: str) -> None:
     response = client.get(path, query_string={"lang": "klingon"})
 
     assert response.status_code == 400
     assert response.get_json()["response"]["details"] == {"parameter": "lang"}
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+def test_completion_history_answer(client: FlaskClient, connection: Connection) -> None:
+    public, _ = _add_world(connection)
+
+    response = client.get(f"/api/accounts/{public}/stats/completion/history", query_string={"lang": "german"})
+
+    assert response.status_code == 200
+    answer = response.get_json()
+    [line] = answer.pop("lines")
+    assert answer == {
+        "uncertain_points": 5,
+        "games": [{"app_id": 620, "name": "Portal 2", "undated_achievements": 2, "undated_unlocks": 0, "added": []}],
+        # 570 has no achievements, so nothing is missing
+        "not_counted_games": 0,
+    }
+    [game] = line.pop("games")
+    assert line == {"account_id": public, "unlocks": 1}
+    # The second day is the one the test runs on: the other achievement was not seen before
+    assert (game.pop("app_id"), game.pop("days")[0]) == (620, "2026-10-03")
+    assert {name: counts[-1] for name, counts in game.items()} == {
+        "unlocked": 1, "unlocked_at_least": 1, "unlocked_at_most": 1, "achievements": 2, "achievements_at_least": 2
+    }
+
+
+@pytest.mark.db
+@pytest.mark.usefixtures("logged_in")
+def test_completion_history_of_a_private_account_is_empty(client: FlaskClient, connection: Connection) -> None:
+    _, private = _add_world(connection)
+
+    response = client.get(f"/api/accounts/{private}/stats/completion/history")
+
+    assert response.status_code == 200
+    assert response.get_json() == {"uncertain_points": 5, "games": [], "lines": [], "not_counted_games": None}
 
 
 OPEN = "/api/accounts/{id}/stats/achievements/open"

@@ -41,6 +41,8 @@ def test_several_games_do_not_mix(session: Session) -> None:
         _game(LATE, None, IMPORTED + timedelta(days=10)),
         _game(OTHER, None, IMPORTED),
     ])
+    # The models have no relationship to the game, so SQLAlchemy does not know that it comes first
+    session.flush()
     update = AchievementUpdate(app_id=LATE, available_since=date(2020, 5, 1))
     session.add(update)
     session.flush()

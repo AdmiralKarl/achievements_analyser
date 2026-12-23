@@ -154,7 +154,7 @@ SYNC_TOML = (
     "[sync]\ninterval_hours = 12\ngame_max_age_days = 5\nskip_max_age_days = 20\nunlocks_max_age_days = 25\nhistory_days = 60\n"
 )
 PERCENTAGE_SYNC_TOML = "[percentage_sync]\ninterval_minutes = 30\ndelta_hours = 12\nhistory_days = 3\n"
-WEB_TOML = "[web]\nstatement_timeout_seconds = 20\n"
+WEB_TOML = "[web]\nstatement_timeout_seconds = 20\nprogress_uncertain_points = 8\n"
 CONFIG_TOML = LOGIN_TOML + STEAM_TOML + SYNC_TOML + PERCENTAGE_SYNC_TOML + WEB_TOML
 
 
@@ -172,7 +172,7 @@ def test_config_file_is_read(tmp_path: Path) -> None:
         steam=SteamApiConfig(calls_per_second=2.5, daily_warning=1000),
         sync=SyncConfig(interval_hours=12, game_max_age_days=5, skip_max_age_days=20, unlocks_max_age_days=25, history_days=60),
         percentage_sync=PercentageSyncConfig(interval_minutes=30, delta_hours=12, history_days=3),
-        web=WebConfig(statement_timeout_seconds=20),
+        web=WebConfig(statement_timeout_seconds=20, progress_uncertain_points=8),
     )
 
 

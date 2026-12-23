@@ -75,4 +75,7 @@ How often the global percentages of the achievements are fetched, apart from the
 
 ### `[web]`
 
-Only the web app reads it. `statement_timeout_seconds` is how long one database query of a request may run; then PostgreSQL cancels it and the request ends with `500` and a traceback in the log. Worker syncs and migrations have no limit.
+Only the web app reads it.
+
+- `statement_timeout_seconds` is how long one database query of a request may run; then PostgreSQL cancels it and the request ends with `500` and a traceback in the log. Worker syncs and migrations have no limit.
+- `progress_uncertain_points` belongs to the diagram of how the completion developed. Steam does not tell since when an achievement exists, and not always when it was unlocked, so a past completion may be off. If it may be off by more percentage points than this, the page shows it as uncertain. `0` marks every value that is not certain.
