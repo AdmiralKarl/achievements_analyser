@@ -4,10 +4,9 @@ Writes nothing on its own: the caller commits.
 """
 
 from collections.abc import Collection
-from datetime import UTC, date, datetime
 from typing import Optional
 
-from sqlalchemy import Text, and_, any_, delete, exists, func, literal, select, update
+from sqlalchemy import Text, any_, delete, exists, func, literal, select, update
 from sqlalchemy.dialects.postgresql import ARRAY, insert
 from sqlalchemy.orm import Session
 
@@ -17,11 +16,15 @@ from achievements_analyser.api_dto.game_available_since_dto import (
     GameAvailableSince,
     GameUpdate,
 )
-from achievements_analyser.core.available_since_dto import AvailableSinceSources, UpdateValues
+from achievements_analyser.core.available_since_dto import UpdateValues
 from achievements_analyser.core.game_enums import Language
-from achievements_analyser.database.models.account_models import UnlockedAchievement
 from achievements_analyser.database.models.available_since_models import AchievementAvailableSince, AchievementUpdate
 from achievements_analyser.database.models.game_models import Achievement, AchievementSet, Game
+from achievements_analyser.database.queries.achievement_dates import (
+    achievement_date_columns,
+    available_since_sources,
+    utc_day,
+)
 from achievements_analyser.database.queries.translated_names import (
     achievement_description,
     achievement_name,
@@ -45,15 +48,14 @@ class AvailableSinceRepository:
         if game is None:
             return None
         sets = self._sets(app_id, language)
-        updates = self._updates(app_id)
-        achievements = self._achievements(app_id, language, self._day(game.release), sets, updates)
+        achievements = self._achievements(app_id, language)
         used = {achievement.set_id for achievement in achievements}
         return GameAvailableSince(
             app_id=app_id,
             name=game.name,
-            game_release=self._day(game.release),
+            game_release=utc_day(game.release),
             sets=[achievement_set for achievement_set in sets if achievement_set.set_id in used],
-            updates=updates,
+            updates=self._updates(app_id),
             achievements=achievements,
         )
 
@@ -164,7 +166,7 @@ class AvailableSinceRepository:
             .where(AchievementSet.app_id == app_id)
             .order_by(AchievementSet.display_order, AchievementSet.set_id)
         ).all()
-        return [DatedSet(set_id, name, dlc_app_id, self._day(released)) for set_id, name, dlc_app_id, released in rows]
+        return [DatedSet(set_id, name, dlc_app_id, utc_day(released)) for set_id, name, dlc_app_id, released in rows]
 
     def _updates(self, app_id: int) -> list[GameUpdate]:
         rows = self._session.execute(
@@ -174,40 +176,18 @@ class AvailableSinceRepository:
         ).all()
         return [GameUpdate(*row) for row in rows]
 
-    def _achievements(
-        self, app_id: int, language: Language, game_release: Optional[date], sets: list[DatedSet], updates: list[GameUpdate]
-    ) -> list[DatedAchievement]:
-        first_unlocks = (
-            select(UnlockedAchievement.api_name, func.min(UnlockedAchievement.unlocked_at).label("unlocked_at"))
-            .where(UnlockedAchievement.app_id == app_id)
-            .group_by(UnlockedAchievement.api_name)
-            .subquery("first_unlocks")
-        )
+    def _achievements(self, app_id: int, language: Language) -> list[DatedAchievement]:
         rows = self._session.execute(
-            select(
-                Achievement.api_name,
+            achievement_date_columns([app_id])
+            .add_columns(
                 achievement_name(Achievement.app_id.expression, Achievement.api_name.expression, language).label("name"),
                 achievement_description(Achievement.app_id.expression, Achievement.api_name.expression, language).label("description"),
                 Achievement.icon_url,
                 Achievement.set_id,
-                Achievement.first_seen_at,
-                AchievementAvailableSince.update_id,
-                first_unlocks.c.unlocked_at,
+                AchievementUpdate.id.label("update_id"),
             )
-            .outerjoin(
-                AchievementAvailableSince,
-                and_(
-                    AchievementAvailableSince.app_id == Achievement.app_id,
-                    AchievementAvailableSince.api_name == Achievement.api_name,
-                ),
-            )
-            .outerjoin(first_unlocks, first_unlocks.c.api_name == Achievement.api_name)
-            .where(Achievement.app_id == app_id, Achievement.archived.is_(False))
             .order_by(Achievement.display_order.asc().nulls_last(), Achievement.api_name)
         ).all()
-        dlc_releases = {achievement_set.set_id: achievement_set.dlc_release for achievement_set in sets}
-        entered = {game_update.update_id: game_update.available_since for game_update in updates}
-        game_first_seen_at = self._game_first_seen_at(app_id)
         return [
             DatedAchievement.of_sources(
                 api_name=row.api_name,
@@ -216,31 +196,7 @@ class AvailableSinceRepository:
                 icon_url=row.icon_url,
                 set_id=row.set_id,
                 update_id=row.update_id,
-                sources=AvailableSinceSources(
-                    entered=entered.get(row.update_id),
-                    dlc_release=dlc_releases[row.set_id],
-                    first_seen=self._first_seen(row.first_seen_at, game_first_seen_at),
-                    game_release=game_release,
-                    first_unlock=self._day(row.unlocked_at),
-                ),
+                sources=available_since_sources(row),
             )
             for row in rows
         ]
-
-    def _game_first_seen_at(self, app_id: int) -> Optional[datetime]:
-        """When the first import stored the game's achievements; None if that was before first_seen_at existed."""
-        some_unknown, earliest = self._session.execute(
-            select(func.bool_or(Achievement.first_seen_at.is_(None)), func.min(Achievement.first_seen_at)).where(
-                Achievement.app_id == app_id
-            )
-        ).one()
-        return None if some_unknown else earliest
-
-    @classmethod
-    def _first_seen(cls, seen_at: Optional[datetime], game_seen_at: Optional[datetime]) -> Optional[date]:
-        came_later = seen_at is not None and (game_seen_at is None or seen_at > game_seen_at)
-        return cls._day(seen_at) if came_later else None
-
-    @staticmethod
-    def _day(moment: Optional[datetime]) -> Optional[date]:
-        return None if moment is None else moment.astimezone(UTC).date()
