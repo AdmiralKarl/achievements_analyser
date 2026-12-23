@@ -145,6 +145,9 @@ class GameProblem(ApiDto, frozen=True):
 class QueueGameQuery:
     text: Optional[str]  # part of the name, or the whole app id
     problems_only: bool
+    achievements_only: bool  # stored games with at least one
+    missing_dates_only: bool  # stored games with an achievement without an entered available-since date
+    doubtful_dates_only: bool  # stored games with an achievement unlocked before its entered available-since date
     page: int  # from 1
     page_size: int
 
@@ -153,6 +156,12 @@ class QueueGame(ApiDto, frozen=True):
     app_id: int
     name: Annotated[Optional[str], Meta(description="null for an app that was never stored")]
     achievements: Annotated[Optional[int], Meta(description="not archived; of a skipped app as the import saw it")]
+    entered_dates: Annotated[
+        Optional[int], Meta(description="how many of the achievements have an entered available-since date; null if not stored")
+    ]
+    doubtful_dates: Annotated[
+        Optional[int], Meta(description="how many of the entered dates are after the first unlock of any stored account; null if not stored")
+    ]
     fetched_at: Annotated[Optional[datetime], Meta(description="last import or check; null if it never succeeded")]
     problem: Optional[GameProblem]
 
@@ -164,6 +173,9 @@ class QueueGamePage(ApiDto, frozen=True):
     page_size: int
     all_games: Annotated[int, Meta(description="without search and filter")]
     with_problems: Annotated[int, Meta(description="without search")]
+    with_achievements: Annotated[int, Meta(description="stored games with at least one not archived; without search")]
+    with_missing_dates: Annotated[int, Meta(description="those of them whose dates are not all entered; without search")]
+    with_doubtful_dates: Annotated[int, Meta(description="games with doubtful_dates; without search")]
 
 
 class HiddenData(ApiDto, frozen=True):

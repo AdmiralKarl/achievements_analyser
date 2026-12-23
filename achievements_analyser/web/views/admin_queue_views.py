@@ -109,6 +109,9 @@ def admin_queue_blueprint(
         query = QueueGameQuery(
             text=search_param("q", GAMES_SEARCH_MIN_LENGTH, GAMES_SEARCH_MAX_LENGTH) if searched else None,
             problems_only=flag_param("problems"),
+            achievements_only=flag_param("achievements"),
+            missing_dates_only=flag_param("missing_dates"),
+            doubtful_dates_only=flag_param("doubtful_dates"),
             page=page,
             page_size=page_size,
         )
