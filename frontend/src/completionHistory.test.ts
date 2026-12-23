@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest'
 import type { GameSteps } from '@/api/types'
 import {
   axisRange,
+  changeAxisRange,
   changesOn,
   historyLine,
   isUncertain,
@@ -14,6 +15,7 @@ import {
   pointAt,
   pointsIn,
   reasonOf,
+  spread,
   startOf,
   stopByKey,
   stopsIn,
@@ -169,6 +171,26 @@ describe('what is shown', () => {
     ['stays within 0 to 100 % at the bottom', [0, 1], [0, 2.5]],
   ])('the y axis %s', (_, completions, range) => {
     expect(axisRange(completions)).toEqual(range)
+  })
+})
+
+describe('several lines', () => {
+  test.each([
+    ['fits the values', [2, 8], [0, 8]],
+    ['has the 0 also if all fell', [-8, -2], [-8, 0]],
+    ['is not too low', [0.5], [-1.75, 2.25]],
+    ['is there without a value', [], [-2, 2]],
+  ])('the y axis for changes %s', (_, changes, range) => {
+    expect(changeAxisRange(changes)).toEqual(range)
+  })
+
+  test.each([
+    ['stay where they are with enough room', [100, 50, 10], [100, 50, 10]],
+    ['move apart in their order', [52, 50, 100], [65, 50, 100]],
+    ['move up from the bottom', [198, 199], [175, 190]],
+    ['move down from the top', [1, 0], [25, 10]],
+  ])('labels %s', (_, positions, moved) => {
+    expect(spread(positions, 15, 10, 190)).toEqual(moved)
   })
 })
 

@@ -1,15 +1,18 @@
 <script setup lang="ts">
-/** The lines over the whole time in a small strip. Drawing a period on it chooses that, a click everything again. */
+/**
+ * The completion of the lines over the whole time in a small strip. Drawing a period on it chooses that, a click asks for
+ * everything again; the parent may choose another period instead.
+ */
 import { brushX, curveStepAfter, line as linePath, scaleLinear, scaleUtc, select, utcDay, type D3BrushEvent } from 'd3'
 import { computed, onMounted, useTemplateRef, watch } from 'vue'
 
 import { dateOf, dayOf } from '@/activityCalendar'
-import { periodBetween, pointsIn, type ColoredLine, type HistoryPoint, type Period } from '@/completionHistory'
+import { isWhole, periodBetween, pointsIn, type HistoryPoint, type Period, type ShownLine } from '@/completionHistory'
 import { useElementWidth } from '@/composables/useElementWidth'
 import { useI18n } from '@/i18n'
 
 const { lines, whole } = defineProps<{
-  lines: readonly ColoredLine[]
+  lines: readonly ShownLine[]
   whole: Period
 }>()
 
@@ -42,8 +45,7 @@ const brush = brushX<unknown>().on('end', onDrawn)
 
 function show(shown: Period): void {
   if (!brushed.value) return
-  const everything = shown.from === whole.from && shown.to === whole.to
-  select<SVGGElement, unknown>(brushed.value).call(brush.move, everything ? null : [x.value(dateOf(shown.from)), x.value(dateOf(shown.to))])
+  select<SVGGElement, unknown>(brushed.value).call(brush.move, isWhole(shown, whole) ? null : [x.value(dateOf(shown.from)), x.value(dateOf(shown.to))])
 }
 
 function onDrawn({ sourceEvent, selection }: D3BrushEvent<unknown>): void {
@@ -51,8 +53,8 @@ function onDrawn({ sourceEvent, selection }: D3BrushEvent<unknown>): void {
   if (!sourceEvent) return
   const [from, to] = (selection ?? []).map((position) => dayOf(utcDay.round(x.value.invert(Number(position)))))
   const drawn = periodBetween(from, to, whole) ?? whole
-  // At once and also if the period stays the same: a period has whole days and a least length
-  show(drawn)
+  // At once and also if the period stays the same: a drawn one has whole days and a least length
+  show(isWhole(drawn, whole) ? period.value : drawn)
   period.value = drawn
 }
 

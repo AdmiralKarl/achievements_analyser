@@ -35,7 +35,7 @@ const jumps = computed(() =>
 
 <template>
   <section class="card">
-    <h2 class="card-header h6 mb-0">{{ t('progress.jumps.title') }}</h2>
+    <h2 class="card-header h6 mb-0">{{ line.accountId === null ? t('progress.jumps.titleGroup') : t('progress.jumps.title') }}</h2>
     <div class="card-body p-2">
       <ul v-if="jumps.length" class="list-unstyled mb-0">
         <li v-for="{ day, change, texts } in jumps" :key="day">

@@ -48,10 +48,13 @@ export interface HistoryLine {
   games: { appId: number; steps: GameStep[] }[]
 }
 
-/** A line as a chart draws it */
-export interface ColoredLine extends HistoryLine {
+/** A line as a chart or table shows it */
+export interface ShownLine extends HistoryLine {
+  name: string
   /** For CSS */
   color: string
+  /** What its values are measured from: 0 for the completion itself, for changes that at the beginning of the period */
+  base: number
 }
 
 /** Smaller differences show as 0.0 */
@@ -143,6 +146,8 @@ export function wholePeriod(lines: readonly HistoryLine[], today: Day): Period {
   return { from, to }
 }
 
+export const isWhole = (period: Period, whole: Period): boolean => period.from === whole.from && period.to === whole.to
+
 export function periodOf(range: Range, whole: Period): Period {
   const days = RANGE_DAYS[range]
   return days < daysBetween(whole.from, whole.to) ? { from: daysBefore(whole.to, days), to: whole.to } : whole
@@ -159,11 +164,35 @@ export function periodBetween(from: string | undefined, to: string | undefined, 
 /** The least height of the y axis in percentage points: tiny changes should not look like jumps */
 const LEAST_HEIGHT = 4
 
+function highEnough(lowest: number, highest: number): [from: number, to: number] {
+  const missing = Math.max(0, LEAST_HEIGHT - (highest - lowest)) / 2
+  return [lowest - missing, highest + missing]
+}
+
 /** The part of 0 to 100 % the y axis has to cover */
 export function axisRange(completions: readonly number[]): [from: number, to: number] {
-  const [lowest, highest] = [min(completions) ?? 0, max(completions) ?? 100]
-  const missing = Math.max(0, LEAST_HEIGHT - (highest - lowest)) / 2
-  return [Math.max(0, lowest - missing), Math.min(100, highest + missing)]
+  const [from, to] = highEnough(min(completions) ?? 0, max(completions) ?? 100)
+  return [Math.max(0, from), Math.min(100, to)]
+}
+
+/** The same for changes, always with the 0 all lines begin at */
+export const changeAxisRange = (changes: readonly number[]): [from: number, to: number] =>
+  highEnough(min([0, ...changes]) ?? 0, max([0, ...changes]) ?? 0)
+
+/** Moves labels apart that are closer than `gap`, in their order and between `top` and `bottom` if there is room */
+export function spread(positions: readonly number[], gap: number, top: number, bottom: number): number[] {
+  const labels = positions.map((position, index) => ({ position, index })).sort((a, b) => a.position - b.position)
+  let least = top
+  for (const label of labels) {
+    label.position = Math.max(label.position, least)
+    least = label.position + gap
+  }
+  let most = bottom
+  for (const label of labels.reverse()) {
+    label.position = Math.min(label.position, most)
+    most = label.position - gap
+  }
+  return labels.sort((a, b) => a.index - b.index).map(({ position }) => position)
 }
 
 // --- Moving through the chart ---

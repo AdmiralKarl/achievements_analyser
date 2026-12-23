@@ -808,12 +808,21 @@
     "none": "There is no history for this account.",
     "noneDated": "It is not known when its only unlock was. | It is not known when any of its {count} unlocks were.",
     "noneUnlocked": "No unlock is known.",
+    "noneGroup": "There is no history for this group.",
+    "noneGroupDated": "It is not known when any of the unlocks in the shared games were.",
+    "noneGroupUnlocked": "No unlock in the shared games is known.",
     "range": {
       "label": "Period",
       "all": "All",
       "5y": "5 years",
       "1y": "1 year",
       "90d": "90 days"
+    },
+    "show": {
+      "label": "Values",
+      "completion": "Completion",
+      "change": "Change",
+      "hint": "Change in percentage points since {date}. Who started later begins at their first value."
     },
     "view": {
       "label": "View",
@@ -824,6 +833,16 @@
     "onDay": "{label}, on {date}",
     "since": "{change} percentage points since {date}",
     "rule": "That is why a game counts from the first unlock in it.",
+    "groupCompletion": "Avg. completion of the group",
+    "ruleGroup": "Only shared games count here, games with achievements that at least two members own. For the group an achievement counts as soon as the first member has it.",
+    "members": {
+      "label": "Members",
+      "group": "Group",
+      "most": "At most {count} members at once.",
+      "noLine": "No line chosen.",
+      "undated": "{names}: no line, because it is not known when any of the unlocks were. The unlocks do count for the group.",
+      "withoutUnlocks": "{names}: no line, because no unlock in the shared games is known."
+    },
     "chart": {
       "role": "chart",
       "label": "Completion over time, {from} to {to}. The arrow keys jump from change to change, the values are also in the table.",
@@ -833,6 +852,10 @@
     "day": {
       "off": "may be off by up to {points} points, {reason}",
       "start": "Beginning of the history",
+      "points": "{change} percentage points",
+      "completion": "completion {completion}",
+      "offBy": "off by up to {points}",
+      "offBecause": "off by up to {points}, {reason}",
       "changed": "{change} on this day · {count} game | {change} on this day · {count} games",
       "more": "and {count} more"
     },
@@ -860,6 +883,7 @@
       "releaseNamed": "In {count} of {games} game ({names}) it is not known of every achievement since when it exists. | In {count} of {games} games ({names}) it is not known of every achievement since when it exists.",
       "releaseRule": "Such an achievement counts from the release of the game, or from the first known unlock in it if that was earlier. If it was added later, the completion was higher before.",
       "undated": "{count} unlock has no date. It counts from the first known one in the same game, but never before the achievement existed. If none is known in that game, it counts from the beginning. | {count} unlocks in {games} have no date. They count from the first known one in the same game, but never before the achievement existed. A game in which none is known counts from the beginning.",
+      "undatedOfMembers": "{count} unlock of the members has no date. It counts from the first known one in the same game, but never before the achievement existed. If none is known in that game, it counts from the beginning. | {count} unlocks of the members in {games} have no date. They count from the first known one in the same game, but never before the achievement existed. A game in which none is known counts from the beginning.",
       "games": "{count} game | {count} games",
       "entered": "Since when an achievement exists is partly entered by hand and can be wrong.",
       "removed": "Achievements that a developer removed later do not count anywhere in the history."
@@ -874,6 +898,7 @@
     },
     "jumps": {
       "title": "Biggest jumps in the period",
+      "titleGroup": "Biggest jumps of the group in the period",
       "none": "Nothing changed in this period."
     }
   },
@@ -943,7 +968,8 @@
       "label": "Pages of the group",
       "overview": "Overview",
       "players": "Players",
-      "games": "Games"
+      "games": "Games",
+      "progress": "Progress"
     },
     "topics": {
       "players": {

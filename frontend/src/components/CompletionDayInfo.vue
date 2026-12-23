@@ -1,19 +1,21 @@
 <script setup lang="ts">
-/** One day of a history: the completion, how far it may be off and because of which games, and what changed */
+/** One day of a line: the completion, how far it may be off and because of which games, and what changed */
 import { computed } from 'vue'
 
 import type { Day } from '@/activityCalendar'
 import type { CompletionHistory } from '@/api/types'
-import { changesOn, isUncertain, offSharesAt, pointAt, type HistoryLine } from '@/completionHistory'
+import { changesOn, isUncertain, offSharesAt, pointAt, type ShownLine } from '@/completionHistory'
 import { useCompletionTexts } from '@/composables/useCompletionTexts'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useI18n } from '@/i18n'
 
-const { line, day, history } = defineProps<{
-  line: HistoryLine
+const { line, day, history, change } = defineProps<{
+  line: ShownLine
   day: Day
   history: CompletionHistory
+  /** The line shows changes, not the completion */
+  change: boolean
 }>()
 
 const { t } = useI18n()
@@ -46,7 +48,11 @@ const changes = computed(() => changesOn(line, day).flatMap((change) => changeTe
 <template>
   <div class="text-body-secondary mb-1">{{ formatWrittenDay(day) }}</div>
   <div>
-    <strong>{{ point ? formatShare(point.completion / 100) : '–' }}</strong>
+    <template v-if="point && change">
+      <strong>{{ t('progress.day.points', { change: formatDifference(point.completion - line.base) }) }}</strong>
+      <span class="text-body-secondary ms-1">· {{ t('progress.day.completion', { completion: formatShare(point.completion / 100) }) }}</span>
+    </template>
+    <strong v-else>{{ point ? formatShare(point.completion / 100) : '–' }}</strong>
   </div>
   <div v-if="offText" class="small" :class="uncertain ? 'text-warning-emphasis' : 'text-body-secondary'">{{ offText }}</div>
   <template v-if="changeText">

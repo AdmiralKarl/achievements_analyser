@@ -808,12 +808,21 @@
     "none": "Für diesen Account gibt es keinen Verlauf.",
     "noneDated": "Zu seiner einzigen Freischaltung ist nicht bekannt, wann sie war. | Zu keiner seiner {count} Freischaltungen ist bekannt, wann sie war.",
     "noneUnlocked": "Es ist keine Freischaltung bekannt.",
+    "noneGroup": "Für diese Gruppe gibt es keinen Verlauf.",
+    "noneGroupDated": "Zu keiner Freischaltung in den Gruppenspielen ist bekannt, wann sie war.",
+    "noneGroupUnlocked": "Es ist keine Freischaltung in den Gruppenspielen bekannt.",
     "range": {
       "label": "Zeitraum",
       "all": "Alles",
       "5y": "5 Jahre",
       "1y": "1 Jahr",
       "90d": "90 Tage"
+    },
+    "show": {
+      "label": "Anzeige",
+      "completion": "Quote",
+      "change": "Veränderung",
+      "hint": "Veränderung in Prozentpunkten seit {date}. Wer später angefangen hat, beginnt bei seinem ersten Wert."
     },
     "view": {
       "label": "Ansicht",
@@ -824,6 +833,16 @@
     "onDay": "{label}, am {date}",
     "since": "{change} Prozentpunkte seit {date}",
     "rule": "Ein Spiel zählt deshalb ab der ersten Freischaltung darin.",
+    "groupCompletion": "Ø Abschlussquote der Gruppe",
+    "ruleGroup": "Hier zählen nur Gruppenspiele, das sind Spiele mit Erfolgen, die mindestens zwei Mitglieder besitzen. Für die Gruppe zählt ein Erfolg, sobald das erste Mitglied ihn hat.",
+    "members": {
+      "label": "Mitglieder",
+      "group": "Gruppe",
+      "most": "Höchstens {count} Mitglieder zugleich.",
+      "noLine": "Keine Linie ausgewählt.",
+      "undated": "{names}: keine eigene Linie, weil zu keiner Freischaltung die Zeit bekannt ist. Für die Gruppe zählen die Freischaltungen mit.",
+      "withoutUnlocks": "{names}: keine eigene Linie, weil keine Freischaltung in den Gruppenspielen bekannt ist."
+    },
     "chart": {
       "role": "Diagramm",
       "label": "Verlauf der Abschlussquote, {from} bis {to}. Pfeiltasten springen von Änderung zu Änderung, die Werte stehen auch in der Tabelle.",
@@ -833,6 +852,10 @@
     "day": {
       "off": "kann bis zu {points} Punkte abweichen, {reason}",
       "start": "Beginn des Verlaufs",
+      "points": "{change} Prozentpunkte",
+      "completion": "Quote {completion}",
+      "offBy": "bis zu {points} daneben",
+      "offBecause": "bis zu {points} daneben, {reason}",
       "changed": "{change} an diesem Tag · {count} Spiel | {change} an diesem Tag · {count} Spiele",
       "more": "und {count} weitere"
     },
@@ -860,6 +883,7 @@
       "releaseNamed": "Bei {count} von {games} Spiel ({names}) ist nicht zu jedem Erfolg bekannt, seit wann es ihn gibt. | Bei {count} von {games} Spielen ({names}) ist nicht zu jedem Erfolg bekannt, seit wann es ihn gibt.",
       "releaseRule": "Er zählt dann ab dem Erscheinen des Spiels, oder ab der ersten bekannten Freischaltung darin, wenn sie früher war. Kam er später dazu, war die Quote davor höher.",
       "undated": "{count} Freischaltung hat kein Datum. Sie zählt ab der ersten bekannten im selben Spiel, aber nie, bevor es den Erfolg gab. Ist in dem Spiel keine bekannt, zählt sie von Anfang an. | {count} Freischaltungen in {games} haben kein Datum. Sie zählen ab der ersten bekannten im selben Spiel, aber nie, bevor es den Erfolg gab. Ist in einem Spiel keine bekannt, zählt es von Anfang an.",
+      "undatedOfMembers": "{count} Freischaltung der Mitglieder hat kein Datum. Sie zählt ab der ersten bekannten im selben Spiel, aber nie, bevor es den Erfolg gab. Ist in dem Spiel keine bekannt, zählt sie von Anfang an. | {count} Freischaltungen der Mitglieder in {games} haben kein Datum. Sie zählen ab der ersten bekannten im selben Spiel, aber nie, bevor es den Erfolg gab. Ist in einem Spiel keine bekannt, zählt es von Anfang an.",
       "games": "{count} Spiel | {count} Spielen",
       "entered": "Seit wann es einen Erfolg gibt, ist teils von Hand eingetragen und kann falsch sein.",
       "removed": "Erfolge, die ein Entwickler später entfernt hat, zählen im ganzen Verlauf nicht mit."
@@ -874,6 +898,7 @@
     },
     "jumps": {
       "title": "Größte Sprünge im Zeitraum",
+      "titleGroup": "Größte Sprünge der Gruppe im Zeitraum",
       "none": "In diesem Zeitraum hat sich nichts geändert."
     }
   },
@@ -943,7 +968,8 @@
       "label": "Seiten der Gruppe",
       "overview": "Übersicht",
       "players": "Spieler",
-      "games": "Spiele"
+      "games": "Spiele",
+      "progress": "Verlauf"
     },
     "topics": {
       "players": {

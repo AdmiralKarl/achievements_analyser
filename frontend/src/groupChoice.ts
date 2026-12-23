@@ -22,7 +22,7 @@ export const filteredApiPath = (path: string, choice: GroupChoice | null): strin
   choice === null ? path : `${path}?${new URLSearchParams(choice).toString()}`
 
 /** Sub-pages of a group and of a comparison */
-export const GROUP_PAGES = ['overview', 'players', 'games'] as const
+export const GROUP_PAGES = ['overview', 'players', 'games', 'progress'] as const
 export type GroupPage = (typeof GROUP_PAGES)[number]
 
 /** A page of the group or comparison */

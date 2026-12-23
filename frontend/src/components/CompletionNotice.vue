@@ -11,12 +11,14 @@ import { useCompletionTexts } from '@/composables/useCompletionTexts'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useI18n } from '@/i18n'
 
-const { history, shares, marked } = defineProps<{
+const { history, shares, marked, group } = defineProps<{
   history: CompletionHistory
   /** The games because of which something shown is uncertain; null if nothing is */
   shares: GameShare[] | null
   /** Uncertain values are marked with ≈ (table), not dashed (chart) */
   marked: boolean
+  /** It is about the members of a group */
+  group: boolean
 }>()
 
 const { t } = useI18n()
@@ -46,7 +48,7 @@ const details = computed(() => {
   }
   if (unlocks) {
     const inGames = t('progress.notice.games', { count: formatNumber(withoutTime.length) }, withoutTime.length)
-    texts.push(t('progress.notice.undated', { count: formatNumber(unlocks), games: inGames }, unlocks))
+    texts.push(t(group ? 'progress.notice.undatedOfMembers' : 'progress.notice.undated', { count: formatNumber(unlocks), games: inGames }, unlocks))
   }
   if (undated.length < games.length) texts.push(t('progress.notice.entered'))
   texts.push(t('progress.notice.removed'))

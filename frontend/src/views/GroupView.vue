@@ -62,7 +62,7 @@ const playersText = computed(() => {
 
 const { isPair } = provideGroupPage({ choice, group, figures })
 
-const PAGE_ICONS: Record<GroupPage, string> = { overview: 'bi-grid', players: 'bi-person-badge', games: 'bi-controller' }
+const PAGE_ICONS: Record<GroupPage, string> = { overview: 'bi-grid', players: 'bi-person-badge', games: 'bi-controller', progress: 'bi-graph-up' }
 const sidebarItems = computed<SidebarItem[]>(() =>
   GROUP_PAGES.map((page) => ({ key: page, label: t(`group.nav.${page}`), icon: PAGE_ICONS[page], to: groupRoute(choice.value, page) })),
 )

@@ -32,6 +32,7 @@ export function useNumberFormat() {
   const difference = computed(
     () => new Intl.NumberFormat(locale.value, { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' }),
   )
+  const axisDifference = computed(() => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1, signDisplay: 'exceptZero' }))
   const steam = computed(() => new Intl.NumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 1 }))
   const axis = computed(() => new Intl.NumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 2 }))
   const hours = computed(() => new Intl.NumberFormat(locale.value, { style: 'unit', unit: 'hour', maximumFractionDigits: 1 }))
@@ -43,6 +44,8 @@ export function useNumberFormat() {
     formatAverage: (value: number) => average.value.format(value),
     /** A change in percentage points, one decimal: 1.24 → "+1,2" */
     formatDifference: (value: number) => difference.value.format(value),
+    /** Axis tick of a change in percentage points: 5 → "+5", -2.5 → "-2,5" */
+    formatAxisDifference: (value: number) => axisDifference.value.format(value),
     /** Our own rate, 0 to 1: 0.1103 → "11,03 %", 1 → "100,00 %" */
     formatShare: (value: number) => share.value.format(value),
     /** Our own rate, 0 to 1, in whole percents: 0.1103 → "11 %", 0.001 → "1 %", 0.999 → "99 %" */

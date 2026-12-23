@@ -10,6 +10,7 @@ import { useRoute } from 'vue-router'
 import type { CompletionHistory } from '@/api/types'
 import { historyLine } from '@/completionHistory'
 import CompletionHistoryPanel from '@/components/CompletionHistoryPanel.vue'
+import NoCompletionHistory from '@/components/NoCompletionHistory.vue'
 import { useAnswer } from '@/composables/useAnswer'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { usePlayerProfile } from '@/composables/usePlayerProfile'
@@ -28,10 +29,11 @@ const { data: history, error } = useAnswer<CompletionHistory>(() =>
 )
 watch(accountId, () => (history.value = null))
 
-const line = computed(() => {
-  const [only] = history.value?.lines ?? []
-  return only?.games.length ? { ...historyLine(only), color: 'var(--app-line-1)' } : null
-})
+const lines = computed(() =>
+  (history.value?.lines ?? [])
+    .filter(({ games }) => games.length > 0)
+    .map((line) => ({ ...historyLine(line), name: account.value?.name ?? '', color: 'var(--app-line-1)' })),
+)
 const noneText = computed(() => {
   const unlocks = history.value?.lines[0]?.unlocks ?? 0
   return unlocks ? t('progress.noneDated', { count: formatNumber(unlocks) }, unlocks) : t('progress.noneUnlocked')
@@ -46,14 +48,8 @@ const noneText = computed(() => {
       <BSpinner :label="t('common.loading')" />
     </div>
     <template v-else-if="history">
-      <CompletionHistoryPanel v-if="line" :history="history" :line="line" />
-      <div v-else class="card">
-        <div class="card-body text-center py-5">
-          <i class="bi bi-graph-up fs-3 text-body-secondary" aria-hidden="true"></i>
-          <p class="mt-2 mb-1">{{ t('progress.none') }}</p>
-          <p class="small text-body-secondary mb-0">{{ noneText }}</p>
-        </div>
-      </div>
+      <CompletionHistoryPanel v-if="lines.length" :history="history" :lines="lines" />
+      <NoCompletionHistory v-else :title="t('progress.none')" :reason="noneText" />
     </template>
   </div>
 </template>

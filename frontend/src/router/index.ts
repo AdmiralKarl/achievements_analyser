@@ -29,6 +29,7 @@ const GROUP_PAGE_VIEWS: Record<GroupPage, () => Promise<unknown>> = {
   overview: () => import('@/views/group/GroupOverviewView.vue'),
   players: () => import('@/views/group/GroupPlayersView.vue'),
   games: () => import('@/views/group/GroupGamesView.vue'),
+  progress: () => import('@/views/group/GroupProgressView.vue'),
 }
 /** The sub-pages of a group and of a comparison are the same; groupRoute() leads to them by these names */
 const groupPages = (kind: 'group' | 'comparison') =>
