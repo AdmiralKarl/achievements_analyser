@@ -92,6 +92,7 @@ const router = createRouter({
         { path: 'achievements/open', name: 'player-open', component: () => import('@/views/player/PlayerOpenAchievementsView.vue') },
         { path: 'achievements/rarest', name: 'player-rarest', component: () => import('@/views/player/PlayerRarestAchievementsView.vue') },
         { path: 'activity', name: 'player-activity', component: () => import('@/views/player/PlayerActivityView.vue') },
+        { path: 'progress', name: 'player-progress', component: () => import('@/views/player/PlayerProgressView.vue') },
         { path: 'groups', name: 'player-groups', component: () => import('@/views/player/PlayerGroupsView.vue') },
       ],
     },

@@ -5,9 +5,9 @@
  *
  * All days are days in UTC ("2026-12-01"), so they can be compared as texts.
  */
-import { bisector, descending, group, mean, sum, utcDay, utcMonday, utcMonth, utcYear } from 'd3'
+import { bisectLeft, bisector, descending, group, max, mean, min, sum, utcDay, utcMonday, utcMonth, utcYear } from 'd3'
 
-import { dateOf, dayOf, type Day } from '@/activityCalendar'
+import { dateOf, dayOf, isDay, type Day } from '@/activityCalendar'
 import type { CompletionLine, GameSteps } from '@/api/types'
 
 /** Both days belong to it */
@@ -48,10 +48,17 @@ export interface HistoryLine {
   games: { appId: number; steps: GameStep[] }[]
 }
 
+/** A line as a chart draws it */
+export interface ColoredLine extends HistoryLine {
+  /** For CSS */
+  color: string
+}
+
 /** Smaller differences show as 0.0 */
 const SHOWN = 0.05
 
 const daysBetween = (from: Day, to: Day): number => utcDay.count(dateOf(from), dateOf(to))
+const daysBefore = (day: Day, days: number): Day => dayOf(utcDay.offset(dateOf(day), -days))
 
 const byDay = bisector((entry: { day: Day }) => entry.day)
 /** The last entry that is not after `day`, undefined before the first one */
@@ -120,19 +127,93 @@ export function pointsIn(points: readonly HistoryPoint[], { from, to }: Period):
   return shown
 }
 
+// --- What is shown ---
+
+/** Until today, back to the beginning of the lines or a number of days */
+export const RANGES = ['all', '5y', '1y', '90d'] as const
+export type Range = (typeof RANGES)[number]
+const RANGE_DAYS: Record<Range, number> = { all: Infinity, '5y': 1826, '1y': 365, '90d': 90 }
+/** In a shorter period there is nothing to see */
+const SHORTEST = 7
+
+/** From the first point of the lines until today; the server's day can already be the next one */
+export function wholePeriod(lines: readonly HistoryLine[], today: Day): Period {
+  const to = max([today, ...lines.flatMap(({ points }) => points.at(-1)?.day ?? [])]) ?? today
+  const from = min([daysBefore(to, SHORTEST), ...lines.flatMap(({ points }) => points[0]?.day ?? [])]) ?? to
+  return { from, to }
+}
+
+export function periodOf(range: Range, whole: Period): Period {
+  const days = RANGE_DAYS[range]
+  return days < daysBetween(whole.from, whole.to) ? { from: daysBefore(whole.to, days), to: whole.to } : whole
+}
+
+/** A period chosen by its ends (from the URL or drawn), cut to what there is; null if they make no sense */
+export function periodBetween(from: string | undefined, to: string | undefined, whole: Period): Period | null {
+  if (from === undefined || to === undefined || !isDay(from) || !isDay(to) || from > to || from > whole.to || to < whole.from) return null
+  // Long enough, first to the left and, at the beginning, to the right
+  const end = max([min([to, whole.to]) ?? to, dayOf(utcDay.offset(dateOf(whole.from), SHORTEST))]) ?? to
+  return { from: max([whole.from, min([from, daysBefore(end, SHORTEST)]) ?? from]) ?? from, to: end }
+}
+
+/** The least height of the y axis in percentage points: tiny changes should not look like jumps */
+const LEAST_HEIGHT = 4
+
+/** The part of 0 to 100 % the y axis has to cover */
+export function axisRange(completions: readonly number[]): [from: number, to: number] {
+  const [lowest, highest] = [min(completions) ?? 0, max(completions) ?? 100]
+  const missing = Math.max(0, LEAST_HEIGHT - (highest - lowest)) / 2
+  return [Math.max(0, lowest - missing), Math.min(100, highest + missing)]
+}
+
+// --- Moving through the chart ---
+
+/** The days to stop at, the earliest first: those on which something changed and the two ends of the lines */
+export function stopsIn(lines: readonly HistoryLine[], period: Period): Day[] {
+  const stops = lines.flatMap(({ points }) =>
+    pointsIn(points, period).flatMap(({ day, changed }) => (changed || day === period.from || day === period.to ? [day] : [])),
+  )
+  return [...new Set(stops)].sort()
+}
+
+/** Where a key leads to from a day, which need not be a stop, or without one; null if the key moves nothing */
+export function stopByKey(stops: readonly Day[], current: Day | null, key: string): Day | null {
+  const last = stops.length - 1
+  const index = current === null ? null : bisectLeft(stops, current)
+  const targets: Record<string, number> = {
+    ArrowLeft: index === null ? last : index - 1,
+    ArrowRight: index === null ? 0 : stops[index] === current ? index + 1 : index,
+    Home: 0,
+    End: last,
+  }
+  const target = targets[key]
+  return target === undefined ? null : (stops[Math.max(0, Math.min(last, target))] ?? null)
+}
+
 // --- How sure it is ---
 
 export const isUncertain = (point: HistoryPoint, uncertainPoints: number): boolean => point.off > uncertainPoints
 
-/** The line in pieces that are all certain enough or all uncertain. Each one begins with the last point of the one before. */
+/**
+ * The line in pieces that are all certain enough or all uncertain. Each one begins where the one before ends; the step
+ * between them is part of the uncertain one.
+ */
 export function piecesIn(line: HistoryLine, period: Period, uncertainPoints: number): { uncertain: boolean; points: HistoryPoint[] }[] {
   const pieces: { uncertain: boolean; points: HistoryPoint[] }[] = []
   for (const point of pointsIn(line.points, period)) {
-    const piece = pieces.at(-1)
-    piece?.points.push(point)
     const uncertain = isUncertain(point, uncertainPoints)
-    // A piece that would begin on the last day has no length
-    if (piece === undefined || (piece.uncertain !== uncertain && point.day < period.to)) pieces.push({ uncertain, points: [point] })
+    const piece = pieces.at(-1)
+    const before = piece?.points.at(-1)
+    if (piece === undefined || before === undefined) {
+      pieces.push({ uncertain, points: [point] })
+    } else if (piece.uncertain === uncertain || point.day === period.to) {
+      // A piece that would begin on the last day has no length
+      piece.points.push(point)
+    } else {
+      const joint = uncertain ? { ...before, day: point.day } : point
+      piece.points.push(joint)
+      pieces.push({ uncertain, points: uncertain ? [joint, point] : [point] })
+    }
   }
   return pieces
 }

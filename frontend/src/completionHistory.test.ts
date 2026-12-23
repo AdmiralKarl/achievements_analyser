@@ -2,19 +2,25 @@ import { describe, expect, test } from 'vitest'
 
 import type { GameSteps } from '@/api/types'
 import {
+  axisRange,
   changesOn,
   historyLine,
   isUncertain,
   largestJumps,
   offSharesAt,
+  periodBetween,
+  periodOf,
   piecesIn,
   pointAt,
   pointsIn,
   reasonOf,
   startOf,
+  stopByKey,
+  stopsIn,
   tableDays,
   uncertainShares,
   uncertainSharesOn,
+  wholePeriod,
   type HistoryLine,
 } from '@/completionHistory'
 
@@ -111,6 +117,102 @@ describe('a period', () => {
   })
 })
 
+describe('what is shown', () => {
+  const TODAY = '2026-12-23'
+  const old = line(game(CIV, { '2015-06-07': [1, 4], '2020-03-01': [2, 4] }))
+  const young = line(game(FEZ, { '2026-10-01': [1, 4] }))
+  const whole = wholePeriod([young, old], TODAY)
+
+  test('everything is from the first point of any line until today', () => {
+    expect(whole).toEqual({ from: '2015-06-07', to: TODAY })
+    // The clock of the browser is behind
+    expect(wholePeriod([young], '2026-09-30')).toEqual({ from: '2026-09-24', to: '2026-10-01' })
+  })
+
+  test('a line that begins today still gets a week', () => {
+    expect(wholePeriod([line(game(CIV, { [TODAY]: [1, 4] }))], TODAY)).toEqual({ from: '2026-12-16', to: TODAY })
+    expect(wholePeriod([], TODAY)).toEqual({ from: '2026-12-16', to: TODAY })
+  })
+
+  test('a range ends today and never begins before the lines', () => {
+    expect(periodOf('all', whole)).toEqual(whole)
+    expect(periodOf('1y', whole)).toEqual({ from: '2025-12-23', to: TODAY })
+    expect(periodOf('5y', whole)).toEqual({ from: '2021-12-23', to: TODAY })
+    expect(periodOf('1y', wholePeriod([young], TODAY))).toEqual({ from: '2026-10-01', to: TODAY })
+  })
+
+  test.each([
+    ['inside', '2020-01-01', '2020-06-01', { from: '2020-01-01', to: '2020-06-01' }],
+    ['cut to what there is', '2010-01-01', '2030-01-01', { from: '2015-06-07', to: TODAY }],
+    ['at least a week', '2020-01-01', '2020-01-02', { from: '2019-12-26', to: '2020-01-02' }],
+    ['at least a week at the beginning', '2015-06-07', '2015-06-08', { from: '2015-06-07', to: '2015-06-14' }],
+  ])('a chosen period: %s', (_, from, to, period) => {
+    expect(periodBetween(from, to, whole)).toEqual(period)
+  })
+
+  test.each([
+    ['2020-01-01', undefined],
+    [undefined, '2020-01-01'],
+    ['2020-02-30', '2020-06-01'],
+    ['2020-06-01', '2020-01-01'],
+    ['2010-01-01', '2011-01-01'],
+    ['2027-01-01', '2028-01-01'],
+    ['yesterday', '2020-06-01'],
+  ])('a period from %s to %s counts as none', (from, to) => {
+    expect(periodBetween(from, to, whole)).toBeNull()
+  })
+
+  test.each([
+    ['fits the values', [20, 80], [20, 80]],
+    ['is not too low', [50, 51], [48.5, 52.5]],
+    ['stays within 0 to 100 %', [99.5, 100], [97.75, 100]],
+    ['stays within 0 to 100 % at the bottom', [0, 1], [0, 2.5]],
+  ])('the y axis %s', (_, completions, range) => {
+    expect(axisRange(completions)).toEqual(range)
+  })
+})
+
+describe('moving through the chart', () => {
+  const PERIOD = { from: '2026-01-01', to: '2026-12-31' }
+
+  test('stops where something changed and at both ends', () => {
+    const lines = [
+      line(game(CIV, { '2025-06-07': [1, 4], '2026-03-01': [2, 4] })),
+      line(game(FEZ, { '2026-02-01': [1, 4], '2026-03-01': [2, 4], '2027-01-01': [3, 4] })),
+    ]
+    expect(stopsIn(lines, PERIOD)).toEqual(['2026-01-01', '2026-02-01', '2026-03-01', '2026-12-31'])
+  })
+
+  test('does not stop where only the deviation is different', () => {
+    // On March 1 the second achievement is known to have existed
+    const only = line(game(CIV, { '2026-02-01': [1, 2, [1, 1, 1]], '2026-03-01': [1, 2] }))
+    expect(stopsIn([only], PERIOD)).toEqual(['2026-02-01', '2026-12-31'])
+  })
+
+  const STOPS = ['2026-01-01', '2026-02-01', '2026-03-01']
+
+  test.each([
+    ['ArrowRight', null, '2026-01-01'],
+    ['ArrowLeft', null, '2026-03-01'],
+    ['ArrowRight', '2026-01-01', '2026-02-01'],
+    ['ArrowLeft', '2026-02-01', '2026-01-01'],
+    ['ArrowRight', '2026-01-15', '2026-02-01'],
+    ['ArrowLeft', '2026-01-15', '2026-01-01'],
+    ['ArrowRight', '2026-03-01', '2026-03-01'],
+    ['ArrowLeft', '2026-01-01', '2026-01-01'],
+    ['Home', '2026-03-01', '2026-01-01'],
+    ['End', null, '2026-03-01'],
+    ['Enter', '2026-01-01', null],
+  ])('%s from %s leads to %s', (key, current, day) => {
+    expect(stopByKey(STOPS, current, key)).toBe(day)
+  })
+
+  test('without a line there is nothing to stop at', () => {
+    expect(stopsIn([], PERIOD)).toEqual([])
+    expect(stopByKey([], null, 'ArrowRight')).toBeNull()
+  })
+})
+
 describe('how sure it is', () => {
   // Civ may be at 50 instead of 25 until March, Fez is sure
   const unsure = line(
@@ -142,6 +244,16 @@ describe('how sure it is', () => {
     expect(pieces.map(({ uncertain, points }) => [uncertain, points.map(({ day }) => day)])).toEqual([
       [true, ['2020-01-01', '2020-02-01', '2020-03-01']],
       [false, ['2020-03-01', '2020-12-31']],
+    ])
+  })
+
+  test('the step to an uncertain value is uncertain, too', () => {
+    const jump = line(game(CIV, { '2020-01-01': [1, 50], '2020-01-07': [16, 50, [16, 16, 25]], '2020-06-01': [20, 50] }))
+
+    expect(piecesIn(jump, all, LIMIT).map(({ uncertain, points }) => [uncertain, points.map(({ day, completion }) => [day, completion])])).toEqual([
+      [false, [['2020-01-01', 2], ['2020-01-07', 2]]],
+      [true, [['2020-01-07', 2], ['2020-01-07', 32], ['2020-06-01', 40]]],
+      [false, [['2020-06-01', 40], ['2020-12-31', 40]]],
     ])
   })
 

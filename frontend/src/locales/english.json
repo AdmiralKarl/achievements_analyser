@@ -308,6 +308,7 @@
       "open": "Open achievements",
       "rarest": "Rarity",
       "activity": "Activity",
+      "progress": "Progress",
       "groups": "Groups"
     },
     "overview": {
@@ -800,6 +801,80 @@
     "undated": {
       "title": "Date unknown ({count})",
       "hint": "Steam gives no time"
+    }
+  },
+  "progress": {
+    "title": "Completion over time",
+    "none": "There is no history for this account.",
+    "noneDated": "It is not known when its only unlock was. | It is not known when any of its {count} unlocks were.",
+    "noneUnlocked": "No unlock is known.",
+    "range": {
+      "label": "Period",
+      "all": "All",
+      "5y": "5 years",
+      "1y": "1 year",
+      "90d": "90 days"
+    },
+    "view": {
+      "label": "View",
+      "chart": "Chart",
+      "table": "Table"
+    },
+    "today": "{label}, today",
+    "onDay": "{label}, on {date}",
+    "since": "{change} percentage points since {date}",
+    "rule": "That is why a game counts from the first unlock in it.",
+    "chart": {
+      "role": "chart",
+      "label": "Completion over time, {from} to {to}. The arrow keys jump from change to change, the values are also in the table.",
+      "tap": "Tap the chart to see a day.",
+      "overview": "Overview of the whole time, for drawing a period"
+    },
+    "day": {
+      "off": "may be off by up to {points} points, {reason}",
+      "start": "Beginning of the history",
+      "changed": "{change} on this day · {count} game | {change} on this day · {count} games",
+      "more": "and {count} more"
+    },
+    "change": {
+      "started": "{game}: started",
+      "added": "{game}: {count} new achievement | {game}: {count} new achievements",
+      "addedWith": "{game}: {count} new achievement ({source}) | {game}: {count} new achievements ({source})",
+      "unlocked": "{game}: {count} unlocked",
+      "unlockedUndated": "{game}: {count} unlocked, without a date",
+      "unlockedPartlyUndated": "{game}: {count} unlocked, {undated} of them without a date"
+    },
+    "reason": {
+      "only": "because of {games}",
+      "mainly": "mainly because of {games}",
+      "spread": "spread over {count} games, most of all {games}"
+    },
+    "notice": {
+      "uncertain": "Parts of this history are uncertain.",
+      "estimated": "This history is an estimate.",
+      "small": "It may be slightly off.",
+      "dashed": "Dashed: may be off by more than {points} percentage points, {reason}.",
+      "marked": "Marked like this: may be off by more than {points} percentage points, {reason}.",
+      "details": "What is estimated?",
+      "release": "In {count} of {games} game it is not known of every achievement since when it exists. | In {count} of {games} games it is not known of every achievement since when it exists.",
+      "releaseNamed": "In {count} of {games} game ({names}) it is not known of every achievement since when it exists. | In {count} of {games} games ({names}) it is not known of every achievement since when it exists.",
+      "releaseRule": "Such an achievement counts from the release of the game, or from the first known unlock in it if that was earlier. If it was added later, the completion was higher before.",
+      "undated": "{count} unlock has no date. It counts from the first known one in the same game, but never before the achievement existed. If none is known in that game, it counts from the beginning. | {count} unlocks in {games} have no date. They count from the first known one in the same game, but never before the achievement existed. A game in which none is known counts from the beginning.",
+      "games": "{count} game | {count} games",
+      "entered": "Since when an achievement exists is partly entered by hand and can be wrong.",
+      "removed": "Achievements that a developer removed later do not count anywhere in the history."
+    },
+    "table": {
+      "day": "As of",
+      "completion": "Completion",
+      "off": "may be off by",
+      "offShort": "off by up to",
+      "points": "{points} points",
+      "uncertain": "may be off by up to {points} points"
+    },
+    "jumps": {
+      "title": "Biggest jumps in the period",
+      "none": "Nothing changed in this period."
     }
   },
   "groups": {

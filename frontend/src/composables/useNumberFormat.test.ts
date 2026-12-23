@@ -29,6 +29,15 @@ test.each([
   expect(useNumberFormat().formatBytes(bytes)).toBe(expected)
 })
 
+test.each([
+  [1.24, '+1.2'],
+  [-1.25, '-1.3'],
+  [0.04, '0.0'],
+  [-0.04, '0.0'],
+])('a change of %d points is shown as %s', (points, expected) => {
+  expect(useNumberFormat().formatDifference(points)).toBe(expected)
+})
+
 test('sizes follow the chosen language', () => {
   i18n.global.locale.value = 'de'
   expect(useNumberFormat().formatBytes(13_002_342).replace(/\s/, ' ')).toBe('12,4 MB')

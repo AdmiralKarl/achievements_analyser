@@ -16,6 +16,7 @@
   --app-highlight-color: #b8860b; /* what a chart points out: searched games, rare achievements */
   --app-sidebar-active-bg: var(--bs-primary-bg-subtle); /* current page in a sidebar (SidebarLayout) */
   --app-sidebar-active-color: var(--bs-primary-text-emphasis);
+  --app-line-1: #257de0; /* line of a chart */
   /* Activity calendar, from nothing to most: more is darker on a light page and lighter on a dark one */
   --app-activity-0: #eef1f4;
   --app-activity-1: #b9e2fb;
@@ -43,6 +44,7 @@
   --app-highlight-color: #e0b040;
   --app-sidebar-active-bg: #1f3b57;
   --app-sidebar-active-color: #fff;
+  --app-line-1: #338ced;
   --app-activity-0: #202a36;
   --app-activity-1: #17466e;
   --app-activity-2: #1d6ca8;
