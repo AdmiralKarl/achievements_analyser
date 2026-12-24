@@ -33,8 +33,8 @@ def groups_blueprint(session: Callable[[], Session], uncertain_points: int) -> B
     def groups() -> list[dict[str, Any]]:
         # The whole list: it grows with the groups someone creates by hand (docs/conventions.md §12)
         found = service().groups()
-        overviews = GroupStatsRepository(session()).overviews([group.counted_accounts for group in found])
-        return [GroupListEntry.of(group, overview).to_json() for group, overview in zip(found, overviews, strict=True)]
+        figures = GroupStatsRepository(session()).figures([group.counted_accounts for group in found])
+        return [GroupListEntry.of(group, of_group).to_json() for group, of_group in zip(found, figures, strict=True)]
 
     @blueprint.post("")
     @auth_required("session")
@@ -70,13 +70,14 @@ def groups_blueprint(session: Callable[[], Session], uncertain_points: int) -> B
     @blueprint.get("/compare/stats/overview")
     @blueprint.get("/<int:group_id>/stats/overview")
     def overview(group_id: Optional[int] = None) -> dict[str, Any]:
+        # Parameters first: an invalid lang answers 400 before the group is looked up
+        language = language_param()
         accounts = _group_or_comparison(group_id).counted_accounts
-        return GroupStatsRepository(session()).overview(accounts).to_json()
+        return GroupStatsRepository(session()).overview(accounts, language).to_json()
 
     @blueprint.get("/compare/stats/completion/history")
     @blueprint.get("/<int:group_id>/stats/completion/history")
     def completion_history(group_id: Optional[int] = None) -> dict[str, Any]:
-        # Parameters first: an invalid lang answers 400 before the group is looked up
         language = language_param()
         accounts = _group_or_comparison(group_id).counted_accounts
         service = CompletionHistoryService(CompletionHistoryRepository(session()), uncertain_points, datetime.now(UTC).date())

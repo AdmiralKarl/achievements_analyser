@@ -113,7 +113,7 @@ def test_only_games_enough_accounts_own(session: Session) -> None:
     # Raft is only Ada's
     assert repository.not_counted_games([ada, ben], 1) == 2
     assert repository.not_counted_games([ada, ben], 2) == 1
-    assert GroupStatsRepository(session).overview([ada, ben]).not_counted_games == 1
+    assert GroupStatsRepository(session).figures([[ada, ben]])[0].not_counted_games == 1
 
 
 def test_accounts_without_games(session: Session) -> None:
@@ -144,3 +144,19 @@ def test_the_last_counts_give_the_average_completion(session: Session) -> None:
     assert summary.progress.average_completion == pytest.approx(100 * sum(rates) / len(rates))
     assert summary.games is not None
     assert history.not_counted_games == summary.games.not_counted == 1
+
+
+def test_the_last_counts_of_a_group_give_its_average_completion(session: Session) -> None:
+    ada = _add_account(session, "Ada", {CIV: {"a": UNLOCKED, "b": None}, FEZ: {"a": None}, RAFT: {"a": UNLOCKED}})
+    ben = _add_account(session, "Ben", {CIV: {"a": None, "dlc": UNLOCKED}, FEZ: None})
+    service = CompletionHistoryService(CompletionHistoryRepository(session), 5, TODAY)
+
+    history = service.group([ada, ben], Language.ENGLISH)
+    [figures] = GroupStatsRepository(session).figures([[ada, ben]])
+
+    [of_group] = [line for line in history.lines if line.account_id is None]
+    rates = [game.unlocked[-1] / game.achievements[-1] for game in of_group.games]
+    # Raft is only Ada's
+    assert rates == [0.75, 0.5]
+    assert figures.completion is not None
+    assert figures.completion.average == pytest.approx(100 * sum(rates) / len(rates))
