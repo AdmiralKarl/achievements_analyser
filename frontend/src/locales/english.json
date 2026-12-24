@@ -833,7 +833,6 @@
     "onDay": "{label}, on {date}",
     "since": "{change} percentage points since {date}",
     "rule": "That is why a game counts from the first unlock in it.",
-    "groupCompletion": "Avg. completion of the group",
     "ruleGroup": "Only shared games count here, games with achievements that at least two members own. For the group an achievement counts as soon as the first member has it.",
     "members": {
       "label": "Members",
@@ -910,7 +909,6 @@
     "empty": "No groups yet. Create the first one.",
     "card": {
       "games": "{count} group game | {count} group games",
-      "together": "together",
       "tooFew": "Too few members with visible achievements."
     }
   },
@@ -930,7 +928,7 @@
       "unknown": "{names}: not checked yet, counts nowhere. | {names}: not checked yet, count nowhere."
     },
     "tooFew": "The achievements of fewer than two members are visible, so there is nothing to show together.",
-    "notCounted": "{count} game does not count towards the shared progress because no member's achievements were fetched there. | {count} games do not count towards the shared progress because no member's achievements were fetched there.",
+    "notCounted": "{count} game does not count towards share and completion because no member's achievements were fetched there. | {count} games do not count towards share and completion because no member's achievements were fetched there.",
     "tiles": {
       "games": {
         "label": "Group games",
@@ -948,9 +946,21 @@
         "info": "Different achievements of the group games that at least one member has unlocked."
       },
       "share": {
-        "label": "Shared progress",
         "sub": "one member per achievement is enough",
-        "info": "Achievements unlocked together divided by all achievements of the group games."
+        "info": "Achievements unlocked together divided by all achievements of the group games. Every achievement counts the same, so large games weigh more."
+      },
+      "averageCompletion": {
+        "info": "Mean completion per group game, only over games with at least one unlocked achievement. This is how Steam computes it. For the group an achievement counts as soon as the first member has it."
+      },
+      "averageAll": {
+        "info": "Mean completion per group game, also over those without an unlock (0%)."
+      },
+      "lastUnlock": {
+        "info": "The latest unlock of a member in the group games, even if another one already had the achievement. If several were unlocked in the same second, the rarest of them is shown, followed by the number of the others."
+      },
+      "rarest": {
+        "info": "Unlocked achievement of the group games with the lowest global unlock rate. If several share the place, their number is shown below.",
+        "members": "{count} members"
       },
       "perfect": {
         "label": "Completed together",

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Sub-page "Overview" of a group: its topics as on the start page, each with a figure of the group and a link.
+ * Sub-page "Overview" of a group: the second row of key figures (the four most important are in the head, useGroupTiles)
+ * and the topics as on the start page, each with a figure of the group and a link.
  * Players and games are sub-pages of the group; the others are the lists of the achievements page, limited to it.
  */
 import { BAlert } from 'bootstrap-vue-next'
@@ -8,10 +9,12 @@ import { computed } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 
 import type { AccountFigures, UnlocksSummary } from '@/api/types'
+import FigureTile from '@/components/FigureTile.vue'
 import TopicCard from '@/components/TopicCard.vue'
 import { useAnswer } from '@/composables/useAnswer'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useGroupPage } from '@/composables/useGroupPage'
+import { useGroupTiles } from '@/composables/useGroupTiles'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { filteredApiPath, groupRoute } from '@/groupChoice'
 import { useI18n } from '@/i18n'
@@ -19,7 +22,9 @@ import { useI18n } from '@/i18n'
 const { t } = useI18n()
 const { formatNumber, formatShare, formatSteamPercent } = useNumberFormat()
 const { formatRelative } = useDateFormat()
-const { choice, group, figures, countedMembers, isPair } = useGroupPage()
+const page = useGroupPage()
+const { choice, group, figures, countedMembers, isPair } = page
+const { more: tiles } = useGroupTiles(page)
 
 const { data: progress, error: progressError } = useAnswer<AccountFigures[]>(() => filteredApiPath('/api/stats/accounts/progress', choice.value))
 const { data: unlocks, error: unlocksError } = useAnswer<UnlocksSummary>(() => filteredApiPath('/api/stats/unlocks/summary', choice.value))
@@ -104,6 +109,11 @@ const topics = computed<Topic[]>(() => {
 
 <template>
   <BAlert :model-value="error !== null" variant="danger">{{ error }}</BAlert>
+  <div class="row g-2 mb-3">
+    <div v-for="tile in tiles" :key="tile.key" class="col-6 col-lg-3">
+      <FigureTile :label="tile.label" :value="tile.value" :info="tile.info" :sub="tile.sub" :achievement="tile.achievement" :game-query="{ ...choice }" />
+    </div>
+  </div>
   <div class="row g-3">
     <div v-for="topic in topics" :key="topic.key" class="col-md-6 col-xl-4">
       <TopicCard :icon="topic.icon" :title="t(`group.topics.${topic.key}.title`)" :figure="topic.figure" :text="topic.text" :to="topic.to" />

@@ -833,7 +833,6 @@
     "onDay": "{label}, am {date}",
     "since": "{change} Prozentpunkte seit {date}",
     "rule": "Ein Spiel zählt deshalb ab der ersten Freischaltung darin.",
-    "groupCompletion": "Ø Abschlussquote der Gruppe",
     "ruleGroup": "Hier zählen nur Gruppenspiele, das sind Spiele mit Erfolgen, die mindestens zwei Mitglieder besitzen. Für die Gruppe zählt ein Erfolg, sobald das erste Mitglied ihn hat.",
     "members": {
       "label": "Mitglieder",
@@ -910,7 +909,6 @@
     "empty": "Noch keine Gruppen. Lege die erste an.",
     "card": {
       "games": "{count} Gruppenspiel | {count} Gruppenspiele",
-      "together": "zusammen",
       "tooFew": "Zu wenige Mitglieder mit sichtbaren Erfolgen."
     }
   },
@@ -930,7 +928,7 @@
       "unknown": "{names}: noch nicht geprüft, zählt nirgends mit. | {names}: noch nicht geprüft, zählen nirgends mit."
     },
     "tooFew": "Von weniger als zwei Mitgliedern sind die Erfolge sichtbar, deshalb gibt es nichts Gemeinsames zu zeigen.",
-    "notCounted": "{count} Spiel zählt beim gemeinsamen Fortschritt nicht mit, weil dort von keinem Mitglied die Erfolge abgerufen sind. | {count} Spiele zählen beim gemeinsamen Fortschritt nicht mit, weil dort von keinem Mitglied die Erfolge abgerufen sind.",
+    "notCounted": "{count} Spiel zählt bei Anteil und Abschlussquote nicht mit, weil dort von keinem Mitglied die Erfolge abgerufen sind. | {count} Spiele zählen bei Anteil und Abschlussquote nicht mit, weil dort von keinem Mitglied die Erfolge abgerufen sind.",
     "tiles": {
       "games": {
         "label": "Gruppenspiele",
@@ -948,9 +946,21 @@
         "info": "Verschiedene Erfolge der Gruppenspiele, die mindestens ein Mitglied freigeschaltet hat."
       },
       "share": {
-        "label": "Gemeinsamer Fortschritt",
         "sub": "ein Mitglied genügt je Erfolg",
-        "info": "Gemeinsam freigeschaltete Erfolge geteilt durch alle Erfolge der Gruppenspiele."
+        "info": "Gemeinsam freigeschaltete Erfolge geteilt durch alle Erfolge der Gruppenspiele. Jeder Erfolg zählt gleich, große Spiele wiegen also mehr."
+      },
+      "averageCompletion": {
+        "info": "Durchschnitt der Quote je Gruppenspiel, nur über Spiele mit mindestens einem freigeschalteten Erfolg. So rechnet Steam. Für die Gruppe zählt ein Erfolg, sobald das erste Mitglied ihn hat."
+      },
+      "averageAll": {
+        "info": "Durchschnitt der Quote je Gruppenspiel, auch über die ohne Freischaltung (0 %)."
+      },
+      "lastUnlock": {
+        "info": "Die letzte Freischaltung eines Mitglieds in den Gruppenspielen, auch wenn ein anderes den Erfolg schon hatte. Wurden mehrere zur selben Sekunde freigeschaltet, steht der seltenste da und dahinter die Zahl der übrigen."
+      },
+      "rarest": {
+        "info": "Freigeschalteter Erfolg der Gruppenspiele mit der niedrigsten globalen Freischaltquote. Teilen sich mehrere Erfolge den Platz, steht darunter ihre Anzahl.",
+        "members": "{count} Mitglieder"
       },
       "perfect": {
         "label": "Gemeinsam komplett",

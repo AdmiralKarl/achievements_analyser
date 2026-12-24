@@ -521,13 +521,15 @@ export interface GroupGame {
 }
 
 /**
- * GET /api/groups/<id>/stats/overview and /api/groups/compare/stats/overview (web/views/groups_views.py): what the members reached
- * together in the games with achievements that at least two of them own. An achievement is reached as soon as one has it.
+ * What the members of a group reached together in the games with achievements that at least two of them own. An achievement is
+ * reached as soon as one has it.
  */
-export type GroupOverview =
+export type GroupFigures =
   | {
       /** complemented: games in which no member alone has everything the group has */
       games: { total: number; owned_by_all: number; complemented: number }
+      /** Of the group as if it were one person */
+      completion: NonNullable<AccountOverview['completion']>
       achievements: { unlocked: number; total: number }
       /** only_together: of those, the games no member completed alone */
       perfect_games: { total: number; only_together: number }
@@ -535,10 +537,21 @@ export type GroupOverview =
       not_counted_games: number
     }
   /** Fewer than two members count */
-  | { games: null; achievements: null; perfect_games: null; not_counted_games: null }
+  | { games: null; completion: null; achievements: null; perfect_games: null; not_counted_games: null }
+
+/**
+ * GET /api/groups/<id>/stats/overview?lang=<Language> and /api/groups/compare/stats/overview (web/views/groups_views.py): the
+ * figures and the most notable unlocks in the same games
+ */
+export type GroupOverview = GroupFigures & {
+  /** null without any unlock. count: different achievements; account_ids: the members who have at least one of them */
+  rarest: (NonNullable<AccountOverview['rarest']> & { account_ids: number[] }) | null
+  /** Of any member, also of an achievement another one already had; null without an unlock with a known time */
+  last_unlock: (NonNullable<AccountOverview['last_unlock']> & { account_id: number }) | null
+}
 
 /** One entry of GET /api/groups (web/views/groups_views.py), with the figures of the group */
-export type GroupListEntry = GroupOverview & {
+export type GroupListEntry = GroupFigures & {
   group_id: number
   name: string
   members: { account_id: number; name: string; avatar_url: string | null }[]

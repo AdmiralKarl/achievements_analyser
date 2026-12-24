@@ -8,8 +8,7 @@
 import { BSpinner } from 'bootstrap-vue-next'
 import { computed } from 'vue'
 
-import AchievementIcon from '@/components/AchievementIcon.vue'
-import StatCard from '@/components/StatCard.vue'
+import FigureTile from '@/components/FigureTile.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { usePlayerProfile } from '@/composables/usePlayerProfile'
@@ -56,26 +55,15 @@ const withAchievements = computed(() => overview.value?.games?.with_achievements
   <template v-else>
     <div class="row g-2 mb-3">
       <div v-for="tile in tiles" :key="tile.key" class="col-6 col-lg-3">
-        <StatCard :label="t(`player.tiles.${tile.key}.label`)" :value="tile.value" :info="tile.info" :sub="tile.sub" :to="tile.to">
-          <template v-if="tile.linked && account" #sub>
-            <RouterLink
-              :to="{ name: 'game', params: { appId: tile.linked.app_id }, query: { account: String(account.account_id) } }"
-              :title="tile.sub ?? undefined"
-              class="text-reset"
-            >
-              <AchievementIcon
-                :name="tile.linked.name ?? tile.linked.api_name"
-                :url="tile.linked.icon_url"
-                :gray-url="tile.linked.icon_url"
-                :size="16"
-                class="me-1 align-text-bottom"
-              />{{ tile.sub }}
-            </RouterLink>
-          </template>
-          <template v-else-if="tile.to" #sub>
-            <RouterLink :to="tile.to" class="text-reset">{{ tile.sub }}</RouterLink>
-          </template>
-        </StatCard>
+        <FigureTile
+          :label="t(`player.tiles.${tile.key}.label`)"
+          :value="tile.value"
+          :info="tile.info"
+          :sub="tile.sub"
+          :achievement="tile.linked"
+          :game-query="account ? { account: String(account.account_id) } : {}"
+          :to="tile.to"
+        />
       </div>
     </div>
     <section class="card">

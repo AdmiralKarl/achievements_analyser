@@ -90,7 +90,7 @@ const shares = computed(() =>
 // --- Key figure ---
 
 const mainLine = computed(() => (group ? lines.find((line) => line.accountId === null) : lines[0]) ?? null)
-const label = computed(() => (group ? t('progress.groupCompletion') : t('player.tiles.averageCompletion.label')))
+const label = computed(() => t('player.tiles.averageCompletion.label'))
 const rule = computed(() =>
   [t('player.tiles.averageCompletion.info'), t('progress.rule'), ...(group ? [t('progress.ruleGroup')] : [])].join(' '),
 )
