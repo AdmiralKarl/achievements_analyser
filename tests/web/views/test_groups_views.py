@@ -26,7 +26,7 @@ COMPARE: Final = "/api/groups/compare"
 @pytest.mark.parametrize(
     ("method", "path"),
     [("get", GROUPS), ("post", GROUPS), ("get", f"{GROUPS}/1"), ("put", f"{GROUPS}/1"), ("delete", f"{GROUPS}/1"), ("get", COMPARE)]
-    + [("get", f"{group}/{part}") for group in (f"{GROUPS}/1", COMPARE) for part in ("stats/overview", "games")],
+    + [("get", f"{group}/{part}") for group in (f"{GROUPS}/1", COMPARE) for part in ("stats/overview", "stats/completion/history", "games")],
 )
 def test_groups_need_a_login(offline_app: Flask, method: str, path: str) -> None:
     assert offline_app.test_client().open(path, method=method).status_code == 401
@@ -83,6 +83,7 @@ def test_create_change_and_delete(client: FlaskClient, accounts: list[int]) -> N
                 {"account_id": ben, "name": "Ben", "avatar_url": "Ben.jpg"},
             ],
             "games": {"total": 0, "owned_by_all": 0, "complemented": 0},
+            "completion": {"average": None, "started_games": 0, "average_all": None},
             "achievements": {"unlocked": 0, "total": 0},
             "perfect_games": {"total": 0, "only_together": 0},
             "not_counted_games": 0,
@@ -161,10 +162,11 @@ def test_refused_addresses(client: FlaskClient, accounts: list[int]) -> None:
     assert _error(client.get(COMPARE)) == (400, "invalid_parameter", {"parameter": "members"})
     assert _error(client.get(COMPARE, query_string={"members": str(ada)})) == (400, "invalid_parameter", {"parameter": "members"})
     assert _error(client.get(COMPARE, query_string={"members": f"{ada},424242"})) == (404, "not_found", {"parameter": "members"})
-    for part in ("stats/overview", "games"):
+    for part in ("stats/overview", "stats/completion/history", "games"):
         assert _error(client.get(f"{GROUPS}/424242/{part}")) == (404, "not_found", {})
         assert _error(client.get(f"{COMPARE}/{part}")) == (400, "invalid_parameter", {"parameter": "members"})
-    assert _error(client.get(f"{GROUPS}/424242/games", query_string={"lang": "xx"})) == (400, "invalid_parameter", {"parameter": "lang"})
+    for part in ("stats/overview", "stats/completion/history", "games"):
+        assert _error(client.get(f"{GROUPS}/424242/{part}", query_string={"lang": "xx"})) == (400, "invalid_parameter", {"parameter": "lang"})
 
 
 @pytest.mark.db
@@ -184,18 +186,31 @@ def test_shared_progress(client: FlaskClient, accounts: list[int], connection: C
     group_id = _send(client, "post", GROUPS, {"name": "Koop", "members": [ada, ben]}).get_json()["group_id"]
     figures = {
         "games": {"total": 1, "owned_by_all": 1, "complemented": 0},
+        "completion": {"average": 50.0, "started_games": 1, "average_all": 50.0},
         "achievements": {"unlocked": 1, "total": 2},
         "perfect_games": {"total": 0, "only_together": 0},
         "not_counted_games": 0,
     }
+    achievement = {"app_id": 620, "api_name": "a", "name": None, "game_name": None, "icon_url": "a.jpg"}
+    # Nobody's unlock has a time
+    unlocks = {"rarest": {"global_percent": 50.0, "count": 1, "achievement": achievement, "account_ids": [ada]}, "last_unlock": None}
 
     # Cleo is private: in the comparison she counts as little as outside of it
     for path, query in ((f"{GROUPS}/{group_id}", {}), (COMPARE, {"members": f"{ada},{ben},{cleo}"})):
-        assert client.get(f"{path}/stats/overview", query_string=query).get_json() == figures
+        assert client.get(f"{path}/stats/overview", query_string=query).get_json() == figures | unlocks
         [game] = client.get(f"{path}/games", query_string=query | {"lang": "german"}).get_json()
         assert (game["app_id"], game["achievements"], game["unlocked"]) == (620, 2, 1)
         assert game["members"] == [{"account_id": ada, "unlocked": 1}, {"account_id": ben, "unlocked": None}]
         assert {"name", "name_english", "header_url"} < game.keys()
+        history = client.get(f"{path}/stats/completion/history", query_string=query).get_json()
+        assert (history["uncertain_points"], history["not_counted_games"]) == (5, 0)
+        assert [game["app_id"] for game in history["games"]] == [620]
+        # Without times there are no steps
+        assert history["lines"] == [
+            {"account_id": ada, "unlocks": 1, "games": []},
+            {"account_id": ben, "unlocks": 0, "games": []},
+            {"account_id": None, "unlocks": 1, "games": []},
+        ]
     [entry] = client.get(GROUPS).get_json()
     assert {key: entry[key] for key in figures} == figures
 
@@ -208,11 +223,17 @@ def test_no_figures_if_fewer_than_two_members_count(client: FlaskClient, account
 
     assert client.get(f"{COMPARE}/stats/overview", query_string=query).get_json() == {
         "games": None,
+        "completion": None,
         "achievements": None,
         "perfect_games": None,
         "not_counted_games": None,
+        "rarest": None,
+        "last_unlock": None,
     }
     assert client.get(f"{COMPARE}/games", query_string=query).get_json() == []
+    assert client.get(f"{COMPARE}/stats/completion/history", query_string=query).get_json() == {
+        "uncertain_points": 5, "games": [], "lines": [], "not_counted_games": None
+    }
 
 
 @pytest.mark.db

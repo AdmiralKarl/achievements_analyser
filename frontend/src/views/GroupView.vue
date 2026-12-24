@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Page of a group (/groups/3) or of a comparison (/groups/compare?members=7,8): a comparison is a group that is not
- * stored. The head names the members and what they reached together.
+ * stored. The head names the members and what they reached together (useGroupTiles; more is on the sub-page "Overview").
  * Members whose achievements are not visible count nowhere; a hint names them. If fewer than two are left, there is
  * nothing to show together, and no sub-pages (useGroupPage).
  */
@@ -20,10 +20,11 @@ import SidebarLayout, { type SidebarItem } from '@/components/SidebarLayout.vue'
 import StatCard from '@/components/StatCard.vue'
 import { useAnswer } from '@/composables/useAnswer'
 import { provideGroupPage } from '@/composables/useGroupPage'
+import { useGroupTiles } from '@/composables/useGroupTiles'
 import { useGroupTitle } from '@/composables/useGroupTitle'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { choiceOfGroup, choiceOfMembers, GROUP_PAGES, groupApiPath, groupRoute, type GroupChoice, type GroupPage } from '@/groupChoice'
-import { useI18n } from '@/i18n'
+import { languageOf, useI18n } from '@/i18n'
 
 const { groupId = null, members = '' } = defineProps<{
   /** null for a comparison */
@@ -32,8 +33,8 @@ const { groupId = null, members = '' } = defineProps<{
   members?: string
 }>()
 
-const { t } = useI18n()
-const { formatNumber, formatShare } = useNumberFormat()
+const { t, locale } = useI18n()
+const { formatNumber } = useNumberFormat()
 const { groupTitle } = useGroupTitle()
 const route = useRoute()
 const router = useRouter()
@@ -41,7 +42,11 @@ const router = useRouter()
 const choice = computed<GroupChoice>(() => (groupId === null ? { members } : { group: groupId }))
 const isStored = computed(() => groupId !== null)
 const { data: group, error: groupError } = useAnswer<Group>(() => groupApiPath(choice.value))
-const { data: figures, error: figuresError, reload: reloadFigures } = useAnswer<GroupOverview>(() => groupApiPath(choice.value, 'stats/overview'))
+const {
+  data: figures,
+  error: figuresError,
+  reload: reloadFigures,
+} = useAnswer<GroupOverview>(() => groupApiPath(choice.value, 'stats/overview', { lang: languageOf(locale.value) }))
 // An unknown group makes both fail, but one message is enough
 const error = computed(() => groupError.value ?? figuresError.value)
 
@@ -60,9 +65,10 @@ const playersText = computed(() => {
   return isStored.value ? players : `${players} · ${t('group.notStored')}`
 })
 
-const { isPair } = provideGroupPage({ choice, group, figures })
+const page = provideGroupPage({ choice, group, figures })
+const { head: tiles } = useGroupTiles(page)
 
-const PAGE_ICONS: Record<GroupPage, string> = { overview: 'bi-grid', players: 'bi-person-badge', games: 'bi-controller' }
+const PAGE_ICONS: Record<GroupPage, string> = { overview: 'bi-grid', players: 'bi-person-badge', games: 'bi-controller', progress: 'bi-graph-up' }
 const sidebarItems = computed<SidebarItem[]>(() =>
   GROUP_PAGES.map((page) => ({ key: page, label: t(`group.nav.${page}`), icon: PAGE_ICONS[page], to: groupRoute(choice.value, page) })),
 )
@@ -70,40 +76,6 @@ const sidebarItems = computed<SidebarItem[]>(() =>
 const comparisonPage = computed(() => GROUP_PAGES.find((page) => route.name === `comparison-${page}`))
 /** Counts the changes of the group: its sub-pages then start anew, as they do for another group */
 const revision = ref(0)
-
-interface Tile {
-  key: 'games' | 'sharedGames' | 'unlocked' | 'share' | 'perfect'
-  value: string
-  sub: string
-}
-
-/** null while loading, or if fewer than two members count */
-const tiles = computed<Tile[] | null>(() => {
-  const data = figures.value
-  if (!data?.games) return null
-  const { games, achievements, perfect_games: perfect } = data
-  const gamesKey = isPair.value ? 'sharedGames' : 'games'
-  return [
-    { key: gamesKey, value: formatNumber(games.total), sub: t(`group.tiles.${gamesKey}.sub`) },
-    {
-      key: 'unlocked',
-      value: formatNumber(achievements.unlocked),
-      sub: t('group.tiles.unlocked.sub', { count: formatNumber(achievements.total) }, achievements.total),
-    },
-    {
-      key: 'share',
-      value: achievements.total ? formatShare(achievements.unlocked / achievements.total) : '–',
-      sub: t('group.tiles.share.sub'),
-    },
-    {
-      key: 'perfect',
-      value: formatNumber(perfect.total),
-      sub: perfect.only_together
-        ? t('group.tiles.perfect.onlyTogether', { count: formatNumber(perfect.only_together) }, perfect.only_together)
-        : t('group.tiles.perfect.sub'),
-    },
-  ]
-})
 
 // ---------- Changing it ----------
 const dialogOpen = ref(false)
@@ -202,7 +174,7 @@ async function remove(): Promise<void> {
 
     <div v-if="tiles" class="row g-2 mb-4">
       <div v-for="tile in tiles" :key="tile.key" class="col-6 col-lg-3">
-        <StatCard :label="t(`group.tiles.${tile.key}.label`)" :value="tile.value" :info="t(`group.tiles.${tile.key}.info`)" :sub="tile.sub" />
+        <StatCard :label="tile.label" :value="tile.value" :info="tile.info" :sub="tile.sub" />
       </div>
     </div>
     <div v-else-if="figures" class="card">

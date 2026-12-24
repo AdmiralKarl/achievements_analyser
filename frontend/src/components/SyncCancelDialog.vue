@@ -7,8 +7,9 @@ import { cancelSync } from '@/api/queue'
 import { errorMessage } from '@/api/errorMessage'
 import type { QueueSync } from '@/api/types'
 import { useNumberFormat } from '@/composables/useNumberFormat'
+import { useSyncName } from '@/composables/useSyncName'
 import { useI18n } from '@/i18n'
-import { syncName } from '@/queueSync'
+import { untargetedTexts } from '@/queueSync'
 
 const { sync } = defineProps<{ sync: QueueSync }>()
 const open = defineModel<boolean>({ required: true })
@@ -18,13 +19,16 @@ const { t } = useI18n()
 const { formatNumber } = useNumberFormat()
 const busy = ref(false)
 const error = ref<string | null>(null)
-const name = computed(() => syncName(sync) ?? t('queue.app', { appId: sync.app_id ?? '?' }))
+const nameOf = useSyncName()
+const texts = computed(() => untargetedTexts(sync))
+const title = computed(() => (texts.value ? t(`queue.${texts.value}.cancel.title`) : t('queue.cancelDialog.title', { name: nameOf(sync) })))
 const text = computed(() => {
   const what =
     sync.status === 'running'
-      ? t('queue.cancelDialog.running', { done: formatNumber(sync.done), planned: formatNumber(sync.planned) })
+      ? t(texts.value ? `queue.${texts.value}.cancel.running` : 'queue.cancelDialog.running', { done: formatNumber(sync.done), planned: formatNumber(sync.planned) })
       : t('queue.cancelDialog.waiting')
-  return sync.trigger === 'schedule' ? `${what} ${t('queue.cancelDialog.schedule')}` : what
+  if (sync.trigger !== 'schedule') return what
+  return `${what} ${t(sync.kind === 'percentages' ? 'queue.percentages.cancel.schedule' : 'queue.cancelDialog.schedule')}`
 })
 
 watch(open, (isOpen) => {
@@ -38,7 +42,7 @@ async function confirm(): Promise<void> {
   try {
     await cancelSync(sync.sync_id)
     open.value = false
-    emit('done', t('queue.cancelDialog.done', { name: name.value }))
+    emit('done', texts.value ? t(`queue.${texts.value}.cancel.done`) : t('queue.cancelDialog.done', { name: nameOf(sync) }))
   } catch (caught) {
     error.value = errorMessage(caught)
   } finally {
@@ -50,7 +54,7 @@ async function confirm(): Promise<void> {
 <template>
   <BModal
     v-model="open"
-    :title="t('queue.cancelDialog.title', { name })"
+    :title="title"
     title-tag="h2"
     title-class="h5"
     :ok-title="t('queue.syncs.cancel')"

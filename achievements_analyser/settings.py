@@ -220,6 +220,21 @@ class SyncConfig(Struct, frozen=True, forbid_unknown_fields=True):
     ]
 
 
+class PercentageSyncConfig(Struct, frozen=True, forbid_unknown_fields=True):
+    interval_minutes: Annotated[
+        int,
+        Meta(ge=1, description="Minutes between two runs that fetch global percentages", extra={"recommended": 60}),
+    ]
+    delta_hours: Annotated[
+        int,
+        Meta(ge=1, description="Hours between two fetches of the same game", extra={"recommended": 24}),
+    ]
+    history_days: Annotated[
+        int,
+        Meta(ge=1, description="Days the sync table keeps a run without failures after it ended", extra={"recommended": 7}),
+    ]
+
+
 class WebConfig(Struct, frozen=True, forbid_unknown_fields=True):
     statement_timeout_seconds: Annotated[
         int,
@@ -227,6 +242,14 @@ class WebConfig(Struct, frozen=True, forbid_unknown_fields=True):
             ge=1,
             description="Longest a database query of the web app may run before PostgreSQL cancels it",
             extra={"recommended": 15},
+        ),
+    ]
+    progress_uncertain_points: Annotated[
+        int,
+        Meta(
+            ge=0,
+            description="Percentage points a completion of the past may be off before it is shown as uncertain",
+            extra={"recommended": 5},
         ),
     ]
 
@@ -237,6 +260,7 @@ class AppConfig(Struct, frozen=True, forbid_unknown_fields=True):
     login: LoginConfig
     steam: SteamApiConfig
     sync: SyncConfig
+    percentage_sync: PercentageSyncConfig
     web: WebConfig
 
     @classmethod

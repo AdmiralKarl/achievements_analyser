@@ -2,7 +2,8 @@
 
 import json
 import logging
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import replace
 from datetime import UTC, datetime
 from types import MappingProxyType
 from typing import Any, Final, Optional
@@ -71,15 +72,41 @@ class SteamGameClient(SteamHttp):
             return GameSchema(app_id=app_id, schema_version=None, schema_hash=None, sets=(), achievements=())
         return self._parse_game_achievements(app_id, language, response)
 
-    def fetch_store_item(self, app_id: int, language: Language) -> StoreItem:
+    def fetch_store_item(self, app_id: int, language: Language, dlc_app_ids: Collection[int] = ()) -> StoreItem:
         """Name, short description, type, release dates and header over IStoreBrowseService/GetItems (no API key needed)."""
+        data = self._get_store_items([app_id, *dlc_app_ids], language)
+        try:
+            items = self._items_by_app(data)
+            store_item = self._parse_store_item(app_id, language, items[app_id])
+            return replace(store_item, dlc_release_dates=self._release_dates(items, dlc_app_ids))
+        except self.FORMAT_ERRORS as error:
+            raise SteamApiError(f"Unexpected store response format for app {app_id}: {error!r}") from error
+
+    def _get_store_items(self, app_ids: Sequence[int], language: Language) -> dict[str, Any]:
+        """One call for all apps; Steam answered 200 at once (tried 2026-12-23)."""
         request = {
-            "ids": [{"appid": app_id}],
+            "ids": [{"appid": app_id} for app_id in app_ids],
             "context": {"language": language, "country_code": self.STORE_COUNTRY},
             "data_request": {"include_basic_info": True, "include_release": True, "include_assets": True},
         }
-        data = self._get_json(self.STORE_ITEMS_URL, {"input_json": json.dumps(request)})
-        return self._parse_store_item(app_id, language, data)
+        return self._get_json(self.STORE_ITEMS_URL, {"input_json": json.dumps(request)})
+
+    @staticmethod
+    def _items_by_app(data: dict[str, Any]) -> dict[int, dict[str, Any]]:
+        """By "id", the requested app: "appid" is 0 for an app the store does not know."""
+        return {item["id"]: item for item in data["response"]["store_items"]}
+
+    @classmethod
+    def _release_dates(cls, items: Mapping[int, dict[str, Any]], app_ids: Collection[int]) -> dict[int, datetime]:
+        """Only the apps with a date: a DLC may be hidden or gone from the store, which must not fail the game."""
+        dates: dict[int, datetime] = {}
+        for app_id in app_ids:
+            # Null for an app the store does not know
+            release = items.get(app_id, {}).get("release") or {}
+            date = cls._timestamp(release.get("steam_release_date"))
+            if date is not None:
+                dates[app_id] = date
+        return dates
 
     @classmethod
     def _parse_game_achievements(cls, app_id: int, language: Language, response: dict[str, Any]) -> GameSchema:
@@ -137,6 +164,7 @@ class SteamGameClient(SteamHttp):
                 global_percent=float(entry["player_percent_unlocked"]),
                 # Steam sends no order per achievement; the list itself is in the developer's order
                 display_order=position,
+                internal_key=entry["internal_key"],
                 # Left out by Steam for an empty description (Planet Coaster: 19 of 22 achievements), like empty store fields
                 texts={language: AchievementText(display_name=entry["localized_name"], description=entry.get("localized_desc", ""))},
             )
@@ -152,16 +180,10 @@ class SteamGameClient(SteamHttp):
         )
 
     @classmethod
-    def _parse_store_item(cls, app_id: int, language: Language, data: dict[str, Any]) -> StoreItem:
-        try:
-            [item] = data["response"]["store_items"]
-            if item["id"] != app_id:
-                raise ValueError(f"store item for app {item['id']}")
-            if item["success"] != cls.STORE_ITEM_FOUND or not item["visible"]:
-                raise StoreItemUnavailableError(app_id, item.get("name") or None)
-            return cls._build_store_item(app_id, language, item)
-        except cls.FORMAT_ERRORS as error:
-            raise SteamApiError(f"Unexpected store response format for app {app_id}: {error!r}") from error
+    def _parse_store_item(cls, app_id: int, language: Language, item: dict[str, Any]) -> StoreItem:
+        if item["success"] != cls.STORE_ITEM_FOUND or not item["visible"]:
+            raise StoreItemUnavailableError(app_id, item.get("name") or None)
+        return cls._build_store_item(app_id, language, item)
 
     @classmethod
     def _app_type(cls, app_id: int, number: int) -> AppType:
@@ -183,6 +205,7 @@ class SteamGameClient(SteamHttp):
             is_early_access=release.get("is_early_access", False),
             header_url=cls._asset_url(item.get("assets", {}), "header"),
             texts={language: GameText(name=item["name"], short_description=short_description)},
+            dlc_release_dates={},
         )
 
     @classmethod

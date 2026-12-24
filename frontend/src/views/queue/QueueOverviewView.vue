@@ -6,14 +6,15 @@ import { computed, ref, watch } from 'vue'
 import type { ActiveSyncs, QueueOverview, QueueWorkers } from '@/api/types'
 import AddAccountButton from '@/components/AddAccountButton.vue'
 import AutoRefreshBar from '@/components/AutoRefreshBar.vue'
+import DatabaseSizeCard from '@/components/DatabaseSizeCard.vue'
 import ErrorAlert from '@/components/ErrorAlert.vue'
 import StatCard from '@/components/StatCard.vue'
 import { useAnswer } from '@/composables/useAnswer'
 import { useAutoRefresh } from '@/composables/useAutoRefresh'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
+import { useSyncName } from '@/composables/useSyncName'
 import { languageOf, useI18n } from '@/i18n'
-import { syncName } from '@/queueSync'
 
 /** Steam's limit per key and day; the warning threshold comes from the config file */
 const STEAM_DAILY_LIMIT = 100_000
@@ -42,7 +43,7 @@ watch(overview.data, () => (loadedAt.value = new Date().toISOString()))
 
 const error = computed(() => overview.error.value ?? queue.error.value ?? syncs.error.value)
 const loading = computed(() => overview.loading.value || queue.loading.value || syncs.loading.value)
-const appName = (appId: number | null) => t('queue.app', { appId: appId ?? '?' })
+const nameOf = useSyncName()
 
 /** No answer about the workers yet; until then nothing is said about them */
 const asking = computed(() => queue.data.value === null)
@@ -95,7 +96,7 @@ const waitingTasks = computed(() =>
         <StatCard
           :label="t('queue.overview.running')"
           :value="formatNumber(running.length)"
-          :sub="running.length ? running.map((sync) => syncName(sync) ?? appName(sync.app_id)).join(', ') : t('queue.overview.nothing')"
+          :sub="running.length ? running.map(nameOf).join(', ') : t('queue.overview.nothing')"
         />
       </div>
       <div class="col-sm-6 col-xl-3">
@@ -192,6 +193,7 @@ const waitingTasks = computed(() =>
           </div>
         </section>
       </div>
+      <div class="col-lg-7"><DatabaseSizeCard /></div>
     </div>
   </template>
   <p v-else-if="loading" class="text-body-secondary">{{ t('common.loading') }}</p>

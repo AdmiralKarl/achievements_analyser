@@ -521,13 +521,15 @@ export interface GroupGame {
 }
 
 /**
- * GET /api/groups/<id>/stats/overview and /api/groups/compare/stats/overview (web/views/groups_views.py): what the members reached
- * together in the games with achievements that at least two of them own. An achievement is reached as soon as one has it.
+ * What the members of a group reached together in the games with achievements that at least two of them own. An achievement is
+ * reached as soon as one has it.
  */
-export type GroupOverview =
+export type GroupFigures =
   | {
       /** complemented: games in which no member alone has everything the group has */
       games: { total: number; owned_by_all: number; complemented: number }
+      /** Of the group as if it were one person */
+      completion: NonNullable<AccountOverview['completion']>
       achievements: { unlocked: number; total: number }
       /** only_together: of those, the games no member completed alone */
       perfect_games: { total: number; only_together: number }
@@ -535,13 +537,88 @@ export type GroupOverview =
       not_counted_games: number
     }
   /** Fewer than two members count */
-  | { games: null; achievements: null; perfect_games: null; not_counted_games: null }
+  | { games: null; completion: null; achievements: null; perfect_games: null; not_counted_games: null }
+
+/**
+ * GET /api/groups/<id>/stats/overview?lang=<Language> and /api/groups/compare/stats/overview (web/views/groups_views.py): the
+ * figures and the most notable unlocks in the same games
+ */
+export type GroupOverview = GroupFigures & {
+  /** null without any unlock. count: different achievements; account_ids: the members who have at least one of them */
+  rarest: (NonNullable<AccountOverview['rarest']> & { account_ids: number[] }) | null
+  /** Of any member, also of an achievement another one already had; null without an unlock with a known time */
+  last_unlock: (NonNullable<AccountOverview['last_unlock']> & { account_id: number }) | null
+}
 
 /** One entry of GET /api/groups (web/views/groups_views.py), with the figures of the group */
-export type GroupListEntry = GroupOverview & {
+export type GroupListEntry = GroupFigures & {
   group_id: number
   name: string
   members: { account_id: number; name: string; avatar_url: string | null }[]
+}
+
+/**
+ * The counts of one game on every day one of them changed, from the first unlock on; each holds until the next day.
+ * All lists have the length of `days`.
+ */
+export interface GameSteps {
+  app_id: number
+  /** The earliest first */
+  days: string[]
+  /** An unlock without a time counts from the first one with a time in the same game, else of all games */
+  unlocked: number[]
+  /** Without the unlocks that may have come later */
+  unlocked_at_least: number[]
+  /** With the unlocks that may have come earlier */
+  unlocked_at_most: number[]
+  /** That existed by then, as far as it is known */
+  achievements: number[]
+  /** Without those of unknown age that may have come later */
+  achievements_at_least: number[]
+}
+
+/** One account, or a group as if it were one person */
+export interface CompletionLine {
+  /** null for the group */
+  account_id: number | null
+  /** In `games` of CompletionHistory, with and without a time */
+  unlocks: number
+  /** Empty if no unlock has a time: there is no history then */
+  games: GameSteps[]
+}
+
+/** What added achievements to a game, for the days in GameSteps on which their number grows */
+export interface AddedAchievements {
+  day: string
+  /** Of the update or the DLC */
+  name: string
+}
+
+export interface CompletionGame {
+  app_id: number
+  name: string | null
+  /** Nothing tells their age, they count from the game's release */
+  undated_achievements: number
+  /** Unlocks without a time, of all accounts in the answer */
+  undated_unlocks: number
+  /** The earliest first */
+  added: AddedAchievements[]
+}
+
+/**
+ * GET /api/accounts/<id>/stats/completion/history (web/views/accounts_views.py), the same for a group and a comparison
+ * (web/views/groups_views.py). All dates are days in UTC ("2026-12-01"). Of a private account and of a group with fewer
+ * than two counted members the lists are empty.
+ */
+export interface CompletionHistory {
+  /** A completion that may be off by more percentage points counts as uncertain */
+  uncertain_points: number
+  /** Every started game, by app id */
+  games: CompletionGame[]
+  /** The accounts by id, then the group */
+  lines: CompletionLine[]
+  /** Unlocks never fetched; null without lines */
+  not_counted_games: number | null
 }
 
 /** GET /api/stats/unlocks/summary (web/views/stats_views.py): all public accounts together */
@@ -595,15 +672,31 @@ export interface QueueOverview {
   last_day: { ended: number; with_failed_games: number; failed: number }
 }
 
-/** A row of the sync table (QueueSync in api_dto/queue_dto.py): an account sync or a single game */
+/** GET /api/admin/queue/database-size (web/views/admin_queue_views.py) */
+export interface DatabaseSize {
+  /** More than the tables together: also the system tables of PostgreSQL */
+  total_bytes: number
+  /** The largest first */
+  tables: TableSize[]
+}
+
+export interface TableSize {
+  name: string
+  /** With its indexes */
+  total_bytes: number
+  /** As of the last VACUUM or ANALYZE; null before the first */
+  estimated_rows: number | null
+}
+
+/** A row of the sync table (QueueSync in api_dto/queue_dto.py): an account sync, a single game, all games or the percentages */
 export interface QueueSync {
   sync_id: number
-  kind: 'account' | 'game'
+  kind: 'account' | 'game' | 'all_games' | 'percentages'
   status: 'waiting' | 'running' | 'finished' | 'failed' | 'aborted' | 'cancelled'
   trigger: 'manual' | 'schedule'
   /** Username; null for the schedule or a deleted user */
   requested_by: string | null
-  /** null for a game, and for an account not yet saved or deleted since */
+  /** null for games, and for an account not yet saved or deleted since */
   account: { account_id: number; name: string; visibility: AccountVisibility } | null
   /** As entered: SteamID64 or profile link; only accounts */
   external_id: string | null
@@ -638,8 +731,16 @@ export interface QueueSync {
 /** GET /api/admin/queue/syncs/active */
 export interface ActiveSyncs {
   running: QueueSync[]
-  /** In the order they start: single games, then account syncs by hand, then by schedule */
+  /** In the order they start: single games, then account syncs and all games by hand, then by schedule */
   waiting: QueueSync[]
+}
+
+/** GET /api/admin/queue/games/import: what an import of all games takes */
+export interface AllGamesEffort {
+  /** Stored games, without skipped apps */
+  games: number
+  /** At least, if the calls to Steam only wait for the rate limit */
+  seconds: number
 }
 
 /** GET /api/admin/queue/accounts: every stored account with the state of its syncs */
@@ -662,6 +763,10 @@ export interface QueueGame {
   /** null for an app that was never stored */
   name: string | null
   achievements: number | null
+  /** How many of them have an entered available-since date; null if not stored */
+  entered_dates: number | null
+  /** How many of these are after the first unlock of any stored account; null if not stored */
+  doubtful_dates: number | null
   /** Last import or check; null if it never succeeded */
   fetched_at: string | null
   /** failed: the last import failed, reason is the error; skipped: not stored, reason is a SkipReason */
@@ -677,6 +782,12 @@ export interface QueueGamePage {
   all_games: number
   /** Without search */
   with_problems: number
+  /** Stored games with at least one; without search */
+  with_achievements: number
+  /** Those of them whose available-since dates are not all entered; without search */
+  with_missing_dates: number
+  /** Games with doubtful_dates; without search */
+  with_doubtful_dates: number
 }
 
 /** An account that hides its games, with the count of what is stored of it */
@@ -739,4 +850,57 @@ export interface HiddenDataOverview {
   accounts: HiddenData[]
   /** Stored games that no account showing its games owns */
   orphans: OrphanGame[]
+}
+
+/** An update of a game that added achievements, entered by a user. All dates here are days in UTC ("2026-12-01"). */
+export interface GameUpdate {
+  update_id: number
+  available_since: string
+  name: string | null
+  /** Free text, may be a link */
+  source: string | null
+}
+
+export interface DatedSet {
+  /** 0 is the default set (name "") */
+  set_id: number
+  name: string | null
+  /** null for the default set and categories of the base game */
+  dlc_app_id: number | null
+  dlc_release: string | null
+}
+
+export type AvailableSinceBasis = 'entered' | 'dlc_release' | 'first_seen' | 'game_release' | 'first_unlock'
+
+export interface DatedAchievement {
+  api_name: string
+  name: string | null
+  description: string | null
+  icon_url: string
+  set_id: number
+  /** null without an entered date */
+  update_id: number | null
+  /** null if it was there when the game was first imported */
+  first_seen: string | null
+  /** Of all stored accounts, private ones too */
+  first_unlock: string | null
+  /** null if no date is known at all */
+  available_since: string | null
+  basis: AvailableSinceBasis | null
+  /** Nothing tells the achievement's age; available_since is only a stopgap */
+  undated: boolean
+}
+
+/** GET /api/admin/queue/games/<app_id>/available-since */
+export interface GameAvailableSince {
+  app_id: number
+  name: string | null
+  /** The start of early access, if the store tells it */
+  game_release: string | null
+  /** Only those of the achievements below */
+  sets: DatedSet[]
+  /** The newest first */
+  updates: GameUpdate[]
+  /** In Steam's order, across the sets */
+  achievements: DatedAchievement[]
 }

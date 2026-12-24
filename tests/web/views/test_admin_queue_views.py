@@ -1,7 +1,7 @@
 """/api/admin/queue against the PostgreSQL test container, with fakes of the queue and the rate limit."""
 
 import time
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any, Final, Optional
 
 import pytest
@@ -16,6 +16,7 @@ from achievements_analyser.core.rate_limit import RateLimitUsage
 from achievements_analyser.core.sync_enums import SyncKind, SyncStatus, SyncTrigger
 from achievements_analyser.core.user_enums import RoleName
 from achievements_analyser.database.models.account_models import OwnedGame, PlayerAccount, UnlockedAchievement
+from achievements_analyser.database.models.available_since_models import AchievementAvailableSince, AchievementUpdate
 from achievements_analyser.database.models.game_models import Game, SkippedAppRow
 from achievements_analyser.database.models.group_models import AccountGroup, AccountGroupMember
 from achievements_analyser.database.models.sync_models import SyncFailedGame, SyncRun
@@ -95,6 +96,14 @@ def test_overview_without_redis_says_so_instead_of_failing(client: FlaskClient, 
 @pytest.mark.usefixtures("queue_manager")
 def test_without_a_cooldown_there_is_no_end(client: FlaskClient) -> None:
     assert _get(client, "/overview")["steam"]["cooldown_until"] is None
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_database_size_shows_the_whole_and_the_tables(client: FlaskClient) -> None:
+    size = _get(client, "/database-size")
+
+    assert size["total_bytes"] > 0
+    assert size["tables"][0].keys() == {"name", "total_bytes", "estimated_rows"}
 
 
 def _add(connection: Connection, *rows: object) -> list[int]:
@@ -363,6 +372,29 @@ def test_import_game_without_the_queue_fails_the_sync(
 
 
 @pytest.mark.usefixtures("queue_manager")
+def test_import_all_games_queues_one_sync(
+    client: FlaskClient, connection: Connection, queue_control: FakeQueueControl
+) -> None:
+    _add(connection, make_game(620), make_game(630), SkippedAppRow(app_id=1, reason=SkipReason.UNSUPPORTED_TYPE, achievement_count=0))
+
+    effort = _get(client, "/games/import")
+    assert effort["games"] == 2
+    assert effort["seconds"] > 0
+
+    response = _post(client, "/games/import")
+    assert response.status_code == 201
+    assert response.get_json()["sent"] is True
+    assert queue_control.starts == 1
+    [waiting] = _get(client, "/syncs/active")["waiting"]
+    assert (waiting["sync_id"], waiting["kind"], waiting["account"], waiting["app_id"]) == (
+        response.get_json()["sync_id"], "all_games", None, None
+    )
+    second = _post(client, "/games/import")
+    assert second.status_code == 409
+    assert second.get_json()["response"]["code"] == "sync_active"
+
+
+@pytest.mark.usefixtures("queue_manager")
 def test_players_by_name_with_games_and_the_next_scheduled_sync(client: FlaskClient, connection: Connection) -> None:
     finished = datetime(2026, 12, 1, 10, tzinfo=UTC)
     [bert, anna, *_] = _add(
@@ -422,6 +454,86 @@ def queue_games(connection: Connection) -> None:
     )
 
 
+@pytest.mark.usefixtures("queue_manager", "queue_games")
+def test_games_with_achievements_are_stored_and_have_one_not_archived(client: FlaskClient, connection: Connection) -> None:
+    # 500 of queue_games had achievements when it was skipped, but is not stored
+    _add(
+        connection,
+        make_game(700, names={Language.ENGLISH: "Portal Stories"}, sets=[make_set(achievements=[make_achievement("WIN")])]),
+        make_game(710, sets=[make_set(achievements=[make_achievement("OLD", archived=True)])]),
+    )
+
+    page = _games(client, "&achievements=1")
+
+    assert [game["app_id"] for game in page["items"]] == [700]
+    assert (page["total"], page["with_achievements"], page["all_games"]) == (1, 1, 7)
+    assert _games(client, "&achievements=1&q=team")["items"] == []
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_games_with_missing_dates_leave_out_those_entered_in_full(client: FlaskClient, connection: Connection) -> None:
+    _add(
+        connection,
+        make_game(700, sets=[make_set(achievements=[make_achievement("A"), make_achievement("OLD", archived=True)])]),
+        make_game(710, sets=[make_set(achievements=[make_achievement("A"), make_achievement("B")])]),
+        make_game(720),
+    )
+    [full, part] = _add(
+        connection, *(AchievementUpdate(app_id=app_id, available_since=date(2026, 12, 1)) for app_id in (700, 710))
+    )
+    _add(
+        connection,
+        AchievementAvailableSince(app_id=700, api_name="A", update_id=full),
+        # Archived: counts neither as entered nor as missing
+        AchievementAvailableSince(app_id=700, api_name="OLD", update_id=full),
+        AchievementAvailableSince(app_id=710, api_name="B", update_id=part),
+    )
+
+    page = _games(client)
+    missing = _games(client, "&missing_dates=1")
+
+    assert {game["app_id"]: (game["entered_dates"], game["achievements"]) for game in page["items"]} == {
+        700: (1, 1), 710: (1, 2), 720: (0, 0)
+    }
+    assert (page["with_achievements"], page["with_missing_dates"]) == (2, 1)
+    assert ([game["app_id"] for game in missing["items"]], missing["total"]) == ([710], 1)
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_an_unlock_before_the_entered_day_makes_the_date_doubtful(client: FlaskClient, connection: Connection) -> None:
+    # Nobody has UNUSED; a private account counts too
+    names_of = {700: ("EARLY", "SAME_DAY", "UNUSED"), 710: ("LATER",)}
+    [private, *_] = _add(
+        connection,
+        _account("76561198000000002", "Private", is_public=False, game_details_public=None),
+        *(make_game(app_id, sets=[make_set(achievements=[make_achievement(name) for name in api_names])])
+          for app_id, api_names in names_of.items()),
+    )
+    updates = dict(zip(
+        names_of,
+        _add(connection, *(AchievementUpdate(app_id=app_id, available_since=date(2026, 12, 2)) for app_id in names_of)),
+        strict=True,
+    ))
+    unlocked_at = {
+        "EARLY": datetime(2026, 12, 1, 23, 59, tzinfo=UTC),
+        "SAME_DAY": datetime(2026, 12, 2, tzinfo=UTC),
+        "LATER": datetime(2026, 12, 3, tzinfo=UTC),
+    }
+    app_ids = {name: app_id for app_id, api_names in names_of.items() for name in api_names}
+    _add(
+        connection,
+        *(OwnedGame(account_id=private, app_id=app_id, playtime_minutes=0) for app_id in names_of),
+        *(AchievementAvailableSince(app_id=app_id, api_name=name, update_id=updates[app_id]) for name, app_id in app_ids.items()),
+    )
+    _add(connection, *(UnlockedAchievement(account_id=private, app_id=app_ids[name], api_name=name, unlocked_at=moment)
+                       for name, moment in unlocked_at.items()))
+
+    page = _games(client, "&doubtful_dates=1")
+
+    assert [(game["app_id"], game["doubtful_dates"], game["entered_dates"]) for game in page["items"]] == [(700, 1, 3)]
+    assert (page["total"], page["with_doubtful_dates"], page["with_missing_dates"]) == (1, 1, 0)
+
+
 def _games(client: FlaskClient, query: str = "") -> dict[str, Any]:
     response = client.get(f"{QUEUE}/games?lang=english{query}")
     assert response.status_code == 200
@@ -442,6 +554,33 @@ def test_games_the_longest_unfetched_first_with_their_problems(client: FlaskClie
     ]
     assert page["items"][0]["fetched_at"] is None
     assert [game["achievements"] for game in page["items"]][2:4] == [0, 3]
+
+
+@pytest.mark.usefixtures("queue_manager")
+def test_a_later_fetch_of_the_percentages_settles_only_a_failed_one(client: FlaskClient, connection: Connection) -> None:
+    now = datetime.now(UTC)
+    games = [make_game(app_id) for app_id in (10, 20, 30)]
+    for game, checked_days_ago in zip(games, (1, 3, 1), strict=True):
+        game.last_fetched_at = now - timedelta(days=9)
+        game.percentages_checked_at = now - timedelta(days=checked_days_ago)
+    [import_id, percentages_id, *_] = _add(
+        connection,
+        _account_sync("76561198000000001", SyncStatus.FINISHED, finished_at=now - timedelta(days=4)),
+        SyncRun(kind=SyncKind.PERCENTAGES, status=SyncStatus.FINISHED, trigger=SyncTrigger.SCHEDULE,
+                finished_at=now - timedelta(days=2)),
+        *games,
+    )
+    _add(
+        connection,
+        SyncFailedGame(sync_id=percentages_id, app_id=10, reason="percentages"),
+        SyncFailedGame(sync_id=percentages_id, app_id=20, reason="percentages"),
+        # The import failed before, the percentages too, but only these were fetched since
+        SyncFailedGame(sync_id=import_id, app_id=30, reason="import"),
+        SyncFailedGame(sync_id=percentages_id, app_id=30, reason="percentages"),
+    )
+
+    problems = {game["app_id"]: game["problem"]["reason"] for game in _games(client, "&problems=1")["items"]}
+    assert problems == {20: "percentages", 30: "import"}
 
 
 @pytest.mark.usefixtures("queue_manager", "queue_games")

@@ -389,7 +389,7 @@ const isDimmed = (field: DayField | WeekdayField) => 'future' in field && field.
 }
 
 .calendar:focus-visible {
-  outline: 2px solid var(--bs-focus-ring-color);
+  outline: 2px solid var(--bs-link-color);
   outline-offset: -2px;
 }
 

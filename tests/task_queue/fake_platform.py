@@ -94,7 +94,7 @@ class FakePlatform:
         self._call(app_id)
         return schema(app_id, language, self.achievements.get(app_id, ()))
 
-    def fetch_store_item(self, app_id: int, language: Language) -> StoreItem:
+    def fetch_store_item(self, app_id: int, language: Language, dlc_app_ids: Collection[int] = ()) -> StoreItem:
         self._call(app_id)
         if app_id in self.skipped:
             raise StoreItemUnavailableError(app_id, None)

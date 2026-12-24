@@ -1,8 +1,11 @@
 """The frontend's language files (frontend/src/locales/<language>.json) stay in sync with the Language enum."""
 
 import json
+from collections import Counter
 from pathlib import Path
 from typing import Any, Final
+
+import pytest
 
 from achievements_analyser.core.game_enums import AppType, Language
 from achievements_analyser.web.errors import ErrorCode
@@ -19,12 +22,32 @@ def _keys(messages: dict[str, Any], prefix: str = "") -> set[str]:
     return keys
 
 
+def _without_duplicates(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """JSON allows a key twice, and the second one would silently replace the first."""
+    counts = Counter(name for name, _ in pairs)
+    duplicates = [name for name, count in counts.items() if count > 1]
+    if duplicates:
+        raise ValueError(f"duplicate keys {duplicates} next to {list(counts)}")
+    return dict(pairs)
+
+
 def _load(language: str) -> dict[str, Any]:
-    return json.loads((LOCALES_DIR / f"{language}.json").read_text(encoding="utf-8"))
+    text = (LOCALES_DIR / f"{language}.json").read_text(encoding="utf-8")
+    return json.loads(text, object_pairs_hook=_without_duplicates)
 
 
 def test_there_is_one_language_file_per_language():
     assert {path.stem for path in LOCALES_DIR.glob("*.json")} == {language.value for language in Language}
+
+
+def test_no_language_file_has_a_key_twice():
+    for language in Language:
+        _load(language)
+
+
+def test_a_key_that_occurs_twice_is_found():
+    with pytest.raises(ValueError, match="title"):
+        json.loads('{"home": {"title": "a", "text": "b", "title": "c"}}', object_pairs_hook=_without_duplicates)
 
 
 def test_every_language_file_has_the_same_keys():

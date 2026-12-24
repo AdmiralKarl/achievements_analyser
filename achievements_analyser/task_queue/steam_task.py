@@ -20,6 +20,8 @@ class SteamTask(Task[..., Any]):
     RETRY_BASE_SECONDS: Final = 10
     # Upper bound of any countdown, so a retry never waits longer than the broker keeps it unacknowledged
     RETRY_BACKOFF_MAX_SECONDS: Final = 600
+    # Celery logs the result of every task and sends it to Flower: 0 leaves it out, it can be a whole profile
+    resultrepr_maxsize = 0
 
     @classmethod
     def retry_delay(cls, retries: int) -> int:

@@ -1,15 +1,18 @@
-"""Syncs by hand in the queue area: add an account, sync a known one now, cancel, start again, import a game."""
+"""Syncs by hand in the queue area: add an account, sync a known one now, cancel, start again, import one or all games."""
 
 import logging
+import math
 import re
 import unicodedata
 from dataclasses import dataclass
 from typing import Final
 
+from achievements_analyser.core.game_enums import Language
 from achievements_analyser.core.queue_control import QueueControl, QueueUnreachableError
 from achievements_analyser.core.stores import QueueAdminStore, SyncActiveError, Transactions
 from achievements_analyser.core.sync_dto import KnownAccount, SyncTarget
-from achievements_analyser.core.sync_enums import SyncKind
+from achievements_analyser.core.sync_enums import SyncKind, SyncTrigger
+from achievements_analyser.services.game_import_service import GameImportService
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +54,12 @@ class QueuedSync:
     sent: bool
 
 
+@dataclass(slots=True, frozen=True)
+class ImportEffort:
+    games: int
+    seconds: int  # at least: as fast as the rate limit allows
+
+
 class QueueAdminService:
     MAX_NAME_LENGTH: Final = 64
     STEAM_ID: Final = re.compile(r"7656119[0-9]{10}")
@@ -58,9 +67,11 @@ class QueueAdminService:
     # Steam allows 3 to 32 characters; the worker resolves the link (step [1])
     VANITY_URL: Final = re.compile(r"(?:https?://)?(?:www\.)?steamcommunity\.com/id/([A-Za-z0-9_-]{2,32})/?")
 
-    def __init__(self, db: Transactions[QueueAdminStore], queue: QueueControl) -> None:
+    def __init__(self, db: Transactions[QueueAdminStore], queue: QueueControl, calls_per_second: float) -> None:
+        """`calls_per_second`: the limit for calls to the platform."""
         self._db = db
         self._queue = queue
+        self._calls_per_second = calls_per_second
 
     @classmethod
     def profile_ref(cls, profile: str) -> str:
@@ -121,8 +132,8 @@ class QueueAdminService:
             target = self._target(store, sync_id)
             if not store.cancel(sync_id):
                 raise SyncEndedError(f"Sync {sync_id} has ended already")
-        if target.kind is SyncKind.ACCOUNT:
-            # The queue does not notice by itself that no account sync runs any more
+        if target.kind.takes_turns:
+            # The queue does not notice by itself that no sync runs any more
             self._start_queue()
 
     def retry(self, requested_by: int, sync_id: int) -> QueuedSync:
@@ -131,7 +142,15 @@ class QueueAdminService:
             target = self._target(store, sync_id)
             if not target.status.has_ended:
                 raise SyncActiveError(f"Sync {sync_id} waits or runs still")
-            new_id = self._add_again(store, target, requested_by) if target.kind is SyncKind.ACCOUNT else None
+            match target.kind:
+                case SyncKind.ACCOUNT:
+                    new_id = self._add_again(store, target, requested_by)
+                case SyncKind.ALL_GAMES:
+                    new_id = store.add_all_games_sync(requested_by)
+                case SyncKind.PERCENTAGES:
+                    new_id = store.add_percentages_sync(SyncTrigger.MANUAL, requested_by)
+                case SyncKind.GAME:
+                    new_id = None
         if new_id is not None:
             return QueuedSync(new_id, self._start_queue())
         if target.app_id is None:
@@ -154,6 +173,18 @@ class QueueAdminService:
                 store.fail_waiting(sync_id, "the task queue was not reachable")
             raise
         return QueuedSync(sync_id, sent=True)
+
+    def import_all_games(self, requested_by: int) -> QueuedSync:
+        """Queue a full import of every stored game; it takes its turn among the manual account syncs."""
+        with self._db() as store:
+            sync_id = store.add_all_games_sync(requested_by)
+        return QueuedSync(sync_id, self._start_queue())
+
+    def all_games_effort(self) -> ImportEffort:
+        with self._db() as store:
+            games = store.count_games()
+        calls = games * GameImportService.API_CALLS_PER_LANGUAGE * len(Language)
+        return ImportEffort(games, math.ceil(calls / self._calls_per_second))
 
     @staticmethod
     def _target(store: QueueAdminStore, sync_id: int) -> SyncTarget:

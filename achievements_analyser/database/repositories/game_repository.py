@@ -1,10 +1,27 @@
 """Database access for games and their achievements."""
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from typing import Any, Optional
 
-from sqlalchemy import func, select
+from sqlalchemy import (
+    Double,
+    Integer,
+    SmallInteger,
+    Text,
+    any_,
+    cast,
+    column,
+    delete,
+    func,
+    insert,
+    literal,
+    or_,
+    select,
+    true,
+    update,
+)
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Session, selectinload
 
 from achievements_analyser.core.game_dto import (
@@ -20,6 +37,7 @@ from achievements_analyser.core.game_enums import Language
 from achievements_analyser.core.stores import GameNotFoundError
 from achievements_analyser.database.models.game_models import (
     Achievement,
+    AchievementPercentHistory,
     AchievementSet,
     AchievementSetTranslation,
     AchievementTranslation,
@@ -58,39 +76,69 @@ class GameRepository:
             self._assign(game, schema_version=schema.schema_version, schema_hash=schema.schema_hash)
             # Always, also when nothing else changed: the game was fetched now. The database evaluates now().
             game.last_fetched_at = func.now()
+        game.percentages_checked_at = func.now()
         self._apply_store_item(game, store_item)
 
         # Sets first: when an old game gets sets retrofitted, achievements move into sets that are new
         sets_by_id = self._save_sets(game, schema)
+        self._apply_dlc_release_dates(game, store_item)
         self._save_achievements(sets_by_id, schema.achievements)
         self._session.flush()
+        self._record_percentages(schema.app_id, [achievement.api_name for achievement in schema.achievements])
 
     def save_store_item(self, store_item: StoreItem) -> None:
-        game = self._session.get(Game, store_item.app_id, options=[selectinload(Game.translations)])
+        game = self._session.get(Game, store_item.app_id)
         if game is None:
             raise GameNotFoundError(f"Game {store_item.app_id} is not in the database")
         self._apply_store_item(game, store_item)
+        if store_item.dlc_release_dates:
+            self._apply_dlc_release_dates(game, store_item)
         self._session.flush()
 
-    def update_percentages(self, app_id: int, percentages: Mapping[str, float], display_orders: Mapping[str, int]) -> None:
-        game = self._session.get(Game, app_id)
-        if game is None:
+    def note_percentages_check(self, app_id: int) -> None:
+        self._session.execute(update(Game).where(Game.app_id == app_id).values(percentages_checked_at=func.now()))
+
+    def update_percentages(
+        self, app_id: int, percentages: Mapping[str, float], display_orders: Mapping[str, int], *, game_fetched: bool
+    ) -> None:
+        times: dict[str, Any] = {"percentages_checked_at": func.now()}
+        if game_fetched:
+            times["last_fetched_at"] = func.now()
+        updated = self._session.scalar(update(Game).where(Game.app_id == app_id).values(times).returning(Game.app_id))
+        if updated is None:
             raise GameNotFoundError(f"Game {app_id} is not in the database")
-        game.last_fetched_at = func.now()
 
-        achievements = self._session.scalars(select(Achievement).where(Achievement.app_id == app_id)).all()
-        for achievement in achievements:
-            if achievement.api_name in percentages:
-                self._assign(achievement, global_percent=percentages[achievement.api_name])
-            if achievement.api_name in display_orders:
-                self._assign(achievement, display_order=display_orders[achievement.api_name])
-
+        stored = frozenset(self._session.scalars(select(Achievement.api_name).where(Achievement.app_id == app_id)))
         # With an unchanged schema Steam returns exactly the stored achievements; anything else is worth noticing
-        unknown = percentages.keys() - {achievement.api_name for achievement in achievements}
+        unknown = percentages.keys() - stored
         if unknown:
             logger.warning("Game %s: percentages for achievements not in the database: %s", app_id, sorted(unknown))
 
-        self._session.flush()
+        names = sorted(percentages.keys() & display_orders.keys() & stored)
+        # Three arrays instead of a parameter per value: a game can have thousands of achievements
+        sent = (
+            func.unnest(
+                literal(names, ARRAY(Text)),
+                literal([percentages[name] for name in names], ARRAY(Double)),
+                literal([display_orders[name] for name in names], ARRAY(Integer)),
+            )
+            .table_valued(column("api_name", Text), column("global_percent", Double), column("display_order", Integer))
+            .render_derived()
+        )
+        self._session.execute(
+            update(Achievement)
+            .where(
+                Achievement.app_id == app_id,
+                Achievement.api_name == sent.c.api_name,
+                # Unchanged rows stay untouched
+                or_(
+                    Achievement.global_percent.is_distinct_from(sent.c.global_percent),
+                    Achievement.display_order.is_distinct_from(sent.c.display_order),
+                ),
+            )
+            .values(global_percent=sent.c.global_percent, display_order=sent.c.display_order)
+        )
+        self._record_percentages(app_id, names)
 
     def save_skipped_app(self, skipped: SkippedApp) -> None:
         row = self._session.get(SkippedAppRow, skipped.app_id)
@@ -104,10 +152,57 @@ class GameRepository:
         self._session.flush()
 
     def delete_skipped_app(self, app_id: int) -> None:
-        row = self._session.get(SkippedAppRow, app_id)
-        if row is not None:
-            self._session.delete(row)
-            self._session.flush()
+        self._session.execute(delete(SkippedAppRow).where(SkippedAppRow.app_id == app_id))
+
+    def _record_percentages(self, app_id: int, api_names: Collection[str]) -> None:
+        """Bring the history in line with the stored percentages and sets of these achievements, the ones Steam sent.
+
+        Must follow every write of global_percent, in the same transaction.
+        """
+        if not api_names:
+            return
+        history = AchievementPercentHistory
+        sent = (Achievement.app_id == app_id, Achievement.api_name == any_(literal(list(api_names), ARRAY(Text))))
+        of_achievement = (history.app_id == Achievement.app_id, history.api_name == Achievement.api_name)
+
+        # One index lookup per achievement; the other rows of a long history are not read
+        newest = (
+            select(history.set_id, history.percent_tenths)
+            .where(*of_achievement)
+            .order_by(history.first_seen_at.desc())
+            .limit(1)
+            .lateral("newest")
+        )
+        percent_tenths = cast(func.round(Achievement.global_percent * 10), SmallInteger)
+        self._session.execute(
+            insert(history).from_select(
+                ["app_id", "api_name", "set_id", "percent_tenths"],
+                select(Achievement.app_id, Achievement.api_name, Achievement.set_id, percent_tenths)
+                .outerjoin(newest, true())
+                .where(
+                    *sent,
+                    or_(
+                        newest.c.percent_tenths.is_distinct_from(percent_tenths),
+                        newest.c.set_id.is_distinct_from(Achievement.set_id),
+                    ),
+                ),
+            )
+        )
+
+        newest_start = select(func.max(history.first_seen_at)).where(*of_achievement).correlate(Achievement).scalar_subquery()
+        confirmed = select(Achievement.api_name, newest_start.label("first_seen_at")).where(*sent).subquery("confirmed")
+        self._session.execute(
+            update(history)
+            .where(
+                history.app_id == app_id,
+                history.api_name == confirmed.c.api_name,
+                history.first_seen_at == confirmed.c.first_seen_at,
+                # Leaves out the rows just inserted
+                history.last_seen_at < func.now(),
+            )
+            .values(last_seen_at=func.now())
+            .execution_options(synchronize_session=False)
+        )
 
     def _load_game(self, app_id: int) -> Optional[Game]:
         # The whole game in a few queries instead of one per set / achievement / translation
@@ -142,6 +237,14 @@ class GameRepository:
                 )
             else:
                 cls._assign(translation, name=text.name, short_description=text.short_description)
+
+    @classmethod
+    def _apply_dlc_release_dates(cls, game: Game, item: StoreItem) -> None:
+        """A DLC without a date keeps the stored one: the store forgets DLCs that are no longer sold."""
+        for achievement_set in game.sets:
+            release_date = item.dlc_release_dates.get(achievement_set.dlc_app_id) if achievement_set.dlc_app_id else None
+            if release_date is not None:
+                cls._assign(achievement_set, dlc_release_date=release_date)
 
     @classmethod
     def _save_sets(cls, game: Game, schema: GameSchema) -> dict[int, AchievementSet]:
@@ -191,6 +294,8 @@ class GameRepository:
             icon_gray_url=schema.icon_gray_url,
             global_percent=schema.global_percent,
             display_order=schema.display_order,
+            internal_key=schema.internal_key,
+            first_seen_at=func.now(),
             translations=[
                 AchievementTranslation(language=language, display_name=text.display_name, description=text.description)
                 for language, text in schema.texts.items()
@@ -218,6 +323,7 @@ class GameRepository:
             icon_gray_url=schema.icon_gray_url,
             global_percent=schema.global_percent,
             display_order=schema.display_order,
+            internal_key=schema.internal_key,
         )
         cls._update_texts(achievement, schema.texts)
 

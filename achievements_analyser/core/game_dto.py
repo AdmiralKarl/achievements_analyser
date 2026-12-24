@@ -33,6 +33,8 @@ class StoreItem:
     # unlike the URL built from the app id alone, which may still show an old picture. None if the store has none.
     header_url: Optional[str]
     texts: Mapping[Language, GameText]
+    # By app id, only of the DLCs that were asked for and have a date
+    dlc_release_dates: Mapping[int, datetime]
 
 
 @dataclass(slots=True, frozen=True)
@@ -77,6 +79,7 @@ class AchievementSchema:
     icon_gray_url: str
     global_percent: float
     display_order: int  # position in Steam's list of the game's achievements, from 0 (see Achievement)
+    internal_key: int  # Steam's number of the achievement within the game (see Achievement)
     texts: Mapping[Language, AchievementText]
 
 

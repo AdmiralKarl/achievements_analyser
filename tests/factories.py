@@ -58,6 +58,7 @@ def make_achievement_schema(
     archived: bool = False,
     global_percent: float = 50.0,
     display_order: int = 0,
+    internal_key: int = 1,
     texts: Optional[Mapping[Language, AchievementText]] = None,
 ) -> AchievementSchema:
     return AchievementSchema(
@@ -69,6 +70,7 @@ def make_achievement_schema(
         icon_gray_url=f"{api_name}_gray.jpg",
         global_percent=global_percent,
         display_order=display_order,
+        internal_key=internal_key,
         texts={Language.ENGLISH: AchievementText(api_name, "")} if texts is None else texts,
     )
 
@@ -104,6 +106,7 @@ def make_store_item(
     is_early_access: bool = False,
     header_url: Optional[str] = None,
     texts: Optional[Mapping[Language, GameText]] = None,
+    dlc_release_dates: Optional[Mapping[int, datetime]] = None,
 ) -> StoreItem:
     return StoreItem(
         app_id=app_id,
@@ -113,6 +116,7 @@ def make_store_item(
         is_early_access=is_early_access,
         header_url=header_url,
         texts={Language.ENGLISH: GameText(f"Game {app_id}", None)} if texts is None else texts,
+        dlc_release_dates=dlc_release_dates or {},
     )
 
 

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Every game in the database with its last import, oldest first. The server pages and searches; search, filter
- * and page live in the URL. A game can be fetched again; that runs before every account sync.
+ * and page live in the URL. A game can be fetched again; that runs before every account sync. All of them together
+ * take their turn among the account syncs.
  */
 import { BAlert, BButton } from 'bootstrap-vue-next'
 import { computed, ref, watch } from 'vue'
@@ -9,6 +10,7 @@ import { computed, ref, watch } from 'vue'
 import { errorMessage } from '@/api/errorMessage'
 import { importGame } from '@/api/queue'
 import type { ActiveSyncs, QueueGame, QueueGamePage, QueueSync } from '@/api/types'
+import AllGamesImportDialog from '@/components/AllGamesImportDialog.vue'
 import AutoRefreshBar from '@/components/AutoRefreshBar.vue'
 import ErrorAlert from '@/components/ErrorAlert.vue'
 import FuzzySearchInput from '@/components/FuzzySearchInput.vue'
@@ -23,6 +25,7 @@ import { useQueryParams } from '@/composables/useQueryParams'
 import { useUrlSearch } from '@/composables/useUrlSearch'
 import { isMessageKey, useI18n } from '@/i18n'
 import { GAME_SEARCH_MIN, gameSearchText } from '@/queueGames'
+import { syncProgress } from '@/queueSync'
 
 /** Milliseconds */
 const TYPING_PAUSE = 300
@@ -35,17 +38,29 @@ const params = useQueryParams()
 const typed = useUrlSearch()
 const wanted = computed(() => gameSearchText(typed.value))
 const searched = useDebounced(() => wanted.value, TYPING_PAUSE)
-const problemsOnly = computed({
-  get: () => params.get('problems') === '1',
-  set: (on) => setFilters({ problems: on ? '1' : undefined }),
+const FILTERS = ['all', 'achievements', 'missing_dates', 'doubtful_dates', 'problems'] as const
+const filter = computed({
+  get: () => FILTERS.find((name) => params.get(name) === '1') ?? 'all',
+  set: (name) => setFilters(Object.fromEntries(FILTERS.map((other) => [other, other === name && name !== 'all' ? '1' : undefined]))),
 })
 
 const { result, loading, error, page, pageCount, pageText, setFilters } = usePagedList<QueueGamePage>(() => {
   const query: Record<string, string> = {}
   if (searched.value !== null) query.q = searched.value
-  if (problemsOnly.value) query.problems = '1'
+  if (filter.value !== 'all') query[filter.value] = '1'
   return { path: '/api/admin/queue/games', query }
 })
+const filterCounts = computed(() =>
+  result.value === null
+    ? null
+    : {
+        all: result.value.all_games,
+        achievements: result.value.with_achievements,
+        missing_dates: result.value.with_missing_dates,
+        doubtful_dates: result.value.with_doubtful_dates,
+        problems: result.value.with_problems,
+      },
+)
 const outdated = computed(() => loading.value || searched.value !== wanted.value)
 
 // Only the state of the game syncs refreshes itself: the list would jump under the pointer
@@ -53,10 +68,24 @@ const active = useAnswer<ActiveSyncs>('/api/admin/queue/syncs/active')
 const auto = useAutoRefresh(active.reload)
 const loadedAt = ref<string | null>(null)
 watch(active.data, () => (loadedAt.value = new Date().toISOString()))
-const syncOf = computed(() => {
-  const syncs = active.data.value ? [...active.data.value.running, ...active.data.value.waiting] : []
-  return new Map<number, QueueSync>(syncs.flatMap((sync) => (sync.app_id === null ? [] : [[sync.app_id, sync]])))
-})
+const syncs = computed(() => (active.data.value ? [...active.data.value.running, ...active.data.value.waiting] : []))
+const syncOf = computed(() => new Map<number, QueueSync>(syncs.value.flatMap((sync) => (sync.app_id === null ? [] : [[sync.app_id, sync]]))))
+const allGamesSync = computed(() => syncs.value.find((sync) => sync.kind === 'all_games'))
+
+const DATES_LOOK = {
+  open: { button: 'btn-outline-secondary', icon: 'bi-calendar-event' },
+  complete: { button: 'btn-outline-success', icon: 'bi-check-circle-fill' },
+  doubtful: { button: 'btn-warning', icon: 'bi-exclamation-triangle-fill' },
+}
+function datesLook(game: QueueGame) {
+  if (game.doubtful_dates) return DATES_LOOK.doubtful
+  return game.entered_dates === game.achievements ? DATES_LOOK.complete : DATES_LOOK.open
+}
+function datesText(game: QueueGame): string {
+  const entered = t('queue.games.enteredDates', { count: formatNumber(game.entered_dates ?? 0), total: formatNumber(game.achievements ?? 0) })
+  const doubtful = game.doubtful_dates ?? 0
+  return doubtful === 0 ? entered : `${entered}. ${t('availableSince.unlockedEarlier', { count: formatNumber(doubtful) }, doubtful)}`
+}
 
 const doneMessage = ref<string | null>(null)
 const actionError = ref<string | null>(null)
@@ -75,6 +104,13 @@ async function refetch(game: QueueGame): Promise<void> {
   } finally {
     busy.value = false
   }
+}
+
+const allGamesOpen = ref(false)
+function allGamesQueued(message: string): void {
+  actionError.value = null
+  doneMessage.value = message
+  active.reload()
 }
 
 function problemText(problem: NonNullable<QueueGame['problem']>): string {
@@ -101,15 +137,21 @@ const summary = computed(() => {
   </BAlert>
   <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
     <div class="search"><FuzzySearchInput v-model="typed" :placeholder="t('queue.games.search', { min: GAME_SEARCH_MIN })" /></div>
-    <div class="btn-group btn-group-sm" role="group" :aria-label="t('queue.games.filter')">
-      <BButton :variant="problemsOnly ? 'outline-secondary' : 'primary'" :aria-pressed="!problemsOnly" @click="problemsOnly = false">
-        {{ t('queue.syncs.filters.all') }} <span v-if="result" class="num opacity-75">{{ formatNumber(result.all_games) }}</span>
-      </BButton>
-      <BButton :variant="problemsOnly ? 'primary' : 'outline-secondary'" :aria-pressed="problemsOnly" @click="problemsOnly = true">
-        {{ t('queue.syncs.filters.problems') }} <span v-if="result" class="num opacity-75">{{ formatNumber(result.with_problems) }}</span>
+    <div class="btn-group btn-group-sm flex-wrap" role="group" :aria-label="t('queue.games.filter')">
+      <BButton v-for="name in FILTERS" :key="name" :variant="filter === name ? 'primary' : 'outline-secondary'" :aria-pressed="filter === name" @click="filter = name">
+        {{ t(`queue.games.filters.${name}`) }} <span v-if="filterCounts" class="num opacity-75">{{ formatNumber(filterCounts[name]) }}</span>
       </BButton>
     </div>
     <span v-if="summary" class="ms-auto small text-body-secondary" aria-live="polite">{{ summary }}</span>
+  </div>
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    <span v-if="allGamesSync" class="small text-body-secondary">
+      <i :class="['bi me-1', allGamesSync.status === 'running' ? 'bi-arrow-repeat' : 'bi-hourglass']" aria-hidden="true"></i>
+      {{ allGamesSync.status === 'running' ? t('queue.allGames.running', { percent: formatNumber(syncProgress(allGamesSync)) }) : t('queue.allGames.waiting') }}
+    </span>
+    <BButton v-else size="sm" variant="outline-primary" :disabled="active.data.value === null" @click="allGamesOpen = true">
+      <i class="bi bi-cloud-download me-1" aria-hidden="true"></i>{{ t('queue.allGames.button') }}
+    </BButton>
   </div>
   <AutoRefreshBar :on="auto.on.value" :loaded-at="loadedAt" @toggle="auto.toggle" />
   <ErrorAlert :message="error" />
@@ -152,15 +194,30 @@ const summary = computed(() => {
               </span>
             </td>
             <td class="text-end text-nowrap">
-              <span v-if="syncOf.get(game.app_id)?.status === 'running'" class="small text-info-emphasis">
-                <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ t('queue.games.running') }}
-              </span>
-              <span v-else-if="syncOf.get(game.app_id)" class="small text-body-secondary">
-                <i class="bi bi-hourglass me-1" aria-hidden="true"></i>{{ t('queue.players.waiting') }}
-              </span>
-              <BButton v-else size="sm" variant="outline-primary" :disabled="busy" @click="refetch(game)">
-                <i class="bi bi-cloud-download me-1" aria-hidden="true"></i>{{ t('queue.syncs.importGameAgain') }}
-              </BButton>
+              <div class="d-inline-flex flex-column flex-md-row align-items-end align-items-md-center gap-1">
+                <!-- An app without a name was never stored, although its achievements are counted -->
+                <RouterLink
+                  v-if="game.name !== null && game.achievements"
+                  :to="{ name: 'queue-available-since', params: { appId: game.app_id } }"
+                  :class="['btn btn-sm', datesLook(game).button]"
+                  :aria-label="`${t('availableSince.title')}: ${datesText(game)}`"
+                  :title="datesText(game)"
+                >
+                  <i :class="['bi me-1', datesLook(game).icon]" aria-hidden="true"></i>
+                  <!-- Too long for a phone -->
+                  <span class="d-none d-sm-inline">{{ t('availableSince.title') }}{{ ' ' }}</span>
+                  <span class="num">{{ formatNumber(game.entered_dates ?? 0) }}/{{ formatNumber(game.achievements) }}</span>
+                </RouterLink>
+                <span v-if="syncOf.get(game.app_id)?.status === 'running'" class="small text-info-emphasis">
+                  <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ t('queue.games.running') }}
+                </span>
+                <span v-else-if="syncOf.get(game.app_id)" class="small text-body-secondary">
+                  <i class="bi bi-hourglass me-1" aria-hidden="true"></i>{{ t('queue.players.waiting') }}
+                </span>
+                <BButton v-else size="sm" variant="outline-primary" :disabled="busy" @click="refetch(game)">
+                  <i class="bi bi-cloud-download me-1" aria-hidden="true"></i>{{ t('queue.syncs.importGameAgain') }}
+                </BButton>
+              </div>
             </td>
           </tr>
         </tbody>
@@ -170,6 +227,8 @@ const summary = computed(() => {
     <p class="small text-body-secondary mt-2">{{ t('queue.games.hint') }}</p>
   </template>
   <p v-else-if="loading" class="text-body-secondary">{{ t('common.loading') }}</p>
+
+  <AllGamesImportDialog v-model="allGamesOpen" @done="allGamesQueued" />
 </template>
 
 <style scoped>

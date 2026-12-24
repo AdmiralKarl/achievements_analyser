@@ -11,9 +11,10 @@ import pytest
 from celery import Celery
 
 from achievements_analyser.core.account_dto import Privacy
+from achievements_analyser.core.game_dto import SchemaState
 from achievements_analyser.core.game_enums import Language
 from achievements_analyser.core.sync_dto import GameOutcome, PlannedWork, StartedSync
-from achievements_analyser.core.sync_enums import GameStep, SyncCounter, SyncStatus
+from achievements_analyser.core.sync_enums import GameStep, SyncCounter, SyncStatus, SyncTrigger
 from achievements_analyser.services.account_sync_service import (
     AccountSyncPlan,
     AccountSyncService,
@@ -30,7 +31,7 @@ from achievements_analyser.task_queue.time_limits import TaskTimeLimits
 from achievements_analyser.task_queue.worker import build_worker_celery
 from tests.fakes import FakeTransactions
 from tests.services import test_account_sync_service, test_game_import_service
-from tests.task_queue.fake_platform import STEAM_ID, FakePlatform
+from tests.task_queue.fake_platform import STEAM_ID, FakePlatform, schema
 
 SYNC_ID = 3
 ACCOUNT_ID = test_account_sync_service.ACCOUNT_ID
@@ -55,7 +56,19 @@ class RecordingSyncStore:
         self.game_starts.append(celery_id)
         return self.game
 
-    def set_plan(self, sync_id: int, account_id: int, work: PlannedWork) -> None:
+    def stored_games(self) -> tuple[int, ...]:
+        return ()
+
+    def count_owned_games(self) -> int:
+        return 0
+
+    def percentages_due(self, not_checked_for: timedelta, limit: int) -> tuple[int, ...]:
+        return ()
+
+    def add_percentages_sync(self, trigger: SyncTrigger, requested_by: Optional[int]) -> int:
+        return 1
+
+    def set_plan(self, sync_id: int, account_id: Optional[int], work: PlannedWork) -> None:
         pass
 
     def add_reimport(self, sync_id: int) -> None:
@@ -75,6 +88,9 @@ class RecordingSyncStore:
     def enqueue_due(self, interval: timedelta) -> int:
         return 2
 
+    def delete_flawless_percentages_before(self, age: timedelta) -> int:
+        return 0
+
     def delete_ended_before(self, age: timedelta) -> int:
         return 0
 
@@ -88,15 +104,22 @@ class RecordingSyncStore:
         return 1
 
 
-def _app(steam: FakePlatform, sync_store: RecordingSyncStore, achievements: Optional[dict[int, frozenset[str]]] = None) -> Celery:
+def _app(
+    steam: FakePlatform,
+    sync_store: RecordingSyncStore,
+    achievements: Optional[dict[int, frozenset[str]]] = None,
+    schema_state: Optional[SchemaState] = None,
+) -> Celery:
     account_store = test_account_sync_service.FakeStore(achievements=achievements)
     deps = WorkerDeps(
-        game_import=GameImportService(steam, FakeTransactions(test_game_import_service.FakeStore()), (Language.ENGLISH,)),
+        game_import=GameImportService(steam, FakeTransactions(test_game_import_service.FakeStore(schema_state)), (Language.ENGLISH,)),
         account_sync=AccountSyncService(
             steam, FakeTransactions(account_store), timedelta(days=7), timedelta(days=30), timedelta(days=30)
         ),
         sync_queue=SyncQueueService(
-            FakeTransactions(sync_store), timedelta(hours=24), timedelta(days=90), TaskTimeLimits.stalled_after()
+            FakeTransactions(sync_store), timedelta(hours=24), timedelta(days=90), TaskTimeLimits.stalled_after(),
+            percentages_interval=timedelta(hours=1), percentages_delta=timedelta(hours=24),
+            percentages_history=timedelta(days=7),
         ),
     )
     return build_worker_celery(REDIS_ENV, deps)
@@ -116,6 +139,26 @@ def test_import_counts_its_result() -> None:
 
     assert _import(_app(FakePlatform(), store), 10, ends_game=False) == "imported"
     assert store.outcomes == [GameOutcome(10, SyncCounter.IMPORTED, ends_game=False, step=GameStep.IMPORT)]
+
+
+def test_check_of_the_percentages_counts_as_updated() -> None:
+    store = RecordingSyncStore()
+    state = schema(10, Language.ENGLISH, ("ACH_A",))
+    app = _app(
+        FakePlatform(achievements={10: ("ACH_A",)}), store,
+        schema_state=SchemaState(schema_version=state.schema_version, schema_hash=state.schema_hash),
+    )
+
+    assert app.tasks[names.CHECK_PERCENTAGES].apply(args=(SYNC_ID, 10)).get() == "updated"
+    assert store.outcomes == [GameOutcome(10, SyncCounter.UPDATED, ends_game=True, step=GameStep.IMPORT)]
+
+
+def test_check_of_the_percentages_that_keeps_failing_counts_as_failed() -> None:
+    store = RecordingSyncStore()
+
+    assert _app(FakePlatform(failing={10}), store).tasks[names.CHECK_PERCENTAGES].apply(args=(SYNC_ID, 10)).get() == FAILED
+    [outcome] = store.outcomes
+    assert (outcome.counter, outcome.ends_game) == (SyncCounter.FAILED, True)
 
 
 def test_import_that_keeps_failing_counts_as_failed_after_the_last_attempt() -> None:
@@ -238,6 +281,7 @@ def test_tasks_of_an_ended_sync_do_nothing() -> None:
 
     assert app.tasks[names.FETCH_ACCOUNT].apply(args=(SYNC_ID, STEAM_ID)).get() is None
     assert app.tasks[names.PLAN_SYNC].apply(args=({}, SYNC_ID, None)).get() is None
+    assert app.tasks[names.PLAN_ALL_GAMES].apply(args=(SYNC_ID,)).get() is None
     assert _import(app, 10) == SYNC_ENDED
     assert _link(app, 10, previous="imported") == SYNC_ENDED
     assert (steam.calls, store.outcomes) == ([], [])
@@ -269,6 +313,14 @@ def test_beat_tasks_start_the_queue_in_any_case(monkeypatch: pytest.MonkeyPatch,
 
     assert app.tasks[name].apply().get() == result
     assert len(started) == 1
+
+
+def test_only_a_single_game_is_imported_in_full_with_an_unchanged_schema() -> None:
+    fetched = schema(10, Language.ENGLISH, ())
+    unchanged = SchemaState(fetched.schema_version, fetched.schema_hash)
+
+    assert _import(_app(FakePlatform(), RecordingSyncStore(), schema_state=unchanged), 10) == "updated"
+    assert _import_single_game(_app(FakePlatform(), RecordingSyncStore(game=10), schema_state=unchanged)) == "imported"
 
 
 def _import_single_game(app: Celery) -> Any:

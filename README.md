@@ -2,15 +2,15 @@
 
 A self-hosted web app that collects the Steam achievements of a group of friends and compares them: who has which achievement, which ones are rare, and what is still open.
 
-**Status:** Version 1.0 is a beta.
+**Status:** Version 1.1 is a beta.
 
 ## Features
 
 - **Games:** every game the tracked accounts own, with their achievements, the Steam unlock rates and how the achievements are distributed by rarity.
-- **Players:** a profile per Steam account with its games, open and rarest achievements, and an activity calendar of its unlocks.
-- **Groups and comparisons:** a group's players and games side by side, or any chosen players compared with each other.
+- **Players:** a profile per Steam account with its games, open and rarest achievements, an activity calendar of its unlocks, and a chart of how its average completion developed.
+- **Groups and comparisons:** a group's players and games side by side and how its completion developed, or any chosen players compared with each other.
 - **Achievements:** missed and open achievements, the rarest ones, recent unlocks and a search across all of them.
-- **Background sync:** a task queue fetches the data from the Steam Web API and keeps the accounts up to date on a schedule. Accounts with private game details are recognised and kept apart.
+- **Background sync:** a task queue fetches the data from the Steam Web API and keeps the accounts up to date on a schedule. It also keeps every change of the Steam unlock rates. Accounts with private game details are recognised and kept apart.
 - **Users and roles:** closed sign-up; admins and user managers create the accounts. Only signed-in users see data. Separate roles manage users and the task queue.
 - English and German, light and dark mode.
 

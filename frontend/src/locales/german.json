@@ -308,6 +308,7 @@
       "open": "Offene Erfolge",
       "rarest": "Seltenheit",
       "activity": "Aktivität",
+      "progress": "Verlauf",
       "groups": "Gruppen"
     },
     "overview": {
@@ -802,6 +803,104 @@
       "hint": "Steam nennt keinen Zeitpunkt"
     }
   },
+  "progress": {
+    "title": "Verlauf der Abschlussquote",
+    "none": "Für diesen Account gibt es keinen Verlauf.",
+    "noneDated": "Zu seiner einzigen Freischaltung ist nicht bekannt, wann sie war. | Zu keiner seiner {count} Freischaltungen ist bekannt, wann sie war.",
+    "noneUnlocked": "Es ist keine Freischaltung bekannt.",
+    "noneGroup": "Für diese Gruppe gibt es keinen Verlauf.",
+    "noneGroupDated": "Zu keiner Freischaltung in den Gruppenspielen ist bekannt, wann sie war.",
+    "noneGroupUnlocked": "Es ist keine Freischaltung in den Gruppenspielen bekannt.",
+    "range": {
+      "label": "Zeitraum",
+      "all": "Alles",
+      "5y": "5 Jahre",
+      "1y": "1 Jahr",
+      "90d": "90 Tage"
+    },
+    "show": {
+      "label": "Anzeige",
+      "completion": "Quote",
+      "change": "Veränderung",
+      "hint": "Veränderung in Prozentpunkten seit {date}. Wer später angefangen hat, beginnt bei seinem ersten Wert."
+    },
+    "view": {
+      "label": "Ansicht",
+      "chart": "Diagramm",
+      "table": "Tabelle"
+    },
+    "today": "{label}, heute",
+    "onDay": "{label}, am {date}",
+    "since": "{change} Prozentpunkte seit {date}",
+    "rule": "Ein Spiel zählt deshalb ab der ersten Freischaltung darin.",
+    "ruleGroup": "Hier zählen nur Gruppenspiele, das sind Spiele mit Erfolgen, die mindestens zwei Mitglieder besitzen. Für die Gruppe zählt ein Erfolg, sobald das erste Mitglied ihn hat.",
+    "members": {
+      "label": "Mitglieder",
+      "group": "Gruppe",
+      "most": "Höchstens {count} Mitglieder zugleich.",
+      "noLine": "Keine Linie ausgewählt.",
+      "undated": "{names}: keine eigene Linie, weil zu keiner Freischaltung die Zeit bekannt ist. Für die Gruppe zählen die Freischaltungen mit.",
+      "withoutUnlocks": "{names}: keine eigene Linie, weil keine Freischaltung in den Gruppenspielen bekannt ist."
+    },
+    "chart": {
+      "role": "Diagramm",
+      "label": "Verlauf der Abschlussquote, {from} bis {to}. Pfeiltasten springen von Änderung zu Änderung, die Werte stehen auch in der Tabelle.",
+      "tap": "Tippe auf das Diagramm, um einen Tag zu sehen.",
+      "overview": "Übersicht über die ganze Zeit, zum Aufziehen eines Zeitraums"
+    },
+    "day": {
+      "off": "kann bis zu {points} Punkte abweichen, {reason}",
+      "start": "Beginn des Verlaufs",
+      "points": "{change} Prozentpunkte",
+      "completion": "Quote {completion}",
+      "offBy": "bis zu {points} daneben",
+      "offBecause": "bis zu {points} daneben, {reason}",
+      "changed": "{change} an diesem Tag · {count} Spiel | {change} an diesem Tag · {count} Spiele",
+      "more": "und {count} weitere"
+    },
+    "change": {
+      "started": "{game}: neu angefangen",
+      "added": "{game}: {count} neuer Erfolg | {game}: {count} neue Erfolge",
+      "addedWith": "{game}: {count} neuer Erfolg ({source}) | {game}: {count} neue Erfolge ({source})",
+      "unlocked": "{game}: {count} freigeschaltet",
+      "unlockedUndated": "{game}: {count} freigeschaltet, ohne Datum",
+      "unlockedPartlyUndated": "{game}: {count} freigeschaltet, davon {undated} ohne Datum"
+    },
+    "reason": {
+      "only": "wegen {games}",
+      "mainly": "vor allem wegen {games}",
+      "spread": "verteilt auf {count} Spiele, am meisten {games}"
+    },
+    "notice": {
+      "uncertain": "Dieser Verlauf ist teilweise unsicher.",
+      "estimated": "Dieser Verlauf ist geschätzt.",
+      "small": "Kleine Abweichungen sind möglich.",
+      "dashed": "Gestrichelt: kann um mehr als {points} Prozentpunkte abweichen, {reason}.",
+      "marked": "So markiert: kann um mehr als {points} Prozentpunkte abweichen, {reason}.",
+      "details": "Was wird geschätzt?",
+      "release": "Bei {count} von {games} Spiel ist nicht zu jedem Erfolg bekannt, seit wann es ihn gibt. | Bei {count} von {games} Spielen ist nicht zu jedem Erfolg bekannt, seit wann es ihn gibt.",
+      "releaseNamed": "Bei {count} von {games} Spiel ({names}) ist nicht zu jedem Erfolg bekannt, seit wann es ihn gibt. | Bei {count} von {games} Spielen ({names}) ist nicht zu jedem Erfolg bekannt, seit wann es ihn gibt.",
+      "releaseRule": "Er zählt dann ab dem Erscheinen des Spiels, oder ab der ersten bekannten Freischaltung darin, wenn sie früher war. Kam er später dazu, war die Quote davor höher.",
+      "undated": "{count} Freischaltung hat kein Datum. Sie zählt ab der ersten bekannten im selben Spiel, aber nie, bevor es den Erfolg gab. Ist in dem Spiel keine bekannt, zählt sie von Anfang an. | {count} Freischaltungen in {games} haben kein Datum. Sie zählen ab der ersten bekannten im selben Spiel, aber nie, bevor es den Erfolg gab. Ist in einem Spiel keine bekannt, zählt es von Anfang an.",
+      "undatedOfMembers": "{count} Freischaltung der Mitglieder hat kein Datum. Sie zählt ab der ersten bekannten im selben Spiel, aber nie, bevor es den Erfolg gab. Ist in dem Spiel keine bekannt, zählt sie von Anfang an. | {count} Freischaltungen der Mitglieder in {games} haben kein Datum. Sie zählen ab der ersten bekannten im selben Spiel, aber nie, bevor es den Erfolg gab. Ist in einem Spiel keine bekannt, zählt es von Anfang an.",
+      "games": "{count} Spiel | {count} Spielen",
+      "entered": "Seit wann es einen Erfolg gibt, ist teils von Hand eingetragen und kann falsch sein.",
+      "removed": "Erfolge, die ein Entwickler später entfernt hat, zählen im ganzen Verlauf nicht mit."
+    },
+    "table": {
+      "day": "Stand am",
+      "completion": "Quote",
+      "off": "kann abweichen um",
+      "offShort": "Abweichung bis",
+      "points": "{points} Punkte",
+      "uncertain": "kann bis zu {points} Punkte abweichen"
+    },
+    "jumps": {
+      "title": "Größte Sprünge im Zeitraum",
+      "titleGroup": "Größte Sprünge der Gruppe im Zeitraum",
+      "none": "In diesem Zeitraum hat sich nichts geändert."
+    }
+  },
   "groups": {
     "title": "Gruppen",
     "subtitle": "{count} Gruppe · jeder kann Gruppen anlegen, ändern und löschen | {count} Gruppen · jeder kann Gruppen anlegen, ändern und löschen",
@@ -810,7 +909,6 @@
     "empty": "Noch keine Gruppen. Lege die erste an.",
     "card": {
       "games": "{count} Gruppenspiel | {count} Gruppenspiele",
-      "together": "zusammen",
       "tooFew": "Zu wenige Mitglieder mit sichtbaren Erfolgen."
     }
   },
@@ -830,7 +928,7 @@
       "unknown": "{names}: noch nicht geprüft, zählt nirgends mit. | {names}: noch nicht geprüft, zählen nirgends mit."
     },
     "tooFew": "Von weniger als zwei Mitgliedern sind die Erfolge sichtbar, deshalb gibt es nichts Gemeinsames zu zeigen.",
-    "notCounted": "{count} Spiel zählt beim gemeinsamen Fortschritt nicht mit, weil dort von keinem Mitglied die Erfolge abgerufen sind. | {count} Spiele zählen beim gemeinsamen Fortschritt nicht mit, weil dort von keinem Mitglied die Erfolge abgerufen sind.",
+    "notCounted": "{count} Spiel zählt bei Anteil und Abschlussquote nicht mit, weil dort von keinem Mitglied die Erfolge abgerufen sind. | {count} Spiele zählen bei Anteil und Abschlussquote nicht mit, weil dort von keinem Mitglied die Erfolge abgerufen sind.",
     "tiles": {
       "games": {
         "label": "Gruppenspiele",
@@ -848,9 +946,21 @@
         "info": "Verschiedene Erfolge der Gruppenspiele, die mindestens ein Mitglied freigeschaltet hat."
       },
       "share": {
-        "label": "Gemeinsamer Fortschritt",
         "sub": "ein Mitglied genügt je Erfolg",
-        "info": "Gemeinsam freigeschaltete Erfolge geteilt durch alle Erfolge der Gruppenspiele."
+        "info": "Gemeinsam freigeschaltete Erfolge geteilt durch alle Erfolge der Gruppenspiele. Jeder Erfolg zählt gleich, große Spiele wiegen also mehr."
+      },
+      "averageCompletion": {
+        "info": "Durchschnitt der Quote je Gruppenspiel, nur über Spiele mit mindestens einem freigeschalteten Erfolg. So rechnet Steam. Für die Gruppe zählt ein Erfolg, sobald das erste Mitglied ihn hat."
+      },
+      "averageAll": {
+        "info": "Durchschnitt der Quote je Gruppenspiel, auch über die ohne Freischaltung (0 %)."
+      },
+      "lastUnlock": {
+        "info": "Die letzte Freischaltung eines Mitglieds in den Gruppenspielen, auch wenn ein anderes den Erfolg schon hatte. Wurden mehrere zur selben Sekunde freigeschaltet, steht der seltenste da und dahinter die Zahl der übrigen."
+      },
+      "rarest": {
+        "info": "Freigeschalteter Erfolg der Gruppenspiele mit der niedrigsten globalen Freischaltquote. Teilen sich mehrere Erfolge den Platz, steht darunter ihre Anzahl.",
+        "members": "{count} Mitglieder"
       },
       "perfect": {
         "label": "Gemeinsam komplett",
@@ -868,7 +978,8 @@
       "label": "Seiten der Gruppe",
       "overview": "Übersicht",
       "players": "Spieler",
-      "games": "Spiele"
+      "games": "Spiele",
+      "progress": "Verlauf"
     },
     "topics": {
       "players": {
@@ -895,6 +1006,7 @@
         "textLoading": "Was die Mitglieder zuletzt freigeschaltet haben"
       }
     },
+    "topicsHint": "Spieler, Offene Erfolge, Seltenheit und Aktivität zählen alle Spiele der Mitglieder, die Kacheln darüber nur Spiele, die mindestens zwei besitzen.",
     "playersHint": "Die Zahlen gelten für alle Spiele eines Spielers, nicht nur für die gemeinsamen. Ein Klick auf eine Zeile öffnet das Profil.",
     "games": {
       "empty": "Kein Spiel mit Erfolgen gehört mindestens zwei Mitgliedern.",
@@ -1104,6 +1216,16 @@
         "pause": "Pause nach 429 bis {time}",
         "noPause": "Keine Pause",
         "unreachable": "Der Zähler ist gerade nicht lesbar."
+      },
+      "database": {
+        "title": "Datenbank",
+        "table": "Tabelle",
+        "size": "Größe",
+        "rows": "Zeilen (etwa)",
+        "rest": "Alles andere",
+        "others": "{count} weitere Tabellen",
+        "system": "PostgreSQL selbst",
+        "total": "Gesamt"
       }
     },
     "syncs": {
@@ -1139,6 +1261,7 @@
       "planning": "Spiele werden ermittelt …",
       "counters": {
         "imported": "neu",
+        "reimported": "neu importiert",
         "updated": "aktualisiert",
         "linked": "verknüpft",
         "skipped": "übersprungen",
@@ -1155,7 +1278,8 @@
       "filter": "Beendete Abgleiche filtern",
       "filters": {
         "all": "Alle",
-        "problems": "Mit Problemen"
+        "problems": "Mit Problemen",
+        "percentages": "Prozentwerte"
       },
       "columns": {
         "what": "Was",
@@ -1181,6 +1305,34 @@
       "retry": "Erneut starten",
       "queued": "{name} ist eingereiht.",
       "queuedLater": "{name} ist eingereiht. Die Task-Queue war nicht erreichbar, der Zeitplan startet den Abgleich in spätestens 5 Minuten."
+    },
+    "allGames": {
+      "name": "Import aller Spiele",
+      "button": "Alle neu abrufen",
+      "running": "Import aller Spiele läuft, {percent} %",
+      "waiting": "Import aller Spiele wartet",
+      "title": "Alle Spiele neu abrufen?",
+      "text": "{count} gespeichertes Spiel wird vollständig neu von Steam geholt. | {count} gespeicherte Spiele werden vollständig neu von Steam geholt.",
+      "duration": "Das dauert mindestens {duration}",
+      "waits": "Der Import kommt vor den Abgleichen aus dem Zeitplan dran. Solange er läuft, startet kein Abgleich eines Accounts.",
+      "confirm": "Alle neu abrufen",
+      "cancel": {
+        "button": "Import aller Spiele abbrechen",
+        "title": "Import aller Spiele abbrechen?",
+        "running": "{done} von {planned} Spielen sind fertig. Die übrigen behalten ihren bisherigen Stand.",
+        "done": "Der Import aller Spiele ist abgebrochen."
+      }
+    },
+    "percentages": {
+      "name": "Abruf der Prozentwerte",
+      "step": "Prozentwerte abrufen",
+      "cancel": {
+        "button": "Abruf der Prozentwerte abbrechen",
+        "title": "Abruf der Prozentwerte abbrechen?",
+        "running": "{done} von {planned} Spielen sind fertig. Die übrigen behalten ihren bisherigen Stand.",
+        "schedule": "Übrige Spiele kommen in einem der nächsten Läufe dran.",
+        "done": "Der Abruf der Prozentwerte ist abgebrochen."
+      }
     },
     "cancelDialog": {
       "title": "Abgleich von {name} abbrechen?",
@@ -1241,6 +1393,13 @@
     "games": {
       "search": "Name ab {min} Zeichen oder App-ID",
       "filter": "Spiele filtern",
+      "filters": {
+        "all": "Alle",
+        "achievements": "Mit Erfolgen",
+        "missing_dates": "Daten unvollständig",
+        "doubtful_dates": "Datum fraglich",
+        "problems": "Mit Problemen"
+      },
       "hits": "{count} Treffer | {count} Treffer",
       "none": "Kein Spiel passt.",
       "columns": {
@@ -1255,7 +1414,8 @@
         "store_unavailable": "nicht im Store",
         "unsupported_type": "kein Spiel"
       },
-      "hint": "Das am längsten nicht abgerufene Spiel steht oben. Gelb: der letzte Import ist gescheitert. Grau: die App wird nicht gespeichert. „Neu abrufen“ kommt vor jedem Account-Abgleich dran."
+      "hint": "Das am längsten nicht abgerufene Spiel steht oben. Gelbe Zeile: der letzte Import ist gescheitert. Grau: die App wird nicht gespeichert. Warndreieck bei „Verfügbar seit“: Jemand hat einen Erfolg vor seinem eingetragenen Datum freigeschaltet. „Neu abrufen“ kommt vor jedem Account-Abgleich dran.",
+      "enteredDates": "{count} von {total} Erfolgen haben ein eingetragenes Datum"
     },
     "hidden": {
       "intro": "Accounts, die ihr Profil oder ihre Spieldetails verborgen haben. Was sie besitzen und freigeschaltet haben, bleibt in der Datenbank, wird aber nirgends gezeigt. Die Spiele selbst bleiben auf den Spielseiten sichtbar.",
@@ -1282,11 +1442,145 @@
         "delete": {
           "button": "{count} Spiel ohne Besitzer löschen | {count} Spiele ohne Besitzer löschen",
           "title": "{count} Spiel ohne Besitzer löschen? | {count} Spiele ohne Besitzer löschen?",
-          "text": "Gelöscht werden die Spiele, die kein Account besitzt („keiner“), mit ihren Erfolgen und Texten. Spiele mit verborgenen Besitzern bleiben. Besitzt ein Account ein Spiel später wieder, holt sein Abgleich es neu; das kann dauern.",
+          "text": "Gelöscht werden die Spiele, die kein Account besitzt („keiner“), mit ihren Erfolgen, Texten und eingetragenen Daten zu „Verfügbar seit“. Spiele mit verborgenen Besitzern bleiben. Besitzt ein Account ein Spiel später wieder, holt sein Abgleich es neu; das kann dauern.",
           "confirm": "Endgültig löschen",
           "done": "{count} Spiel gelöscht. | {count} Spiele gelöscht."
         }
       }
     }
+  },
+  "availableSince": {
+    "title": "Verfügbar seit",
+    "heading": "{game}: verfügbar seit",
+    "counts": {
+      "entered": "{count} von {total} eingetragen",
+      "estimated": "{count} geschätzt",
+      "open": "{count} noch ohne Datum"
+    },
+    "unordered": "Steams Reihenfolge passt bei diesem Spiel nicht zu den Erscheinungsdaten der DLCs. Deshalb gibt es eine Karte je Set und keine Hinweise aus der Reihenfolge.",
+    "help": {
+      "picking": "Kreuze alle Erfolge an, die am selben Tag dazukamen, auch aus verschiedenen Karten, und gib das Datum ein.",
+      "range": "Klick auf den ersten und dann auf den letzten Erfolg, die am selben Tag dazukamen, und gib das Datum ein. Neue Erfolge stehen meist hinten. Stehen sie verstreut, schalte „Einzeln auswählen“ ein."
+    },
+    "search": "Erfolg suchen",
+    "filter": {
+      "label": "Erfolge filtern",
+      "all": "Alle",
+      "open": "Noch ohne Datum {count}",
+      "chosen": "Ausgewählt {count}"
+    },
+    "picking": "Einzeln auswählen",
+    "nextOpen": "Zum nächsten ohne Datum",
+    "nothingFound": "Nichts gefunden.",
+    "dlc": "DLC",
+    "baseGame": "Hauptspiel",
+    "afterDlc": "nach „{name}“",
+    "achievements": "{count} Erfolg | {count} Erfolge",
+    "noDate": "noch kein Datum",
+    "basis": {
+      "entered": "eingetragen",
+      "dlc_release": "Erscheinen des DLC",
+      "with_dlc": "vermutlich zusammen mit dem DLC",
+      "first_seen": "zuerst gesehen",
+      "game_release": "Erscheinen des Spiels",
+      "first_unlock": "früheste Freischaltung"
+    },
+    "estimated": "geschätzt: {basis}",
+    "estimatedWith": "geschätzt: vermutlich zusammen mit „{name}“",
+    "none": {
+      "dlc": "kein DLC",
+      "firstSeen": "von Anfang an da",
+      "firstUnlock": "noch niemand"
+    },
+    "inUse": "gilt",
+    "sourcesOf": "Woher das Datum kommt: {name}",
+    "source": "Quelle:",
+    "unlockedOn": "schon am {date} freigeschaltet",
+    "partOfUpdate": "Teil eines Patches mit {count} Erfolgen, der Rest steht in einer anderen Karte. | Teil eines Patches mit {count} Erfolgen, der Rest steht in anderen Karten.",
+    "laterIsEarlier": "Weiter hinten in Steams Liste steht schon der {date}. Stimmt das Datum?",
+    "choose": {
+      "none": "Abwählen",
+      "hits": "{count} Treffer auswählen | {count} Treffer auswählen",
+      "all": "Auswählen | Alle {count} auswählen"
+    },
+    "fields": {
+      "name": "Name (freiwillig)",
+      "namePlaceholder": "Patch, z. B. 1.35",
+      "source": "Quelle (freiwillig)",
+      "sourcePlaceholder": "Link oder Text zur Quelle"
+    },
+    "assign": {
+      "chosen": "{count} Erfolg gewählt: | {count} Erfolge gewählt:",
+      "fromTo": "von „{first}“ bis „{last}“",
+      "name": "„{name}“",
+      "andMore": "{names} und {count} weiterer | {names} und {count} weitere",
+      "help": {
+        "picks": "Die Auswahl bleibt, wenn du etwas anderes suchst.",
+        "pending": "Klick jetzt auf den letzten Erfolg desselben Patches. Ist es nur dieser eine, mach gleich unten weiter.",
+        "range": "Nur diese Erfolge werden zugeordnet. Ein neuer Klick beginnt eine neue Auswahl."
+      },
+      "clue": {
+        "between": "Steht in Steams Liste zwischen „{before}“ ({beforeDate}) und „{after}“ ({afterDate}).",
+        "behind": "Steht in Steams Liste hinter „{name}“ ({date}).",
+        "before": "Steht in Steams Liste vor „{name}“ ({date})."
+      },
+      "restarted": "Eine Auswahl von – bis geht nur innerhalb einer Karte, deshalb beginnt sie hier neu.",
+      "alreadyThere": "Gehört schon zu diesem Patch. | Gehören schon zu diesem Patch.",
+      "editWhole": "Den ganzen Patch bearbeiten",
+      "cancel": "Auswahl aufheben",
+      "replace": "Einer gehört schon zu einem Patch. Auch diesen neu zuordnen | {count} gehören schon zu einem Patch. Auch diese neu zuordnen",
+      "update": "Patch",
+      "undecided": "verschiedene, bitte wählen",
+      "newUpdate": "Neuer Patch",
+      "unnamed": "ohne Namen",
+      "save": {
+        "chosen": "Diesen Erfolg speichern | Diese {count} Erfolge speichern",
+        "open": "Den Erfolg ohne Datum speichern | Die {count} Erfolge ohne Datum speichern"
+      },
+      "assign": {
+        "chosen": "Diesen Erfolg zuordnen | Diese {count} Erfolge zuordnen",
+        "open": "Den Erfolg ohne Datum zuordnen | Die {count} Erfolge ohne Datum zuordnen"
+      },
+      "remove": "Aus dem Patch nehmen",
+      "takeRelease": "Erscheinen des Spiels ({date}) übernehmen"
+    },
+    "doubts": {
+      "gameRelease": "Das Spiel erschien erst am {date}.",
+      "later": "Weiter hinten in Steams Liste steht schon der {date}.",
+      "unlocked": "{count} Erfolg wurde schon vorher freigeschaltet. | {count} Erfolge wurden schon vorher freigeschaltet.",
+      "saveAnyway": "Speichern geht trotzdem."
+    },
+    "similar": {
+      "named": "Den Patch „{name}“ vom {date} gibt es schon.",
+      "unnamed": "Einen Patch vom {date} gibt es schon.",
+      "take": "Diesen nehmen",
+      "merge": "Sind alle Angaben gleich, werden beide zu einem."
+    },
+    "edit": {
+      "button": "Patch bearbeiten",
+      "title": "Patch „{name}“ bearbeiten",
+      "titleUnnamed": "Patch vom {date} bearbeiten",
+      "scope": "Gilt für seinen einen Erfolg. | Gilt für alle {count} Erfolge dieses Patches.",
+      "otherCards": "Sie stehen auch in einer anderen Karte. | Sie stehen auch in {count} anderen Karten.",
+      "save": "Patch speichern",
+      "delete": "Patch löschen"
+    },
+    "saved": {
+      "named": "„{name}“",
+      "unnamed": "vom {date}",
+      "assigned": "{count} Erfolg dem Patch {update} zugeordnet. | {count} Erfolge dem Patch {update} zugeordnet.",
+      "removed": "{count} Erfolg aus dem Patch genommen. | {count} Erfolge aus dem Patch genommen.",
+      "changed": "Patch {update} geändert, gilt für {count} Erfolg. | Patch {update} geändert, gilt für {count} Erfolge.",
+      "merged": "Mit dem gleichen Patch {update} zusammengelegt.",
+      "deleted": "Patch {update} gelöscht, {count} Erfolg wieder ohne Eintrag. | Patch {update} gelöscht, {count} Erfolge wieder ohne Eintrag.",
+      "undone": "Rückgängig gemacht.",
+      "confirmed": "Schätzung für {count} Erfolg eingetragen. | Schätzung für {count} Erfolge eingetragen."
+    },
+    "undo": "Rückgängig",
+    "confirm": {
+      "all": "Schätzung übernehmen",
+      "some": "{count} Schätzung übernehmen | {count} Schätzungen übernehmen"
+    },
+    "unlockedEarlier": "{count} Erfolg wurde schon vor dem eingetragenen Datum freigeschaltet. | {count} Erfolge wurden schon vor dem eingetragenen Datum freigeschaltet."
   }
 }

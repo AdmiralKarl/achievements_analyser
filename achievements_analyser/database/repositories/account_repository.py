@@ -4,7 +4,7 @@ from collections.abc import Collection, Mapping
 from datetime import datetime
 from typing import Any, Optional
 
-from sqlalchemy import func, select, update
+from sqlalchemy import exists, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -89,7 +89,7 @@ class AccountRepository:
         return {row.app_id: row.checked_at for row in rows}
 
     def achievement_names(self, app_id: int) -> Optional[frozenset[str]]:
-        if self._session.get(Game, app_id) is None:
+        if not self._session.scalar(select(exists().where(Game.app_id == app_id))):
             return None
         return frozenset(self._session.scalars(select(Achievement.api_name).where(Achievement.app_id == app_id)))
 

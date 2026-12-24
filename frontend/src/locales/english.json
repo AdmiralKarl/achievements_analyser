@@ -308,6 +308,7 @@
       "open": "Open achievements",
       "rarest": "Rarity",
       "activity": "Activity",
+      "progress": "Progress",
       "groups": "Groups"
     },
     "overview": {
@@ -802,6 +803,104 @@
       "hint": "Steam gives no time"
     }
   },
+  "progress": {
+    "title": "Completion over time",
+    "none": "There is no history for this account.",
+    "noneDated": "It is not known when its only unlock was. | It is not known when any of its {count} unlocks were.",
+    "noneUnlocked": "No unlock is known.",
+    "noneGroup": "There is no history for this group.",
+    "noneGroupDated": "It is not known when any of the unlocks in the shared games were.",
+    "noneGroupUnlocked": "No unlock in the shared games is known.",
+    "range": {
+      "label": "Period",
+      "all": "All",
+      "5y": "5 years",
+      "1y": "1 year",
+      "90d": "90 days"
+    },
+    "show": {
+      "label": "Values",
+      "completion": "Completion",
+      "change": "Change",
+      "hint": "Change in percentage points since {date}. Who started later begins at their first value."
+    },
+    "view": {
+      "label": "View",
+      "chart": "Chart",
+      "table": "Table"
+    },
+    "today": "{label}, today",
+    "onDay": "{label}, on {date}",
+    "since": "{change} percentage points since {date}",
+    "rule": "That is why a game counts from the first unlock in it.",
+    "ruleGroup": "Only shared games count here, games with achievements that at least two members own. For the group an achievement counts as soon as the first member has it.",
+    "members": {
+      "label": "Members",
+      "group": "Group",
+      "most": "At most {count} members at once.",
+      "noLine": "No line chosen.",
+      "undated": "{names}: no line, because it is not known when any of the unlocks were. The unlocks do count for the group.",
+      "withoutUnlocks": "{names}: no line, because no unlock in the shared games is known."
+    },
+    "chart": {
+      "role": "chart",
+      "label": "Completion over time, {from} to {to}. The arrow keys jump from change to change, the values are also in the table.",
+      "tap": "Tap the chart to see a day.",
+      "overview": "Overview of the whole time, for drawing a period"
+    },
+    "day": {
+      "off": "may be off by up to {points} points, {reason}",
+      "start": "Beginning of the history",
+      "points": "{change} percentage points",
+      "completion": "completion {completion}",
+      "offBy": "off by up to {points}",
+      "offBecause": "off by up to {points}, {reason}",
+      "changed": "{change} on this day · {count} game | {change} on this day · {count} games",
+      "more": "and {count} more"
+    },
+    "change": {
+      "started": "{game}: started",
+      "added": "{game}: {count} new achievement | {game}: {count} new achievements",
+      "addedWith": "{game}: {count} new achievement ({source}) | {game}: {count} new achievements ({source})",
+      "unlocked": "{game}: {count} unlocked",
+      "unlockedUndated": "{game}: {count} unlocked, without a date",
+      "unlockedPartlyUndated": "{game}: {count} unlocked, {undated} of them without a date"
+    },
+    "reason": {
+      "only": "because of {games}",
+      "mainly": "mainly because of {games}",
+      "spread": "spread over {count} games, most of all {games}"
+    },
+    "notice": {
+      "uncertain": "Parts of this history are uncertain.",
+      "estimated": "This history is an estimate.",
+      "small": "It may be slightly off.",
+      "dashed": "Dashed: may be off by more than {points} percentage points, {reason}.",
+      "marked": "Marked like this: may be off by more than {points} percentage points, {reason}.",
+      "details": "What is estimated?",
+      "release": "In {count} of {games} game it is not known of every achievement since when it exists. | In {count} of {games} games it is not known of every achievement since when it exists.",
+      "releaseNamed": "In {count} of {games} game ({names}) it is not known of every achievement since when it exists. | In {count} of {games} games ({names}) it is not known of every achievement since when it exists.",
+      "releaseRule": "Such an achievement counts from the release of the game, or from the first known unlock in it if that was earlier. If it was added later, the completion was higher before.",
+      "undated": "{count} unlock has no date. It counts from the first known one in the same game, but never before the achievement existed. If none is known in that game, it counts from the beginning. | {count} unlocks in {games} have no date. They count from the first known one in the same game, but never before the achievement existed. A game in which none is known counts from the beginning.",
+      "undatedOfMembers": "{count} unlock of the members has no date. It counts from the first known one in the same game, but never before the achievement existed. If none is known in that game, it counts from the beginning. | {count} unlocks of the members in {games} have no date. They count from the first known one in the same game, but never before the achievement existed. A game in which none is known counts from the beginning.",
+      "games": "{count} game | {count} games",
+      "entered": "Since when an achievement exists is partly entered by hand and can be wrong.",
+      "removed": "Achievements that a developer removed later do not count anywhere in the history."
+    },
+    "table": {
+      "day": "As of",
+      "completion": "Completion",
+      "off": "may be off by",
+      "offShort": "off by up to",
+      "points": "{points} points",
+      "uncertain": "may be off by up to {points} points"
+    },
+    "jumps": {
+      "title": "Biggest jumps in the period",
+      "titleGroup": "Biggest jumps of the group in the period",
+      "none": "Nothing changed in this period."
+    }
+  },
   "groups": {
     "title": "Groups",
     "subtitle": "{count} group · everyone can create, change and delete groups | {count} groups · everyone can create, change and delete groups",
@@ -810,7 +909,6 @@
     "empty": "No groups yet. Create the first one.",
     "card": {
       "games": "{count} group game | {count} group games",
-      "together": "together",
       "tooFew": "Too few members with visible achievements."
     }
   },
@@ -830,7 +928,7 @@
       "unknown": "{names}: not checked yet, counts nowhere. | {names}: not checked yet, count nowhere."
     },
     "tooFew": "The achievements of fewer than two members are visible, so there is nothing to show together.",
-    "notCounted": "{count} game does not count towards the shared progress because no member's achievements were fetched there. | {count} games do not count towards the shared progress because no member's achievements were fetched there.",
+    "notCounted": "{count} game does not count towards share and completion because no member's achievements were fetched there. | {count} games do not count towards share and completion because no member's achievements were fetched there.",
     "tiles": {
       "games": {
         "label": "Group games",
@@ -848,9 +946,21 @@
         "info": "Different achievements of the group games that at least one member has unlocked."
       },
       "share": {
-        "label": "Shared progress",
         "sub": "one member per achievement is enough",
-        "info": "Achievements unlocked together divided by all achievements of the group games."
+        "info": "Achievements unlocked together divided by all achievements of the group games. Every achievement counts the same, so large games weigh more."
+      },
+      "averageCompletion": {
+        "info": "Mean completion per group game, only over games with at least one unlocked achievement. This is how Steam computes it. For the group an achievement counts as soon as the first member has it."
+      },
+      "averageAll": {
+        "info": "Mean completion per group game, also over those without an unlock (0%)."
+      },
+      "lastUnlock": {
+        "info": "The latest unlock of a member in the group games, even if another one already had the achievement. If several were unlocked in the same second, the rarest of them is shown, followed by the number of the others."
+      },
+      "rarest": {
+        "info": "Unlocked achievement of the group games with the lowest global unlock rate. If several share the place, their number is shown below.",
+        "members": "{count} members"
       },
       "perfect": {
         "label": "Completed together",
@@ -868,7 +978,8 @@
       "label": "Pages of the group",
       "overview": "Overview",
       "players": "Players",
-      "games": "Games"
+      "games": "Games",
+      "progress": "Progress"
     },
     "topics": {
       "players": {
@@ -895,6 +1006,7 @@
         "textLoading": "What the members unlocked lately"
       }
     },
+    "topicsHint": "Players, open achievements, rarity and activity count all games of the members, the tiles above only games that at least two of them own.",
     "playersHint": "The figures are about all games of a player, not only the shared ones. A click on a row opens the profile.",
     "games": {
       "empty": "No game with achievements is owned by at least two members.",
@@ -1104,6 +1216,16 @@
         "pause": "Pause after 429 until {time}",
         "noPause": "No pause",
         "unreachable": "The counter cannot be read right now."
+      },
+      "database": {
+        "title": "Database",
+        "table": "Table",
+        "size": "Size",
+        "rows": "Rows (about)",
+        "rest": "The rest",
+        "others": "{count} more tables",
+        "system": "PostgreSQL itself",
+        "total": "Total"
       }
     },
     "syncs": {
@@ -1139,6 +1261,7 @@
       "planning": "Finding the games …",
       "counters": {
         "imported": "new",
+        "reimported": "imported again",
         "updated": "updated",
         "linked": "linked",
         "skipped": "skipped",
@@ -1155,7 +1278,8 @@
       "filter": "Filter ended syncs",
       "filters": {
         "all": "All",
-        "problems": "With problems"
+        "problems": "With problems",
+        "percentages": "Percentages"
       },
       "columns": {
         "what": "What",
@@ -1181,6 +1305,34 @@
       "retry": "Start again",
       "queued": "{name} is queued.",
       "queuedLater": "{name} is queued. The task queue could not be reached; the schedule starts the sync within 5 minutes."
+    },
+    "allGames": {
+      "name": "Import of all games",
+      "button": "Fetch all again",
+      "running": "Import of all games is running, {percent}%",
+      "waiting": "Import of all games is waiting",
+      "title": "Fetch all games again?",
+      "text": "{count} stored game is fetched from Steam again in full. | {count} stored games are fetched from Steam again in full.",
+      "duration": "This takes at least {duration}",
+      "waits": "The import comes before the scheduled syncs. While it runs, no account sync starts.",
+      "confirm": "Fetch all again",
+      "cancel": {
+        "button": "Cancel the import of all games",
+        "title": "Cancel the import of all games?",
+        "running": "{done} of {planned} games are done. The others stay as they were.",
+        "done": "The import of all games is cancelled."
+      }
+    },
+    "percentages": {
+      "name": "Fetch of the percentages",
+      "step": "Fetching percentages",
+      "cancel": {
+        "button": "Cancel the fetch of the percentages",
+        "title": "Cancel the fetch of the percentages?",
+        "running": "{done} of {planned} games are done. The others stay as they were.",
+        "schedule": "The remaining games get their turn in one of the next runs.",
+        "done": "The fetch of the percentages is cancelled."
+      }
     },
     "cancelDialog": {
       "title": "Cancel the sync of {name}?",
@@ -1241,6 +1393,13 @@
     "games": {
       "search": "Name from {min} characters, or app id",
       "filter": "Filter games",
+      "filters": {
+        "all": "All",
+        "achievements": "With achievements",
+        "missing_dates": "Dates incomplete",
+        "doubtful_dates": "Date doubtful",
+        "problems": "With problems"
+      },
       "hits": "{count} hit | {count} hits",
       "none": "No game matches.",
       "columns": {
@@ -1255,7 +1414,8 @@
         "store_unavailable": "not in the store",
         "unsupported_type": "not a game"
       },
-      "hint": "The game fetched longest ago is at the top. Yellow: its last import failed. Grey: the app is not stored. “Fetch again” comes before every account sync."
+      "hint": "The game fetched longest ago is at the top. Yellow row: its last import failed. Grey: the app is not stored. Warning sign at “Available since”: someone unlocked an achievement before its entered date. “Fetch again” comes before every account sync.",
+      "enteredDates": "{count} of {total} achievements have an entered date"
     },
     "hidden": {
       "intro": "Accounts that hid their profile or game details. What they own and unlocked stays in the database but is shown nowhere. The games themselves stay visible on their game pages.",
@@ -1282,11 +1442,145 @@
         "delete": {
           "button": "Delete {count} game without an owner | Delete {count} games without an owner",
           "title": "Delete {count} game without an owner? | Delete {count} games without an owner?",
-          "text": "This deletes the games no account owns (“none”), with their achievements and texts. Games with hidden owners stay. If an account owns one again later, its sync fetches it anew; that may take a while.",
+          "text": "This deletes the games no account owns (“none”), with their achievements, texts and the dates entered as “Available since”. Games with hidden owners stay. If an account owns one again later, its sync fetches it anew; that may take a while.",
           "confirm": "Delete for good",
           "done": "{count} game deleted. | {count} games deleted."
         }
       }
     }
+  },
+  "availableSince": {
+    "title": "Available since",
+    "heading": "{game}: available since",
+    "counts": {
+      "entered": "{count} of {total} entered",
+      "estimated": "{count} estimated",
+      "open": "{count} still without a date"
+    },
+    "unordered": "Steam's order does not fit the release dates of this game's DLCs. So there is one card per set and no hints from the order.",
+    "help": {
+      "picking": "Tick all achievements that were added on the same day, also from different cards, and enter the date.",
+      "range": "Click the first and then the last achievement added on the same day, and enter the date. New achievements are mostly at the end. If they are scattered, switch on “Pick single ones”."
+    },
+    "search": "Search achievements",
+    "filter": {
+      "label": "Filter achievements",
+      "all": "All",
+      "open": "Without a date {count}",
+      "chosen": "Chosen {count}"
+    },
+    "picking": "Pick single ones",
+    "nextOpen": "Next one without a date",
+    "nothingFound": "Nothing found.",
+    "dlc": "DLC",
+    "baseGame": "Base game",
+    "afterDlc": "after “{name}”",
+    "achievements": "{count} achievement | {count} achievements",
+    "noDate": "no date yet",
+    "basis": {
+      "entered": "entered",
+      "dlc_release": "release of the DLC",
+      "with_dlc": "probably together with the DLC",
+      "first_seen": "first seen",
+      "game_release": "release of the game",
+      "first_unlock": "earliest unlock"
+    },
+    "estimated": "estimated: {basis}",
+    "estimatedWith": "estimated: probably together with “{name}”",
+    "none": {
+      "dlc": "no DLC",
+      "firstSeen": "there from the start",
+      "firstUnlock": "nobody yet"
+    },
+    "inUse": "in use",
+    "sourcesOf": "Where the date comes from: {name}",
+    "source": "Source:",
+    "unlockedOn": "already unlocked on {date}",
+    "partOfUpdate": "Part of an update with {count} achievements, the rest is in another card. | Part of an update with {count} achievements, the rest is in other cards.",
+    "laterIsEarlier": "Further down in Steam's list there is already {date}. Is the date right?",
+    "choose": {
+      "none": "Deselect",
+      "hits": "Choose {count} hit | Choose {count} hits",
+      "all": "Choose | Choose all {count}"
+    },
+    "fields": {
+      "name": "Name (optional)",
+      "namePlaceholder": "Update, e.g. 1.35",
+      "source": "Source (optional)",
+      "sourcePlaceholder": "Link or text"
+    },
+    "assign": {
+      "chosen": "{count} achievement chosen: | {count} achievements chosen:",
+      "fromTo": "from “{first}” to “{last}”",
+      "name": "“{name}”",
+      "andMore": "{names} and {count} more | {names} and {count} more",
+      "help": {
+        "picks": "The selection stays when you search for something else.",
+        "pending": "Now click the last achievement of the same update. If it is only this one, go on right below.",
+        "range": "Only these achievements are assigned. Another click begins a new selection."
+      },
+      "clue": {
+        "between": "In Steam's list between “{before}” ({beforeDate}) and “{after}” ({afterDate}).",
+        "behind": "In Steam's list behind “{name}” ({date}).",
+        "before": "In Steam's list before “{name}” ({date})."
+      },
+      "restarted": "A selection from – to only works within one card, so it begins anew here.",
+      "alreadyThere": "Already belongs to this update. | Already belong to this update.",
+      "editWhole": "Edit the whole update",
+      "cancel": "Clear selection",
+      "replace": "One already belongs to an update. Reassign it too | {count} already belong to an update. Reassign them too",
+      "update": "Update",
+      "undecided": "different ones, please choose",
+      "newUpdate": "New update",
+      "unnamed": "without a name",
+      "save": {
+        "chosen": "Save this achievement | Save these {count} achievements",
+        "open": "Save the achievement without a date | Save the {count} achievements without a date"
+      },
+      "assign": {
+        "chosen": "Assign this achievement | Assign these {count} achievements",
+        "open": "Assign the achievement without a date | Assign the {count} achievements without a date"
+      },
+      "remove": "Take out of the update",
+      "takeRelease": "Use the release of the game ({date})"
+    },
+    "doubts": {
+      "gameRelease": "The game was only released on {date}.",
+      "later": "Further down in Steam's list there is already {date}.",
+      "unlocked": "{count} achievement was unlocked before that. | {count} achievements were unlocked before that.",
+      "saveAnyway": "You can save anyway."
+    },
+    "similar": {
+      "named": "The update “{name}” of {date} already exists.",
+      "unnamed": "An update of {date} already exists.",
+      "take": "Use it",
+      "merge": "If all values are the same, the two become one."
+    },
+    "edit": {
+      "button": "Edit update",
+      "title": "Edit update “{name}”",
+      "titleUnnamed": "Edit update of {date}",
+      "scope": "Applies to its only achievement. | Applies to all {count} achievements of this update.",
+      "otherCards": "They are also in another card. | They are also in {count} other cards.",
+      "save": "Save update",
+      "delete": "Delete update"
+    },
+    "saved": {
+      "named": "“{name}”",
+      "unnamed": "of {date}",
+      "assigned": "{count} achievement assigned to the update {update}. | {count} achievements assigned to the update {update}.",
+      "removed": "{count} achievement taken out of the update. | {count} achievements taken out of the update.",
+      "changed": "Update {update} changed, applies to {count} achievement. | Update {update} changed, applies to {count} achievements.",
+      "merged": "Merged with the identical update {update}.",
+      "deleted": "Update {update} deleted, {count} achievement without an entry again. | Update {update} deleted, {count} achievements without an entry again.",
+      "undone": "Undone.",
+      "confirmed": "Estimate entered for {count} achievement. | Estimate entered for {count} achievements."
+    },
+    "undo": "Undo",
+    "confirm": {
+      "all": "Accept estimate",
+      "some": "Accept {count} estimate | Accept {count} estimates"
+    },
+    "unlockedEarlier": "{count} achievement was unlocked before the entered date. | {count} achievements were unlocked before the entered date."
   }
 }

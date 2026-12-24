@@ -45,6 +45,17 @@ class QueueOverview(ApiDto, frozen=True):
     last_day: Annotated[EndedSyncCounts, Meta(description="syncs that ended in the last 24 hours")]
 
 
+class TableSize(ApiDto, frozen=True):
+    name: str
+    total_bytes: Annotated[int, Meta(description="with its indexes")]
+    estimated_rows: Annotated[Optional[int], Meta(description="as of the last VACUUM or ANALYZE; null before the first")]
+
+
+class DatabaseSize(ApiDto, frozen=True):
+    total_bytes: Annotated[int, Meta(description="more than the tables together: also the system tables of PostgreSQL")]
+    tables: Annotated[list[TableSize], Meta(description="the largest first")]
+
+
 class SyncAccount(ApiDto, frozen=True):
     account_id: int
     name: str
@@ -58,7 +69,7 @@ class FailedGame(ApiDto, frozen=True):
 
 
 class QueueSync(ApiDto, frozen=True):
-    """A row of the sync table: an account sync or a single game."""
+    """A row of the sync table: an account sync, a single game or all games."""
 
     sync_id: int
     kind: SyncKind
@@ -66,7 +77,7 @@ class QueueSync(ApiDto, frozen=True):
     trigger: SyncTrigger
     requested_by: Annotated[Optional[str], Meta(description="username; null for the schedule or a deleted user")]
     account: Annotated[
-        Optional[SyncAccount], Meta(description="null for a game, and for an account not yet saved or deleted since")
+        Optional[SyncAccount], Meta(description="null for games, and for an account not yet saved or deleted since")
     ]
     external_id: Annotated[Optional[str], Meta(description="as entered: SteamID64 or profile link; only accounts")]
     new_account_name: Annotated[Optional[str], Meta(description="only for an account added by hand")]
@@ -95,13 +106,20 @@ class ActiveSyncs(ApiDto, frozen=True):
     running: list[QueueSync]
     waiting: Annotated[
         list[QueueSync],
-        Meta(description="in the order they start: single games, then account syncs by hand, then by schedule"),
+        Meta(description="in the order they start: single games, then account syncs and all games by hand, then by schedule"),
     ]
 
 
 class SyncQueued(ApiDto, frozen=True):
     sync_id: int
     sent: Annotated[bool, Meta(description="false: the queue was not reachable, beat starts the sync within 5 minutes")]
+
+
+class AllGamesEffort(ApiDto, frozen=True):
+    """What an import of all games takes."""
+
+    games: Annotated[int, Meta(description="stored games, without skipped apps")]
+    seconds: Annotated[int, Meta(description="at least, if the calls to Steam only wait for the rate limit")]
 
 
 class QueuePlayer(ApiDto, frozen=True):
@@ -127,6 +145,9 @@ class GameProblem(ApiDto, frozen=True):
 class QueueGameQuery:
     text: Optional[str]  # part of the name, or the whole app id
     problems_only: bool
+    achievements_only: bool  # stored games with at least one
+    missing_dates_only: bool  # stored games with an achievement without an entered available-since date
+    doubtful_dates_only: bool  # stored games with an achievement unlocked before its entered available-since date
     page: int  # from 1
     page_size: int
 
@@ -135,6 +156,12 @@ class QueueGame(ApiDto, frozen=True):
     app_id: int
     name: Annotated[Optional[str], Meta(description="null for an app that was never stored")]
     achievements: Annotated[Optional[int], Meta(description="not archived; of a skipped app as the import saw it")]
+    entered_dates: Annotated[
+        Optional[int], Meta(description="how many of the achievements have an entered available-since date; null if not stored")
+    ]
+    doubtful_dates: Annotated[
+        Optional[int], Meta(description="how many of the entered dates are after the first unlock of any stored account; null if not stored")
+    ]
     fetched_at: Annotated[Optional[datetime], Meta(description="last import or check; null if it never succeeded")]
     problem: Optional[GameProblem]
 
@@ -146,6 +173,9 @@ class QueueGamePage(ApiDto, frozen=True):
     page_size: int
     all_games: Annotated[int, Meta(description="without search and filter")]
     with_problems: Annotated[int, Meta(description="without search")]
+    with_achievements: Annotated[int, Meta(description="stored games with at least one not archived; without search")]
+    with_missing_dates: Annotated[int, Meta(description="those of them whose dates are not all entered; without search")]
+    with_doubtful_dates: Annotated[int, Meta(description="games with doubtful_dates; without search")]
 
 
 class HiddenData(ApiDto, frozen=True):

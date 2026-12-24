@@ -3,6 +3,7 @@
 Imports neither requests nor the clients, so the services do not load them.
 """
 
+from collections.abc import Collection
 from typing import Optional, Protocol
 
 from achievements_analyser.core.account_dto import AccountProfile, AchievementUnlock, OwnedGameEntry, ProfilePage
@@ -73,9 +74,10 @@ class GameDataApi(Protocol):
         """
         ...
 
-    def fetch_store_item(self, app_id: int, language: Language) -> StoreItem:
+    def fetch_store_item(self, app_id: int, language: Language, dlc_app_ids: Collection[int] = ()) -> StoreItem:
         """Store data of an app. The texts (name, short description) contain only the requested language.
 
+        `dlc_app_ids`: DLCs whose release dates come along. One the store does not show has none and is no failure.
         Raises StoreItemUnavailableError if the store has no visible entry, UnsupportedAppTypeError for a kind of
         app the project does not store, PlatformApiError for any other failure.
         """

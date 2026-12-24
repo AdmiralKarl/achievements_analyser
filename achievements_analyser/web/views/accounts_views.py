@@ -1,11 +1,11 @@
-"""The tracked player accounts and their own statistics. Plain reading without logic, so the views use the repositories
-directly (docs/conventions.md §4). Not to be confused with web/views/me_views.py, the logged-in web user.
+"""The tracked player accounts and their own statistics. Mostly plain reading without logic, so the views use the
+repositories directly (docs/conventions.md §4). Not to be confused with web/views/me_views.py, the logged-in web user.
 
 A private account: the lists are empty, every figure null, `total` is 0.
 """
 
 from collections.abc import Callable
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Any, Final, Optional
 
 from flask import Blueprint
@@ -30,7 +30,9 @@ from achievements_analyser.core.game_enums import Language
 from achievements_analyser.database.queries.percentage_bins import BIN_WIDTH
 from achievements_analyser.database.repositories.account_stats_repository import AccountStatsRepository
 from achievements_analyser.database.repositories.achievement_list_repository import AchievementListRepository
+from achievements_analyser.database.repositories.completion_history_repository import CompletionHistoryRepository
 from achievements_analyser.database.repositories.unlock_feed_repository import UnlockFeedRepository
+from achievements_analyser.services.completion_history_service import CompletionHistoryService
 from achievements_analyser.web.auth.access import is_admin
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.params import (
@@ -56,8 +58,9 @@ PRIVATE_OVERVIEW: Final = AccountOverview(
 )
 
 
-def accounts_blueprint(session: Callable[[], Session], time_zones: TimeZones) -> Blueprint:
-    """`session` returns the database session of the current request (the app's scoped_session); `time_zones` is the app's."""
+def accounts_blueprint(session: Callable[[], Session], time_zones: TimeZones, uncertain_points: int) -> Blueprint:
+    """`session` returns the database session of the current request (the app's scoped_session); `time_zones` is the app's;
+    `uncertain_points`: see CompletionHistory."""
     blueprint = Blueprint("accounts", __name__, url_prefix=f"{API_PREFIX}/accounts")
 
     @blueprint.get("")
@@ -87,6 +90,14 @@ def accounts_blueprint(session: Callable[[], Session], time_zones: TimeZones) ->
             return []
         # The whole list: limited by the account's library (docs/conventions.md §12, sorting in the browser)
         return [game.to_json() for game in repository.games(account_id, language)]
+
+    @blueprint.get("/<int:account_id>/stats/completion/history")
+    def completion_history(account_id: int) -> dict[str, Any]:
+        language = language_param()
+        service = CompletionHistoryService(CompletionHistoryRepository(session()), uncertain_points, datetime.now(UTC).date())
+        if not _shows_data(_account_or_404(AccountStatsRepository(session()), account_id)):
+            return service.empty().to_json()
+        return service.account(account_id, language).to_json()
 
     @blueprint.get("/<int:account_id>/stats/achievements/open")
     def open_achievements(account_id: int) -> dict[str, Any]:

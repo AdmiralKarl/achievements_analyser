@@ -153,6 +153,8 @@ def test_queue_manager_endpoints_also_let_admins_in(roles: tuple[str, ...], allo
         ("admin_queue", (RoleName.QUEUE_MANAGER,), 200),
         ("admin_queue", (RoleName.ADMIN,), 200),
         ("admin_queue", (RoleName.USER_MANAGER,), 403),
+        ("admin_available_since", (), 403),
+        ("admin_available_since", (RoleName.QUEUE_MANAGER,), 200),
     ],
 )
 def test_role_is_checked_for_the_whole_blueprint(

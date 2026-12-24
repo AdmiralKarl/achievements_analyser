@@ -1,6 +1,7 @@
 """GameImportService with fakes for Steam and the database (no Docker needed)."""
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Optional
 
@@ -30,6 +31,7 @@ NAMES = {
     Language.ENGLISH: ("Northern Lords", "Far from Home", "Have your capital on an island"),
     Language.GERMAN: ("Nordmänner", "Fern der Heimat", "Habe deine Hauptstadt auf einer Insel"),
 }
+DLC_RELEASE_DATE = datetime(2021, 3, 16, tzinfo=UTC)
 GAME_TEXTS = {
     Language.ENGLISH: GameText("Crusader Kings III", "Paradox Development Studio brings you the sequel"),
     Language.GERMAN: GameText("Crusader Kings III", "Paradox Development Studio präsentiert die Fortsetzung"),
@@ -57,18 +59,20 @@ class FakeGameDataApi:
         self.store_error = store_error
         self.requested: list[tuple[int, Language]] = []
         self.store_requested: list[tuple[int, Language]] = []
+        self.dlcs_requested: list[tuple[int, ...]] = []
 
     def fetch_game_achievements(self, app_id: int, language: Language) -> GameSchema:
         self._assert_no_transaction()
         self.requested.append((app_id, language))
         return _response(language) if self.has_schema else make_game_without_schema(app_id)
 
-    def fetch_store_item(self, app_id: int, language: Language) -> StoreItem:
+    def fetch_store_item(self, app_id: int, language: Language, dlc_app_ids: Collection[int] = ()) -> StoreItem:
         self._assert_no_transaction()
         self.store_requested.append((app_id, language))
+        self.dlcs_requested.append(tuple(dlc_app_ids))
         if self.store_error is not None:
             raise self.store_error
-        return _store_response(language)
+        return replace(_store_response(language), dlc_release_dates=dict.fromkeys(dlc_app_ids, DLC_RELEASE_DATE))
 
     def _assert_no_transaction(self) -> None:
         if self.transactions is not None:
@@ -80,7 +84,8 @@ class FakeStore:
         self.state = state
         self.saved: list[tuple[GameSchema, StoreItem]] = []
         self.store_items: list[StoreItem] = []
-        self.percentages: list[tuple[int, Mapping[str, float], Mapping[str, int]]] = []
+        self.percentages: list[tuple[int, Mapping[str, float], Mapping[str, int], bool]] = []
+        self.checks: list[int] = []
         self.skipped: list[SkippedApp] = []
         self.unskipped: list[int] = []
 
@@ -93,8 +98,13 @@ class FakeStore:
     def save_store_item(self, store_item: StoreItem) -> None:
         self.store_items.append(store_item)
 
-    def update_percentages(self, app_id: int, percentages: Mapping[str, float], display_orders: Mapping[str, int]) -> None:
-        self.percentages.append((app_id, percentages, display_orders))
+    def note_percentages_check(self, app_id: int) -> None:
+        self.checks.append(app_id)
+
+    def update_percentages(
+        self, app_id: int, percentages: Mapping[str, float], display_orders: Mapping[str, int], *, game_fetched: bool
+    ) -> None:
+        self.percentages.append((app_id, percentages, display_orders, game_fetched))
 
     def save_skipped_app(self, skipped: SkippedApp) -> None:
         self.skipped.append(skipped)
@@ -117,6 +127,18 @@ def test_a_full_import_makes_as_many_steam_calls_as_announced():
     _service(steam, FakeStore(state=None)).import_game(1158310)
 
     assert len(steam.requested) + len(steam.store_requested) == GameImportService.API_CALLS_PER_LANGUAGE * len(Language)
+
+
+@pytest.mark.parametrize("state", [None, SchemaState(schema_version=34, schema_hash=123)])
+def test_the_dlc_dates_come_with_the_first_store_call(state: Optional[SchemaState]):
+    """Also if the schema is unchanged."""
+    steam, store = FakeGameDataApi(), FakeStore(state)
+
+    _service(steam, store).import_game(1158310)
+
+    assert steam.dlcs_requested == [(1303183,), *[()] * (len(Language) - 1)]
+    [store_item] = store.store_items or [store_item for _, store_item in store.saved]
+    assert store_item.dlc_release_dates == {1303183: DLC_RELEASE_DATE}
 
 
 def test_new_game_fetches_every_language_and_merges_texts():
@@ -150,7 +172,7 @@ def test_unchanged_schema_fetches_one_language_and_updates_percentages_and_store
     assert _service(steam, store).import_game(1158310) is ImportResult.UPDATED
 
     assert steam.requested == [(1158310, Language.ENGLISH)]
-    assert store.percentages == [(1158310, {"fp1_01_achievement": 4.2}, {"fp1_01_achievement": 0})]
+    assert store.percentages == [(1158310, {"fp1_01_achievement": 4.2}, {"fp1_01_achievement": 0}, True)]
     assert store.saved == []
     # Store texts can change without a schema change, so they are fetched in every language anyway
     assert steam.store_requested == [(1158310, language) for language in Language]
@@ -168,6 +190,48 @@ def test_changed_schema_does_a_full_import(stored: SchemaState):
     assert len(store.saved) == 1
     assert store.percentages == []
     assert store.store_items == []
+
+
+def test_full_import_saves_everything_again_with_an_unchanged_schema():
+    steam, store = FakeGameDataApi(), FakeStore(state=SchemaState(schema_version=34, schema_hash=123))
+
+    assert _service(steam, store).import_game(1158310, full=True) is ImportResult.IMPORTED
+
+    assert steam.requested == [(1158310, language) for language in Language]
+    assert len(store.saved) == 1
+    assert (store.percentages, store.store_items) == ([], [])
+
+
+def test_check_percentages_makes_one_call_and_updates_only_them():
+    steam, store = FakeGameDataApi(), FakeStore(state=SchemaState(schema_version=34, schema_hash=123))
+
+    assert _service(steam, store).check_percentages(1158310)
+
+    assert (len(steam.requested), steam.store_requested) == (1, [])
+    assert store.checks == [1158310]
+    assert store.percentages == [(1158310, {"fp1_01_achievement": 4.2}, {"fp1_01_achievement": 0}, False)]
+    assert (store.saved, store.store_items) == ([], [])
+
+
+@pytest.mark.parametrize("has_schema", [True, False])
+def test_check_percentages_saves_nothing_with_another_schema(has_schema: bool):
+    steam, store = FakeGameDataApi(has_schema), FakeStore(state=SchemaState(schema_version=34, schema_hash=999))
+
+    assert not _service(steam, store).check_percentages(1158310)
+
+    assert (store.percentages, store.saved) == ([], [])
+
+
+def test_check_percentages_is_noted_even_if_steam_fails():
+    class FailingApi(FakeGameDataApi):
+        def fetch_game_achievements(self, app_id: int, language: Language) -> GameSchema:
+            raise PlatformApiError("Steam is down")
+
+    store = FakeStore(state=SchemaState(schema_version=34, schema_hash=123))
+
+    with pytest.raises(PlatformApiError):
+        _service(FailingApi(), store).check_percentages(1158310)
+    assert store.checks == [1158310]
 
 
 def test_new_game_without_schema_is_stored_and_fetched_in_one_language():
@@ -188,14 +252,15 @@ def test_game_still_without_schema_only_updates_store_data():
 
     assert steam.requested == [(1158310, Language.ENGLISH)]
     assert store.saved == []
-    assert store.percentages == [(1158310, {}, {})]
+    assert store.percentages == [(1158310, {}, {}, True)]
     assert len(store.store_items) == 1
 
 
-def test_game_that_loses_its_schema_keeps_the_stored_one(caplog: pytest.LogCaptureFixture):
+@pytest.mark.parametrize("full", [False, True])
+def test_game_that_loses_its_schema_keeps_the_stored_one(caplog: pytest.LogCaptureFixture, full: bool):
     steam, store = FakeGameDataApi(has_schema=False), FakeStore(state=SchemaState(schema_version=34, schema_hash=123))
 
-    assert _service(steam, store).import_game(1158310) is ImportResult.UPDATED
+    assert _service(steam, store).import_game(1158310, full=full) is ImportResult.UPDATED
 
     assert steam.requested == [(1158310, Language.ENGLISH)]
     assert (store.saved, store.percentages) == ([], [])

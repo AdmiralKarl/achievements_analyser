@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 class ImportResult(StrEnum):
     """Outcome of import_game. Every other failure (network, format change) raises PlatformApiError and is worth retrying."""
 
-    IMPORTED = "imported"  # new game, or schema changed: everything saved
+    IMPORTED = "imported"  # new game, schema changed or full import asked for: everything saved
     UPDATED = "updated"  # schema unchanged: percentages and store data updated (only store data if Steam sent none)
     SKIPPED = "skipped"  # the app is not stored (see SkipReason); noted in skipped_app, retrying makes no sense
 
@@ -41,13 +41,14 @@ class GameImportService:
         self._db = db
         self._languages = tuple(languages)
 
-    def import_game(self, app_id: int) -> ImportResult:
+    def import_game(self, app_id: int, *, full: bool = False) -> ImportResult:
         """Add the game with its store data and all its achievements, or update it if it is already known.
 
         Shortcut: if the schema (version + hash) is unchanged, only the global percentages change.
         Then the achievements are not fetched in the other languages, which saves one Steam call per extra
         language. The store data is always fetched in every language: names, descriptions and the early
         access state change independently of the achievement schema.
+        `full` leaves the shortcut out and saves everything again.
         A game without achievement schema is stored too, with neither sets nor achievements.
 
         An app without a visible store entry or of a type that is not stored is skipped and noted in skipped_app,
@@ -59,7 +60,7 @@ class GameImportService:
         # Achievements first, so a skipped app still tells how many achievements it has
         first = self._steam.fetch_game_achievements(app_id, first_language)
         try:
-            store_item = self._merge_store_items([self._steam.fetch_store_item(app_id, language) for language in self._languages])
+            store_item = self._fetch_store_item(first)
         except StoreItemUnavailableError as error:
             return self._skip(SkippedApp(app_id, SkipReason.STORE_UNAVAILABLE, error.name, len(first.achievements)))
         except UnsupportedAppTypeError as error:
@@ -68,12 +69,11 @@ class GameImportService:
         with self._db() as store:
             stored_state = store.get_schema_state(app_id)
 
-        if stored_state == SchemaState(schema_version=first.schema_version, schema_hash=first.schema_hash):
-            percentages = {achievement.api_name: achievement.global_percent for achievement in first.achievements}
-            display_orders = {achievement.api_name: achievement.display_order for achievement in first.achievements}
+        unchanged = stored_state == self._state_of(first)
+        if unchanged and not full:
             with self._db() as store:
                 store.delete_skipped_app(app_id)
-                store.update_percentages(app_id, percentages, display_orders)
+                self._update_percentages(store, first, game_fetched=True)
                 store.save_store_item(store_item)
             logger.info("Game %s: schema unchanged, updated percentages and store data", app_id)
             return ImportResult.UPDATED
@@ -93,8 +93,45 @@ class GameImportService:
         with self._db() as store:
             store.delete_skipped_app(app_id)
             store.save_game(self._merge_languages(schemas), store_item)
-        logger.info("Game %s: full import (%s)", app_id, "new game" if stored_state is None else "schema changed")
+        if stored_state is None:
+            reason = "new game"
+        else:
+            reason = "asked for, schema unchanged" if unchanged else "schema changed"
+        logger.info("Game %s: full import (%s)", app_id, reason)
         return ImportResult.IMPORTED
+
+    def check_percentages(self, app_id: int) -> bool:
+        """Update only the global percentages of a stored game, with a single Steam call.
+
+        False if its schema has changed: then nothing is saved and the game needs an import. The new percentages
+        may belong to other sets than the stored ones.
+        """
+        with self._db() as store:
+            # Before asking Steam, so a game that keeps failing does not stay the first in line
+            store.note_percentages_check(app_id)
+        schema = self._steam.fetch_game_achievements(app_id, self._languages[0])
+        with self._db() as store:
+            if store.get_schema_state(app_id) != self._state_of(schema):
+                return False
+            self._update_percentages(store, schema, game_fetched=False)
+        return True
+
+    def _fetch_store_item(self, schema: GameSchema) -> StoreItem:
+        first_language, *other_languages = self._languages
+        dlc_app_ids = {achievement_set.dlc_app_id for achievement_set in schema.sets if achievement_set.dlc_app_id is not None}
+        # The dates are the same in every language, so once is enough
+        first = self._steam.fetch_store_item(schema.app_id, first_language, sorted(dlc_app_ids))
+        return self._merge_store_items([first, *(self._steam.fetch_store_item(schema.app_id, language) for language in other_languages)])
+
+    @staticmethod
+    def _state_of(schema: GameSchema) -> SchemaState:
+        return SchemaState(schema_version=schema.schema_version, schema_hash=schema.schema_hash)
+
+    @staticmethod
+    def _update_percentages(store: GameStore, schema: GameSchema, *, game_fetched: bool) -> None:
+        percentages = {achievement.api_name: achievement.global_percent for achievement in schema.achievements}
+        display_orders = {achievement.api_name: achievement.display_order for achievement in schema.achievements}
+        store.update_percentages(schema.app_id, percentages, display_orders, game_fetched=game_fetched)
 
     def _skip(self, skipped: SkippedApp) -> ImportResult:
         with self._db() as store:

@@ -29,6 +29,7 @@ const GROUP_PAGE_VIEWS: Record<GroupPage, () => Promise<unknown>> = {
   overview: () => import('@/views/group/GroupOverviewView.vue'),
   players: () => import('@/views/group/GroupPlayersView.vue'),
   games: () => import('@/views/group/GroupGamesView.vue'),
+  progress: () => import('@/views/group/GroupProgressView.vue'),
 }
 /** The sub-pages of a group and of a comparison are the same; groupRoute() leads to them by these names */
 const groupPages = (kind: 'group' | 'comparison') =>
@@ -92,6 +93,7 @@ const router = createRouter({
         { path: 'achievements/open', name: 'player-open', component: () => import('@/views/player/PlayerOpenAchievementsView.vue') },
         { path: 'achievements/rarest', name: 'player-rarest', component: () => import('@/views/player/PlayerRarestAchievementsView.vue') },
         { path: 'activity', name: 'player-activity', component: () => import('@/views/player/PlayerActivityView.vue') },
+        { path: 'progress', name: 'player-progress', component: () => import('@/views/player/PlayerProgressView.vue') },
         { path: 'groups', name: 'player-groups', component: () => import('@/views/player/PlayerGroupsView.vue') },
       ],
     },
@@ -197,6 +199,12 @@ const router = createRouter({
         { path: 'syncs', name: 'queue-syncs', component: () => import('@/views/queue/QueueSyncsView.vue') },
         { path: 'players', name: 'queue-players', component: () => import('@/views/queue/QueuePlayersView.vue') },
         { path: 'games', name: 'queue-games', component: () => import('@/views/queue/QueueGamesView.vue') },
+        {
+          path: 'games/:appId(\\d+)',
+          name: 'queue-available-since',
+          component: () => import('@/views/queue/QueueAvailableSinceView.vue'),
+          props: (route) => ({ appId: Number(route.params.appId) }),
+        },
         { path: 'hidden-data', name: 'queue-hidden-data', component: () => import('@/views/queue/QueueHiddenDataView.vue') },
       ],
     },

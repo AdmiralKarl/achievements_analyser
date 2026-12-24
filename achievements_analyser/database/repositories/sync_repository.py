@@ -1,11 +1,11 @@
-"""Database access for the sync table: the queue of account syncs, single games and their counters."""
+"""Database access for the sync table: the queue of syncs, single games and their counters."""
 
 from collections.abc import Mapping
 from datetime import timedelta
 from types import MappingProxyType
 from typing import Any, Final, Optional
 
-from sqlalchemy import and_, cast, delete, exists, func, literal, or_, select, update
+from sqlalchemy import ColumnElement, and_, cast, delete, exists, func, literal, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -33,12 +33,13 @@ class SyncRepository:
         self._session = session
 
     def start_next(self, celery_id: str) -> Optional[StartedSync]:
-        running = select(SyncRun.id).where(SyncRun.kind == SyncKind.ACCOUNT, SyncRun.status == SyncStatus.RUNNING)
+        takes_turns = SyncRun.kind.in_([kind for kind in SyncKind if kind.takes_turns])
+        running = select(SyncRun.id).where(takes_turns, SyncRun.status == SyncStatus.RUNNING)
         if self._session.scalar(running.limit(1)) is not None:
             return None
         row = self._session.execute(
-            select(SyncRun.id, SyncRun.external_id, SyncRun.new_account_name)
-            .where(SyncRun.kind == SyncKind.ACCOUNT, SyncRun.status == SyncStatus.WAITING)
+            select(SyncRun.id, SyncRun.kind, SyncRun.external_id, SyncRun.new_account_name)
+            .where(takes_turns, SyncRun.status == SyncStatus.WAITING)
             # PostgreSQL sorts an enum in the order of its values: manual before schedule
             .order_by(SyncRun.trigger, SyncRun.created_at, SyncRun.id)
             .limit(1)
@@ -58,7 +59,9 @@ class SyncRepository:
         except IntegrityError:
             # Another worker started a sync since the check above (ix_sync_run_one_running)
             return None
-        return StartedSync(sync_id=row.id, external_id=row.external_id, new_account_name=row.new_account_name)
+        return StartedSync(
+            sync_id=row.id, kind=row.kind, external_id=row.external_id, new_account_name=row.new_account_name
+        )
 
     def start_game(self, sync_id: int, celery_id: str) -> Optional[int]:
         return self._session.scalar(
@@ -83,7 +86,28 @@ class SyncRepository:
             .returning(SyncRun.app_id)
         )
 
-    def set_plan(self, sync_id: int, account_id: int, work: PlannedWork) -> None:
+    def stored_games(self) -> tuple[int, ...]:
+        return tuple(self._session.scalars(select(Game.app_id).order_by(Game.app_id)))
+
+    def count_owned_games(self) -> int:
+        return self._session.scalars(select(func.count()).select_from(Game).where(self._is_owned())).one()
+
+    def percentages_due(self, not_checked_for: timedelta, limit: int) -> tuple[int, ...]:
+        checked_at = Game.percentages_checked_at
+        return tuple(
+            self._session.scalars(
+                select(Game.app_id)
+                .where(self._is_owned(), or_(checked_at.is_(None), checked_at < func.now() - not_checked_for))
+                .order_by(checked_at.nulls_first(), Game.app_id)
+                .limit(limit)
+            )
+        )
+
+    @staticmethod
+    def _is_owned() -> ColumnElement[bool]:
+        return exists().where(OwnedGame.app_id == Game.app_id)
+
+    def set_plan(self, sync_id: int, account_id: Optional[int], work: PlannedWork) -> None:
         self._session.execute(
             update(SyncRun)
             .where(SyncRun.id == sync_id)
@@ -257,7 +281,7 @@ class SyncRepository:
         # Checked by the database at this moment, not by a list shown before; owned_game is RESTRICT anyway
         try:
             deleted = self._session.scalars(
-                delete(Game).where(~exists().where(OwnedGame.app_id == Game.app_id)).returning(Game.app_id)
+                delete(Game).where(~self._is_owned()).returning(Game.app_id)
             ).all()
         except IntegrityError as error:
             # A sync gave one of them an owner meanwhile; the caller's transaction is rolled back
@@ -281,12 +305,46 @@ class SyncRepository:
         self._session.flush()
         return sync.id
 
+    def add_all_games_sync(self, requested_by: int) -> int:
+        return self._add_sync_without_target(SyncKind.ALL_GAMES, SyncTrigger.MANUAL, requested_by)
+
+    def add_percentages_sync(self, trigger: SyncTrigger, requested_by: Optional[int]) -> int:
+        return self._add_sync_without_target(SyncKind.PERCENTAGES, trigger, requested_by)
+
+    def _add_sync_without_target(self, kind: SyncKind, trigger: SyncTrigger, requested_by: Optional[int]) -> int:
+        sync_id = self._session.scalar(
+            insert(SyncRun)
+            .values(kind=kind, status=SyncStatus.WAITING, trigger=trigger, requested_by=requested_by)
+            # ix_sync_run_one_active_all_games, the only index a new row can collide with
+            .on_conflict_do_nothing()
+            .returning(SyncRun.id)
+        )
+        if sync_id is None:
+            raise SyncActiveError(f"A sync of the kind {kind} waits or runs already")
+        return sync_id
+
+    def count_games(self) -> int:
+        return self._session.scalars(select(func.count()).select_from(Game)).one()
+
     def fail_waiting(self, sync_id: int, error: str) -> None:
         self._session.execute(
             update(SyncRun)
             .where(SyncRun.id == sync_id, SyncRun.status == SyncStatus.WAITING)
             .values(status=SyncStatus.FAILED, finished_at=func.now(), error=error)
         )
+
+    def delete_flawless_percentages_before(self, age: timedelta) -> int:
+        deleted = self._session.scalars(
+            delete(SyncRun)
+            .where(
+                SyncRun.kind == SyncKind.PERCENTAGES,
+                SyncRun.status.in_((SyncStatus.FINISHED, SyncStatus.CANCELLED)),
+                SyncRun.failed == 0,
+                SyncRun.finished_at < func.now() - age,
+            )
+            .returning(SyncRun.id)
+        )
+        return len(deleted.all())
 
     def delete_ended_before(self, age: timedelta) -> int:
         deleted = self._session.scalars(

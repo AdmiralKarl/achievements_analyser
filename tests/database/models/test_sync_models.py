@@ -27,6 +27,10 @@ def _game_sync(app_id: int = 620, status: SyncStatus = SyncStatus.RUNNING) -> Sy
     return SyncRun(kind=SyncKind.GAME, app_id=app_id, status=status, trigger=SyncTrigger.MANUAL)
 
 
+def _all_games_sync(status: SyncStatus = SyncStatus.WAITING) -> SyncRun:
+    return SyncRun(kind=SyncKind.ALL_GAMES, status=status, trigger=SyncTrigger.MANUAL)
+
+
 def _add(session: Session, *rows: SyncRun) -> None:
     session.add_all(rows)
     session.flush()
@@ -57,6 +61,43 @@ def test_only_one_account_sync_runs_at_a_time(session: Session) -> None:
         _add(session, _account_sync(OTHER_STEAM_ID, SyncStatus.RUNNING))
 
 
+@pytest.mark.parametrize("all_games_first", [True, False])
+def test_all_games_and_an_account_do_not_run_at_the_same_time(session: Session, all_games_first: bool) -> None:
+    rows = [_all_games_sync(SyncStatus.RUNNING), _account_sync(STEAM_ID, SyncStatus.RUNNING)]
+    first, second = rows if all_games_first else reversed(rows)
+    _add(session, first)
+
+    with pytest.raises(IntegrityError, match="ix_sync_run_one_running"):
+        _add(session, second)
+
+
+def test_all_games_waits_beside_a_running_account_and_runs_beside_a_single_game(session: Session) -> None:
+    account, all_games = _account_sync(STEAM_ID, SyncStatus.RUNNING), _all_games_sync()
+    _add(session, account, all_games, _game_sync())
+
+    account.status = SyncStatus.FINISHED
+    session.flush()
+    all_games.status = SyncStatus.RUNNING
+    session.flush()
+
+
+@pytest.mark.parametrize("first", [SyncStatus.WAITING, SyncStatus.RUNNING])
+def test_all_games_waits_or_runs_only_once(session: Session, first: SyncStatus) -> None:
+    _add(session, _all_games_sync(SyncStatus.FINISHED), _all_games_sync(first))
+
+    with pytest.raises(IntegrityError, match="ix_sync_run_one_active_all_games"):
+        _add(session, _all_games_sync())
+
+
+def test_all_games_and_the_percentages_wait_beside_each_other_but_only_one_of_them_runs(session: Session) -> None:
+    percentages = SyncRun(kind=SyncKind.PERCENTAGES, status=SyncStatus.WAITING, trigger=SyncTrigger.SCHEDULE)
+    _add(session, _all_games_sync(SyncStatus.RUNNING), percentages)
+
+    percentages.status = SyncStatus.RUNNING
+    with pytest.raises(IntegrityError, match="ix_sync_run_one_running"):
+        session.flush()
+
+
 def test_single_games_run_beside_each_other_and_beside_an_account_sync(session: Session) -> None:
     _add(session, _account_sync(STEAM_ID, SyncStatus.RUNNING), _game_sync(620), _game_sync(620))
 
@@ -81,8 +122,10 @@ def test_ended_syncs_do_not_block_the_account(session: Session) -> None:
         SyncRun(kind=SyncKind.ACCOUNT, external_id=STEAM_ID, app_id=620, status=SyncStatus.WAITING, trigger=SyncTrigger.SCHEDULE),
         SyncRun(kind=SyncKind.GAME, status=SyncStatus.RUNNING, trigger=SyncTrigger.MANUAL),
         SyncRun(kind=SyncKind.GAME, app_id=620, new_account_name="x", status=SyncStatus.RUNNING, trigger=SyncTrigger.MANUAL),
+        SyncRun(kind=SyncKind.ALL_GAMES, external_id=STEAM_ID, status=SyncStatus.WAITING, trigger=SyncTrigger.MANUAL),
+        SyncRun(kind=SyncKind.ALL_GAMES, app_id=620, status=SyncStatus.WAITING, trigger=SyncTrigger.MANUAL),
     ],
-    ids=["account without id", "account with app", "game without app", "game with account name"],
+    ids=["account without id", "account with app", "game without app", "game with account name", "all games with account", "all games with app"],
 )
 def test_database_rejects_a_sync_without_its_target(session: Session, row: SyncRun) -> None:
     with pytest.raises(IntegrityError, match="ck_sync_run_target"):

@@ -53,8 +53,16 @@ export function useDateFormat() {
     formatDay: day({ dateStyle: 'medium' }),
     /** A day: "Donnerstag, 26. November 2026" */
     formatLongDay: day({ dateStyle: 'full' }),
+    /** A day: "26. November 2026" */
+    formatWrittenDay: day({ dateStyle: 'long' }),
+    /** A day: "26.11.26" */
+    formatShortDay: day({ dateStyle: 'short' }),
     /** A day: "26. November" */
     formatDayOfYear: day({ day: 'numeric', month: 'long' }),
+    /** A day: "26. Nov." */
+    formatShortDayOfYear: day({ day: 'numeric', month: 'short' }),
+    /** A day: "Nov. 2026" */
+    formatMonthOfYear: day({ month: 'short', year: 'numeric' }),
     /** A day: "Nov" */
     formatMonth: day({ month: 'short' }),
     /** A day: "Do" */

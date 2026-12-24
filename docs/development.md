@@ -46,7 +46,7 @@ pip install --no-deps -e .
 In production the web app and the worker each log in with their own role, `app_web` and `app_worker`; only the migrations run as the owner of the tables. Migration `0019` grants their rights and creates both roles without a login where they are missing, e.g. in the development database.
 
 - `app_web` may read and change the rows of every table, also of new ones, but not create or alter tables.
-- `app_worker` has the same rights, but none on the tables of web users and groups. A new table the worker needs gets `GRANT SELECT, INSERT, UPDATE, DELETE ... TO app_worker` in its migration, together with its sequence. `tests/database/test_db_roles.py` fails until it has it, or until the table is listed there as one only the web app uses.
+- `app_worker` has the same rights, but none on the tables only the web app uses (web users, groups, dates entered by hand). A new table the worker needs gets `GRANT SELECT, INSERT, UPDATE, DELETE ... TO app_worker` in its migration, together with its sequence. `tests/database/test_db_roles.py` fails until it has it, or until the table is listed there as one only the web app uses.
 
 ## Task queue
 
@@ -71,4 +71,6 @@ celery -A achievements_analyser.task_queue.beat_main flower --address=127.0.0.1
 - Beat queues every known account once an hour if its last finished sync is older than `[sync] interval_hours`, then the worker syncs one account at a time. New accounts are added in the queue area of the admin page.
 - To queue the due accounts at once instead of at the full hour (the worker must run):
   `celery -A achievements_analyser.task_queue.beat_main call sync.enqueue_due_syncs`
+- The global percentages are fetched in runs of their own, see `[percentage_sync]` in [configuration.md](configuration.md#percentage_sync). To queue a run at once:
+  `celery -A achievements_analyser.task_queue.beat_main call sync.enqueue_percentages`
 - Progress and results are in the table `sync_run`, failed games with their reason in `sync_failed_game`. A sync without progress for about 27 minutes is aborted, e.g. after the worker was stopped in the middle; the next hour queues the account again.

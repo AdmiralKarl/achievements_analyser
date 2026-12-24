@@ -2,6 +2,7 @@
 every group; the rules are in services/group_service.py."""
 
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Any, Optional
 
 from flask import Blueprint
@@ -9,8 +10,10 @@ from flask_security import auth_required, current_user
 from sqlalchemy.orm import Session
 
 from achievements_analyser.api_dto.group_dto import Group, GroupListEntry
+from achievements_analyser.database.repositories.completion_history_repository import CompletionHistoryRepository
 from achievements_analyser.database.repositories.group_repository import GroupRepository
 from achievements_analyser.database.repositories.group_stats_repository import GroupStatsRepository
+from achievements_analyser.services.completion_history_service import CompletionHistoryService
 from achievements_analyser.services.group_service import GroupService, UnknownGroupError
 from achievements_analyser.web.errors import ApiError, ErrorCode
 from achievements_analyser.web.group_param import group_errors
@@ -18,8 +21,9 @@ from achievements_analyser.web.params import MAX_ID, body_value, ids_param, lang
 from achievements_analyser.web.paths import API_PREFIX
 
 
-def groups_blueprint(session: Callable[[], Session]) -> Blueprint:
-    """`session` returns the database session of the current request (the app's scoped_session)."""
+def groups_blueprint(session: Callable[[], Session], uncertain_points: int) -> Blueprint:
+    """`session` returns the database session of the current request (the app's scoped_session); `uncertain_points`: see
+    CompletionHistory."""
     blueprint = Blueprint("groups", __name__, url_prefix=f"{API_PREFIX}/groups")
 
     def service() -> GroupService:
@@ -29,8 +33,8 @@ def groups_blueprint(session: Callable[[], Session]) -> Blueprint:
     def groups() -> list[dict[str, Any]]:
         # The whole list: it grows with the groups someone creates by hand (docs/conventions.md §12)
         found = service().groups()
-        overviews = GroupStatsRepository(session()).overviews([group.counted_accounts for group in found])
-        return [GroupListEntry.of(group, overview).to_json() for group, overview in zip(found, overviews, strict=True)]
+        figures = GroupStatsRepository(session()).figures([group.counted_accounts for group in found])
+        return [GroupListEntry.of(group, of_group).to_json() for group, of_group in zip(found, figures, strict=True)]
 
     @blueprint.post("")
     @auth_required("session")
@@ -66,13 +70,22 @@ def groups_blueprint(session: Callable[[], Session]) -> Blueprint:
     @blueprint.get("/compare/stats/overview")
     @blueprint.get("/<int:group_id>/stats/overview")
     def overview(group_id: Optional[int] = None) -> dict[str, Any]:
+        # Parameters first: an invalid lang answers 400 before the group is looked up
+        language = language_param()
         accounts = _group_or_comparison(group_id).counted_accounts
-        return GroupStatsRepository(session()).overview(accounts).to_json()
+        return GroupStatsRepository(session()).overview(accounts, language).to_json()
+
+    @blueprint.get("/compare/stats/completion/history")
+    @blueprint.get("/<int:group_id>/stats/completion/history")
+    def completion_history(group_id: Optional[int] = None) -> dict[str, Any]:
+        language = language_param()
+        accounts = _group_or_comparison(group_id).counted_accounts
+        service = CompletionHistoryService(CompletionHistoryRepository(session()), uncertain_points, datetime.now(UTC).date())
+        return service.group(accounts, language).to_json()
 
     @blueprint.get("/compare/games")
     @blueprint.get("/<int:group_id>/games")
     def games(group_id: Optional[int] = None) -> list[dict[str, Any]]:
-        # Parameters first: an invalid lang answers 400 before the group is looked up
         language = language_param()
         accounts = _group_or_comparison(group_id).counted_accounts
         # The whole list: limited by the members' libraries (docs/conventions.md §12, sorting in the browser)

@@ -18,9 +18,12 @@ pytestmark = pytest.mark.db
 
 WEB_ROLE: Final = "app_web"
 WORKER_ROLE: Final = "app_worker"
-# Users, their roles and links, groups: only the web app works with them
+# Users, their roles and links, groups, dates entered by hand: only the web app works with them
 WEB_ONLY_TABLES: Final = frozenset(
-    {"web_user", "role", "web_user_role", "web_user_linked_account", "account_group", "account_group_member"}
+    {
+        "web_user", "role", "web_user_role", "web_user_linked_account", "account_group", "account_group_member",
+        "achievement_update", "achievement_available_since",
+    }
 )
 TABLE_RIGHTS: Final = frozenset({"SELECT", "INSERT", "UPDATE", "DELETE"})
 

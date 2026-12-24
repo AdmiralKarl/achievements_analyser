@@ -399,7 +399,7 @@ function onKeydown(event: KeyboardEvent): void {
   cursor: grabbing;
 }
 .swarm:focus-visible {
-  outline: 2px solid var(--bs-focus-ring-color);
+  outline: 2px solid var(--bs-link-color);
   outline-offset: 2px;
 }
 .dot {

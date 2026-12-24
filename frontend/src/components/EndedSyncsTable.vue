@@ -15,24 +15,36 @@ import SyncTriggerLabel from '@/components/SyncTriggerLabel.vue'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNumberFormat } from '@/composables/useNumberFormat'
 import { useOpenRow } from '@/composables/useOpenRow'
+import { useSyncName } from '@/composables/useSyncName'
 import { useSorting, type SortValue } from '@/composables/useSorting'
 import { useI18n } from '@/i18n'
-import { FAILED_GAMES_SHOWN, hasProblem, shownFailedGames, SYNC_RESULTS, syncName, syncResult } from '@/queueSync'
+import {
+  ENDED_FILTERS,
+  type EndedFilter,
+  FAILED_GAMES_SHOWN,
+  hasProblem,
+  matchesEndedFilter,
+  shownFailedGames,
+  SYNC_RESULTS,
+  syncResult,
+} from '@/queueSync'
 
 const { syncs, busy } = defineProps<{
   syncs: readonly QueueSync[]
   /** An action runs: its buttons wait */
   busy: boolean
 }>()
-const emit = defineEmits<{ retry: [sync: QueueSync]; importGame: [appId: number] }>()
+const emit = defineEmits<{ retry: [sync: QueueSync]; importGame: [appId: number, name: string] }>()
 
 const { t } = useI18n()
 const { formatNumber } = useNumberFormat()
 const { formatDateTime } = useDateFormat()
+const nameOf = useSyncName()
+const gameNameOf = (game: { app_id: number; name: string | null }) => game.name ?? t('queue.app', { appId: game.app_id })
 
-type Filter = 'all' | 'problems'
-const filter = ref<Filter>('all')
-const counts = computed(() => ({ all: syncs.length, problems: syncs.filter(hasProblem).length }))
+const filter = ref<EndedFilter>('all')
+const countOf = (key: EndedFilter) => syncs.filter((sync) => matchesEndedFilter(sync, key)).length
+const counts = computed(() => ({ all: countOf('all'), problems: countOf('problems'), percentages: countOf('percentages') }))
 
 const COLUMNS = ['what', 'result', 'finished', 'duration', 'games', 'failed'] as const
 type Column = (typeof COLUMNS)[number]
@@ -50,7 +62,7 @@ function duration(sync: QueueSync): number | null {
 function value(sync: QueueSync, column: Column): SortValue {
   switch (column) {
     case 'what':
-      return syncName(sync) ?? String(sync.app_id)
+      return nameOf(sync)
     case 'result':
       return SYNC_RESULTS.indexOf(syncResult(sync))
     case 'finished':
@@ -66,7 +78,7 @@ function value(sync: QueueSync, column: Column): SortValue {
 
 const rows = computed(() =>
   syncs
-    .filter((sync) => filter.value === 'all' || hasProblem(sync))
+    .filter((sync) => matchesEndedFilter(sync, filter.value))
     .sort(sorting.comparator(value, (a, b) => b.sync_id - a.sync_id)),
 )
 const { isOpen, toggleRow } = useOpenRow(filter)
@@ -86,7 +98,7 @@ function formatDuration(sync: QueueSync): string {
   <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
     <div class="btn-group btn-group-sm" role="group" :aria-label="t('queue.syncs.filter')">
       <BButton
-        v-for="key in ['all', 'problems'] as const"
+        v-for="key in ENDED_FILTERS"
         :key="key"
         :variant="filter === key ? 'primary' : 'outline-secondary'"
         :aria-pressed="filter === key"
@@ -141,7 +153,7 @@ function formatDuration(sync: QueueSync): string {
           <tr v-if="isOpen(String(sync.sync_id))">
             <td colspan="7" class="small">
               <div v-if="sync.error" class="text-danger-emphasis mb-1"><i class="bi bi-x-octagon me-1" aria-hidden="true"></i>{{ sync.error }}</div>
-              <div v-if="sync.kind === 'account'" class="mb-1"><SyncCounters :sync="sync" /></div>
+              <div v-if="sync.kind !== 'game'" class="mb-1"><SyncCounters :sync="sync" /></div>
               <div class="text-body-secondary">
                 {{ t('queue.syncs.number', { id: sync.sync_id }) }} · {{ t('queue.syncs.queuedAt', { time: formatDateTime(sync.created_at) }) }} ·
                 <SyncTriggerLabel :sync="sync" />
@@ -155,8 +167,8 @@ function formatDuration(sync: QueueSync): string {
                 <div class="mt-2 mb-1">{{ t('queue.syncs.failedGames') }}</div>
                 <ul class="mb-1">
                   <li v-for="game in shownFailedGames(sync, allFailedShown.has(sync.sync_id))" :key="game.app_id">
-                    {{ game.name ?? t('queue.app', { appId: game.app_id }) }} <span class="text-body-secondary num">{{ game.app_id }}</span>: {{ game.reason }}
-                    <BButton variant="link" size="sm" class="p-0 ms-1 align-baseline" :disabled="busy" @click="emit('importGame', game.app_id)">
+                    {{ gameNameOf(game) }} <span class="text-body-secondary num">{{ game.app_id }}</span>: {{ game.reason }}
+                    <BButton variant="link" size="sm" class="p-0 ms-1 align-baseline" :disabled="busy" @click="emit('importGame', game.app_id, gameNameOf(game))">
                       {{ t('queue.syncs.importGame') }}
                     </BButton>
                   </li>

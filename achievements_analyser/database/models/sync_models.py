@@ -1,6 +1,6 @@
-"""Database models of the syncs: one row per account sync or single game import, and the games that failed.
+"""Database models of the syncs: one row per sync, and the games that failed.
 
-The table is also the queue of the account syncs: rows wait until the running sync ends.
+The table is also a queue: rows wait until the running sync ends, except single games.
 """
 
 from datetime import datetime
@@ -19,7 +19,10 @@ class SyncRun(Base):
         CheckConstraint(
             "(kind = 'account' AND external_id IS NOT NULL AND app_id IS NULL)"
             " OR (kind = 'game' AND app_id IS NOT NULL AND external_id IS NULL"
-            " AND account_id IS NULL AND new_account_name IS NULL)",
+            " AND account_id IS NULL AND new_account_name IS NULL)"
+            # Every other kind: no target at all
+            " OR (kind NOT IN ('account', 'game') AND external_id IS NULL AND account_id IS NULL"
+            " AND new_account_name IS NULL AND app_id IS NULL)",
             name="target",
         ),
     )
@@ -69,12 +72,22 @@ class SyncRun(Base):
 
 
 # Defined after the class because they need the columns; they attach themselves to the table.
-# Only one account sync runs at a time: Steam calls are rate limited globally anyway.
+# Only one sync runs at a time, single games aside: Steam calls are rate limited globally anyway.
+# On status, because it is the same in every row of the index; kind would allow one running sync per kind.
+# Written out instead of SyncKind.takes_turns: changing the condition needs a migration.
 Index(
     "ix_sync_run_one_running",
+    SyncRun.status,
+    unique=True,
+    postgresql_where=(SyncRun.kind != SyncKind.GAME) & (SyncRun.status == SyncStatus.RUNNING),
+)
+# At most one waiting or running sync per kind without a target
+Index(
+    "ix_sync_run_one_active_all_games",
     SyncRun.kind,
     unique=True,
-    postgresql_where=(SyncRun.kind == SyncKind.ACCOUNT) & (SyncRun.status == SyncStatus.RUNNING),
+    postgresql_where=SyncRun.kind.not_in((SyncKind.ACCOUNT, SyncKind.GAME))
+    & SyncRun.status.in_((SyncStatus.WAITING, SyncStatus.RUNNING)),
 )
 # At most one waiting or running sync per account
 Index(

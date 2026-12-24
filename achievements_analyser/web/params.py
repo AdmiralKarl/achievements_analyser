@@ -90,10 +90,15 @@ def ids_param(name: str) -> list[int]:
     return [number for number in ids if number is not None]
 
 
+def body_object() -> dict[str, Any]:
+    """The JSON body; empty if there is none or it is no object, so its values count as missing."""
+    body: Optional[object] = request.get_json(silent=True)
+    return body if isinstance(body, dict) else {}
+
+
 def body_value[T: (int, bool, str, list[Any])](name: str, kind: type[T]) -> T:
     """A value of the JSON body. 400 invalid_parameter if the body or the value is missing or of another type."""
-    body: Optional[object] = request.get_json(silent=True)
-    value = body.get(name) if isinstance(body, dict) else None
+    value = body_object().get(name)
     # bool is a subclass of int in Python, but true is no account id
     if type(value) is not kind:
         raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": name})
@@ -159,13 +164,21 @@ def date_param(name: str) -> Optional[date]:
     value = request.args.get(name)
     if value is None:
         return None
+    day = day_or_none(value)
+    if day is None:
+        raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": name})
+    return day
+
+
+def day_or_none(value: str) -> Optional[date]:
+    """A day as 2026-12-01; None for any other text."""
     # fromisoformat() alone would accept other ISO forms too, such as 20261201 or 2026-W49-2
     if len(value) == 10 and value[4] == value[7] == "-" and value.isascii():
         try:
             return date.fromisoformat(value)
         except ValueError:
             pass
-    raise ApiError(400, ErrorCode.INVALID_PARAMETER, {"parameter": name})
+    return None
 
 
 def _int_param(name: str, default: int, minimum: int, maximum: int) -> int:

@@ -31,7 +31,7 @@ const share = computed(() => (group.achievements?.total ? group.achievements.unl
       <div class="d-flex small text-body-secondary mb-1">
         <span class="me-auto">{{ t('groups.card.games', { count: formatNumber(group.games.total) }, group.games.total) }}</span>
         <span>
-          {{ t('groups.card.together') }} <span class="num fw-semibold">{{ share === null ? '–' : formatShare(share) }}</span>
+          {{ t('player.tiles.share.label') }} <span class="num fw-semibold">{{ share === null ? '–' : formatShare(share) }}</span>
         </span>
       </div>
       <div class="progress" role="presentation">

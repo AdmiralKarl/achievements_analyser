@@ -1,5 +1,6 @@
 import json
 from copy import deepcopy
+from datetime import UTC, datetime
 from typing import Optional
 
 import pytest
@@ -13,7 +14,7 @@ from achievements_analyser.crawler.steam_http import SteamApiError
 from tests.crawler.http_fakes import FakeSession
 from tests.fakes import FakeRateLimiter
 
-# Same structure and fields as a real Steam response (extra fields we do not use, e.g. internal_key, left out)
+# Same structure and fields as a real Steam response (extra fields we do not use, e.g. progress_type, left out)
 GAME_ACHIEVEMENTS_RESPONSE = {
     "response": {
         "schema_version": 34,
@@ -28,6 +29,7 @@ GAME_ACHIEVEMENTS_RESPONSE = {
                 "hidden": False,
                 "archived": False,
                 "player_percent_unlocked": "42.5",
+                "internal_key": 256,
                 "groupid": 0,
             },
             {
@@ -39,6 +41,7 @@ GAME_ACHIEVEMENTS_RESPONSE = {
                 "hidden": True,
                 "archived": True,
                 "player_percent_unlocked": "0.3",
+                "internal_key": 513,
                 "groupid": 1,
             },
         ],
@@ -142,6 +145,7 @@ def test_fetch_game_achievements_maps_fields_and_sets():
     assert base.icon_url == "https://shared.akamai.steamstatic.com/community_assets/images/apps/1158310/a.jpg"
     assert base.set_id == 0
     assert (base.display_order, dlc.display_order) == (0, 1)  # position in Steam's list
+    assert (base.internal_key, dlc.internal_key) == (256, 513)
 
     assert dlc.hidden is True
     assert dlc.archived is True
@@ -154,7 +158,7 @@ def test_fetch_game_achievements_maps_fields_and_sets():
 
 @pytest.mark.parametrize(
     ("section", "field"),
-    [("achievements", "groupid"), ("achievements", "player_percent_unlocked"), ("groups", "dlcappid"), ("groups", "order"), ("groups", "archived"), ("groups", "ispublic")],
+    [("achievements", "groupid"), ("achievements", "player_percent_unlocked"), ("achievements", "internal_key"), ("groups", "dlcappid"), ("groups", "order"), ("groups", "archived"), ("groups", "ispublic")],
 )
 def test_missing_field_raises_instead_of_guessing_a_default(section, field):
     data = deepcopy(GAME_ACHIEVEMENTS_RESPONSE)
@@ -241,6 +245,24 @@ def test_store_item_with_incomplete_assets_has_no_header(assets: dict):
     item, _ = _fetch_store_item(_store_item(assets=assets))
 
     assert item.header_url is None
+
+
+def test_dlc_release_dates_come_with_the_game():
+    data = _store_item()
+    data["response"]["store_items"] += [
+        {"id": 11, "success": 1, "visible": True, "type": 4, "name": "DLC", "release": {"steam_release_date": 1615914000}},
+        {"id": 12, "success": 1, "visible": True, "type": 4, "name": "No date yet", "release": {}},
+        {"id": 13, "success": 15, "visible": False, "type": None, "name": "", "release": None},  # unknown to the store
+    ]
+    session = _session(store_data=data)
+
+    # 14 is missing in the answer
+    item = SteamGameClient(session.as_session(), FakeRateLimiter()).fetch_store_item(1623730, Language.GERMAN, (11, 12, 13, 14))
+
+    [(_, params)] = session.calls
+    assert json.loads(params["input_json"])["ids"] == [{"appid": app_id} for app_id in (1623730, 11, 12, 13, 14)]
+    assert item.texts[Language.GERMAN].name == "Palworld"
+    assert item.dlc_release_dates == {11: datetime(2021, 3, 16, 17, tzinfo=UTC)}
 
 
 def test_invisible_store_item_raises():
