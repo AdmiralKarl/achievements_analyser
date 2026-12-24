@@ -1006,6 +1006,7 @@
         "textLoading": "What the members unlocked lately"
       }
     },
+    "topicsHint": "Players, open achievements, rarity and activity count all games of the members, the tiles above only games that at least two of them own.",
     "playersHint": "The figures are about all games of a player, not only the shared ones. A click on a row opens the profile.",
     "games": {
       "empty": "No game with achievements is owned by at least two members.",

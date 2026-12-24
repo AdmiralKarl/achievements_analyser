@@ -1006,6 +1006,7 @@
         "textLoading": "Was die Mitglieder zuletzt freigeschaltet haben"
       }
     },
+    "topicsHint": "Spieler, Offene Erfolge, Seltenheit und Aktivität zählen alle Spiele der Mitglieder, die Kacheln darüber nur Spiele, die mindestens zwei besitzen.",
     "playersHint": "Die Zahlen gelten für alle Spiele eines Spielers, nicht nur für die gemeinsamen. Ein Klick auf eine Zeile öffnet das Profil.",
     "games": {
       "empty": "Kein Spiel mit Erfolgen gehört mindestens zwei Mitgliedern.",

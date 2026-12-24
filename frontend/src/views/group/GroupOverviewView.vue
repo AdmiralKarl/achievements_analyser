@@ -119,4 +119,5 @@ const topics = computed<Topic[]>(() => {
       <TopicCard :icon="topic.icon" :title="t(`group.topics.${topic.key}.title`)" :figure="topic.figure" :text="topic.text" :to="topic.to" />
     </div>
   </div>
+  <p class="small text-body-secondary mt-3">{{ t('group.topicsHint') }}</p>
 </template>
