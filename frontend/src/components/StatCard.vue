@@ -37,15 +37,16 @@ const { t } = useI18n()
       <template v-else>{{ value }}</template>
     </p>
     <h2 class="h6 small text-body-secondary mb-0">
-      {{ label }}
-      <i
-        v-if="info"
-        v-b-tooltip="info"
-        class="bi bi-info-circle info"
-        role="img"
-        tabindex="0"
-        :aria-label="`${t('statCard.info')}: ${info}`"
-      ></i>
+      <!-- The icon never stands alone on a second line -->
+      {{ label }}<span v-if="info" class="text-nowrap"
+        >&nbsp;<i
+          v-b-tooltip="info"
+          class="bi bi-info-circle info"
+          role="img"
+          tabindex="0"
+          :aria-label="`${t('statCard.info')}: ${info}`"
+        ></i
+      ></span>
     </h2>
     <div v-if="sub || $slots.sub" class="sub small text-body-secondary" :title="sub ?? undefined">
       <slot name="sub">{{ sub }}</slot>
